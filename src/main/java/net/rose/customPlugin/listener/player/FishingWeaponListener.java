@@ -33,33 +33,84 @@ public final class FishingWeaponListener implements Listener {
         this.plugin = plugin;
         this.registry = registry;
         this.killToken = killToken;
+        plugin.getLogger().info("[fishing] enabled=" + plugin.getConfig().getBoolean("fishing.enabled", true)
+                + ", weapon-chance=" + plugin.getConfig().getDouble("fishing.weapon-chance-percent", 0.1)
+                + "%, kill-token-chance=" + plugin.getConfig().getDouble("fishing.kill-token-chance-percent", 5.0)
+                + "%, weapons registered=" + registry.ids().size());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    // MONITOR-adjacent on purpose: run late so nothing else rewrites the catch after us, but still before the item
+    // is added to the world (the event fires while the loot entity exists but is not spawned yet).
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
+        boolean debug = plugin.getConfig().getBoolean("fishing.debug", false);
+        if (debug) plugin.getLogger().info("[fishing] event state=" + event.getState()
+                + " caught=" + (event.getCaught() == null ? "null" : event.getCaught().getType()));
         if (event.getState() != PlayerFishEvent.State.CAUGHT_FISH) return;
-        if (!(event.getCaught() instanceof Item caught)) return;
         if (!plugin.getConfig().getBoolean("fishing.enabled", true)) return;
+        if (!(event.getCaught() instanceof Item caught)) return;
 
         Player player = event.getPlayer();
-        if (roll("fishing.weapon-chance-percent", 500000000)) {
-            List<String> ids = new ArrayList<>(registry.ids());
-            ItemStack weapon = ids.isEmpty() ? null : registry.create(ids.get(ThreadLocalRandom.current().nextInt(ids.size())));
+
+        // Weapons first. Each roll is independent and only replaces the vanilla catch when it succeeds,
+        // so with the default chances almost every cast still gives normal fishing loot.
+        if (roll("fishing.weapon-chance-percent", 0.1)) {
+            ItemStack weapon = randomWeapon();
             if (weapon != null) {
-                caught.setItemStack(weapon);
+                replaceCatch(caught, weapon);
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
-                player.sendMessage(Component.text("You fished up ", NamedTextColor.GOLD)
-                        .append(weapon.displayName()).append(Component.text("!", NamedTextColor.GOLD)));
+                announce(player, weapon);
+                if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught weapon " + weapon.getType());
                 return;
             }
+            plugin.getLogger().warning("[fishing] Weapon roll succeeded but no weapon could be created (registry empty?)");
         }
 
         if (roll("fishing.kill-token-chance-percent", 5.0)) {
             ItemStack token = killToken.create();
-            caught.setItemStack(token);
-            player.sendMessage(Component.text("You fished up ", NamedTextColor.GOLD)
-                    .append(token.displayName()).append(Component.text("!", NamedTextColor.GOLD)));
+            replaceCatch(caught, token);
+            announce(player, token);
+            if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught a kill token");
         }
+    }
+
+    private ItemStack randomWeapon() {
+        List<String> ids = new ArrayList<>(registry.ids());
+        if (ids.isEmpty()) return null;
+        // Try a few picks in case one weapon fails to build, instead of silently giving up.
+        for (int attempt = 0; attempt < 3; attempt++) {
+            ItemStack weapon = registry.create(ids.get(ThreadLocalRandom.current().nextInt(ids.size())));
+            if (weapon != null && !weapon.isEmpty()) return weapon;
+        }
+        return null;
+    }
+
+    /**
+     * Swaps the loot in place; the same entity keeps flying to the player, so it behaves like any other catch.
+     * One tick later it checks the swap really stuck. If something put the vanilla loot back (or the entity was
+     * replaced), the vanilla item is removed and the replacement is dropped at the same spot with the same motion.
+     */
+    private void replaceCatch(Item caught, ItemStack replacement) {
+        caught.setItemStack(replacement.clone());
+        caught.setPickupDelay(0);
+        caught.setInvulnerable(true);
+
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!caught.isValid()) return; // already picked up, which means the player got what we set
+            if (caught.getItemStack().isSimilar(replacement)) return;
+            plugin.getLogger().warning("[fishing] Catch was overwritten by " + caught.getItemStack().getType()
+                    + " after we set it; re-dropping the custom item.");
+            Item fresh = caught.getWorld().dropItem(caught.getLocation(), replacement.clone());
+            fresh.setVelocity(caught.getVelocity());
+            fresh.setPickupDelay(0);
+            fresh.setInvulnerable(true);
+            caught.remove();
+        });
+    }
+
+    private void announce(Player player, ItemStack stack) {
+        player.sendMessage(Component.text("You fished up ", NamedTextColor.GOLD)
+                .append(stack.displayName()).append(Component.text("!", NamedTextColor.GOLD)));
     }
 
     private boolean roll(String path, double defaultPercent) {
