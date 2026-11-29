@@ -128,11 +128,22 @@ combat:
   # never punished.
   # Commands that still work in combat, without the slash (e.g. [msg, r]). Leave empty to block every command.
   allowed-commands: [msg, gamemode, warn, ban, tempban, mute, unmute, pardon, combattag]
-  # Spawn zone (set it in game with /spawnzone pos1, pos2 or radius). A player in combat can't enter it: not on foot,
+  # Spawn zone: the WorldGuard region named below (needs the WorldGuard plugin). If WorldGuard or the region is missing
+  # it falls back to the cuboid set in game with /spawnzone pos1, pos2 or radius.
+  # A player in combat can't enter it: not on foot,
   # not with ender pearls or chorus fruit, not in boats, minecarts or on mounts, not with mace launches, wind charges,
   # riptide, elytra or knockback. Players already inside when combat starts can leave.
   spawn-zone:
     enabled: true
+    region: spawnarea
+    # How hard a player in combat is pushed back when they run into the border (0 = just stopped).
+    push-strength: 0.4
+    # While in combat, the border is shown as a wall of blocks (only they see it, nothing is really placed, so wind
+    # charges can't be used off it). material is any block, distance is how close they must be to see it.
+    wall:
+      enabled: true
+      material: RED_STAINED_GLASS
+      distance: 6
     message: "You can't enter spawn while in combat."
 
 # Shopkeepers plugin hook. Right-clicking a Shopkeepers NPC (or any shopkeeper) whose name is in this list opens this

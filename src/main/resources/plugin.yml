@@ -5,6 +5,7 @@ main: net.rose.customPlugin.CustomPlugin
 paper-plugin-loader: net.rose.customPlugin.CustomPluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
+softdepend: [ WorldGuard ]
 
 authors: [ PumpkinDev ]
 contributors:
@@ -38,8 +39,8 @@ commands:
     permission: customplugin.weaponpoints
 
   shop:
-    description: Open the weapon shop (buy weapons with kill tokens)
-    usage: /shop
+    description: Open the weapon shop (only an NPC can run it for a player, or the console with /shop <player>)
+    usage: /shop <player>
     aliases: [ weaponshop ]
     permission: customplugin.shop
 
@@ -74,11 +75,8 @@ permissions:
     description: Allows /weaponpoints
     default: true
   customplugin.shop:
-    description: "Allows /shop. Typing it in chat is blocked for players without customplugin.shop.type, but an NPC can still run it"
+    description: "Allows /shop. Typing it in chat is always blocked, but an NPC can still run it for the player"
     default: true
-  customplugin.shop.type:
-    description: Allows typing /shop in chat
-    default: op
   customplugin.combattag:
     description: Allows /combattag
     default: op

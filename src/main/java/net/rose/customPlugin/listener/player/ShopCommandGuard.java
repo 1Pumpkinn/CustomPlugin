@@ -8,19 +8,20 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerCommandSendEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Stops players typing /shop in chat, while an NPC can still run it for them. A command typed in chat goes through
- * {@link PlayerCommandPreprocessEvent}; a command an NPC plugin runs for the player (performCommand, console, op) does
- * not, so only the typed one is cancelled here. The command itself stays open to everyone (customplugin.shop), which
- * is what lets the NPC's run work. Players with {@link #TYPE_PERMISSION} (ops) can still type it.
+ * Stops everyone, ops included, typing /shop in chat, while an NPC can still run it for the player. A command typed
+ * in chat goes through {@link PlayerCommandPreprocessEvent}; a command an NPC plugin runs for the player
+ * (performCommand, console) does not, so only the typed one is cancelled here. The command itself stays open
+ * (customplugin.shop), which is what lets the NPC's run work. It is also taken out of the tab list.
  */
 public final class ShopCommandGuard implements Listener {
-
-    public static final String TYPE_PERMISSION = "customplugin.shop.type";
 
     private final JavaPlugin plugin;
 
@@ -31,10 +32,9 @@ public final class ShopCommandGuard implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
-        if (player.hasPermission(TYPE_PERMISSION)) return;
 
-        String message = event.getMessage();
-        String label = message.startsWith("/") ? message.substring(1) : message;
+        String message = event.getMessage().trim();
+        String label = message.startsWith("/") ? message.substring(1).trim() : message;
         int space = label.indexOf(' ');
         if (space >= 0) label = label.substring(0, space);
         label = label.toLowerCase(Locale.ROOT);
@@ -46,5 +46,18 @@ public final class ShopCommandGuard implements Listener {
 
         event.setCancelled(true);
         player.sendMessage(Component.text("Use the shop NPC to open the shop.", NamedTextColor.RED));
+    }
+
+    @EventHandler
+    public void onCommandList(PlayerCommandSendEvent event) {
+        Command ours = plugin.getCommand("shop");
+        if (ours == null) return;
+
+        List<String> names = new ArrayList<>(ours.getAliases());
+        names.add(ours.getName());
+        for (String name : names) {
+            event.getCommands().remove(name.toLowerCase(Locale.ROOT));
+            event.getCommands().remove("customplugin:" + name.toLowerCase(Locale.ROOT));
+        }
     }
 }

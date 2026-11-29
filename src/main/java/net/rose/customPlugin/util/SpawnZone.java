@@ -1,6 +1,7 @@
 package net.rose.customPlugin.util;
 
 import org.bukkit.Location;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -9,9 +10,10 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * The spawn region: a cuboid in one world, saved in spawn-zone.yml. Players in combat can't enter it (the "no combat
- * entry" flag, see {@link net.rose.customPlugin.listener.player.SpawnZoneListener}). It is active once both corners
- * are set.
+ * The spawn region. It is the WorldGuard region named by combat.spawn-zone.region in config.yml (spawnarea). When
+ * WorldGuard or that region is missing in a world, it falls back to a cuboid saved in spawn-zone.yml (see
+ * /spawnzone). Players in combat can't enter it (the "no combat entry" flag, see
+ * {@link net.rose.customPlugin.listener.player.SpawnZoneListener}).
  */
 public final class SpawnZone {
 
@@ -59,8 +61,6 @@ public final class SpawnZone {
         return list.size() == 3 ? new int[]{list.get(0), list.get(1), list.get(2)} : null;
     }
 
-    // ---- editing -----------------------------------------------------------------------------------------------------
-
     /** Sets corner 1 (index 0) or corner 2 (index 1). Changing the world drops the other corner. */
     public void setCorner(int index, Location location) {
         String newWorld = location.getWorld().getName();
@@ -91,14 +91,82 @@ public final class SpawnZone {
         if (file.exists()) file.delete();
     }
 
-    // ---- queries -----------------------------------------------------------------------------------------------------
-
     public boolean isDefined() {
+        return worldGuardEnabled() || cuboidDefined();
+    }
+
+    private boolean cuboidDefined() {
         return world != null && pos1 != null && pos2 != null;
     }
 
+    private boolean worldGuardEnabled() {
+        return plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard");
+    }
+
+    public String regionName() {
+        return plugin.getConfig().getString("combat.spawn-zone.region", "spawnarea");
+    }
+
+    /** The WorldGuard region in the location's world, or null if WorldGuard or the region is missing. */
+    private ProtectedRegion region(World w) {
+        if (w == null || !worldGuardEnabled()) return null;
+        try {
+            return WorldGuardRegion.find(regionName(), w);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     public boolean contains(Location location) {
-        if (!isDefined() || location == null || location.getWorld() == null) return false;
+        if (location == null || location.getWorld() == null) return false;
+
+        ProtectedRegion region = region(location.getWorld());
+        if (region != null) {
+            return WorldGuardRegion.contains(region, location.getBlockX(), location.getBlockY(), location.getBlockZ());
+        }
+        return cuboidContains(location);
+    }
+
+    /** True if the location is within the given distance of the zone (its bounding box), or inside it. */
+    public boolean isNear(Location location, double distance) {
+        if (location == null || location.getWorld() == null) return false;
+
+        ProtectedRegion region = region(location.getWorld());
+        if (region != null) {
+            return WorldGuardRegion.isNear(region, location.getX(), location.getY(), location.getZ(), distance);
+        }
+        if (!cuboidDefined() || !location.getWorld().getName().equals(world)) return false;
+        return location.getX() >= Math.min(pos1[0], pos2[0]) - distance && location.getX() < Math.max(pos1[0], pos2[0]) + 1 + distance
+                && location.getY() >= Math.min(pos1[1], pos2[1]) - distance && location.getY() < Math.max(pos1[1], pos2[1]) + 1 + distance
+                && location.getZ() >= Math.min(pos1[2], pos2[2]) - distance && location.getZ() < Math.max(pos1[2], pos2[2]) + 1 + distance;
+    }
+
+    /**
+     * True if a move from one place to another gets into the zone from outside it. The path is sampled, so a fast
+     * move (wind charge, boat on ice, knockback) can't jump over the border between two ticks.
+     */
+    public boolean entersBetween(Location from, Location to) {
+        if (from == null || to == null || from.getWorld() == null || !from.getWorld().equals(to.getWorld())) return false;
+        if (contains(from)) return false;
+        if (contains(to)) return true;
+
+        double distance = from.distance(to);
+        if (distance <= 1.0) return false;
+
+        int steps = (int) Math.min(40, Math.ceil(distance / 0.5));
+        Location point = from.clone();
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            point.set(from.getX() + (to.getX() - from.getX()) * t,
+                    from.getY() + (to.getY() - from.getY()) * t,
+                    from.getZ() + (to.getZ() - from.getZ()) * t);
+            if (contains(point)) return true;
+        }
+        return false;
+    }
+
+    private boolean cuboidContains(Location location) {
+        if (!cuboidDefined()) return false;
         if (!location.getWorld().getName().equals(world)) return false;
 
         double x = location.getX();
@@ -110,9 +178,21 @@ public final class SpawnZone {
     }
 
     public String describe() {
-        if (world == null) return "No spawn zone is set.";
+        String guard;
+        if (!worldGuardEnabled()) {
+            guard = "WorldGuard is not installed.";
+        } else {
+            int found = 0;
+            for (World w : plugin.getServer().getWorlds()) {
+                if (region(w) != null) found++;
+            }
+            guard = found > 0
+                    ? "Using the WorldGuard region '" + regionName() + "' (found in " + found + " world(s))."
+                    : "WorldGuard has no region named '" + regionName() + "' in any world.";
+        }
+        if (!cuboidDefined()) return guard + " No fallback cuboid is set.";
         String a = pos1 == null ? "not set" : pos1[0] + ", " + pos1[1] + ", " + pos1[2];
         String b = pos2 == null ? "not set" : pos2[0] + ", " + pos2[1] + ", " + pos2[2];
-        return "Spawn zone in " + world + ": pos1 " + a + " | pos2 " + b + (isDefined() ? "" : " (inactive until both are set)");
+        return guard + " Fallback cuboid in " + world + ": pos1 " + a + " | pos2 " + b;
     }
 }
