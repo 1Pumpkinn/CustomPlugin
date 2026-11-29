@@ -42,7 +42,7 @@ public final class FishingWeaponListener implements Listener {
         if (!plugin.getConfig().getBoolean("fishing.enabled", true)) return;
 
         Player player = event.getPlayer();
-        if (roll("fishing.weapon-chance-percent", 0.1)) {
+        if (roll("fishing.weapon-chance-percent", 500000000)) {
             List<String> ids = new ArrayList<>(registry.ids());
             ItemStack weapon = ids.isEmpty() ? null : registry.create(ids.get(ThreadLocalRandom.current().nextInt(ids.size())));
             if (weapon != null) {

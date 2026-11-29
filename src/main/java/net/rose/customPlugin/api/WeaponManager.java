@@ -29,6 +29,7 @@ public final class WeaponManager {
     private final Legendaries legendaries;
     private final WeaponRegistry registry;
     private final WeaponContext context;
+    private final OffhandRouter offhandRouter = new OffhandRouter();
     private final List<CustomWeapon> weapons = new ArrayList<>();
 
     public WeaponManager(JavaPlugin plugin, Legendaries legendaries, WeaponRegistry registry,
@@ -36,7 +37,7 @@ public final class WeaponManager {
         this.plugin = plugin;
         this.legendaries = legendaries;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths);
+        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter);
     }
 
     /** Wires the weapon in everywhere. Returns it, so {@code HuntersBow bow = weapons.register(new HuntersBow(this))} works. */
@@ -60,6 +61,11 @@ public final class WeaponManager {
         }
         weapons.add(weapon);
         return weapon;
+    }
+
+    /** Routes the offhand key between the weapon in the main hand and the one in the offhand. */
+    public OffhandRouter offhandRouter() {
+        return offhandRouter;
     }
 
     /** Every weapon registered through this manager, in registration order. */

@@ -24,7 +24,7 @@ public final class SkullBash extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Dash forward, knocking everyone you run into away and hurting them (works from the offhand too: tap F 3 times there to move it back to your main hand)"),
+                Ability.offhand("Dash forward, knocking everyone you run into away and hurting them (double tap F to move the shield between your main hand and offhand)"),
                 Ability.passive("Your helmet takes 20% less durability damage"));
     }
 

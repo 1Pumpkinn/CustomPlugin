@@ -1,9 +1,8 @@
 package net.rose.customPlugin.listener.shield;
 
 import net.kyori.adventure.bossbar.BossBar;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
+import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.item.shield.SkullBash;
 import net.rose.customPlugin.util.DeathMessages;
@@ -33,8 +32,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Skull Bash. F dashes forward: everyone the player runs into is knocked away and hurt (once per dash). Passive:
- * a helmet loses 20% less durability while the shield is held.
+ * Skull Bash. F dashes forward: everyone the player runs into is knocked away and hurt (once per dash). Tapping F
+ * twice swaps the shield between the main hand and the offhand. Passive: a helmet loses 20% less durability
+ * while the shield is held.
  */
 public final class SkullBashListener extends AbilityListener<SkullBash> {
 
@@ -47,14 +47,16 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private static final double KNOCKBACK = 1.1;
     private static final double KNOCKBACK_LIFT = 0.35;
     private static final double HELMET_WEAR = 0.8;
-    private static final int TAP_WINDOW_TICKS = 7;
-    private static final int TAPS_TO_SWAP = 3;
+    /** Longest wait between two F taps. Short, so the dash starts quickly after a single tap. */
+    private static final int TAP_WINDOW_TICKS = 6;
+    private static final int TAPS_TO_SWAP = 2;
 
     private final DeathMessages deaths;
+    private final OffhandRouter router;
     private final Map<UUID, BukkitTask> dashes = new HashMap<>();
     private final Map<UUID, Taps> taps = new HashMap<>();
 
-    /** F presses on a shield held in the offhand: how many so far, and the wait that decides what they mean. */
+    /** F presses on the shield: how many so far, and the wait that decides what they mean. */
     private static final class Taps {
         private int count;
         private BukkitTask wait;
@@ -63,24 +65,47 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     public SkullBashListener(WeaponContext context, SkullBash weapon) {
         super(context, weapon);
         this.deaths = context.deaths();
-    }
-
-    @Override
-    protected void onOffhand(Player player, boolean sneaking) {
-        startDash(player);
+        this.router = context.offhand();
     }
 
     /**
-     * F with the shield in the OFFHAND (the main-hand case is handled by the base class). One tap dashes, after a
-     * short wait to see if more taps follow; three quick taps put the shield back in the main hand instead.
+     * F with the shield in the MAIN hand, or F with another weapon in the main hand that could not use it (then the
+     * shield is in the offhand and just dashes). In the main hand it goes through the same tap counting as the
+     * offhand: one tap dashes, two move the shield to the other hand.
+     */
+    @Override
+    protected void onOffhand(Player player, boolean sneaking) {
+        if (!weapon.isWeapon(player.getInventory().getItemInMainHand())) {
+            startDash(player);
+            return;
+        }
+        // Dash on cooldown and another weapon in the offhand: that weapon gets the key.
+        if (!ready(player, DASH_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
+        tap(player, EquipmentSlot.HAND);
+    }
+
+    /**
+     * F with the shield in the OFFHAND and no other custom weapon in the main hand (a weapon there takes the key
+     * first, see {@link net.rose.customPlugin.api.AbilityListener}). Same tap counting as the main hand.
      */
     @EventHandler(ignoreCancelled = true)
     public void onOffhandTap(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
-        if (!weapon.isWeapon(player.getInventory().getItemInOffHand())) return;
-        if (weapon.isWeapon(player.getInventory().getItemInMainHand())) return;
+        PlayerInventory inventory = player.getInventory();
+        if (!weapon.isWeapon(inventory.getItemInOffHand())) return;
+        if (weapon.isWeapon(inventory.getItemInMainHand())) return;
+        if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
 
         event.setCancelled(true);
+        tap(player, EquipmentSlot.OFF_HAND);
+    }
+
+    /**
+     * Counts F presses. A single tap dashes once the short wait for a second tap is over; two quick taps swap the shield
+     * between the main hand and the offhand instead (no message).
+     */
+    private void tap(Player player, EquipmentSlot hand) {
+        consumedOffhand(player); // the press is spent here, so a weapon in the other hand stays out of it
         Taps state = taps.computeIfAbsent(player.getUniqueId(), id -> new Taps());
         if (state.wait != null) state.wait.cancel();
         state.count++;
@@ -92,16 +117,16 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
             inventory.setItemInMainHand(inventory.getItemInOffHand());
             inventory.setItemInOffHand(main);
             player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1.0f, 1.2f);
-            player.sendActionBar(Component.text("Skull Bash moved to your main hand", NamedTextColor.GRAY));
             return;
         }
 
         state.wait = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            int count = state.count;
             taps.remove(player.getUniqueId());
-            if (count == 1 && player.isOnline() && weapon.isWeapon(player.getInventory().getItemInOffHand())) {
-                startDash(player);
-            }
+            if (!player.isOnline()) return;
+            ItemStack held = hand == EquipmentSlot.HAND
+                    ? player.getInventory().getItemInMainHand()
+                    : player.getInventory().getItemInOffHand();
+            if (weapon.isWeapon(held)) startDash(player);
         }, TAP_WINDOW_TICKS);
     }
 

@@ -69,7 +69,7 @@ public final class SpawnZoneListener implements Listener {
         this.zone = zone;
         this.combat = combat;
         this.mountTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::checkMounts, 1L, 1L);
-        this.wallTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::updateWalls, 10L, 5L);
+        this.wallTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::updateWalls, 1L, 1L);
     }
 
     public void shutdown() {
@@ -260,11 +260,11 @@ public final class SpawnZoneListener implements Listener {
         return material.createBlockData();
     }
 
-    /** Every few ticks: shows players in combat the border of the zone as blocks, and hides it again when it isn't needed. */
+    /** Every tick: shows players in combat the border of the zone as blocks, and hides it again when it isn't needed. */
     private void updateWalls() {
         boolean enabled = active() && plugin.getConfig().getBoolean("combat.spawn-zone.wall.enabled", true);
         wallTicks++;
-        boolean resend = wallTicks % 2 == 0;
+        boolean resend = wallTicks % 10 == 0; // keeps the client copy alive; new blocks are sent the tick they appear
         BlockData fake = null;
 
         for (Player player : plugin.getServer().getOnlinePlayers()) {

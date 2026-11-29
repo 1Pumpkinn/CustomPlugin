@@ -38,6 +38,7 @@ import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.SpawnZone;
 import net.rose.customPlugin.util.TrueDamage;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CustomPlugin extends JavaPlugin {
@@ -93,6 +94,8 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
         this.weaponLimit = new WeaponLimit(this, legendaries);
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
+        weaponManager.offhandRouter().blockOffhandWhen(
+                player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         getServer().getPluginManager().registerEvents(new WeaponLimitListener(weaponLimit, limitNotifier), this);
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);

@@ -1,4 +1,5 @@
 {
+	"format_version": "26.3",
 	"credit": "Made with Blockbench",
 	"texture_size": [
 		64,
@@ -1938,50 +1939,60 @@
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [
-				-108.05,
-				-88.55,
-				-110.61
+				0,
+				-90,
+				0
 			],
 			"translation": [
-				-0.5,
-				-8,
+				-0.14,
+				-6.76,
 				2
+			],
+			"scale": [
+				0.9565,
+				0.9565,
+				0.9565
 			]
 		},
 		"thirdperson_lefthand": {
 			"rotation": [
-				107.74,
-				-84.2,
-				107.41
+				0,
+				-90,
+				0
 			],
 			"translation": [
-				0.25,
-				-7.75,
-				2.25
+				-0.14,
+				-6.76,
+				2
+			],
+			"scale": [
+				0.9565,
+				0.9565,
+				0.9565
 			]
 		},
 		"firstperson_righthand": {
 			"rotation": [
-				4,
-				-10,
-				-3
+				10,
+				-20,
+				5
 			],
 			"translation": [
-				-2,
-				-11,
-				6.5
+				6,
+				-12,
+				-8
 			]
 		},
 		"firstperson_lefthand": {
 			"rotation": [
-				-2,
-				-4,
-				-4
+				10,
+				-20,
+				5
 			],
 			"translation": [
-				0,
-				-10,
-				7.5
+				6,
+				-12,
+				-8
 			]
 		},
 		"ground": {

@@ -20,7 +20,9 @@ import java.util.List;
 /**
  * Base class for a weapon's listener. It already does what every weapon listener needs:
  * <ul>
- *   <li>the offhand key (F) with the weapon in the main hand calls {@link #onOffhand} and cancels the swap;</li>
+ *   <li>the offhand key (F) with the weapon in the main hand calls {@link #onOffhand} and cancels the swap; if that
+ *       did nothing (no cooldown started, nothing primed) and the offhand holds another custom weapon, that weapon's
+ *       {@link #onOffhand} runs instead;</li>
  *   <li>cooldown boss bars are hidden on quit and restored on join ({@link #onPlayerJoin} runs after that);</li>
  *   <li>every {@link PrimedAbility} made with {@link #primedAbility} is cancelled when the weapon is dropped or the
  *       player dies, and forgotten when they quit;</li>
@@ -36,16 +38,28 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected final JavaPlugin plugin;
     protected final CooldownBars cooldowns;
     protected final W weapon;
+    private final OffhandRouter router;
     private final List<PrimedAbility> primedAbilities = new ArrayList<>();
 
     protected AbilityListener(WeaponContext context, W weapon) {
         this.plugin = context.plugin();
         this.cooldowns = context.cooldowns();
         this.weapon = weapon;
+        this.router = context.offhand();
+        this.router.register(this);
     }
 
-    /** F pressed with the weapon in the main hand. The swap is cancelled for you. */
+    /**
+     * F pressed with the weapon in the main hand (or in the offhand, when the main-hand weapon could not use it).
+     * The swap is cancelled for you. An ability that ran must start a cooldown or prime itself, which is how the
+     * offhand weapon knows to stay out of it; call {@link #consumedOffhand} if the press was spent on something else.
+     */
     protected void onOffhand(Player player, boolean sneaking) {
+    }
+
+    /** Marks the F press as used, for a weapon that spent it without starting a cooldown (e.g. counting taps). */
+    protected final void consumedOffhand(Player player) {
+        cooldowns.markActivity(player);
     }
 
     /** Whether F with the weapon in hand is used by this weapon (and so cancelled). Default true. */
@@ -105,7 +119,16 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (!weapon.isWeapon(player.getInventory().getItemInMainHand())) return;
 
         event.setCancelled(true);
-        onOffhand(player, player.isSneaking());
+        boolean sneaking = player.isSneaking();
+
+        int before = cooldowns.activity(player);
+        onOffhand(player, sneaking);
+        if (cooldowns.activity(player) != before) return; // the main-hand weapon used its ability
+
+        // It could not (on cooldown...): the weapon in the offhand gets the key.
+        if (router.isOffhandBlocked(player)) return;
+        AbilityListener<?> other = router.listenerHolding(player.getInventory().getItemInOffHand(), this);
+        if (other != null && other.usesOffhand()) other.onOffhand(player, sneaking);
     }
 
     @EventHandler
