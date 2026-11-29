@@ -11,6 +11,9 @@ import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.effect.FrostEffects;
 import net.rose.customPlugin.item.Legendaries;
 import net.rose.customPlugin.item.WeaponLimit;
+import net.rose.customPlugin.item.shield.SkullBash;
+import net.rose.customPlugin.item.totem.SoulTotem;
+import net.rose.customPlugin.listener.player.FishingWeaponListener;
 import net.rose.customPlugin.item.WeaponRegistry;
 import net.rose.customPlugin.item.axe.VolcanicAxe;
 import net.rose.customPlugin.item.bow.HuntersBow;
@@ -83,6 +86,9 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new TempestTrident(this));
         weaponManager.register(new Hat(this));
         weaponManager.register(new HuntersBow(this));
+        weaponManager.register(new SkullBash(this));
+        weaponManager.register(new SoulTotem(this));
+        getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
         this.weaponLimit = new WeaponLimit(this, legendaries);

@@ -80,6 +80,18 @@ weapons:
   metalicmace:
     tier: 1
     price: 80
+  skullbash:
+    tier: 2
+    price: 40
+  soultotem:
+    tier: 1
+    price: 64
+
+# Fishing: every catch has these chances (in percent) to be a random custom weapon or a kill token instead.
+fishing:
+  enabled: true
+  weapon-chance-percent: 0.1
+  kill-token-chance-percent: 5
 
 # Weapon points. Every custom weapon in a player's inventory costs points, depending on its tier (see weapons above).
 # When the weapons a player carries add up to more than max-points, the weapon that goes over is disabled: it can't
