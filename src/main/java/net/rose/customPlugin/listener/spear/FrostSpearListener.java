@@ -124,9 +124,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || ticks >= DASH_TICKS) {
-                    if (player.isOnline() && !player.isDead()) {
-                        player.setVelocity(direction.clone().multiply(0.25)); // bleed the speed off
-                    }
+                    // No velocity change here: the player keeps the dash's momentum and normal physics slows it.
                     markStunArea(world, trail);
                     cancel();
                     return;

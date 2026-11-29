@@ -11,6 +11,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class MetalicMace extends CustomWeapon {
 
@@ -38,6 +40,16 @@ public final class MetalicMace extends CustomWeapon {
     @Override
     public void onDisable() {
         if (chains != null) chains.shutdown();
+    }
+
+    @Override
+    protected Set<String> skippedEnchants() {
+        return Set.of("fire_aspect"); // no fire aspect on the mace
+    }
+
+    @Override
+    protected Map<String, Integer> enchantLevels() {
+        return Map.of("wind_burst", 1); // wind burst I, not III
     }
 
     @Override

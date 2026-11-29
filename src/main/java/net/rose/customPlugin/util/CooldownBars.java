@@ -24,6 +24,9 @@ public final class CooldownBars {
 
     private static final long UPDATE_TICKS = 2L;
 
+    /** Every ability boss bar (cooldown and "ready") is this colour; the colour callers pass in is ignored. */
+    private static final BossBar.Color BAR_COLOR = BossBar.Color.RED;
+
     private final JavaPlugin plugin;
     private final Map<UUID, Map<String, Cooldown>> cooldowns = new HashMap<>();
     private final Map<UUID, Map<String, BossBar>> primed = new HashMap<>();
@@ -45,7 +48,7 @@ public final class CooldownBars {
         Cooldown previous = perPlayer.remove(id);
         if (previous != null) hide(player, previous);
 
-        Cooldown cooldown = new Cooldown(id, label, color, durationMs, System.currentTimeMillis() + durationMs);
+        Cooldown cooldown = new Cooldown(id, label, BAR_COLOR, durationMs, System.currentTimeMillis() + durationMs);
         perPlayer.put(id, cooldown);
         show(player, cooldown);
     }
@@ -71,7 +74,7 @@ public final class CooldownBars {
     public void prime(Player player, String id, String label, BossBar.Color color) {
         unprime(player, id);
         BossBar bar = BossBar.bossBar(Component.text(label + " - ready", NamedTextColor.WHITE), 1f,
-                color, BossBar.Overlay.PROGRESS);
+                BAR_COLOR, BossBar.Overlay.PROGRESS);
         primed.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>()).put(id, bar);
         player.showBossBar(bar);
     }

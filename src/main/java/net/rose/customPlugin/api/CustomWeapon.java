@@ -6,13 +6,16 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.util.MaxEnchants;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -99,6 +102,29 @@ public abstract class CustomWeapon {
         return Set.of();
     }
 
+    /**
+     * Removes the enchantments {@link #skippedEnchants()} leaves off from a weapon that was made before they were
+     * skipped (e.g. fire aspect on a mace). Returns true if anything was removed.
+     */
+    public final boolean stripSkippedEnchants(ItemStack stack) {
+        Set<String> skipped = skippedEnchants();
+        if (skipped.isEmpty() || stack == null || stack.isEmpty()) return false;
+
+        boolean changed = false;
+        for (Enchantment enchantment : new ArrayList<>(stack.getEnchantments().keySet())) {
+            if (skipped.contains(enchantment.getKey().getKey())) {
+                stack.removeEnchantment(enchantment);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** Enchantments (by key) that go on at a set level instead of their maximum, e.g. {@code Map.of("wind_burst", 1)}. */
+    protected Map<String, Integer> enchantLevels() {
+        return Map.of();
+    }
+
     /** Last chance to change the item's meta (attributes, flags, unbreakable...) before it is finished. */
     protected void customize(ItemMeta meta) {
     }
@@ -121,9 +147,10 @@ public abstract class CustomWeapon {
         meta.lore(abilities().stream().map(ability -> ability.toLore(color)).toList());
         meta.setItemModel(key); // resource pack model: customplugin:<keyName>
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+        meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
         customize(meta);
         item.setItemMeta(meta);
-        if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants()); // weapons always come fully enchanted
+        if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants(), enchantLevels()); // weapons always come fully enchanted
         finish(item);
         return item;
     }

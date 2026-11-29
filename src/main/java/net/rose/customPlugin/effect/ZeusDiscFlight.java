@@ -73,10 +73,12 @@ public final class ZeusDiscFlight {
     private static final double CATCH_DISTANCE = 1.4;
     private static final double HIT_MARGIN = 0.3;
     private static final int HIT_COOLDOWN_TICKS = 10;
+    /** Extra blocks the disc keeps flying forward after it hits something on the way out (once per throw). */
+    private static final double HIT_EXTRA_RANGE = 4.0;
     /** Hard backstop: max ticks spent flying home (60s). Time spent on the way out never counts towards it. */
     private static final int MAX_LIFETIME_TICKS = 1200;
-    /** Damage of the disc itself, in half hearts. */
-    private static final double DISC_DAMAGE = 6.0;
+    /** Damage of the disc itself, in half hearts: the same as an iron sword with Sharpness V (or a diamond sword with Sharpness III). */
+    private static final double DISC_DAMAGE = 9.0;
     private static final double KNOCKBACK = 0.4;
     private static final double FLIGHT_DIR_SMOOTHING = 0.5;
     /** Ticks without real movement on the way home before the disc is snapped back to a free cell. */
@@ -128,8 +130,10 @@ public final class ZeusDiscFlight {
     private final Map<UUID, Integer> lastHitTick = new HashMap<>();
     /** Entities already struck by lightning on this throw (a primed throw strikes each one once). */
     private final Set<UUID> struck = new HashSet<>();
-    /** The disc only damages one target per throw. */
+    /** The disc damages one target on the way out and one more on the way back (reset when it turns around). */
     private boolean hitSomeone;
+    /** Set once the disc has had its extra range for hitting something on the way out. */
+    private boolean rangeExtended;
 
     private ItemStack stack;
     private ItemDisplay display;
@@ -358,6 +362,7 @@ public final class ZeusDiscFlight {
         bestRemaining = Double.MAX_VALUE;
         ticksSinceRepath = REPATH_INTERVAL;
         lastHitTick.clear();
+        hitSomeone = false; // the way home gets its own hit
         world.playSound(
                 location(pos), Sound.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 0.3f, 1.8f);
     }
@@ -555,6 +560,10 @@ public final class ZeusDiscFlight {
         target.damage(DISC_DAMAGE, source);
         boolean landed = target.isDead() || target.getHealth() < before;
         if (landed) applyKnockback(target);
+        if (!returning && !rangeExtended) {
+            rangeExtended = true;
+            rangeLeft += HIT_EXTRA_RANGE; // keeps flying forward a bit longer before it turns around
+        }
         world.playSound(
                 target.getLocation(), Sound.ITEM_TRIDENT_HIT, SoundCategory.PLAYERS, 1.0f, 1.0f);
 

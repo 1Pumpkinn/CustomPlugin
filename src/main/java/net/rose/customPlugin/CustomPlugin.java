@@ -1,5 +1,6 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.command.CombatTagCommand;
 import net.rose.customPlugin.command.ShopCommand;
 import net.rose.customPlugin.command.WeaponPointsCommand;
 import net.rose.customPlugin.gui.ShopMenu;
@@ -86,6 +87,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new WeaponLimitListener(weaponLimit, limitNotifier), this);
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);
+        getServer().getPluginManager().registerEvents(new EnderChestCombatListener(combat, legendaries), this);
         getServer().getPluginManager().registerEvents(new EgapListener(), this);
         getServer().getPluginManager().registerEvents(new StunListener(frostEffects), this);
         new LungeCooldown(this).register();
@@ -117,13 +119,20 @@ public final class CustomPlugin extends JavaPlugin {
         }
 
         // Weapons keep the lore they were created with, so give existing ones the current description.
-        getServer().getPluginManager().registerEvents(new WeaponLoreRefresher(weaponRegistry, legendaries), this);
+        getServer().getPluginManager().registerEvents(new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken);
         getServer().getPluginManager().registerEvents(shopMenu, this);
         PluginCommand shopCommand = getCommand("shop");
         if (shopCommand != null) {
             shopCommand.setExecutor(new ShopCommand(shopMenu));
+        }
+
+        PluginCommand combatTagCommand = getCommand("combattag");
+        if (combatTagCommand != null) {
+            CombatTagCommand combatTag = new CombatTagCommand(combat);
+            combatTagCommand.setExecutor(combatTag);
+            combatTagCommand.setTabCompleter(combatTag);
         }
 
         WeaponPointsMenu weaponPointsMenu = new WeaponPointsMenu(this, weaponLimit, shopMenu);

@@ -18,6 +18,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.WindCharge;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -27,22 +29,23 @@ import org.bukkit.util.Vector;
 
 public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
 
-    private static final int PULL_RANGE = 20;
+    private static final int PULL_RANGE = 20;               // how far away an entity can be to pull it to u
     private static final double AIM_RAY_SIZE = 1.5;         // fat ray: the crosshair only has to pass near the target
     private static final double AIM_CONE_DEGREES = 14.0;    // fallback: nearest target inside this cone around the crosshair
-    private static final double PULL_SPEED = 1.0;           // blocks per tick
+    private static final double PULL_SPEED = 1.8;           // blocks per tick
     private static final double PULL_LIFT = 0.2;            // keeps the target off the floor while dragged
     private static final double PULL_STOP_DISTANCE = 2.0;
     private static final int PULL_MAX_TICKS = 12;
-    private static final long PULL_COOLDOWN_MS = 25_000;
+    private static final long PULL_COOLDOWN_MS = 15_000;
 
-    private static final int GRAPPLE_RANGE = 30;            // how far away a block can be to grapple to it
-    private static final double GRAPPLE_SPEED = 1.0;        // blocks per tick
+    private static final int GRAPPLE_RANGE = 35;            // how far away a block can be to grapple to it
+    private static final double GRAPPLE_SPEED = 1.6;        // blocks per tick
     private static final double GRAPPLE_STOP_DISTANCE = 1.6; // from the middle of the player to the point
     private static final int GRAPPLE_MAX_TICKS = 40;
     private static final int GRAPPLE_STUCK_TICKS = 4;       // no progress for this long (blocked) ends the pull
     private static final double GRAPPLE_EXIT_SPEED = 0.3;   // fraction of the pull's speed kept when it ends
 
+    private static final long HIT_COOLDOWN_MS = 15_000;   // the mace is on cooldown after it hits anything
     private static final String PULL_ID = "chain_pull";
 
     private final ChainEffects chains;
@@ -76,6 +79,29 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
         if (!(event.getEntity() instanceof WindCharge charge)) return;
         if (!(charge.getShooter() instanceof Player shooter)) return;
         if (chains.isChained(shooter)) event.setCancelled(true);
+    }
+
+    /** While the mace is on its hit cooldown it can't hurt anything. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMaceAttack(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
+        if (!attacker.hasCooldown(Material.MACE)) return;
+
+        event.setCancelled(true);
+    }
+
+    /** Hitting any player, mob or entity with the mace puts it on a 15s cooldown (hotbar overlay only, no boss bar). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMaceHit(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (event.getEntity().equals(attacker)) return;
+        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
+        if (attacker.hasCooldown(Material.MACE)) return;
+
+        attacker.setCooldown(Material.MACE, (int) (HIT_COOLDOWN_MS / 50));
     }
 
     @Override

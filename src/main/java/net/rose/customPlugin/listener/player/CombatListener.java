@@ -3,6 +3,7 @@ package net.rose.customPlugin.listener.player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -12,9 +13,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +32,9 @@ import java.util.UUID;
  * counts like a hit, so this works for every weapon: abilities deal their damage through the normal damage event
  * with the caster as the source. Hitting mobs does not put anyone in combat. Dying ends it.
  *
+ * <p>Leaving in combat (quitting or timing out) is combat logging: the player dies, everything they carry drops on
+ * the floor. A server stop or restart is not punished: nobody is killed, combat is just cleared. Being kicked isn't punished either.
+ *
  * <p>Players with {@link #BYPASS_PERMISSION} are never put in combat and can always run commands.
  */
 public final class CombatListener implements Listener {
@@ -38,9 +46,13 @@ public final class CombatListener implements Listener {
     private final JavaPlugin plugin;
     /** Player -> when their combat ends (System.currentTimeMillis). */
     private final Map<UUID, Long> combatEnds = new HashMap<>();
-    /** Player -> the last player who hit them, so a kill ends the killer's combat even when the death has no killer. */
+    /** Player -> the latest player who hit them. When that player dies, this player's combat ends. */
     private final Map<UUID, UUID> lastAttacker = new HashMap<>();
+    /** Player -> the latest player they hit. Used only while nobody has hit them (see {@link #onDeath}). */
+    private final Map<UUID, UUID> lastTarget = new HashMap<>();
     private final BukkitTask task;
+    /** Set when the plugin is shutting down, so the players removed at that point aren't treated as combat loggers. */
+    private volatile boolean stopping;
 
     public CombatListener(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -50,9 +62,11 @@ public final class CombatListener implements Listener {
     }
 
     public void shutdown() {
+        stopping = true;
         task.cancel();
         combatEnds.clear();
         lastAttacker.clear();
+        lastTarget.clear();
     }
 
     // ---- state ------------------------------------------------------------------------------------------------------
@@ -109,6 +123,7 @@ public final class CombatListener implements Listener {
             }
             if (player != null) announceEnd(player);
             lastAttacker.remove(entry.getKey());
+            lastTarget.remove(entry.getKey());
             return true;
         });
     }
@@ -141,6 +156,7 @@ public final class CombatListener implements Listener {
         tag(victim);
         tag(attacker);
         lastAttacker.put(victim.getUniqueId(), attacker.getUniqueId());
+        lastTarget.put(attacker.getUniqueId(), victim.getUniqueId());
     }
 
     private static Player attackerOf(EntityDamageByEntityEvent event) {
@@ -152,18 +168,59 @@ public final class CombatListener implements Listener {
         return null;
     }
 
-    /** Dying ends the victim's combat, and killing a player ends the killer's. */
+    /**
+     * Dying ends the victim's own combat, and ends the combat of everyone the victim was the latest opponent of:
+     * a player is out of combat when the latest player who hit them dies, even if others hit them earlier and are
+     * still alive. A player nobody has hit (they only attacked) is freed when the last player they hit dies.
+     */
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        Player victim = event.getEntity();
-        Player killer = victim.getKiller();
-        if (killer == null) {
-            UUID last = lastAttacker.get(victim.getUniqueId());
-            if (last != null) killer = plugin.getServer().getPlayer(last);
+        UUID dead = event.getEntity().getUniqueId();
+
+        combatEnds.remove(dead);
+        lastAttacker.remove(dead);
+        lastTarget.remove(dead);
+
+        for (UUID id : new ArrayList<>(combatEnds.keySet())) {
+            UUID hitMeLast = lastAttacker.get(id);
+            boolean freed = hitMeLast != null ? hitMeLast.equals(dead) : dead.equals(lastTarget.get(id));
+            if (!freed) continue;
+
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null) end(player);
+            else combatEnds.remove(id);
+            lastAttacker.remove(id);
+            lastTarget.remove(id);
         }
-        combatEnds.remove(victim.getUniqueId());
-        lastAttacker.remove(victim.getUniqueId());
-        if (killer != null && !killer.equals(victim)) end(killer);
+    }
+
+    /** Combat logging: leaving in combat kills the player and drops all their items (no ban). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        boolean wasInCombat = isInCombat(player);
+
+        // Combat never outlives the session, whatever happens below.
+        combatEnds.remove(player.getUniqueId());
+
+        if (!wasInCombat || player.hasPermission(BYPASS_PERMISSION)) return;
+        if (plugin.getServer().isStopping() || stopping) return; // restart / stop: nobody is punished
+
+        PlayerQuitEvent.QuitReason reason = event.getReason();
+        if (reason != PlayerQuitEvent.QuitReason.DISCONNECTED && reason != PlayerQuitEvent.QuitReason.TIMED_OUT) {
+            return; // kicked (by an admin, or by the server closing) is not combat logging
+        }
+
+        // Everything on the floor, whatever the keepInventory gamerule says.
+        Location where = player.getLocation();
+        PlayerInventory inventory = player.getInventory();
+        for (ItemStack stack : inventory.getContents()) {
+            if (stack == null || stack.getType().isAir()) continue;
+            where.getWorld().dropItemNaturally(where, stack);
+        }
+        inventory.clear();
+
+        player.setHealth(0.0);
     }
 
     // ---- blocking ---------------------------------------------------------------------------------------------------

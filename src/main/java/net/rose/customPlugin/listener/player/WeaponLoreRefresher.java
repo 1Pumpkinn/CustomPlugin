@@ -1,6 +1,8 @@
 package net.rose.customPlugin.listener.player;
 
 import net.kyori.adventure.text.Component;
+import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.item.Legendaries;
 import net.rose.customPlugin.item.WeaponRegistry;
 import org.bukkit.entity.Item;
@@ -11,23 +13,26 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Lore is stored on the item when it is created, so weapons made before a description changed would keep showing the
- * old one forever. This gives them the current description when their owner joins or picks them up. Only the lore
- * changes: names, enchantments and everything else on the item stay as they are.
+ * old one forever. This gives them the current description when their owner joins or picks them up. Only the lore, the
+ * unbreakable flag and enchantments the weapon no longer gets change: names and everything else stay as they are.
  */
 public final class WeaponLoreRefresher implements Listener {
 
     private final WeaponRegistry registry;
     private final Legendaries legendaries;
+    private final WeaponManager weapons;
 
-    public WeaponLoreRefresher(WeaponRegistry registry, Legendaries legendaries) {
+    public WeaponLoreRefresher(WeaponRegistry registry, Legendaries legendaries, WeaponManager weapons) {
         this.registry = registry;
         this.legendaries = legendaries;
+        this.weapons = weapons;
     }
 
     @EventHandler
@@ -48,7 +53,7 @@ public final class WeaponLoreRefresher implements Listener {
         if (refresh(stack)) item.setItemStack(stack);
     }
 
-    /** Returns true if the stack's lore was changed. */
+    /** Returns true if the stack's lore, unbreakable flag or skipped enchantments were changed. */
     private boolean refresh(ItemStack stack) {
         Legendaries.Weapon weapon = legendaries.identify(stack);
         if (weapon == null) return false;
@@ -56,9 +61,25 @@ public final class WeaponLoreRefresher implements Listener {
         ItemStack fresh = registry.create(weapon.id());
         if (fresh == null) return false;
 
+        boolean changed = false;
+
         List<Component> lore = fresh.lore();
-        if (Objects.equals(stack.lore(), lore)) return false;
-        stack.lore(lore);
-        return true;
+        if (!Objects.equals(stack.lore(), lore)) {
+            stack.lore(lore);
+            changed = true;
+        }
+
+        // Weapons made before they became unbreakable get that too.
+        ItemMeta meta = stack.getItemMeta();
+        if (!meta.isUnbreakable()) {
+            meta.setUnbreakable(true);
+            stack.setItemMeta(meta);
+            changed = true;
+        }
+
+        // Enchantments a weapon no longer gets (e.g. fire aspect on the mace) are quietly taken off old copies.
+        CustomWeapon definition = weapons.byId(weapon.id());
+        if (definition != null && definition.stripSkippedEnchants(stack)) changed = true;
+        return changed;
     }
 }

@@ -11,6 +11,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -40,6 +41,14 @@ public final class MaxEnchants {
 
     /** Like {@link #apply(ItemStack)}, but never adds the named enchantments (e.g. "fire_aspect"). */
     public static void apply(ItemStack item, Set<String> skip) {
+        apply(item, skip, Map.of());
+    }
+
+    /**
+     * Like {@link #apply(ItemStack, Set)}, but an enchantment named in {@code levels} (e.g. "wind_burst" -> 1) is
+     * put on at that level instead of its maximum (never above its maximum).
+     */
+    public static void apply(ItemStack item, Set<String> skip, Map<String, Integer> levels) {
         Registry<Enchantment> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
 
         Set<Enchantment> ordered = new LinkedHashSet<>();
@@ -64,7 +73,8 @@ public final class MaxEnchants {
                 }
             }
             if (conflicts) continue;
-            item.addUnsafeEnchantment(enchantment, enchantment.getMaxLevel());
+            int level = Math.min(levels.getOrDefault(name, enchantment.getMaxLevel()), enchantment.getMaxLevel());
+            item.addUnsafeEnchantment(enchantment, Math.max(1, level));
             applied.add(enchantment);
         }
 

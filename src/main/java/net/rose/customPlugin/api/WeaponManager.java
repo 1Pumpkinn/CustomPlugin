@@ -67,6 +67,14 @@ public final class WeaponManager {
         return Collections.unmodifiableList(weapons);
     }
 
+    /** The registered weapon with this id, or null. */
+    public CustomWeapon byId(String id) {
+        for (CustomWeapon weapon : weapons) {
+            if (weapon.id().equals(id)) return weapon;
+        }
+        return null;
+    }
+
     /** Call from onDisable: lets each weapon end what it has running. One weapon failing does not stop the others. */
     public void shutdown() {
         for (CustomWeapon weapon : weapons) {

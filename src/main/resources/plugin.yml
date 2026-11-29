@@ -43,6 +43,12 @@ commands:
     aliases: [ weaponshop ]
     permission: customplugin.shop
 
+  combattag:
+    description: Put yourself (or another player) in combat, for testing
+    usage: /combattag [player]
+    aliases: [ tagme ]
+    permission: customplugin.combattag
+
 permissions:
   customplugin.reload:
     description: Allows /customplugin reload and reset
@@ -62,6 +68,9 @@ permissions:
   customplugin.shop:
     description: Allows /shop
     default: true
+  customplugin.combattag:
+    description: Allows /combattag
+    default: op
   customplugin.weaponlimit.bypass:
     description: Not affected by the weapon limit (weapon-limit in config.yml)
     default: false
