@@ -24,7 +24,7 @@ public final class MaxEnchants {
 
     /** Preferred enchantments, in order. Anything the item can take that is not listed comes after these. */
     private static final List<String> PRIORITY = List.of(
-            "sharpness", "density", "power", "impaling", "lunge",
+            "sharpness", "density", "power", "impaling",
             "fire_aspect", "flame", "punch", "looting", "sweeping_edge",
             "wind_burst", "breach", "loyalty", "channeling",
             "efficiency", "unbreaking", "fortune", "infinity", "mending");

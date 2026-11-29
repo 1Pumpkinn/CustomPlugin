@@ -173,7 +173,7 @@ public final class WeaponPointsMenu implements Listener {
         ItemMeta meta = item.getItemMeta();
         meta.displayName(line("Weapon Shop", NamedTextColor.GREEN));
         meta.lore(List.of(line("Buy weapons with kill tokens", NamedTextColor.GRAY),
-                line("Click to open (or use /shop)", NamedTextColor.YELLOW)));
+                line("Click to open", NamedTextColor.YELLOW)));
         item.setItemMeta(meta);
         return item;
     }
@@ -182,7 +182,7 @@ public final class WeaponPointsMenu implements Listener {
         ItemStack item = new ItemStack(Material.BARRIER);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(line("You aren't carrying any weapons", NamedTextColor.RED));
-        meta.lore(List.of(line("Buy some in the weapon shop (/shop)", NamedTextColor.GRAY)));
+        meta.lore(List.of(line("Buy some in the weapon shop", NamedTextColor.GRAY)));
         item.setItemMeta(meta);
         return item;
     }

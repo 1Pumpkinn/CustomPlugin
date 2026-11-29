@@ -49,7 +49,15 @@ commands:
     aliases: [ tagme ]
     permission: customplugin.combattag
 
+  spawnzone:
+    description: Set the spawn zone players in combat can't enter
+    usage: /spawnzone <pos1|pos2|radius|clear|info>
+    permission: customplugin.spawnzone
+
 permissions:
+  customplugin.spawnzone:
+    description: Allows /spawnzone
+    default: op
   customplugin.reload:
     description: Allows /customplugin reload and reset
     default: op
@@ -66,8 +74,11 @@ permissions:
     description: Allows /weaponpoints
     default: true
   customplugin.shop:
-    description: Allows /shop
+    description: "Allows /shop. Typing it in chat is blocked for players without customplugin.shop.type, but an NPC can still run it"
     default: true
+  customplugin.shop.type:
+    description: Allows typing /shop in chat
+    default: op
   customplugin.combattag:
     description: Allows /combattag
     default: op

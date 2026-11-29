@@ -2,6 +2,7 @@ package net.rose.customPlugin;
 
 import net.rose.customPlugin.command.CombatTagCommand;
 import net.rose.customPlugin.command.ShopCommand;
+import net.rose.customPlugin.command.SpawnZoneCommand;
 import net.rose.customPlugin.command.WeaponPointsCommand;
 import net.rose.customPlugin.gui.ShopMenu;
 import net.rose.customPlugin.gui.WeaponPointsMenu;
@@ -31,6 +32,7 @@ import net.rose.customPlugin.command.WeaponPackCommand;
 import net.rose.customPlugin.util.ConfigMigrator;
 import net.rose.customPlugin.util.CooldownBars;
 import net.rose.customPlugin.util.DeathMessages;
+import net.rose.customPlugin.util.SpawnZone;
 import net.rose.customPlugin.util.TrueDamage;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -45,6 +47,7 @@ public final class CustomPlugin extends JavaPlugin {
     private WeaponLimit weaponLimit;
     private WeaponLimitNotifier limitNotifier;
     private CombatListener combat;
+    private SpawnZoneListener spawnZoneListener;
 
     @Override
     public void onEnable() {
@@ -88,9 +91,17 @@ public final class CustomPlugin extends JavaPlugin {
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new EnderChestCombatListener(combat, legendaries), this);
+        SpawnZone spawnZone = new SpawnZone(this);
+        this.spawnZoneListener = new SpawnZoneListener(this, spawnZone, combat);
+        getServer().getPluginManager().registerEvents(spawnZoneListener, this);
+        PluginCommand spawnZoneCommand = getCommand("spawnzone");
+        if (spawnZoneCommand != null) {
+            SpawnZoneCommand spawnZoneExecutor = new SpawnZoneCommand(spawnZone);
+            spawnZoneCommand.setExecutor(spawnZoneExecutor);
+            spawnZoneCommand.setTabCompleter(spawnZoneExecutor);
+        }
         getServer().getPluginManager().registerEvents(new EgapListener(), this);
         getServer().getPluginManager().registerEvents(new StunListener(frostEffects), this);
-        new LungeCooldown(this).register();
         getServer().getPluginManager().registerEvents(new MaceDamageCap(), this);
         getServer().getPluginManager().registerEvents(new DroppedItemGlow(this, killToken, legendaries), this);
 
@@ -127,6 +138,8 @@ public final class CustomPlugin extends JavaPlugin {
         if (shopCommand != null) {
             shopCommand.setExecutor(new ShopCommand(shopMenu));
         }
+        getServer().getPluginManager().registerEvents(new ShopkeeperShopListener(this, shopMenu), this);
+        getServer().getPluginManager().registerEvents(new ShopCommandGuard(this), this);
 
         PluginCommand combatTagCommand = getCommand("combattag");
         if (combatTagCommand != null) {
@@ -148,6 +161,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (packManager != null) packManager.stop();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
+        if (spawnZoneListener != null) spawnZoneListener.shutdown();
         if (weaponLimit != null) weaponLimit.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();

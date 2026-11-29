@@ -20,8 +20,7 @@ public final class TricksterBow extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Prime your next shot to fire 3 stronger arrows that bounce between players and mobs"),
-                Ability.passive("Shots have a 10% chance to swap the hit player's held item with another hotbar slot"));
+                Ability.offhand("Prime your next arrow to inflict a random negative potion effect on whatever it hits"));
     }
 
     @Override
