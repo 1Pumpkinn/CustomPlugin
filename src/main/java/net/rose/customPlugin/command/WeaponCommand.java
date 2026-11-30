@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon;
+package net.rose.customPlugin.command;
 
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.kyori.adventure.text.Component;

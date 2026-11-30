@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.misc;
+package net.rose.customPlugin.listener;
 
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

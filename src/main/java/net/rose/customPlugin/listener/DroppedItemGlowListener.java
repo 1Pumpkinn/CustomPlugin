@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon;
+package net.rose.customPlugin.listener;
 
 import net.rose.customPlugin.api.registry.Legendaries;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
@@ -35,7 +35,7 @@ import java.util.Map;
  * hundreds of blocks away instead of the ~32 blocks an item entity is tracked at.
  * See {@code dropped-item-beacon} in config.yml.
  */
-public final class DroppedItemGlow implements Listener {
+public final class DroppedItemGlowListener implements Listener {
 
     private static final double BEAM_START_OFFSET = 0.5;
 
@@ -57,7 +57,7 @@ public final class DroppedItemGlow implements Listener {
     /** Whether the beam is drawn on the current pulse. Flips every pulse while blinking. */
     private boolean lit = true;
 
-    public DroppedItemGlow(JavaPlugin plugin, KillToken killToken, Legendaries legendaries) {
+    public DroppedItemGlowListener(JavaPlugin plugin, KillToken killToken, Legendaries legendaries) {
         this.namespace = plugin.getName().toLowerCase(Locale.ROOT);
         this.killToken = killToken;
         this.legendaries = legendaries;

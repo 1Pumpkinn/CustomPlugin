@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon;
+package net.rose.customPlugin.listener;
 
 import net.rose.customPlugin.api.registry.Legendaries;
 import net.kyori.adventure.text.Component;

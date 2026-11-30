@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.misc;
+package net.rose.customPlugin.listener;
 
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.weapon.killtoken.KillToken;

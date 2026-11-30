@@ -26,11 +26,11 @@ import net.rose.customPlugin.spawn.SpawnZone;
 import net.rose.customPlugin.spawn.SpawnZoneCommand;
 import net.rose.customPlugin.spawn.SpawnZoneListener;
 import net.rose.customPlugin.util.ConfigMigrator;
-import net.rose.customPlugin.weapon.DroppedItemGlow;
-import net.rose.customPlugin.weapon.LegendaryDeathListener;
-import net.rose.customPlugin.weapon.WeaponCommand;
-import net.rose.customPlugin.weapon.WeaponEnchantCommand;
-import net.rose.customPlugin.weapon.WeaponLoreRefresher;
+import net.rose.customPlugin.listener.DroppedItemGlowListener;
+import net.rose.customPlugin.listener.LegendaryDeathListener;
+import net.rose.customPlugin.command.WeaponCommand;
+import net.rose.customPlugin.command.WeaponEnchantCommand;
+import net.rose.customPlugin.listener.WeaponLoreRefresher;
 import net.rose.customPlugin.weapon.axeblade.AxeBlade;
 import net.rose.customPlugin.weapon.bloodthirstscythe.BloodthirstScythe;
 import net.rose.customPlugin.weapon.disc.WeaponReturns;
@@ -44,8 +44,8 @@ import net.rose.customPlugin.weapon.killtoken.KillTokenListener;
 import net.rose.customPlugin.weapon.magneticdisc.MagneticDisc;
 import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
-import net.rose.customPlugin.weapon.misc.EgapListener;
-import net.rose.customPlugin.weapon.misc.FishingWeaponListener;
+import net.rose.customPlugin.listener.EgapListener;
+import net.rose.customPlugin.listener.FishingWeaponListener;
 import net.rose.customPlugin.weapon.moleminer.MoleMiner;
 import net.rose.customPlugin.weapon.moleminer.ToggleCommand;
 import net.rose.customPlugin.weapon.petalblade.PetalBlade;
@@ -144,7 +144,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new EgapListener(), this);
         getServer().getPluginManager().registerEvents(new StunListener(frostEffects), this);
         getServer().getPluginManager().registerEvents(new MaceDamageCap(), this);
-        getServer().getPluginManager().registerEvents(new DroppedItemGlow(this, killToken, legendaries), this);
+        getServer().getPluginManager().registerEvents(new DroppedItemGlowListener(this, killToken, legendaries), this);
 
         // The pack is bundled in this jar and served by a built-in HTTP server (see resource-pack in config.yml).
         this.packManager = new ResourcePackManager(this, getFile());
