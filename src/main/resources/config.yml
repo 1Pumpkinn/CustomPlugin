@@ -93,23 +93,23 @@ weapons:
     tier: 2
     price: 48
   axeblade:
-    tier: 3
+    tier: 1
     price: 16
   # Turtle Shell armor: 1 weapon point per piece, but only 3 for the full set (see weapon-limit.sets).
   turtlehelmet:
-    tier: 3
+    tier: 2
     price: 48
     points: 1
   turtlechestplate:
-    tier: 3
+    tier: 2
     price: 48
     points: 1
   turtleleggings:
-    tier: 3
+    tier: 2
     price: 48
     points: 1
   turtleboots:
-    tier: 3
+    tier: 2
     price: 48
     points: 1
 
