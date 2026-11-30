@@ -17,6 +17,8 @@ import net.rose.customPlugin.limit.WeaponPointsCommand;
 import net.rose.customPlugin.limit.WeaponPointsMenu;
 import net.rose.customPlugin.pack.ResourcePackManager;
 import net.rose.customPlugin.pack.WeaponPackCommand;
+import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.shop.ShopCommand;
 import net.rose.customPlugin.shop.ShopCommandGuard;
 import net.rose.customPlugin.shop.ShopMenu;
@@ -174,14 +176,30 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager), this);
         getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
 
-        ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken);
+        ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Weapon Shop", "weapon",
+                id -> shopCategoryOf(id) == ShopCategory.WEAPON);
         getServer().getPluginManager().registerEvents(shopMenu, this);
         PluginCommand shopCommand = getCommand("shop");
         if (shopCommand != null) {
             shopCommand.setExecutor(new ShopCommand(shopMenu));
         }
-        getServer().getPluginManager().registerEvents(new ShopkeeperShopListener(this, shopMenu), this);
-        getServer().getPluginManager().registerEvents(new ShopCommandGuard(this), this);
+        getServer().getPluginManager().registerEvents(
+                new ShopkeeperShopListener(this, shopMenu, "shopkeepers.open-shop-names"), this);
+        getServer().getPluginManager().registerEvents(
+                new ShopCommandGuard(this, "shop", "Use the shop NPC to open the shop."), this);
+
+        // The armor shop: the same menu, for armor only. Opened by its own NPC, never typed.
+        ShopMenu armorShopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Armor Shop", "armor piece",
+                id -> shopCategoryOf(id) == ShopCategory.ARMOR);
+        getServer().getPluginManager().registerEvents(armorShopMenu, this);
+        PluginCommand armorShopCommand = getCommand("armorshop");
+        if (armorShopCommand != null) {
+            armorShopCommand.setExecutor(new ShopCommand(armorShopMenu));
+        }
+        getServer().getPluginManager().registerEvents(
+                new ShopkeeperShopListener(this, armorShopMenu, "shopkeepers.open-armor-shop-names"), this);
+        getServer().getPluginManager().registerEvents(
+                new ShopCommandGuard(this, "armorshop", "Use the Armor Shop NPC to open the armor shop."), this);
 
         PluginCommand toggleCommand = getCommand("toggle");
         if (toggleCommand != null) {
@@ -203,6 +221,12 @@ public final class CustomPlugin extends JavaPlugin {
         if (weaponPointsCommand != null) {
             weaponPointsCommand.setExecutor(new WeaponPointsCommand(weaponPointsMenu));
         }
+    }
+
+    /** Which shop sells this registered id; anything unknown counts as a weapon. */
+    private ShopCategory shopCategoryOf(String id) {
+        CustomWeapon weapon = weaponManager.byId(id);
+        return weapon == null ? ShopCategory.WEAPON : weapon.shopCategory();
     }
 
     @Override

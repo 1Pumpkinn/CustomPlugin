@@ -30,9 +30,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /**
- * /shop: weapons for sale in kill tokens, one page per tier (the tabs along the bottom row switch pages).
+ * /shop and /armorshop (one instance each, see {@code include}): items for sale in kill tokens, one page per tier (the tabs along the bottom row switch pages).
  * Each page lists its weapons from the lowest price to the highest. Clicking a weapon takes the tokens out of the player's inventory and gives them the weapon.
  *
  * <p>Prices come from config.yml (see WeaponSettings). A weapon's price is, in order: {@code weapons.<id>.price},
@@ -55,9 +56,13 @@ public final class ShopMenu implements Listener {
     private final WeaponRegistry weapons;
     private final WeaponLimit limit;
     private final KillToken killToken;
+    private final String title;
+    private final String noun;
+    private final Predicate<String> include;
 
     /** Marks an inventory as this menu and remembers its state: the tier on show and what sits in which slot. */
     private static final class Holder implements InventoryHolder {
+        private final ShopMenu owner;
         private Inventory inventory;
         private final Map<String, Integer> tierOf = new LinkedHashMap<>(); // weapon id -> tier, in registry order
         private final List<Integer> tiers = new ArrayList<>();             // tiers that have weapons, lowest first
@@ -65,17 +70,30 @@ public final class ShopMenu implements Listener {
         private final Map<Integer, String> weaponAt = new HashMap<>();
         private final Map<Integer, Integer> tabAt = new HashMap<>();
 
+        private Holder(ShopMenu owner) {
+            this.owner = owner;
+        }
+
         @Override
         public Inventory getInventory() {
             return inventory;
         }
     }
 
-    public ShopMenu(JavaPlugin plugin, WeaponRegistry weapons, WeaponLimit limit, KillToken killToken) {
+    /**
+     * @param title   the menu title ("Weapon Shop", "Armor Shop")
+     * @param noun    what a page holds, for the tab lore ("weapon", "armor piece")
+     * @param include which registered ids this shop sells
+     */
+    public ShopMenu(JavaPlugin plugin, WeaponRegistry weapons, WeaponLimit limit, KillToken killToken,
+                    String title, String noun, Predicate<String> include) {
         this.plugin = plugin;
         this.weapons = weapons;
         this.limit = limit;
         this.killToken = killToken;
+        this.title = title;
+        this.noun = noun;
+        this.include = include;
     }
 
     /** What a weapon costs in kill tokens (see the class comment for where the price comes from). */
@@ -84,8 +102,9 @@ public final class ShopMenu implements Listener {
     }
 
     public void open(Player player) {
-        Holder holder = new Holder();
+        Holder holder = new Holder(this);
         for (String id : weapons.ids()) {
+            if (!include.test(id)) continue;
             Legendaries.Weapon weapon = limit.identify(weapons.create(id));
             if (weapon != null) holder.tierOf.put(id, limit.tierOf(weapon));
         }
@@ -95,7 +114,7 @@ public final class ShopMenu implements Listener {
         if (holder.tiers.isEmpty()) return;
         holder.tier = holder.tiers.get(0);
 
-        Inventory inventory = Bukkit.createInventory(holder, ROWS * 9, Component.text("Weapon Shop", NamedTextColor.DARK_GRAY));
+        Inventory inventory = Bukkit.createInventory(holder, ROWS * 9, Component.text(title, NamedTextColor.DARK_GRAY));
         holder.inventory = inventory;
 
         populate(holder, player);
@@ -147,7 +166,7 @@ public final class ShopMenu implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof Holder holder)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof Holder holder) || holder.owner != this) return;
         event.setCancelled(true); // nothing can be taken out of, put into or moved around in the menu
 
         if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -173,7 +192,7 @@ public final class ShopMenu implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Holder) {
+        if (event.getView().getTopInventory().getHolder() instanceof Holder holder && holder.owner == this) {
             event.setCancelled(true);
         }
     }
@@ -267,7 +286,7 @@ public final class ShopMenu implements Listener {
         ItemMeta meta = item.getItemMeta();
         meta.displayName(line("Tier " + tier, selected ? NamedTextColor.YELLOW : NamedTextColor.GOLD));
         meta.lore(List.of(
-                line(count + (count == 1 ? " weapon" : " weapons"), NamedTextColor.GRAY),
+                line(count + " " + noun + (count == 1 ? "" : "s"), NamedTextColor.GRAY),
                 line("Costs " + (points == 1 ? "1 weapon point" : points + " weapon points") + " by default", NamedTextColor.GRAY),
                 line(selected ? "Viewing" : "Click to view", selected ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
         meta.setEnchantmentGlintOverride(selected);

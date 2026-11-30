@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.turtlearmor;
 
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.api.WeaponManager;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Enchantable;
@@ -26,7 +27,7 @@ import java.util.Set;
 
 /**
  * The Turtle Shell armor set. Every piece is a normal custom weapon ({@link CustomWeapon}), so it is in /weapon, the
- * shop (48 kill tokens each) and the weapon limit (1 point per piece, 3 for the whole set: see
+ * armor shop (48 kill tokens each) and the weapon limit (1 point per piece, 3 for the whole set: see
  * {@code weapon-limit.sets} in config.yml). The helmet is a vanilla turtle shell helmet with its vanilla texture; the
  * other three pieces have their own item textures and wear the {@code customplugin:turtle} equipment model.
  */
@@ -182,6 +183,11 @@ public final class TurtleArmor {
                 item.setData(DataComponentTypes.EQUIPPABLE,
                         Equippable.equippable(piece.slot).assetId(ASSET_ID).build());
             }
+        }
+
+        @Override
+        public ShopCategory shopCategory() {
+            return ShopCategory.ARMOR;
         }
 
         @Override

@@ -202,3 +202,7 @@ combat:
 # normally. Leave the list empty to turn the hook off.
 shopkeepers:
   open-shop-names: ["Weapon Shop"]
+  # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
+  open-armor-shop-names: ["Armor Shop"]
+  # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
+  open-armor-shop-names: ["Armor Shop"]

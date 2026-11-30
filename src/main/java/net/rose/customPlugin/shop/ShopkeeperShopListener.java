@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lets a Shopkeepers NPC open this plugin's weapon shop ({@code shopkeepers.open-shop-names} in config.yml). Shopkeepers
- * can't run commands, so instead of a command the trading screen it is about to open is swapped for {@link ShopMenu}.
+ * Lets a Shopkeepers NPC open one of this plugin's shops (the weapon shop: {@code shopkeepers.open-shop-names}, the armor shop: {@code shopkeepers.open-armor-shop-names} in config.yml). Shopkeepers
+ * can't run commands, so instead of a command the trading screen it is about to open is swapped for the {@link ShopMenu}.
  *
  * <p>No Shopkeepers API is used (so no version breakage): the trading screen is a merchant inventory, the shopkeeper is
  * the NPC the player is looking at, and its name is matched against the config. The Shopkeepers editor is a chest
@@ -28,10 +28,13 @@ public final class ShopkeeperShopListener implements Listener {
 
     private final JavaPlugin plugin;
     private final ShopMenu menu;
+    private final String configKey;
 
-    public ShopkeeperShopListener(JavaPlugin plugin, ShopMenu menu) {
+    /** @param configKey the config list of NPC names that open this menu ("shopkeepers.open-shop-names") */
+    public ShopkeeperShopListener(JavaPlugin plugin, ShopMenu menu, String configKey) {
         this.plugin = plugin;
         this.menu = menu;
+        this.configKey = configKey;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -39,7 +42,7 @@ public final class ShopkeeperShopListener implements Listener {
         if (event.getInventory().getType() != InventoryType.MERCHANT) return;
         if (!(event.getPlayer() instanceof Player player)) return;
 
-        List<String> names = plugin.getConfig().getStringList("shopkeepers.open-shop-names");
+        List<String> names = plugin.getConfig().getStringList(configKey);
         if (names.isEmpty()) return;
 
         Entity target = player.getTargetEntity(REACH);

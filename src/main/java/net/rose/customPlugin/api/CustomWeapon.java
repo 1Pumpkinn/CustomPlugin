@@ -78,6 +78,11 @@ public abstract class CustomWeapon {
         return 2;
     }
 
+    /** Which shop sells this: the weapon shop (default) or the armor shop. Armor is never in the weapon shop. */
+    public ShopCategory shopCategory() {
+        return ShopCategory.WEAPON;
+    }
+
     /** Shop price in kill tokens written to config.yml the first time the weapon is registered. */
     public int defaultPrice() {
         return 32;
