@@ -1,6 +1,7 @@
 package net.rose.customPlugin.item.armor;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Enchantable;
 import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
@@ -8,14 +9,20 @@ import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponManager;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Turtle Shell armor set. Every piece is a normal custom weapon ({@link CustomWeapon}), so it is in /weapon, the
@@ -32,20 +39,23 @@ public final class TurtleArmor {
     public static final int LOW_HEALTH_HEARTS = 4;
     public static final int TURTLE_SECONDS = 5;
     public static final int TURTLE_COOLDOWN_SECONDS = 120;
+    /** Diamond armor's toughness on every piece, and its enchantability (how good an enchanting table roll is). */
+    public static final double TOUGHNESS = 2.0;
+    public static final int ENCHANTABILITY = 10;
     /** Extra damage, in half hearts, the boots add to melee hits while crawling or swimming. */
     public static final double BOOTS_BONUS_DAMAGE = 1.0;
 
     public enum Piece {
         HELMET("turtlehelmet", "turtle_helmet", "Turtle Helmet", EquipmentSlot.HEAD, 39, Material.TURTLE_HELMET,
-                "Helmet", "Immune to suffocation"),
+                3, "Helmet", "Immune to suffocation"),
         CHESTPLATE("turtlechestplate", "turtle_chestplate", "Turtle Chestplate", EquipmentSlot.CHEST, 38,
-                Material.CHAINMAIL_CHESTPLATE, "Chestplate", "Resistance I and Slowness I"),
+                Material.CHAINMAIL_CHESTPLATE, 8, "Chestplate", "Resistance I and Slowness I"),
         LEGGINGS("turtleleggings", "turtle_leggings", "Turtle Leggings", EquipmentSlot.LEGS, 37,
-                Material.CHAINMAIL_LEGGINGS, "Leggings",
+                Material.CHAINMAIL_LEGGINGS, 6, "Leggings",
                 "Falling below " + LOW_HEALTH_HEARTS + " hearts gives Turtle Master IV for " + TURTLE_SECONDS
                         + " seconds (" + TURTLE_COOLDOWN_SECONDS + " second cooldown), without the Slowness in the full set"),
         BOOTS("turtleboots", "turtle_boots", "Turtle Boots", EquipmentSlot.FEET, 36, Material.CHAINMAIL_BOOTS,
-                "Boots", "+1 damage while crawling or swimming");
+                3, "Boots", "+1 damage while crawling or swimming");
 
         private final String id;
         private final String keyName;
@@ -53,17 +63,19 @@ public final class TurtleArmor {
         private final EquipmentSlot slot;
         private final int inventorySlot;
         private final Material material;
+        private final int defense;
         private final String trigger;
         private final String description;
 
         Piece(String id, String keyName, String displayName, EquipmentSlot slot, int inventorySlot, Material material,
-              String trigger, String description) {
+              int defense, String trigger, String description) {
             this.id = id;
             this.keyName = keyName;
             this.displayName = displayName;
             this.slot = slot;
             this.inventorySlot = inventorySlot;
             this.material = material;
+            this.defense = defense;
             this.trigger = trigger;
             this.description = description;
         }
@@ -112,11 +124,35 @@ public final class TurtleArmor {
     /** One piece of the set, as a custom weapon. */
     private static final class PieceWeapon extends CustomWeapon {
 
+        private final JavaPlugin plugin;
         private final Piece piece;
 
         private PieceWeapon(JavaPlugin plugin, Piece piece) {
             super(plugin, piece.id, piece.keyName, piece.displayName, COLOR, piece.material);
+            this.plugin = plugin;
             this.piece = piece;
+        }
+
+        @Override
+        protected Set<String> skippedEnchants() {
+            return Set.of("thorns"); // everything else goes on at max; the lore refresh strips Thorns from older pieces
+        }
+
+        @Override
+        protected void customize(ItemMeta meta) {
+            // Setting any attribute modifier replaces the base item's own, so diamond armor's are given in full.
+            EquipmentSlotGroup group = switch (piece) {
+                case HELMET -> EquipmentSlotGroup.HEAD;
+                case CHESTPLATE -> EquipmentSlotGroup.CHEST;
+                case LEGGINGS -> EquipmentSlotGroup.LEGS;
+                case BOOTS -> EquipmentSlotGroup.FEET;
+            };
+            meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(
+                    new NamespacedKey(plugin, piece.keyName + "_armor"), piece.defense,
+                    AttributeModifier.Operation.ADD_NUMBER, group));
+            meta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(
+                    new NamespacedKey(plugin, piece.keyName + "_toughness"), TOUGHNESS,
+                    AttributeModifier.Operation.ADD_NUMBER, group));
         }
 
         @Override
@@ -126,13 +162,21 @@ public final class TurtleArmor {
                     Ability.of("Full set", "No Slowness at all"));
         }
 
+        /** 1: diamond armor's enchantability and the full enchants (Protection IV...) for pieces bought before them. */
         @Override
-        protected boolean maxEnchanted() {
-            return false; // armor comes plain, like the old armor did
+        protected int upgradeVersion() {
+            return 1;
+        }
+
+        @Override
+        protected void upgradeComponents(ItemStack stack) {
+            stack.setData(DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(ENCHANTABILITY));
         }
 
         @Override
         protected void finish(ItemStack item) {
+            // Enchantable like diamond armor (table level 10); anvils and /enchant take Protection IV and the rest.
+            item.setData(DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(ENCHANTABILITY));
             // The helmet is the vanilla turtle shell helmet and keeps its own worn model; the rest wear the pack's.
             if (piece != Piece.HELMET) {
                 item.setData(DataComponentTypes.EQUIPPABLE,

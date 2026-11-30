@@ -27,7 +27,9 @@ public final class MaxEnchants {
             "sharpness", "density", "power", "impaling",
             "fire_aspect", "flame", "punch", "looting", "sweeping_edge",
             "wind_burst", "breach", "loyalty", "channeling",
-            "efficiency", "unbreaking", "fortune", "infinity", "mending");
+            "efficiency", "unbreaking", "fortune", "infinity", "mending",
+            // armor: Protection IV beats the other protections, Depth Strider beats Frost Walker
+            "protection", "depth_strider");
 
     /** Never added, even though the item could take them. */
     private static final Set<String> SKIPPED = Set.of("knockback");

@@ -10,6 +10,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -131,6 +132,61 @@ public abstract class CustomWeapon {
 
     /** Runs once the item is complete: for what the meta can't reach (data components such as the jukebox one). */
     protected void finish(ItemStack item) {
+    }
+
+    /**
+     * Version of what a new copy gets beyond its lore and attributes (the max enchants and whatever {@link #finish}
+     * sets). Raise it when that changes and every older copy is brought up to date once, as its owner joins or picks
+     * it up (see {@link #upgrade}). 0 (the default) never upgrades.
+     */
+    protected int upgradeVersion() {
+        return 0;
+    }
+
+    /** The data components an older copy lacks (what {@link #finish} sets on new ones). */
+    protected void upgradeComponents(ItemStack stack) {
+    }
+
+    /**
+     * Brings a copy made by an older version up to date, once per {@link #upgradeVersion()}: it gets the max
+     * enchantments it is missing or has at a lower level (never one that conflicts with an enchantment it already
+     * has, and nothing is ever lowered or removed) and the components from {@link #upgradeComponents}. Returns true
+     * if the stack was changed.
+     */
+    public final boolean upgrade(ItemStack stack) {
+        int version = upgradeVersion();
+        if (version <= 0 || stack == null || stack.isEmpty() || !stack.hasItemMeta()) return false;
+
+        NamespacedKey marker = NamespacedKey.fromString(key.getNamespace() + ":" + key.getKey() + "_upgrade");
+        if (marker == null) return false;
+        ItemMeta meta = stack.getItemMeta();
+        PersistentDataContainer data = meta.getPersistentDataContainer();
+        Integer done = data.get(marker, PersistentDataType.INTEGER);
+        if (done != null && done >= version) return false;
+        data.set(marker, PersistentDataType.INTEGER, version);
+        stack.setItemMeta(meta);
+
+        if (maxEnchanted()) {
+            ItemStack fresh = new ItemStack(material);
+            MaxEnchants.apply(fresh, skippedEnchants(), enchantLevels());
+            for (Map.Entry<Enchantment, Integer> wanted : fresh.getEnchantments().entrySet()) {
+                Enchantment enchantment = wanted.getKey();
+                if (stack.getEnchantmentLevel(enchantment) >= wanted.getValue()) continue;
+                boolean conflicts = false;
+                for (Enchantment has : stack.getEnchantments().keySet()) {
+                    if (!has.equals(enchantment) && enchantment.conflictsWith(has)) {
+                        conflicts = true;
+                        break;
+                    }
+                }
+                if (!conflicts) stack.addUnsafeEnchantment(enchantment, wanted.getValue());
+            }
+            ItemMeta after = stack.getItemMeta();
+            after.setEnchantmentGlintOverride(false);
+            stack.setItemMeta(after);
+        }
+        upgradeComponents(stack);
+        return true;
     }
 
     /** Called from the plugin's onDisable: end anything the weapon has running (displays, tasks, state). */
