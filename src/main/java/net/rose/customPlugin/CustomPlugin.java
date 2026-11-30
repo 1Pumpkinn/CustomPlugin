@@ -2,9 +2,8 @@ package net.rose.customPlugin;
 
 import net.rose.customPlugin.command.CombatTagCommand;
 import net.rose.customPlugin.command.ToggleCommand;
-import net.rose.customPlugin.command.VerdantCommand;
-import net.rose.customPlugin.item.armor.VerdantArmor;
-import net.rose.customPlugin.listener.armor.VerdantArmorListener;
+import net.rose.customPlugin.item.armor.TurtleArmor;
+import net.rose.customPlugin.listener.armor.TurtleArmorListener;
 import net.rose.customPlugin.item.disc.MagneticDisc;
 import net.rose.customPlugin.item.pickaxe.MoleMiner;
 import net.rose.customPlugin.util.AbilityZone;
@@ -22,6 +21,7 @@ import net.rose.customPlugin.item.WeaponLimit;
 import net.rose.customPlugin.item.shield.SkullBash;
 import net.rose.customPlugin.item.totem.SoulTotem;
 import net.rose.customPlugin.listener.player.FishingWeaponListener;
+import net.rose.customPlugin.listener.player.WeaponEnchantCommand;
 import net.rose.customPlugin.item.WeaponRegistry;
 import net.rose.customPlugin.item.axe.AxeBlade;
 import net.rose.customPlugin.item.axe.VolcanicAxe;
@@ -62,7 +62,7 @@ public final class CustomPlugin extends JavaPlugin {
     private CombatListener combat;
     private SpawnZoneListener spawnZoneListener;
     private WeaponReturns weaponReturns;
-    private VerdantArmorListener verdantListener;
+    private TurtleArmorListener turtleListener;
 
     @Override
     public void onEnable() {
@@ -104,21 +104,15 @@ public final class CustomPlugin extends JavaPlugin {
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
         weaponManager.register(new AxeBlade(this));
+        TurtleArmor turtleArmor = new TurtleArmor(this);
+        turtleArmor.register(weaponManager);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken), this);
-
-        VerdantArmor verdantArmor = new VerdantArmor(this);
-        this.verdantListener = new VerdantArmorListener(this, verdantArmor, cooldownBars);
-        getServer().getPluginManager().registerEvents(verdantListener, this);
-        PluginCommand verdantCommand = getCommand("verdant");
-        if (verdantCommand != null) {
-            VerdantCommand verdant = new VerdantCommand(verdantArmor);
-            verdantCommand.setExecutor(verdant);
-            verdantCommand.setTabCompleter(verdant);
-        }
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
         this.weaponLimit = new WeaponLimit(this, legendaries);
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
+        this.turtleListener = new TurtleArmorListener(this, turtleArmor, weaponLimit, cooldownBars);
+        getServer().getPluginManager().registerEvents(turtleListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         getServer().getPluginManager().registerEvents(new WeaponLimitListener(weaponLimit, limitNotifier), this);
@@ -166,6 +160,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         // Weapons keep the lore they were created with, so give existing ones the current description.
         getServer().getPluginManager().registerEvents(new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager), this);
+        getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken);
         getServer().getPluginManager().registerEvents(shopMenu, this);
@@ -205,7 +200,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (combat != null) combat.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();
         if (weaponLimit != null) weaponLimit.shutdown();
-        if (verdantListener != null) verdantListener.shutdown();
+        if (turtleListener != null) turtleListener.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.

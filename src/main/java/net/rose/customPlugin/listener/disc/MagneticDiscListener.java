@@ -14,9 +14,9 @@ import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.Targets;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -37,16 +37,19 @@ import java.util.Set;
  * <ul>
  *   <li>Passive: whatever the disc hits is pulled towards the thrower.</li>
  *   <li>F primes the next throw: if it hits two or more enemies they are stuck together, kept within a block of
- *       each other, for a few seconds. Enemies hit later in the same throw join the bind, up to {@link #MAX_BOUND}.</li>
+ *       each other, for a few seconds. Enemies hit later in the same throw join the bind, up to {@link #MAX_BOUND}.
+ *       No enemy leads the bind: they are all drawn towards their common centre.</li>
  * </ul>
  */
 public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
     private static final long BIND_COOLDOWN_MS = 20_000;
-    private static final int BIND_TICKS = 60;
+    private static final int BIND_TICKS = 100;
     /** The most enemies one Magnetic Bind can hold together. */
     private static final int MAX_BOUND = 6;
     private static final double MAX_GAP = 1.0;
+    /** How far from the group's centre an enemy may be: every enemy inside this is within {@link #MAX_GAP} of the rest. */
+    private static final double MAX_RADIUS = MAX_GAP / 2.0;
     private static final double MAX_BIND_PULL = 0.5;
     private static final double PULL_STRENGTH = 0.9;
     private static final double PULL_LIFT = 0.25;
@@ -55,7 +58,7 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     private final PrimedAbility bind;
     private final DiscFlights flights = new DiscFlights();
     private final Set<BukkitTask> bindTasks = new HashSet<>();
-    /** The enemies of every bind that is running (the first of each is its anchor), so a death can be applied to it. */
+    /** The enemies of every bind that is running, so a death can be applied to it. */
     private final List<List<LivingEntity>> activeBinds = new ArrayList<>();
 
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
@@ -99,19 +102,14 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
     /**
      * Death is handled here and not left to the bind's tick: a player who respawns at once is no longer dead by the
-     * next tick, and would otherwise stay bound (and drag the others to their respawn point). The anchor dying ends
-     * the whole bind; anyone else dying just leaves it.
+     * next tick, and would otherwise stay bound (and be dragged to their respawn point). Whoever dies just leaves the
+     * bind; the rest stay stuck together until fewer than two are left.
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBoundDeath(EntityDeathEvent event) {
         LivingEntity dead = event.getEntity();
         for (List<LivingEntity> group : activeBinds) {
-            if (group.isEmpty() || !group.contains(dead)) continue;
-            if (group.get(0) == dead) {
-                group.clear();
-            } else {
-                group.remove(dead);
-            }
+            group.remove(dead);
         }
     }
 
@@ -171,7 +169,10 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1, 0), 10, 0.3, 0.5, 0.3, 0.05);
     }
 
-    /** Keeps the enemies within {@link #MAX_GAP} blocks of the first one for {@link #BIND_TICKS} ticks; the list may still grow up to {@link #MAX_BOUND}. */
+    /**
+     * Keeps the enemies within {@link #MAX_GAP} blocks of each other for {@link #BIND_TICKS} ticks by drawing all of
+     * them towards their common centre (there is no anchor); the list may still grow up to {@link #MAX_BOUND}.
+     */
     private void stick(Player owner, List<LivingEntity> group) {
         owner.getWorld().playSound(group.get(0).getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.5f);
         activeBinds.add(group);
@@ -181,19 +182,14 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
             @Override
             public void run() {
-                boolean over = ticks++ >= BIND_TICKS || group.size() < 2 || unbound(group.get(0));
-                if (!over) group.removeIf(entity -> entity != group.get(0) && unbound(entity));
-                if (over || group.size() < 2) {
+                group.removeIf(MagneticDiscListener::unbound);
+                if (ticks++ >= BIND_TICKS || group.size() < 2) {
                     self[0].cancel();
                     bindTasks.remove(self[0]);
-                    activeBinds.remove(group);
+                    activeBinds.removeIf(other -> other == group);
                     return;
                 }
-
-                LivingEntity anchor = group.get(0);
-                for (int i = 1; i < group.size(); i++) {
-                    tether(anchor, group.get(i));
-                }
+                gather(group);
             }
         }, 1L, 1L);
         bindTasks.add(self[0]);
@@ -204,27 +200,44 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         return Targets.isGone(entity) || AbilityZone.contains(entity);
     }
 
-    /** Pulls two entities towards each other until they are within the gap, and draws the link. */
-    private void tether(LivingEntity a, LivingEntity b) {
-        Location from = a.getLocation().add(0, a.getHeight() * 0.5, 0);
-        Location to = b.getLocation().add(0, b.getHeight() * 0.5, 0);
-        if (!from.getWorld().equals(to.getWorld())) return;
-
-        Vector delta = to.toVector().subtract(from.toVector());
-        double distance = delta.length();
-        if (distance > MAX_GAP) {
-            double pull = Math.min(MAX_BIND_PULL, (distance - MAX_GAP) * 0.4);
-            Vector direction = delta.clone().multiply(1.0 / distance);
-            Vector toB = direction.clone().multiply(-pull);
-            Vector toA = direction.clone().multiply(pull);
-            a.setVelocity(new Vector(toA.getX(), a.getVelocity().getY() + toA.getY() * 0.5, toA.getZ()));
-            b.setVelocity(new Vector(toB.getX(), b.getVelocity().getY() + toB.getY() * 0.5, toB.getZ()));
+    /** Pulls every enemy towards the group's centre until it is within {@link #MAX_RADIUS} of it, and draws the links. */
+    private void gather(List<LivingEntity> group) {
+        World world = group.get(0).getWorld();
+        Vector centre = new Vector();
+        int count = 0;
+        for (LivingEntity entity : group) {
+            if (!entity.getWorld().equals(world)) continue; // changed dimension: left behind until the bind drops it
+            centre.add(middle(entity));
+            count++;
         }
+        if (count < 2) return;
+        centre.multiply(1.0 / count);
 
+        for (LivingEntity entity : group) {
+            if (!entity.getWorld().equals(world)) continue;
+            Vector middle = middle(entity);
+            Vector delta = centre.clone().subtract(middle);
+            double distance = delta.length();
+            if (distance > MAX_RADIUS) {
+                double pull = Math.min(MAX_BIND_PULL, (distance - MAX_RADIUS) * 0.4);
+                Vector push = delta.multiply(pull / distance);
+                entity.setVelocity(new Vector(push.getX(), entity.getVelocity().getY() + push.getY() * 0.5, push.getZ()));
+            }
+            link(world, middle, centre, distance);
+        }
+    }
+
+    private static Vector middle(LivingEntity entity) {
+        return entity.getLocation().add(0, entity.getHeight() * 0.5, 0).toVector();
+    }
+
+    /** Draws a line of sparks from an enemy to the centre of the bind. */
+    private static void link(World world, Vector from, Vector to, double distance) {
         int steps = Math.max(2, (int) Math.ceil(distance * 3));
+        Vector delta = to.clone().subtract(from);
         for (int i = 0; i <= steps; i++) {
-            Vector point = from.toVector().add(delta.clone().multiply((double) i / steps));
-            from.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, point.getX(), point.getY(), point.getZ(), 1, 0, 0, 0, 0);
+            Vector point = from.clone().add(delta.clone().multiply((double) i / steps));
+            world.spawnParticle(Particle.ELECTRIC_SPARK, point.getX(), point.getY(), point.getZ(), 1, 0, 0, 0, 0);
         }
     }
 }

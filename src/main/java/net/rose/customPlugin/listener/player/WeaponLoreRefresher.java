@@ -1,10 +1,13 @@
 package net.rose.customPlugin.listener.player;
 
+import com.google.common.collect.Multimap;
 import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.item.Legendaries;
 import net.rose.customPlugin.item.WeaponRegistry;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,7 +24,7 @@ import java.util.Objects;
 /**
  * Lore is stored on the item when it is created, so weapons made before a description changed would keep showing the
  * old one forever. This gives them the current description when their owner joins or picks them up. Only the lore, the
- * unbreakable flag and enchantments the weapon no longer gets change: names and everything else stay as they are.
+ * unbreakable flag, attribute modifiers (damage, attack speed) and enchantments the weapon no longer gets change: names and everything else stay as they are.
  */
 public final class WeaponLoreRefresher implements Listener {
 
@@ -71,8 +74,21 @@ public final class WeaponLoreRefresher implements Listener {
 
         // Weapons made before they became unbreakable get that too.
         ItemMeta meta = stack.getItemMeta();
+        boolean metaChanged = false;
         if (!meta.isUnbreakable()) {
             meta.setUnbreakable(true);
+            metaChanged = true;
+        }
+
+        // Weapons made before their damage or attack speed changed get the current ones (only when the weapon sets any).
+        Multimap<Attribute, AttributeModifier> freshModifiers = fresh.getItemMeta().getAttributeModifiers();
+        if (freshModifiers != null && !freshModifiers.isEmpty()
+                && !Objects.equals(meta.getAttributeModifiers(), freshModifiers)) {
+            meta.setAttributeModifiers(freshModifiers);
+            metaChanged = true;
+        }
+
+        if (metaChanged) {
             stack.setItemMeta(meta);
             changed = true;
         }

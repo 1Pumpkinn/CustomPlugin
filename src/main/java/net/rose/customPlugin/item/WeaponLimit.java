@@ -24,6 +24,10 @@ import java.util.UUID;
  * disabled. So when a player carries too much, it is the latest weapon that goes over the points that stops working,
  * and everything picked up before it keeps working.
  *
+ * <p>A set of weapons (see {@code weapon-limit.sets} in config.yml, e.g. the Turtle Shell armor) costs less than its
+ * pieces added up: the piece that completes the set is discounted so the whole set costs the set's points. Pieces of
+ * a set count wherever they are, worn armor slots included.
+ *
  * <p>A player also can't use two of the same weapon: the first copy they picked up works, every later copy is
  * disabled (and costs no points). {@code weapon-limit.allow-duplicates: true} switches that off.
  *
@@ -36,6 +40,10 @@ public final class WeaponLimit {
 
     private static final int OFFHAND_SLOT = 40;
     private static final int STORAGE_SLOTS = 36;
+
+    /** A weapon set ({@code weapon-limit.sets.<name>}): the weapons in it and how many points the whole set costs. */
+    private record WeaponSet(Set<String> weapons, int points) {
+    }
 
     private final JavaPlugin plugin;
     private final Legendaries legendaries;
@@ -131,14 +139,18 @@ public final class WeaponLimit {
         boolean noDuplicates = blocksDuplicates(player);
         int maxPoints = maxPoints();
 
-        // Every weapon in slot order: hotbar, the rest of the inventory, then the offhand.
+        // Every weapon in slot order: hotbar, the rest of the inventory, then the offhand. The armor slots only count
+        // for the weapons that belong to a set (worn Turtle Shell armor); nothing else worn is limited.
+        List<WeaponSet> sets = sets();
+        Set<String> setWeapons = new HashSet<>();
+        for (WeaponSet set : sets) setWeapons.addAll(set.weapons());
         PlayerInventory inventory = player.getInventory();
         List<Carried> slotOrder = new ArrayList<>();
         for (int slot = 0; slot <= OFFHAND_SLOT; slot++) {
-            if (slot >= STORAGE_SLOTS && slot < OFFHAND_SLOT) continue; // armor slots hold no weapons
+            boolean armorSlot = slot >= STORAGE_SLOTS && slot < OFFHAND_SLOT;
             ItemStack stack = inventory.getItem(slot);
             Legendaries.Weapon weapon = legendaries.identify(stack);
-            if (weapon == null) continue;
+            if (weapon == null || (armorSlot && !setWeapons.contains(weapon.id()))) continue;
             slotOrder.add(new Carried(weapon, slot, pointsOf(weapon) * Math.max(1, stack.getAmount()), false, false));
         }
 
@@ -152,16 +164,19 @@ public final class WeaponLimit {
         Set<Integer> disabledSlots = new HashSet<>();
         Set<Integer> duplicateSlots = new HashSet<>();
         Set<String> active = new HashSet<>();
+        Map<Integer, Integer> costs = new LinkedHashMap<>(); // slot -> what the weapon really costs (set discount applied)
         int used = 0;
         for (int i : counted) {
             Carried carried = slotOrder.get(i);
+            int cost = Math.max(0, carried.cost() - setDiscount(sets, carried.weapon().id(), active));
             if (noDuplicates && active.contains(carried.weapon().id())) {
                 disabledSlots.add(carried.slot());
                 duplicateSlots.add(carried.slot());
-            } else if (limited && used + carried.cost() > maxPoints) {
+            } else if (limited && used + cost > maxPoints) {
                 disabledSlots.add(carried.slot());
             } else {
-                used += carried.cost();
+                used += cost;
+                costs.put(carried.slot(), cost);
                 active.add(carried.weapon().id());
             }
         }
@@ -169,12 +184,45 @@ public final class WeaponLimit {
         List<Carried> result = new ArrayList<>();
         for (int i : counted) {
             Carried carried = slotOrder.get(i);
-            result.add(new Carried(carried.weapon(), carried.slot(), carried.cost(),
+            result.add(new Carried(carried.weapon(), carried.slot(), costs.getOrDefault(carried.slot(), carried.cost()),
                     disabledSlots.contains(carried.slot()), duplicateSlots.contains(carried.slot())));
         }
         int total = 0;
-        for (Carried carried : slotOrder) total += carried.cost();
+        for (Carried carried : slotOrder) total += costs.getOrDefault(carried.slot(), carried.cost());
         return new Summary(used, maxPoints, total, result);
+    }
+
+    /** Every set in {@code weapon-limit.sets}: its weapons and what the whole set costs. */
+    private List<WeaponSet> sets() {
+        List<WeaponSet> sets = new ArrayList<>();
+        ConfigurationSection section = plugin.getConfig().getConfigurationSection("weapon-limit.sets");
+        if (section == null) return sets;
+        for (String name : section.getKeys(false)) {
+            ConfigurationSection set = section.getConfigurationSection(name);
+            if (set == null) continue;
+            Set<String> weapons = new HashSet<>(set.getStringList("weapons"));
+            if (weapons.size() < 2) continue;
+            sets.add(new WeaponSet(weapons, Math.max(0, set.getInt("points"))));
+        }
+        return sets;
+    }
+
+    /**
+     * How many points the weapon saves because it completes a set: when every other weapon of the set is already
+     * counted, the set costs its own points instead of the pieces added up, and the difference comes off this one.
+     */
+    private int setDiscount(List<WeaponSet> sets, String id, Set<String> active) {
+        for (WeaponSet set : sets) {
+            if (!set.weapons().contains(id) || active.contains(id)) continue;
+            boolean completes = true;
+            int piecePoints = 0;
+            for (String other : set.weapons()) {
+                piecePoints += settings.points(other);
+                if (!other.equals(id) && !active.contains(other)) completes = false;
+            }
+            if (completes) return Math.max(0, piecePoints - set.points());
+        }
+        return 0;
     }
 
     /** Inventory slot -> weapon, for every weapon the player carries that is disabled. */
