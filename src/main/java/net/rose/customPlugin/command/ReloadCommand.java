@@ -23,8 +23,10 @@ import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.IntSupplier;
 
 /**
@@ -35,13 +37,17 @@ import java.util.function.IntSupplier;
  * restart.)
  *
  * <p>/customplugin reset - puts the default settings back, either everything or one section. Always asks for
- * "confirm" first, and the current config.yml is saved as config-backup-&lt;time&gt;.yml before it is changed.
+ * "confirm" first, and the current config.yml is saved as config-backup-&lt;time&gt;.yml before it is changed. The
+ * {@code resource-pack} section is never reset: "reset all" keeps it as it is.
  */
 public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
     /** The sections of config.yml that can be reset on their own. */
     private static final List<String> SECTIONS = List.of(
-            "weapons", "weapon-limit", "shop", "dropped-item-beacon", "resource-pack");
+            "weapons", "weapon-limit", "shop", "dropped-item-beacon");
+
+    /** Never reset, not even by "reset all": setting up the pack host again is a chore. */
+    private static final String KEPT_SECTION = "resource-pack";
 
     private final JavaPlugin plugin;
     private final IntSupplier refreshWeapons;
@@ -99,8 +105,13 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         }
 
         if (target.equals("all")) {
+            Map<String, Object> pack = keptValues();
             plugin.saveResource("config.yml", true);
             plugin.reloadConfig();
+            for (Map.Entry<String, Object> entry : pack.entrySet()) {
+                plugin.getConfig().set(KEPT_SECTION + "." + entry.getKey(), entry.getValue());
+            }
+            plugin.saveConfig();
         } else if (!resetSection(target)) {
             send(sender, "Could not read the default config from the plugin jar, nothing was changed.", NamedTextColor.RED);
             return;
@@ -108,10 +119,17 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         int updated = applyToServer();
         send(sender, (target.equals("all") ? "config.yml" : "'" + target + "'") + " is back to the defaults (old one saved as "
                 + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN);
-        if (target.equals("all") || target.equals("resource-pack")) {
-            send(sender, "The resource-pack host is back to 'localhost': set it again, then run /weaponpack reload.",
-                    NamedTextColor.GOLD);
+    }
+
+    /** The current resource-pack settings, to put back after the rest of the config is reset. */
+    private Map<String, Object> keptValues() {
+        Map<String, Object> values = new LinkedHashMap<>();
+        ConfigurationSection section = plugin.getConfig().getConfigurationSection(KEPT_SECTION);
+        if (section == null) return values;
+        for (String key : section.getKeys(true)) {
+            if (!section.isConfigurationSection(key)) values.put(key, section.get(key));
         }
+        return values;
     }
 
     /** Makes a config change show everywhere: open plugin menus are closed and every existing weapon is refreshed. */
