@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A sword whose right-click cracks a long line of fire that deals 2 hearts of true damage to what it hits. */
+/** A sword whose offhand key (F) cracks a long line of fire that deals 2 hearts of true damage to what it hits. */
 public final class FireWhip extends CustomWeapon {
 
     public static final TextColor ORANGE = TextColor.color(0xFF8A1F);
@@ -21,7 +21,7 @@ public final class FireWhip extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(Ability.of("Right-click",
+        return List.of(Ability.offhand(
                 "Crack the whip: a long line of fire that deals 2 hearts of true damage to everything it hits"));
     }
 
