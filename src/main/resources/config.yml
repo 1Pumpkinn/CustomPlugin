@@ -36,8 +36,12 @@ dropped-item-beacon:
 config-version: 3
 
 # After editing anything in this file run  /customplugin reload  (or restart). /customplugin reset puts the defaults back. No need to restart for tiers,
-# points or prices. Dropped-item beacon and resource-pack settings need
-# /weaponpack reload or a restart.
+# points or prices: a reload applies them everywhere at once (the weapon limit, the shops, and every weapon players
+# already own, including in ender chests, dropped on the ground and in loaded chests). Weapons in unloaded chunks or
+# on offline players are updated when they are next opened or their owner joins. Dropped-item beacon and
+# resource-pack settings need /weaponpack reload or a restart.
+# When an update of the plugin changes a weapon's default tier, price or points, your value follows it only if you
+# had left it at the old default (the plugin keeps weapon-defaults.yml to know). Values you changed yourself stay.
 
 # =====================================================================================================================
 # WEAPONS - the one place to change a weapon's tier and price.
@@ -202,7 +206,5 @@ combat:
 # normally. Leave the list empty to turn the hook off.
 shopkeepers:
   open-shop-names: ["Weapon Shop"]
-  # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
-  open-armor-shop-names: ["Armor Shop"]
   # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
   open-armor-shop-names: ["Armor Shop"]

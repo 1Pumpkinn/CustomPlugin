@@ -9,6 +9,8 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -23,11 +25,14 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntSupplier;
 
 /**
  * /customplugin reload - re-reads config.yml. Weapon tiers, points and prices are read from the config whenever they
- * are used, so they apply straight away. (Resource pack and dropped-item beacon settings:
- * use /weaponpack reload or restart.)
+ * are used, so they apply straight away, and every weapon that already exists (carried, in ender chests, dropped or
+ * in loaded containers) is brought up to date at the same time. Shop and weapon points menus that are open are closed
+ * so they do not show the old numbers. (Resource pack and dropped-item beacon settings: use /weaponpack reload or
+ * restart.)
  *
  * <p>/customplugin reset - puts the default settings back, either everything or one section. Always asks for
  * "confirm" first, and the current config.yml is saved as config-backup-&lt;time&gt;.yml before it is changed.
@@ -39,9 +44,12 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             "weapons", "weapon-limit", "shop", "dropped-item-beacon", "resource-pack");
 
     private final JavaPlugin plugin;
+    private final IntSupplier refreshWeapons;
 
-    public ReloadCommand(JavaPlugin plugin) {
+    /** @param refreshWeapons brings every existing weapon up to date and returns how many stacks it changed */
+    public ReloadCommand(JavaPlugin plugin, IntSupplier refreshWeapons) {
         this.plugin = plugin;
+        this.refreshWeapons = refreshWeapons;
     }
 
     @Override
@@ -49,7 +57,8 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         String action = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
         if (action.equals("reload")) {
             plugin.reloadConfig();
-            send(sender, "config.yml reloaded: weapon tiers, points and prices are live.",
+            int updated = applyToServer();
+            send(sender, "config.yml reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
                     NamedTextColor.GREEN);
         } else if (action.equals("reset")) {
             reset(sender, label, args);
@@ -96,12 +105,29 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             send(sender, "Could not read the default config from the plugin jar, nothing was changed.", NamedTextColor.RED);
             return;
         }
+        int updated = applyToServer();
         send(sender, (target.equals("all") ? "config.yml" : "'" + target + "'") + " is back to the defaults (old one saved as "
-                + backup.getName() + "). Settings are live now.", NamedTextColor.GREEN);
+                + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN);
         if (target.equals("all") || target.equals("resource-pack")) {
             send(sender, "The resource-pack host is back to 'localhost': set it again, then run /weaponpack reload.",
                     NamedTextColor.GOLD);
         }
+    }
+
+    /** Makes a config change show everywhere: open plugin menus are closed and every existing weapon is refreshed. */
+    private int applyToServer() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder(false);
+            if (holder == null || !holder.getClass().getName().startsWith("net.rose.customPlugin.")) continue;
+            player.closeInventory();
+            player.sendMessage(Component.text("The weapon settings changed: open the menu again to see them.",
+                    NamedTextColor.YELLOW));
+        }
+        return refreshWeapons.getAsInt();
+    }
+
+    private static String updatedNote(int updated) {
+        return updated == 0 ? "" : ", " + updated + (updated == 1 ? " existing weapon" : " existing weapons") + " updated";
     }
 
     /** Puts one section back to the jar's defaults: its default values are written and anything extra is removed. */

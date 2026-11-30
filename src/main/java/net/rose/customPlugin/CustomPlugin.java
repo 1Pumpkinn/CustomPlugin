@@ -28,6 +28,7 @@ import net.rose.customPlugin.spawn.SpawnZone;
 import net.rose.customPlugin.spawn.SpawnZoneCommand;
 import net.rose.customPlugin.spawn.SpawnZoneListener;
 import net.rose.customPlugin.util.ConfigMigrator;
+import net.rose.customPlugin.util.WeaponDefaultsSync;
 import net.rose.customPlugin.listener.DroppedItemGlowListener;
 import net.rose.customPlugin.listener.LegendaryDeathListener;
 import net.rose.customPlugin.command.WeaponCommand;
@@ -120,6 +121,8 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new AxeBlade(this));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
+        // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).
+        WeaponDefaultsSync.run(this, weaponManager);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
@@ -158,9 +161,14 @@ public final class CustomPlugin extends JavaPlugin {
             packCommand.setTabCompleter(weaponPackCommand);
         }
 
+        // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
+        // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
+        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager);
+        getServer().getPluginManager().registerEvents(loreRefresher, this);
+
         PluginCommand reloadCommand = getCommand("customplugin");
         if (reloadCommand != null) {
-            ReloadCommand reload = new ReloadCommand(this);
+            ReloadCommand reload = new ReloadCommand(this, loreRefresher::refreshAll);
             reloadCommand.setExecutor(reload);
             reloadCommand.setTabCompleter(reload);
         }
@@ -172,8 +180,6 @@ public final class CustomPlugin extends JavaPlugin {
             command.setTabCompleter(weaponCommand);
         }
 
-        // Weapons keep the lore they were created with, so give existing ones the current description.
-        getServer().getPluginManager().registerEvents(new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager), this);
         getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Weapon Shop", "weapon",
