@@ -99,6 +99,12 @@ weapons:
   axeblade:
     tier: 1
     price: 16
+  firewhip:
+    tier: 2
+    price: 32
+  enderrod:
+    tier: 2
+    price: 32
   # Turtle Shell armor: 1 weapon point per piece, but only 3 for the full set (see weapon-limit.sets).
   turtlehelmet:
     tier: 2

@@ -55,6 +55,8 @@ import net.rose.customPlugin.weapon.petalblade.PetalBlade;
 import net.rose.customPlugin.weapon.skullbash.SkullBash;
 import net.rose.customPlugin.weapon.soultotem.SoulTotem;
 import net.rose.customPlugin.weapon.tempesttrident.TempestTrident;
+import net.rose.customPlugin.weapon.enderrod.EnderRod;
+import net.rose.customPlugin.weapon.firewhip.FireWhip;
 import net.rose.customPlugin.weapon.tideblade.TideBlade;
 import net.rose.customPlugin.weapon.tricksterbow.TricksterBow;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
@@ -119,6 +121,8 @@ public final class CustomPlugin extends JavaPlugin {
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
         weaponManager.register(new AxeBlade(this));
+        weaponManager.register(new FireWhip(this));
+        weaponManager.register(new EnderRod(this));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).
