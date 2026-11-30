@@ -4,9 +4,30 @@ A weapon is two small classes plus its resource pack files. Everything else (the
 the weapon limit, the dropped-item beacon, lore refreshing, the `weapons.<id>` entry in `config.yml`) is wired up
 for you by `WeaponManager.register`.
 
-Every weapon in the plugin is built this way. The Hunter's Bow (`item/bow/HuntersBow.java` +
-`listener/bow/HuntersBowListener.java`) is the smallest example; the Volcanic Axe (attributes, two effects owned by
+Every weapon in the plugin is built this way. The Hunter's Bow (`weapon/bow/HuntersBow.java` +
+`weapon/bow/HuntersBowListener.java`) is the smallest example; the Volcanic Axe (attributes, two effects owned by
 the weapon) and the Zeus Disc (data components, a listener that needs shutting down) show the hooks below.
+
+## Where things live
+
+Everything for one tool sits in one package: `weapon/<tool>/` holds the item, its listener and the effects it owns
+(`weapon/axe`, `sword`, `scythe`, `pickaxe`, `bow`, `disc`, `mace`, `spear`, `trident`, `shield`, `totem`, `armor`, `misc`).
+A new tool type gets a new folder under `weapon/`.
+
+| Package                | What is in it                                                                      |
+|------------------------|------------------------------------------------------------------------------------|
+| `api`                  | The weapon framework: `CustomWeapon`, `AbilityListener`, `WeaponManager`, ...      |
+| `api/damage`           | `TrueDamage`, `ShieldBlocking`, `DeathMessages`                                    |
+| `api/target`           | `Targets`, `Aim`, `ArrowHoming`                                                    |
+| `api/cooldown`         | `CooldownBars`                                                                     |
+| `api/enchant`          | `MaxEnchants`                                                                      |
+| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`                                  |
+| `weapon`               | Plugin-wide weapon systems: `/weapon`, lore refresh, dropped-item glow, `/enchant` |
+| `limit`                | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
+| `combat`               | Combat tag, `/combattag`, ender chest lock                                         |
+| `spawn`                | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
+| `shop`                 | The shop menu and the Shopkeepers hook                                             |
+| `pack`                 | The bundled resource pack and its server                                           |
 
 ## 1. The item: extend `CustomWeapon`
 
@@ -91,9 +112,11 @@ Reach for these before writing the same thing again:
 | `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `consume` + `startCooldown` / `restore` when the action can fail. |
 | `RightClick`       | `isUse(event)` and `yieldsToBlock(event)` for right-click handlers (chests and doors keep working). |
 | `HeldWeapon`       | Take the weapon out of a hand to throw it, and put it back if the throw fails.                  |
-| `Aim` (util)       | `lookedAt`, `lookedAtOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
-| `ArrowHoming` (util) | Steer an arrow onto a target, or assist its aim.                                              |
-| `DiscFlights` (effect) | The discs in the air, one per player, for throw-and-return weapons.                         |
+| `Aim` (api/target)     | `lookedAt`, `lookedAtOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
+| `ArrowHoming` (api/target)| Steer an arrow onto a target, or assist its aim.                                              |
+| `DiscFlights` (weapon/disc) | The discs in the air, one per player, for throw-and-return weapons.                         |
+| `TrueDamage` (api/damage) | Ability damage that ignores armor, enchants and resistance (`TrueDamage.apply(target, hearts * 2, attacker)`). Normal weapon hits stay normal damage. |
+| `Targets` (api/target) | `isValidTarget`, `isValidPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
 
 Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped`, `onPlayerDeath`, `onPlayerQuit`.
 

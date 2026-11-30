@@ -1,9 +1,9 @@
 package net.rose.customPlugin.api;
 
-import net.rose.customPlugin.item.Legendaries;
-import net.rose.customPlugin.item.WeaponRegistry;
-import net.rose.customPlugin.util.CooldownBars;
-import net.rose.customPlugin.util.DeathMessages;
+import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customPlugin.api.damage.DeathMessages;
+import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.WeaponRegistry;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;

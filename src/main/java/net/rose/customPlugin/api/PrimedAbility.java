@@ -1,7 +1,7 @@
 package net.rose.customPlugin.api;
 
+import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.kyori.adventure.bossbar.BossBar;
-import net.rose.customPlugin.util.CooldownBars;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;

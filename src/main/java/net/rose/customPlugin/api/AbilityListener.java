@@ -1,8 +1,8 @@
 package net.rose.customPlugin.api;
 
+import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customPlugin.spawn.AbilityZone;
 import net.kyori.adventure.bossbar.BossBar;
-import net.rose.customPlugin.util.AbilityZone;
-import net.rose.customPlugin.util.CooldownBars;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
