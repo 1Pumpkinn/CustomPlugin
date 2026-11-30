@@ -26,6 +26,7 @@ public final class SoulTotem extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
+                Ability.passive("Works like a Totem of Undying: when you would die while holding it, it pops, saves you and is used up"),
                 Ability.passive("Each player you kill gives you half a heart, up to 15 hearts in total (lost when you die)"),
                 Ability.offhand("Players near you lose 1 heart each, you gain 1 heart per player, for 30 seconds"));
     }
@@ -46,10 +47,18 @@ public final class SoulTotem extends CustomWeapon {
         meta.setMaxStackSize(1);
     }
 
+    // No finish() override: the item keeps the totem's own death protection, so when its holder would die while
+    // holding it (main hand or offhand) it pops like a normal Totem of Undying and is used up.
+
+    /** 1: copies made while it never popped had the death protection removed; give it back. */
     @Override
-    protected void finish(ItemStack item) {
-        // It is a weapon, not a life saver: it never pops and is never used up when its holder dies.
-        item.unsetData(DataComponentTypes.DEATH_PROTECTION);
+    protected int upgradeVersion() {
+        return 1;
+    }
+
+    @Override
+    protected void upgradeComponents(ItemStack stack) {
+        stack.resetData(DataComponentTypes.DEATH_PROTECTION);
     }
 
     @Override
