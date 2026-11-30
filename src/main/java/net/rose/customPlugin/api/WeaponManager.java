@@ -30,6 +30,7 @@ public final class WeaponManager {
     private final WeaponRegistry registry;
     private final WeaponContext context;
     private final OffhandRouter offhandRouter = new OffhandRouter();
+    private final LastUsedWeapons lastUsed = new LastUsedWeapons();
     private final List<CustomWeapon> weapons = new ArrayList<>();
 
     public WeaponManager(JavaPlugin plugin, Legendaries legendaries, WeaponRegistry registry,
@@ -37,7 +38,8 @@ public final class WeaponManager {
         this.plugin = plugin;
         this.legendaries = legendaries;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter);
+        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed);
+        plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 
     /** Wires the weapon in everywhere. Returns it, so {@code HuntersBow bow = weapons.register(new HuntersBow(this))} works. */
@@ -54,6 +56,7 @@ public final class WeaponManager {
         context.deaths().register(weapon.key().getKey(), weapon.displayName(), weapon.color(), weapon.deathMessages());
         registry.register(id, weapon::create);
         addConfigDefaults(weapon);
+        lastUsed.track(weapon);
 
         Listener listener = weapon.createListener(context);
         if (listener != null) {
@@ -66,6 +69,11 @@ public final class WeaponManager {
     /** Routes the offhand key between the weapon in the main hand and the one in the offhand. */
     public OffhandRouter offhandRouter() {
         return offhandRouter;
+    }
+
+    /** Which custom weapon each player used last (for the Mimic Wand). */
+    public LastUsedWeapons lastUsed() {
+        return lastUsed;
     }
 
     /** Every weapon registered through this manager, in registration order. */

@@ -18,8 +18,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * /weaponpoints: the weapons the player is carrying, what each one costs, which of them the weapon limit has
@@ -34,6 +36,33 @@ public final class WeaponPointsMenu implements Listener {
     private final JavaPlugin plugin;
     private final WeaponLimit limit;
     private final ShopMenu shop;
+
+    /** One slot of the menu: a single weapon, or a whole set the player carries (then {@code carried} is null). */
+    private record Entry(WeaponLimit.Carried carried, WeaponLimit.SetBonus set) {
+    }
+
+    /**
+     * What the menu lists: every weapon, except that the pieces of a complete set are shown as one entry (where the
+     * first piece was), so the set reads as the single bonus it costs instead of a few pieces with odd costs.
+     */
+    private static List<Entry> entries(WeaponLimit.Summary summary) {
+        Set<Integer> inSet = new HashSet<>();
+        for (WeaponLimit.SetBonus set : summary.sets()) {
+            for (WeaponLimit.Carried piece : set.pieces()) inSet.add(piece.slot());
+        }
+        List<Entry> entries = new ArrayList<>();
+        Set<WeaponLimit.SetBonus> placed = new HashSet<>();
+        for (WeaponLimit.Carried carried : summary.weapons()) {
+            if (!inSet.contains(carried.slot())) {
+                entries.add(new Entry(carried, null));
+                continue;
+            }
+            for (WeaponLimit.SetBonus set : summary.sets()) {
+                if (set.pieces().contains(carried) && placed.add(set)) entries.add(new Entry(null, set));
+            }
+        }
+        return entries;
+    }
 
     /** Marks an inventory as this menu and remembers where its shop button is. */
     private static final class Holder implements InventoryHolder {
@@ -54,7 +83,7 @@ public final class WeaponPointsMenu implements Listener {
 
     public void open(Player player) {
         WeaponLimit.Summary summary = limit.summarize(player);
-        List<WeaponLimit.Carried> carried = summary.weapons();
+        List<Entry> carried = entries(summary);
         int shown = Math.min(carried.size(), WEAPONS_PER_ROW * MAX_INNER_ROWS);
 
         int innerRows = Math.max(1, (shown + WEAPONS_PER_ROW - 1) / WEAPONS_PER_ROW);
@@ -75,7 +104,8 @@ public final class WeaponPointsMenu implements Listener {
         }
         for (int i = 0; i < shown; i++) {
             int slot = (1 + i / WEAPONS_PER_ROW) * 9 + 1 + i % WEAPONS_PER_ROW;
-            inventory.setItem(slot, icon(player, carried.get(i)));
+            Entry entry = carried.get(i);
+            inventory.setItem(slot, entry.set() != null ? setIcon(player, entry.set()) : icon(player, entry.carried()));
         }
 
         int bottom = inventory.getSize() - 9;
@@ -131,6 +161,28 @@ public final class WeaponPointsMenu implements Listener {
                     .decoration(TextDecoration.BOLD, true)
                     .append(name)));
         }
+        return item;
+    }
+
+    /** A complete set as one item: the pieces it is made of and the points the whole set costs. */
+    private ItemStack setIcon(Player player, WeaponLimit.SetBonus set) {
+        ItemStack first = player.getInventory().getItem(set.pieces().get(0).slot());
+        ItemStack item = first == null ? new ItemStack(Material.BARRIER) : first.clone();
+        item.setAmount(1);
+
+        List<Component> lore = new ArrayList<>();
+        for (WeaponLimit.Carried piece : set.pieces()) {
+            ItemStack stack = player.getInventory().getItem(piece.slot());
+            Component name = stack == null ? Component.text(piece.weapon().name()) : stack.effectiveName();
+            lore.add(line("- ", NamedTextColor.GRAY).append(name.decoration(TextDecoration.ITALIC, false)));
+        }
+        lore.add(Component.empty());
+        lore.add(line("Full set bonus", NamedTextColor.GOLD)
+                .append(Component.text(" - " + format(set.points()) + " for the whole set ("
+                        + format(set.separately()) + " separately)", NamedTextColor.GRAY)));
+        lore.add(line("Active", NamedTextColor.GREEN));
+        item.lore(lore);
+        item.editMeta(meta -> meta.displayName(line(set.name() + " (full set)", NamedTextColor.GREEN)));
         return item;
     }
 

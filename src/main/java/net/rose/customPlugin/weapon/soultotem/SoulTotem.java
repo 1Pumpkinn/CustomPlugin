@@ -66,6 +66,12 @@ public final class SoulTotem extends CustomWeapon {
         if (listener != null) listener.shutdown();
     }
 
+    /** The Mimic Wand can't copy it: it is used up when it pops and its kill hearts stay on the player. */
+    @Override
+    public boolean mimickable() {
+        return false;
+    }
+
     @Override
     public int defaultTier() {
         return 1;

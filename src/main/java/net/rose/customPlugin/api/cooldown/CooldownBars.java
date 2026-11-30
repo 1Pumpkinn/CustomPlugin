@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Tracks per-player ability cooldowns and shows each active one as a boss bar
@@ -28,13 +29,37 @@ public final class CooldownBars {
     private static final BossBar.Color BAR_COLOR = BossBar.Color.RED;
 
     private final JavaPlugin plugin;
-    private final Map<UUID, Map<String, Cooldown>> cooldowns = new HashMap<>();
-    private final Map<UUID, Map<String, BossBar>> primed = new HashMap<>();
+    private final Map<UUID, Map<String, Cooldown>> cooldowns;
+    private final Map<UUID, Map<String, BossBar>> primed;
     /** Counts every cooldown started or ability primed per player, so callers can tell whether an ability fired. */
-    private final Map<UUID, Integer> activity = new HashMap<>();
+    private final Map<UUID, Integer> activity;
+    /** Told whenever a cooldown starts or an ability is primed through this instance; null on the shared one. */
+    private final Consumer<Player> onUse;
 
     public CooldownBars(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.cooldowns = new HashMap<>();
+        this.primed = new HashMap<>();
+        this.activity = new HashMap<>();
+        this.onUse = null;
+    }
+
+    /** A view that shares every cooldown with {@code shared} and also tells {@code onUse} when one is started. */
+    private CooldownBars(CooldownBars shared, Consumer<Player> onUse) {
+        this.plugin = shared.plugin;
+        this.cooldowns = shared.cooldowns;
+        this.primed = shared.primed;
+        this.activity = shared.activity;
+        this.onUse = onUse;
+    }
+
+    /**
+     * The same cooldowns, but {@code onUse} is called with the player each time an ability starts a cooldown or is
+     * primed through the returned instance. Each weapon's listener gets one, which is how the plugin knows which
+     * weapon a player used last (see LastUsedWeapons).
+     */
+    public CooldownBars tracking(Consumer<Player> onUse) {
+        return new CooldownBars(this, onUse);
     }
 
     /** Creative players bypass every ability cooldown: nothing is ever put on cooldown for them. */
@@ -45,6 +70,7 @@ public final class CooldownBars {
     /** Starts (or restarts) a cooldown and shows its boss bar. Creative players never get one. */
     public void start(Player player, String id, String label, BossBar.Color color, long durationMs) {
         markActivity(player);
+        if (onUse != null) onUse.accept(player);
         if (bypasses(player) || durationMs <= 0) return; // nothing to wait for (and 0 would make the bar's progress NaN)
         Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
 
@@ -69,6 +95,15 @@ public final class CooldownBars {
         activity.merge(player.getUniqueId(), 1, Integer::sum);
     }
 
+    /** Ends a running cooldown early and hides its bar, without counting as an ability use. Does nothing if it isn't running. */
+    public void cancel(Player player, String id) {
+        Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
+        if (perPlayer == null) return;
+        Cooldown cooldown = perPlayer.remove(id);
+        if (cooldown != null) hide(player, cooldown);
+        if (perPlayer.isEmpty()) cooldowns.remove(player.getUniqueId());
+    }
+
     public boolean isOnCooldown(Player player, String id) {
         if (bypasses(player)) return false;
         Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
@@ -89,6 +124,7 @@ public final class CooldownBars {
     /** Shows a full "ready" boss bar for an ability that is primed and waiting to be used. */
     public void prime(Player player, String id, String label, BossBar.Color color) {
         markActivity(player);
+        if (onUse != null) onUse.accept(player);
         unprime(player, id);
         BossBar bar = BossBar.bossBar(Component.text(label + " - ready", NamedTextColor.WHITE), 1f,
                 BAR_COLOR, BossBar.Overlay.PROGRESS);

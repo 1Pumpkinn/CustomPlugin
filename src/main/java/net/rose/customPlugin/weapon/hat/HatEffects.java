@@ -4,6 +4,7 @@ import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customPlugin.weapon.disc.SafeDrop;
 import net.rose.customPlugin.weapon.disc.WeaponReturns;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -15,7 +16,6 @@ import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -191,12 +191,9 @@ public final class HatEffects {
         WeaponReturns.give(owner, item, homeSlot);
     }
 
-    private static void drop(Location at, ItemStack item) {
-        at.getWorld().dropItem(at, item, (Item dropped) -> {
-            dropped.setVelocity(new Vector());
-            dropped.setInvulnerable(true);
-            dropped.setUnlimitedLifetime(true);
-        });
+    /** Dropped on safe ground (see {@link SafeDrop}): a hole, the void or a block can no longer swallow the hat. */
+    private static void drop(Location at, ItemStack item, Player owner) {
+        SafeDrop.drop(at, item, owner);
     }
 
     // -------------------------------------------------------------------- Jobs
@@ -248,7 +245,7 @@ public final class HatEffects {
 
             Player current = Bukkit.getPlayer(owner.getUniqueId());
             if (dropHere || current == null || !current.isOnline() || current.isDead()) {
-                drop(at, item);
+                drop(at, item, current != null ? current : owner);
             } else {
                 giveBack(current, item, homeSlot);
             }

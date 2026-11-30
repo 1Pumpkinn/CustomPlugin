@@ -5,10 +5,13 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Every custom weapon in the plugin (added by {@code WeaponManager.register}), so something can ask which of them a player is carrying. */
 public final class Legendaries {
@@ -21,6 +24,8 @@ public final class Legendaries {
     }
 
     private final List<Entry> entries;
+    /** Tags (a LONG on the item) that mark a weapon standing in for another one, and the id of the weapon it counts as. */
+    private final Map<NamespacedKey, String> standIns = new LinkedHashMap<>();
 
     public Legendaries() {
         this.entries = new ArrayList<>();
@@ -43,6 +48,40 @@ public final class Legendaries {
             }
         }
         return found;
+    }
+
+    /**
+     * Items carrying this tag are a weapon standing in for another (the Mimic Wand turned into someone else's weapon).
+     * {@link #identifyCounted} counts them as the weapon with this id, so the weapon limit charges them as that weapon.
+     */
+    public void registerStandIn(NamespacedKey marker, String countsAsId) {
+        standIns.put(marker, countsAsId);
+    }
+
+    /** The registered weapon with this id, or null. */
+    public Weapon byId(String id) {
+        for (Entry entry : entries) {
+            if (entry.weapon().id().equals(id)) return entry.weapon();
+        }
+        return null;
+    }
+
+    /**
+     * Like {@link #identify}, but a stand-in (see {@link #registerStandIn}) is the weapon it counts as, not the one it
+     * looks like. This is what the weapon limit counts; everything that reads or rewrites the item itself (lore,
+     * model, enchantments) keeps using {@link #identify}.
+     */
+    public Weapon identifyCounted(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
+        if (!standIns.isEmpty()) {
+            PersistentDataContainer data = stack.getItemMeta().getPersistentDataContainer();
+            for (Map.Entry<NamespacedKey, String> standIn : standIns.entrySet()) {
+                if (!data.has(standIn.getKey(), PersistentDataType.LONG)) continue;
+                Weapon counted = byId(standIn.getValue());
+                if (counted != null) return counted;
+            }
+        }
+        return identify(stack);
     }
 
     /** Which custom weapon this stack is, or null if it is not one. */

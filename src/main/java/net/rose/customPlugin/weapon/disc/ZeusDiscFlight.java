@@ -23,7 +23,6 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -709,23 +708,31 @@ public final class ZeusDiscFlight {
     private void finish(boolean dropHere) {
         if (finished) return;
         finished = true;
-        if (task != null) task.cancel();
-        if (display != null && display.isValid()) display.remove();
-        onEnd.accept(this);
-        if (hooks != null) {
-            Player hookOwner = Bukkit.getPlayer(ownerId);
-            if (hookOwner != null) hooks.onEnd(hookOwner);
-        }
-
+        // The disc is handed back in a finally block: whatever the cleanup or a weapon's end hook throws, the item
+        // must still reach its owner (or the ground). It used to be lost when one of them failed.
         ItemStack disc = stack;
         stack = null;
-        if (disc == null) return;
+        try {
+            if (task != null) task.cancel();
+            if (display != null && display.isValid()) display.remove();
+            onEnd.accept(this);
+            if (hooks != null) {
+                Player hookOwner = Bukkit.getPlayer(ownerId);
+                if (hookOwner != null) hooks.onEnd(hookOwner);
+            }
+        } catch (Throwable t) {
+            plugin.getLogger().log(Level.SEVERE, "Throwing disc cleanup failed", t);
+        } finally {
+            if (disc != null) hand(disc, dropHere);
+        }
+    }
 
+    private void hand(ItemStack disc, boolean dropHere) {
         Player owner = Bukkit.getPlayer(ownerId);
         if (dropHere) {
-            drop(location(pos), disc);
+            drop(location(pos), disc, owner);
         } else if (owner == null || !owner.isOnline() || owner.isDead()) {
-            drop(location(pos), disc);
+            drop(location(pos), disc, owner);
         } else {
             giveBack(owner, disc);
         }
@@ -736,15 +743,8 @@ public final class ZeusDiscFlight {
         WeaponReturns.give(owner, disc, homeSlot);
     }
 
-    private static void drop(Location at, ItemStack disc) {
-        at.getWorld()
-                .dropItem(
-                        at,
-                        disc,
-                        (Item item) -> {
-                            item.setVelocity(new Vector());
-                            item.setInvulnerable(true);
-                            item.setUnlimitedLifetime(true);
-                        });
+    /** Dropped on safe ground (see {@link SafeDrop}): a hole, the void or a block can no longer swallow the disc. */
+    private static void drop(Location at, ItemStack disc, Player owner) {
+        SafeDrop.drop(at, disc, owner);
     }
 }

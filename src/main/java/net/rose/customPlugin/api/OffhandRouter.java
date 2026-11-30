@@ -38,6 +38,15 @@ public final class OffhandRouter {
         return null;
     }
 
+    /**
+     * The weapon this stack is was taken away from the player without being dropped (the Mimic Wand turned back):
+     * whatever it had armed or running is cancelled, as if they had dropped it. Does nothing for other items.
+     */
+    public void weaponReleased(Player player, ItemStack item) {
+        AbilityListener<?> listener = listenerHolding(item, null);
+        if (listener != null) listener.release(player);
+    }
+
     /** Whether the stack is any registered custom weapon. */
     public boolean isCustomWeapon(ItemStack item) {
         return listenerHolding(item, null) != null;

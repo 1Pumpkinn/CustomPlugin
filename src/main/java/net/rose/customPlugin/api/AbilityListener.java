@@ -44,7 +44,8 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
 
     protected AbilityListener(WeaponContext context, W weapon) {
         this.plugin = context.plugin();
-        this.cooldowns = context.cooldowns();
+        // The weapon's own view of the cooldowns: every ability it starts also counts as the player having used it.
+        this.cooldowns = context.cooldowns().tracking(player -> context.lastUsed().record(player, weapon));
         this.weapon = weapon;
         this.router = context.offhand();
         this.router.register(this);
@@ -74,6 +75,15 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
 
     /** The weapon was dropped. Primed abilities are already cancelled; use this to clear anything else it had going. */
     protected void onWeaponDropped(Player player) {
+    }
+
+    /**
+     * The weapon left the player's hands for good without being dropped (the Mimic Wand turned back, say): the same
+     * clean-up as dropping it. Called through {@link OffhandRouter#weaponReleased}.
+     */
+    final void release(Player player) {
+        for (PrimedAbility ability : primedAbilities) ability.cancel(player);
+        onWeaponDropped(player);
     }
 
     /** The player died: clear anything that should not survive death (primed state, stored charge). */

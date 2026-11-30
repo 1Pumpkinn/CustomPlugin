@@ -47,6 +47,7 @@ import net.rose.customPlugin.weapon.killtoken.KillTokenListener;
 import net.rose.customPlugin.weapon.magneticdisc.MagneticDisc;
 import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
+import net.rose.customPlugin.weapon.mimic.MimicWand;
 import net.rose.customPlugin.listener.EgapListener;
 import net.rose.customPlugin.listener.FishingWeaponListener;
 import net.rose.customPlugin.weapon.moleminer.MoleMiner;
@@ -123,6 +124,9 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new AxeBlade(this));
         weaponManager.register(new FireWhip(this));
         weaponManager.register(new EnderRod(this));
+        // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
+        MimicWand mimicWand = weaponManager.register(new MimicWand(this));
+        legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).

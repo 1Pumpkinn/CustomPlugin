@@ -44,7 +44,7 @@ public final class WeaponLimit {
     private static final int STORAGE_SLOTS = 36;
 
     /** A weapon set ({@code weapon-limit.sets.<name>}): the weapons in it and how many points the whole set costs. */
-    private record WeaponSet(Set<String> weapons, int points) {
+    private record WeaponSet(String name, Set<String> weapons, int points) {
     }
 
     private final JavaPlugin plugin;
@@ -70,7 +70,14 @@ public final class WeaponLimit {
      * What a player carries: points used by the active weapons, the limit, the points of everything carried (disabled
      * weapons included, so it can be over the limit), and every weapon in the order it was picked up (oldest first).
      */
-    public record Summary(int used, int max, int total, List<Carried> weapons) {
+    public record Summary(int used, int max, int total, List<Carried> weapons, List<SetBonus> sets) {
+    }
+
+    /**
+     * A weapon set the player carries completely (and active): its pieces, what the whole set costs and what the
+     * pieces would cost one by one. Listed as one entry in /weaponpoints, where the pieces are not shown separately.
+     */
+    public record SetBonus(String name, List<Carried> pieces, int points, int separately) {
     }
 
     // ---- config -----------------------------------------------------------------------------------------------------
@@ -151,7 +158,7 @@ public final class WeaponLimit {
         for (int slot = 0; slot <= OFFHAND_SLOT; slot++) {
             boolean armorSlot = slot >= STORAGE_SLOTS && slot < OFFHAND_SLOT;
             ItemStack stack = inventory.getItem(slot);
-            Legendaries.Weapon weapon = legendaries.identify(stack);
+            Legendaries.Weapon weapon = legendaries.identifyCounted(stack); // a Mimic's copy counts as the Mimic Wand
             if (weapon == null || (armorSlot && !setWeapons.contains(weapon.id()))) continue;
             slotOrder.add(new Carried(weapon, slot, pointsOf(weapon) * Math.max(1, stack.getAmount()), false, false));
         }
@@ -191,7 +198,32 @@ public final class WeaponLimit {
         }
         int total = 0;
         for (Carried carried : slotOrder) total += costs.getOrDefault(carried.slot(), carried.cost());
-        return new Summary(used, maxPoints, total, result);
+        return new Summary(used, maxPoints, total, result, completeSets(sets, result));
+    }
+
+    /** The sets the player has every piece of, all of them active: one entry each, with the pieces that make it up. */
+    private List<SetBonus> completeSets(List<WeaponSet> sets, List<Carried> carried) {
+        List<SetBonus> complete = new ArrayList<>();
+        for (WeaponSet set : sets) {
+            List<Carried> pieces = new ArrayList<>();
+            int separately = 0;
+            for (String id : set.weapons()) {
+                Carried piece = null;
+                for (Carried candidate : carried) {
+                    if (!candidate.disabled() && candidate.weapon().id().equals(id)) {
+                        piece = candidate;
+                        break;
+                    }
+                }
+                if (piece == null) break;
+                pieces.add(piece);
+                separately += settings.points(id);
+            }
+            if (pieces.size() == set.weapons().size()) {
+                complete.add(new SetBonus(set.name(), pieces, set.points(), separately));
+            }
+        }
+        return complete;
     }
 
     /** Every set in {@code weapon-limit.sets}: its weapons and what the whole set costs. */
@@ -204,7 +236,7 @@ public final class WeaponLimit {
             if (set == null) continue;
             Set<String> weapons = new HashSet<>(set.getStringList("weapons"));
             if (weapons.size() < 2) continue;
-            sets.add(new WeaponSet(weapons, Math.max(0, set.getInt("points"))));
+            sets.add(new WeaponSet(set.getString("name", name), weapons, Math.max(0, set.getInt("points"))));
         }
         return sets;
     }

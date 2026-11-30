@@ -105,6 +105,9 @@ weapons:
   enderrod:
     tier: 2
     price: 32
+  mimic:
+    tier: 1
+    price: 64
   # Turtle Shell armor: 1 weapon point per piece, but only 3 for the full set (see weapon-limit.sets).
   turtlehelmet:
     tier: 2
@@ -155,6 +158,7 @@ weapon-limit:
   # pieces only count for the limit when they belong to a set.
   sets:
     turtlearmor:
+      name: Turtle Shell armor
       weapons: [turtlehelmet, turtlechestplate, turtleleggings, turtleboots]
       points: 3
   # Tier for any weapon with no tier under weapons (new weapons stay expensive until you place them).

@@ -62,6 +62,7 @@ public final class MyBow extends CustomWeapon {
 | `defaultTier()` / `defaultPrice()` | Written to `config.yml` the first time (defaults: tier 2, price 32). The server owner edits them there afterwards. |
 | `customize(ItemMeta)`          | Attributes, flags, unbreakable, etc.                                          |
 | `finish(ItemStack)`            | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
+| `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
 | `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Abilities call `deaths.mark(victim, killer, weapon.key().getKey())`. |
@@ -119,6 +120,11 @@ Reach for these before writing the same thing again:
 | `DiscFlights` (weapon/disc) | The discs in the air, one per player, for throw-and-return weapons.                         |
 | `TrueDamage` (api/damage) | Ability damage that ignores armor, enchants and resistance (`TrueDamage.apply(target, hearts * 2, attacker)`). Normal weapon hits stay normal damage. |
 | `Targets` (api/target) | `isValidTarget`, `isValidPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
+
+Every `AbilityListener` gets its own view of the cooldowns: starting a cooldown or priming an ability through
+`cooldowns`/`startCooldown`/`primedAbility` also records the weapon as the player's last used one
+(`LastUsedWeapons`, which the Mimic Wand reads). Melee hits and bow shots with the weapon in hand count too.
+Weapons need nothing extra for this, as long as their abilities go through the listener's `cooldowns`.
 
 Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped`, `onPlayerDeath`, `onPlayerQuit`.
 

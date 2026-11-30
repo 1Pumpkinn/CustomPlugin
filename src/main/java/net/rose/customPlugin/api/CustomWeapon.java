@@ -98,6 +98,14 @@ public abstract class CustomWeapon {
         return List.of();
     }
 
+    /**
+     * Whether the Mimic Wand can turn into this weapon. Armor is not copied (it is worn, not used), and a weapon that
+     * is used up or keeps progress on the player should return false too.
+     */
+    public boolean mimickable() {
+        return shopCategory() != ShopCategory.ARMOR;
+    }
+
     /** Whether new copies come fully enchanted, like every other weapon. */
     protected boolean maxEnchanted() {
         return true;
