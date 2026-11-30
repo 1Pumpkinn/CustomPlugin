@@ -27,6 +27,11 @@ commands:
     aliases: [ weapons ]
     permission: customplugin.weapon
 
+  verdant:
+    description: Give yourself (or another player) a piece of the Verdant armor, or the whole set
+    usage: /verdant <helmet|chestplate|leggings|boots|set> [player]
+    permission: customplugin.verdant
+
   weaponpack:
     description: Get the weapon texture pack (status shows the pack server, reload rebuilds it)
     usage: /weaponpack [status|reload]
@@ -69,6 +74,9 @@ permissions:
     default: op
   customplugin.weapon:
     description: Allows use of /weapon
+    default: op
+  customplugin.verdant:
+    description: Allows /verdant
     default: op
   customplugin.weaponpack:
     description: Allows /weaponpack

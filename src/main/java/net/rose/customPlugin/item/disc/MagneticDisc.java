@@ -29,7 +29,7 @@ public final class MagneticDisc extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.of("Right-click", "Throw the disc. It ricochets off walls and flies back to you"),
-                Ability.offhand("Prime your next throw: if it hits several enemies they get stuck together (within 1 block of each other) for a few seconds"),
+                Ability.offhand("Prime your next throw: if it hits several enemies (up to 6) they get stuck together (within 1 block of each other) for a few seconds"),
                 Ability.passive("Enemies the disc hits are pulled towards you"));
     }
 

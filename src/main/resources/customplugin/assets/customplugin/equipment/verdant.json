@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "customplugin:verdant"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "customplugin:verdant"
+      }
+    ]
+  }
+}

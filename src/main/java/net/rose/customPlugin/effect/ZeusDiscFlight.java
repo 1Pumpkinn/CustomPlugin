@@ -1,5 +1,7 @@
 package net.rose.customPlugin.effect;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.DiscPathfinder;
 import net.rose.customPlugin.util.Targets;
@@ -38,10 +40,8 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -72,8 +72,10 @@ public final class ZeusDiscFlight {
     private static final double RETURN_SPEED = 1.5;
     private static final double RETURN_TURN_RATE = 0.35;
     private static final double CATCH_DISTANCE = 1.4;
+    /** Blocks from the owner's centre the disc circles at while their inventory is full. */
+    private static final double ORBIT_RADIUS = 1.5;
+    private static final float ORBIT_RADIANS_PER_TICK = 0.35f;
     private static final double HIT_MARGIN = 0.3;
-    private static final int HIT_COOLDOWN_TICKS = 10;
     /** Extra blocks the disc keeps flying forward after it hits something on the way out (once per throw). */
     private static final double HIT_EXTRA_RANGE = 4.0;
     /** Hard backstop: max ticks spent flying home (60s). Time spent on the way out never counts towards it. */
@@ -130,11 +132,10 @@ public final class ZeusDiscFlight {
     private final World world;
     private final int homeSlot;
     private final boolean primed;
-    private final Map<UUID, Integer> lastHitTick = new HashMap<>();
+    /** Everything the disc has hit on the current leg (out or home); each target is hit once per leg, and the set is cleared when the disc turns around. */
+    private final Set<UUID> hitThisLeg = new HashSet<>();
     /** Entities already struck by lightning on this throw (a primed throw strikes each one once). */
     private final Set<UUID> struck = new HashSet<>();
-    /** The disc damages one target on the way out and one more on the way back (reset when it turns around). */
-    private boolean hitSomeone;
     /** Set once the disc has had its extra range for hitting something on the way out. */
     private boolean rangeExtended;
 
@@ -148,6 +149,9 @@ public final class ZeusDiscFlight {
     private float spin;
 
     private boolean returning;
+    /** Home but nowhere to go: the disc circles the owner until a slot frees up. */
+    private boolean orbiting;
+    private float orbitAngle;
     private boolean finished;
     private int age;
     private int returnTicks;
@@ -285,6 +289,10 @@ public final class ZeusDiscFlight {
             return;
         }
         if (returning) {
+            if (orbiting) {
+                tickOrbit(owner);
+                return;
+            }
             returnTicks++;
             tickReturn(owner);
         } else {
@@ -367,8 +375,7 @@ public final class ZeusDiscFlight {
         noProgressTicks = 0;
         bestRemaining = Double.MAX_VALUE;
         ticksSinceRepath = REPATH_INTERVAL;
-        lastHitTick.clear();
-        hitSomeone = false; // the way home gets its own hit
+        hitThisLeg.clear(); // the way home gets its own hits
         world.playSound(
                 location(pos), Sound.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 0.3f, 1.8f);
     }
@@ -391,6 +398,11 @@ public final class ZeusDiscFlight {
                         ownerLocation.getZ());
         double distance = from.distance(target);
         if (distance <= CATCH_DISTANCE && DiscPathfinder.lineClear(world, from, target)) {
+            if (!hasRoom(owner)) {
+                orbiting = true;
+                orbitAngle = (float) Math.atan2(from.getZ() - target.getZ(), from.getX() - target.getX());
+                return;
+            }
             world.playSound(
                     location(pos), Sound.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.5f, 1.5f);
             end();
@@ -480,6 +492,39 @@ public final class ZeusDiscFlight {
         moveTo(end);
     }
 
+    /** Whether the disc could be handed back right now: its old slot is free, or any storage slot is. */
+    private boolean hasRoom(Player owner) {
+        PlayerInventory inventory = owner.getInventory();
+        ItemStack occupant = inventory.getItem(homeSlot);
+        return occupant == null || occupant.isEmpty() || inventory.firstEmpty() != -1;
+    }
+
+    /** Circles the owner (it does not hit anything) and is caught the moment there is room for it. */
+    private void tickOrbit(Player owner) {
+        if (hasRoom(owner)) {
+            world.playSound(
+                    location(pos), Sound.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.5f, 1.5f);
+            end();
+            return;
+        }
+        Location base = owner.getLocation();
+        Vector centre = new Vector(base.getX(), base.getY() + owner.getHeight() * 0.6, base.getZ());
+        orbitAngle = (orbitAngle + ORBIT_RADIANS_PER_TICK) % (float) (Math.PI * 2.0);
+        Vector offset = new Vector(
+                Math.cos(orbitAngle) * ORBIT_RADIUS, Math.sin(age * 0.15) * 0.25, Math.sin(orbitAngle) * ORBIT_RADIUS);
+        Vector point = centre.clone().add(offset);
+        DiscPathfinder.Hit hit = DiscPathfinder.sweep(world, centre, point);
+        if (hit != null) {
+            // A wall is in the way: circle closer in instead of going through it.
+            point = hit.position().clone().subtract(offset.clone().normalize().multiply(0.1));
+        }
+        velocity = point.clone().subtract(pos);
+        moveTo(point);
+        if (age % 20 == 0) {
+            owner.sendActionBar(Component.text("Inventory full: free a slot to catch your weapon", NamedTextColor.YELLOW));
+        }
+    }
+
     private void repath(Vector from, Vector target) {
         ticksSinceRepath = 0;
         pathGoal = target.clone();
@@ -536,7 +581,7 @@ public final class ZeusDiscFlight {
                 Comparator.comparingDouble(e -> e.getLocation().toVector().distanceSquared(from)));
 
         for (LivingEntity target : candidates) {
-            if (hitSomeone) return;
+            if (hitThisLeg.contains(target.getUniqueId())) continue;
             BoundingBox box = target.getBoundingBox().expand(HIT_MARGIN);
             boolean inside = box.contains(from);
             if (!inside
@@ -545,15 +590,12 @@ public final class ZeusDiscFlight {
                                     == null)) {
                 continue;
             }
-            Integer last = lastHitTick.get(target.getUniqueId());
-            if (last != null && age - last < HIT_COOLDOWN_TICKS) continue;
             damage(owner, target);
         }
     }
 
     private void damage(Player owner, LivingEntity target) {
-        hitSomeone = true;
-        lastHitTick.put(target.getUniqueId(), age);
+        hitThisLeg.add(target.getUniqueId());
         if (target instanceof Player player && ShieldBlocking.tryBlock(player, shieldDirection(target), DISC_DAMAGE)) {
             if (!returning) beginReturn(); // the shield stops the disc: no damage, no lightning
             return;

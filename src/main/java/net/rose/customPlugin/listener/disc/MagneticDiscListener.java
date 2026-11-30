@@ -21,6 +21,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitTask;
@@ -35,14 +36,16 @@ import java.util.Set;
  * Magnetic Disc, thrown like the Zeus Disc (same flight).
  * <ul>
  *   <li>Passive: whatever the disc hits is pulled towards the thrower.</li>
- *   <li>F primes the next throw: if it hits two enemies (one on the way out, one on the way back) they are stuck
- *       together, kept within a block of each other, for a few seconds.</li>
+ *   <li>F primes the next throw: if it hits two or more enemies they are stuck together, kept within a block of
+ *       each other, for a few seconds. Enemies hit later in the same throw join the bind, up to {@link #MAX_BOUND}.</li>
  * </ul>
  */
 public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
     private static final long BIND_COOLDOWN_MS = 20_000;
     private static final int BIND_TICKS = 60;
+    /** The most enemies one Magnetic Bind can hold together. */
+    private static final int MAX_BOUND = 6;
     private static final double MAX_GAP = 1.0;
     private static final double MAX_BIND_PULL = 0.5;
     private static final double PULL_STRENGTH = 0.9;
@@ -52,6 +55,8 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     private final PrimedAbility bind;
     private final DiscFlights flights = new DiscFlights();
     private final Set<BukkitTask> bindTasks = new HashSet<>();
+    /** The enemies of every bind that is running (the first of each is its anchor), so a death can be applied to it. */
+    private final List<List<LivingEntity>> activeBinds = new ArrayList<>();
 
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
         super(context, disc);
@@ -89,6 +94,25 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         flights.endAll();
         for (BukkitTask task : new ArrayList<>(bindTasks)) task.cancel();
         bindTasks.clear();
+        activeBinds.clear();
+    }
+
+    /**
+     * Death is handled here and not left to the bind's tick: a player who respawns at once is no longer dead by the
+     * next tick, and would otherwise stay bound (and drag the others to their respawn point). The anchor dying ends
+     * the whole bind; anyone else dying just leaves it.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBoundDeath(EntityDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        for (List<LivingEntity> group : activeBinds) {
+            if (group.isEmpty() || !group.contains(dead)) continue;
+            if (group.get(0) == dead) {
+                group.clear();
+            } else {
+                group.remove(dead);
+            }
+        }
     }
 
     private void throwDisc(Player player, EquipmentSlot hand) {
@@ -123,11 +147,11 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         @Override
         public void onHit(Player owner, LivingEntity target) {
             pull(owner, target);
-            if (!primed || bound || hit.contains(target)) return;
+            if (!primed || hit.contains(target) || hit.size() >= MAX_BOUND) return;
             hit.add(target);
-            if (hit.size() >= 2) {
+            if (!bound && hit.size() >= 2) {
                 bound = true;
-                stick(owner, new ArrayList<>(hit));
+                stick(owner, hit); // the live list: enemies hit after this one join the bind
             }
         }
 
@@ -147,22 +171,22 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1, 0), 10, 0.3, 0.5, 0.3, 0.05);
     }
 
-    /** Keeps the enemies within {@link #MAX_GAP} blocks of the first one for {@link #BIND_TICKS} ticks. */
+    /** Keeps the enemies within {@link #MAX_GAP} blocks of the first one for {@link #BIND_TICKS} ticks; the list may still grow up to {@link #MAX_BOUND}. */
     private void stick(Player owner, List<LivingEntity> group) {
         owner.getWorld().playSound(group.get(0).getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.5f);
+        activeBinds.add(group);
         BukkitTask[] self = new BukkitTask[1];
         self[0] = plugin.getServer().getScheduler().runTaskTimer(plugin, new Runnable() {
             private int ticks = 0;
 
             @Override
             public void run() {
-                boolean over = ticks++ >= BIND_TICKS;
-                for (LivingEntity entity : group) {
-                    if (Targets.isGone(entity) || AbilityZone.contains(entity)) over = true;
-                }
-                if (over) {
+                boolean over = ticks++ >= BIND_TICKS || group.size() < 2 || unbound(group.get(0));
+                if (!over) group.removeIf(entity -> entity != group.get(0) && unbound(entity));
+                if (over || group.size() < 2) {
                     self[0].cancel();
                     bindTasks.remove(self[0]);
+                    activeBinds.remove(group);
                     return;
                 }
 
@@ -173,6 +197,11 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
             }
         }, 1L, 1L);
         bindTasks.add(self[0]);
+    }
+
+    /** Whether the entity can no longer be held by a bind: offline, dead, or in the spawn zone. */
+    private static boolean unbound(LivingEntity entity) {
+        return Targets.isGone(entity) || AbilityZone.contains(entity);
     }
 
     /** Pulls two entities towards each other until they are within the gap, and draws the link. */
