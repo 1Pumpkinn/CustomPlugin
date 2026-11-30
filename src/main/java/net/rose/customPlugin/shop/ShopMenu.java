@@ -3,7 +3,7 @@ package net.rose.customPlugin.shop;
 import net.rose.customPlugin.api.registry.Legendaries;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.limit.WeaponLimit;
-import net.rose.customPlugin.weapon.misc.KillToken;
+import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;

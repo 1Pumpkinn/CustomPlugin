@@ -4,15 +4,17 @@ A weapon is two small classes plus its resource pack files. Everything else (the
 the weapon limit, the dropped-item beacon, lore refreshing, the `weapons.<id>` entry in `config.yml`) is wired up
 for you by `WeaponManager.register`.
 
-Every weapon in the plugin is built this way. The Hunter's Bow (`weapon/bow/HuntersBow.java` +
-`weapon/bow/HuntersBowListener.java`) is the smallest example; the Volcanic Axe (attributes, two effects owned by
+Every weapon in the plugin is built this way. The Hunter's Bow (`weapon/huntersbow/HuntersBow.java` +
+`weapon/huntersbow/HuntersBowListener.java`) is the smallest example; the Volcanic Axe (attributes, two effects owned by
 the weapon) and the Zeus Disc (data components, a listener that needs shutting down) show the hooks below.
 
 ## Where things live
 
-Everything for one tool sits in one package: `weapon/<tool>/` holds the item, its listener and the effects it owns
-(`weapon/axe`, `sword`, `scythe`, `pickaxe`, `bow`, `disc`, `mace`, `spear`, `trident`, `shield`, `totem`, `armor`, `misc`).
-A new tool type gets a new folder under `weapon/`.
+Everything for one weapon sits in its own package, named after the weapon: `weapon/<weaponname>/` holds the item,
+its listener(s) and the effects it owns (`weapon/volcanicaxe`, `weapon/zeusdisc`, `weapon/huntersbow`, ...). A new
+weapon gets a new folder under `weapon/`. Code shared by several weapons lives in a folder of its own
+(`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; `weapon/misc` has the fishing and egap
+listeners).
 
 | Package                | What is in it                                                                      |
 |------------------------|------------------------------------------------------------------------------------|

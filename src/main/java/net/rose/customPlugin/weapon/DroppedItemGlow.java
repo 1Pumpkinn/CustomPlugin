@@ -1,7 +1,7 @@
 package net.rose.customPlugin.weapon;
 
 import net.rose.customPlugin.api.registry.Legendaries;
-import net.rose.customPlugin.weapon.misc.KillToken;
+import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;

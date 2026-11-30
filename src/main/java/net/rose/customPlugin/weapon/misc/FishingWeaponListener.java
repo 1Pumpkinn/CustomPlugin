@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.misc;
 
 import net.rose.customPlugin.api.registry.WeaponRegistry;
+import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
