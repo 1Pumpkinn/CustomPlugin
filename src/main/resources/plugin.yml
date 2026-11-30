@@ -44,6 +44,11 @@ commands:
     aliases: [ weaponshop ]
     permission: customplugin.shop
 
+  toggle:
+    description: Turn a weapon passive on or off (/toggle mole for the Moler Miner's 1x2 mining)
+    usage: /toggle mole
+    permission: customplugin.toggle
+
   combattag:
     description: Put yourself (or another player) in combat, for testing
     usage: /combattag [player]
@@ -76,6 +81,9 @@ permissions:
     default: true
   customplugin.shop:
     description: "Allows /shop. Typing it in chat is always blocked, but an NPC can still run it for the player"
+    default: true
+  customplugin.toggle:
+    description: Allows /toggle
     default: true
   customplugin.combattag:
     description: Allows /combattag

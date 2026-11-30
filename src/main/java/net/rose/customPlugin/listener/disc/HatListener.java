@@ -9,6 +9,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.effect.HatEffects;
 import net.rose.customPlugin.effect.ZeusDiscFlight;
 import net.rose.customPlugin.item.misc.Hat;
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.DeathMessages;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -58,7 +59,7 @@ public final class HatListener extends AbilityListener<Hat> {
 
         event.setCancelled(true);
         Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR) return;
+        if (player.getGameMode() == GameMode.SPECTATOR || AbilityZone.contains(player)) return;
         throwDisc(player, event.getHand());
     }
 
@@ -79,7 +80,7 @@ public final class HatListener extends AbilityListener<Hat> {
         if (held == null) return;
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
-                    player, held.item(), held.slot(), false, DeathMessages.HAT, true, FLIGHT_SPEED_SCALE));
+                    player, held.item(), held.slot(), false, DeathMessages.HAT, true, FLIGHT_SPEED_SCALE, null));
         } catch (Throwable t) {
             held.restoreAfterFailure(player, plugin, "Hat", t);
         }

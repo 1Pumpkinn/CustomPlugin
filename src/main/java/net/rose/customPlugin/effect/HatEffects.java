@@ -4,6 +4,8 @@ import net.rose.customPlugin.item.misc.Hat;
 import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.Targets;
 import net.rose.customPlugin.util.TrueDamage;
+import net.rose.customPlugin.util.WeaponReturns;
+import net.rose.customPlugin.util.AbilityZone;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -185,17 +187,9 @@ public final class HatEffects {
 
     // ------------------------------------------------------------ Returning the hat
 
-    /** Back into the slot it came from if that is free, else anywhere in the inventory, else at the owner's feet. */
+    /** Back into the slot it came from if that is free, else anywhere in the inventory, else held until there is room. */
     private static void giveBack(Player owner, ItemStack item, int homeSlot) {
-        PlayerInventory inventory = owner.getInventory();
-        ItemStack occupant = inventory.getItem(homeSlot);
-        if (occupant == null || occupant.isEmpty()) {
-            inventory.setItem(homeSlot, item);
-            return;
-        }
-        for (ItemStack leftover : inventory.addItem(item).values()) {
-            drop(owner.getLocation().add(0, 0.5, 0), leftover);
-        }
+        WeaponReturns.give(owner, item, homeSlot);
     }
 
     private static void drop(Location at, ItemStack item) {
@@ -379,6 +373,7 @@ public final class HatEffects {
 
             for (Entity entity : world.getNearbyEntities(zone, e -> e instanceof LivingEntity && !(e instanceof ArmorStand))) {
                 LivingEntity living = (LivingEntity) entity;
+                if (AbilityZone.contains(living)) continue; // abilities are off in the spawn zone
                 if (living instanceof Player player
                         && (player.isSneaking() || player.getGameMode() == GameMode.SPECTATOR)) continue;
 

@@ -1,6 +1,11 @@
 package net.rose.customPlugin;
 
 import net.rose.customPlugin.command.CombatTagCommand;
+import net.rose.customPlugin.command.ToggleCommand;
+import net.rose.customPlugin.item.disc.MagneticDisc;
+import net.rose.customPlugin.item.pickaxe.MoleMiner;
+import net.rose.customPlugin.util.AbilityZone;
+import net.rose.customPlugin.util.WeaponReturns;
 import net.rose.customPlugin.command.ShopCommand;
 import net.rose.customPlugin.command.SpawnZoneCommand;
 import net.rose.customPlugin.command.WeaponPointsCommand;
@@ -52,6 +57,7 @@ public final class CustomPlugin extends JavaPlugin {
     private WeaponLimitNotifier limitNotifier;
     private CombatListener combat;
     private SpawnZoneListener spawnZoneListener;
+    private WeaponReturns weaponReturns;
 
     @Override
     public void onEnable() {
@@ -60,6 +66,7 @@ public final class CustomPlugin extends JavaPlugin {
         // A config.yml that is missing a setting gets it added; values it already has are kept.
         getConfig().options().copyDefaults(true);
         saveConfig();
+        this.weaponReturns = new WeaponReturns(this); // a thrown disc that comes home to a full inventory waits for room
         new TrueDamage(this); // registers its listener; ability damage ignores armor, enchants and resistance
         this.killToken = new KillToken(this);
         DeathMessages deathMessages = new DeathMessages();
@@ -89,6 +96,8 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new HuntersBow(this));
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new SoulTotem(this));
+        MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
+        weaponManager.register(new MagneticDisc(this));
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
@@ -101,6 +110,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new EnderChestCombatListener(combat, legendaries), this);
         SpawnZone spawnZone = new SpawnZone(this);
+        AbilityZone.init(this, spawnZone); // abilities and passives are off in the spawn zone
         this.spawnZoneListener = new SpawnZoneListener(this, spawnZone, combat);
         getServer().getPluginManager().registerEvents(spawnZoneListener, this);
         PluginCommand spawnZoneCommand = getCommand("spawnzone");
@@ -150,6 +160,13 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ShopkeeperShopListener(this, shopMenu), this);
         getServer().getPluginManager().registerEvents(new ShopCommandGuard(this), this);
 
+        PluginCommand toggleCommand = getCommand("toggle");
+        if (toggleCommand != null) {
+            ToggleCommand toggle = new ToggleCommand(moleMiner);
+            toggleCommand.setExecutor(toggle);
+            toggleCommand.setTabCompleter(toggle);
+        }
+
         PluginCommand combatTagCommand = getCommand("combattag");
         if (combatTagCommand != null) {
             CombatTagCommand combatTag = new CombatTagCommand(combat);
@@ -176,6 +193,9 @@ public final class CustomPlugin extends JavaPlugin {
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.
         if (weaponManager != null) weaponManager.shutdown();
+        // After the weapons: discs that just came home to a full inventory are saved on their owners.
+        if (weaponReturns != null) weaponReturns.shutdown();
+        AbilityZone.shutdown();
     }
 
     public KillToken getKillToken() {

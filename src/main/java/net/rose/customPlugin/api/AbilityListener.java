@@ -1,6 +1,7 @@
 package net.rose.customPlugin.api;
 
 import net.kyori.adventure.bossbar.BossBar;
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.CooldownBars;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -119,6 +120,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (!weapon.isWeapon(player.getInventory().getItemInMainHand())) return;
 
         event.setCancelled(true);
+        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
         boolean sneaking = player.isSneaking();
 
         int before = cooldowns.activity(player);

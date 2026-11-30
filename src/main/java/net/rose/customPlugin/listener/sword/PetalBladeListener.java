@@ -1,5 +1,6 @@
 package net.rose.customPlugin.listener.sword;
 
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.AbilityListener;
@@ -43,6 +44,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         Player player = event.getPlayer();
         if (player.getGameMode() == GameMode.SPECTATOR) return;
         if (!petals.isActive(player)) return;
+        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
 
         if (RightClick.yieldsToBlock(event)) return; // chests, doors, buttons... still work like normal
         event.setCancelled(true);

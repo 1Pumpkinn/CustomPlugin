@@ -115,6 +115,7 @@ public final class TrueDamage implements Listener {
                 if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) return false;
             }
             if (target.isInvulnerable()) return false;
+            if (attacker != null && AbilityZone.blocks(attacker, target)) return false; // no ability damage in or into spawn
 
             UUID id = target.getUniqueId();
             if (PENDING.containsKey(id)) return false; // no re-entrancy

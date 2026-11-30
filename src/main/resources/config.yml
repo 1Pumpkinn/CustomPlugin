@@ -150,6 +150,9 @@ combat:
   spawn-zone:
     enabled: true
     region: spawnarea
+    # Custom weapon abilities and passives do nothing in the spawn zone, and can't affect anyone standing in it
+    # (arrows, discs, abilities, passives... from outside included).
+    disable-abilities: true
     # How hard a player in combat is pushed back when they run into the border (0 = just stopped).
     push-strength: 0.4
     # While in combat, the border is shown as a wall of blocks (only they see it, nothing is really placed, so wind

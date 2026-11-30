@@ -5,6 +5,7 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.item.shield.SkullBash;
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.Targets;
 import net.rose.customPlugin.util.TrueDamage;
@@ -97,6 +98,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
 
         event.setCancelled(true);
+        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
         tap(player, EquipmentSlot.OFF_HAND);
     }
 

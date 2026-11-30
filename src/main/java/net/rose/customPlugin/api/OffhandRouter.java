@@ -25,7 +25,7 @@ public final class OffhandRouter {
         this.offhandBlocked = blocked;
     }
 
-    boolean isOffhandBlocked(Player player) {
+    public boolean isOffhandBlocked(Player player) {
         return offhandBlocked.test(player);
     }
 

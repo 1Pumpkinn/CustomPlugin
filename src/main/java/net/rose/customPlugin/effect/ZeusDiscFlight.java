@@ -4,6 +4,7 @@ import net.rose.customPlugin.util.DeathMessages;
 import net.rose.customPlugin.util.DiscPathfinder;
 import net.rose.customPlugin.util.Targets;
 import net.rose.customPlugin.util.ShieldBlocking;
+import net.rose.customPlugin.util.WeaponReturns;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -123,6 +124,8 @@ public final class ZeusDiscFlight {
     /** Multiplies every speed of the flight: 1.0 is the Zeus Disc, lower is slower. */
     private final double speedScale;
     private final Consumer<ZeusDiscFlight> onEnd;
+    /** Null for the Zeus Disc and the Hat. */
+    private final DiscHooks hooks;
     private final UUID ownerId;
     private final World world;
     private final int homeSlot;
@@ -171,7 +174,9 @@ public final class ZeusDiscFlight {
             boolean primed,
             String deathKey,
             boolean upright,
-            double speedScale) {
+            double speedScale,
+            DiscHooks hooks) {
+        this.hooks = hooks;
         this.plugin = plugin;
         this.lightning = lightning;
         this.deaths = deaths;
@@ -197,9 +202,10 @@ public final class ZeusDiscFlight {
             boolean primed,
             String deathKey,
             boolean upright,
-            double speedScale) {
+            double speedScale,
+            DiscHooks hooks) {
         ZeusDiscFlight disc = new ZeusDiscFlight(
-                plugin, lightning, deaths, onEnd, owner, stack, homeSlot, primed, deathKey, upright, speedScale);
+                plugin, lightning, deaths, onEnd, owner, stack, homeSlot, primed, deathKey, upright, speedScale, hooks);
         try {
             disc.start(owner);
         } catch (Throwable t) {
@@ -567,6 +573,8 @@ public final class ZeusDiscFlight {
         world.playSound(
                 target.getLocation(), Sound.ITEM_TRIDENT_HIT, SoundCategory.PLAYERS, 1.0f, 1.0f);
 
+        if (hooks != null) hooks.onHit(owner, target);
+
         // The lightning does not depend on the disc's own damage getting through (armor, absorption hearts
         // and invincibility frames can swallow it): every time the disc hits something, it procs.
         // Passive: chain lightning to nearby players.
@@ -662,6 +670,10 @@ public final class ZeusDiscFlight {
         if (task != null) task.cancel();
         if (display != null && display.isValid()) display.remove();
         onEnd.accept(this);
+        if (hooks != null) {
+            Player hookOwner = Bukkit.getPlayer(ownerId);
+            if (hookOwner != null) hooks.onEnd(hookOwner);
+        }
 
         ItemStack disc = stack;
         stack = null;
@@ -678,15 +690,8 @@ public final class ZeusDiscFlight {
     }
 
     private void giveBack(Player owner, ItemStack disc) {
-        PlayerInventory inventory = owner.getInventory();
-        ItemStack occupant = inventory.getItem(homeSlot);
-        if (occupant == null || occupant.isEmpty()) {
-            inventory.setItem(homeSlot, disc);
-            return;
-        }
-        for (ItemStack leftover : inventory.addItem(disc).values()) {
-            drop(owner.getLocation().add(0, 0.5, 0), leftover);
-        }
+        // Never dropped because the inventory is full: it waits for room instead.
+        WeaponReturns.give(owner, disc, homeSlot);
     }
 
     private static void drop(Location at, ItemStack disc) {

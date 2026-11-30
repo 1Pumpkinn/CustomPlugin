@@ -10,6 +10,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.effect.ZeusDiscFlight;
 import net.rose.customPlugin.effect.ZeusLightning;
 import net.rose.customPlugin.item.disc.ZeusDisc;
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.DeathMessages;
 import org.bukkit.GameMode;
 import org.bukkit.Sound;
@@ -53,7 +54,7 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
 
         event.setCancelled(true);
         Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR) return;
+        if (player.getGameMode() == GameMode.SPECTATOR || AbilityZone.contains(player)) return;
         throwDisc(player, event.getHand());
     }
 
@@ -78,7 +79,7 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
         boolean primed = strike.consume(player);
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, lightning, deaths, onEnd,
-                    player, held.item(), held.slot(), primed, DeathMessages.ZEUS_DISC, false, 1.0));
+                    player, held.item(), held.slot(), primed, DeathMessages.ZEUS_DISC, false, 1.0, null));
         } catch (Throwable t) {
             held.restoreAfterFailure(player, plugin, "Zeus Disc", t);
             if (primed) strike.restore(player);

@@ -16,6 +16,7 @@ public final class Targets {
     public static boolean isValidPlayer(Player caster, Entity entity) {
         if (!(entity instanceof Player player)) return false;
         if (player.equals(caster) || player.isDead()) return false;
+        if (AbilityZone.blocks(caster, player)) return false; // abilities are off in the spawn zone
         GameMode mode = player.getGameMode();
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE;
     }
@@ -30,6 +31,7 @@ public final class Targets {
     public static boolean isValidTarget(Player caster, Entity entity) {
         if (entity instanceof Player player) return isValidPlayer(caster, player);
         if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand) return false;
+        if (AbilityZone.blocks(caster, entity)) return false; // abilities are off in the spawn zone
         return !(entity instanceof Tameable pet && caster.getUniqueId().equals(pet.getOwnerUniqueId()));
     }
 }

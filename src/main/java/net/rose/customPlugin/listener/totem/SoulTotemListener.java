@@ -6,7 +6,11 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.item.totem.SoulTotem;
+import net.rose.customPlugin.util.AbilityZone;
 import net.rose.customPlugin.util.Targets;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.PlayerInventory;
+import net.rose.customPlugin.api.OffhandRouter;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -49,6 +53,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     private final NamespacedKey gainKey;
     private final NamespacedKey drainKey;
     private final BukkitTask syncTask;
+    private final OffhandRouter router;
 
     private final Map<UUID, Timed> gains = new HashMap<>();
     private final Map<UUID, Timed> drains = new HashMap<>();
@@ -58,6 +63,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
 
     public SoulTotemListener(WeaponContext context, SoulTotem weapon) {
         super(context, weapon);
+        this.router = context.offhand();
         this.killsTag = key("soul_totem_bonus");
         this.killsKey = key("soul_totem_kills");
         this.gainKey = key("soul_totem_gain");
@@ -72,6 +78,24 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
 
     private double storedBonus(Player player) {
         return player.getPersistentDataContainer().getOrDefault(killsTag, PersistentDataType.DOUBLE, 0.0);
+    }
+
+    /**
+     * F with the totem in the OFFHAND (where a totem is normally carried) and nothing custom in the main hand: the
+     * press drains souls instead of swapping the totem into the main hand. A custom weapon in the main hand takes the
+     * key first and passes it on to the offhand totem when it could not use it (see AbilityListener).
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onOffhandSwap(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        PlayerInventory inventory = player.getInventory();
+        if (!weapon.isWeapon(inventory.getItemInOffHand())) return;
+        if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
+        if (router.isOffhandBlocked(player)) return; // the weapon limit disabled it
+
+        event.setCancelled(true);
+        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
+        onOffhand(player, player.isSneaking());
     }
 
     @Override
@@ -112,6 +136,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     public void onKill(PlayerDeathEvent event) {
         Player killer = event.getEntity().getKiller();
         if (killer == null || killer.equals(event.getEntity()) || !holding(killer)) return;
+        if (AbilityZone.blocks(killer, event.getEntity())) return; // abilities are off in the spawn zone
 
         AttributeInstance health = killer.getAttribute(Attribute.MAX_HEALTH);
         if (health == null) return;
