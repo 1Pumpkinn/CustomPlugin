@@ -97,14 +97,14 @@ weapons:
     tier: 2
     price: 48
   axeblade:
-    tier: 1
+    tier: 3
     price: 16
   firewhip:
-    tier: 2
-    price: 32
+    tier: 3
+    price: 24
   enderrod:
-    tier: 2
-    price: 32
+    tier: 3
+    price: 24
   mimic:
     tier: 1
     price: 64
