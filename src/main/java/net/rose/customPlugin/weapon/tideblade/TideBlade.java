@@ -19,7 +19,7 @@ public final class TideBlade extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand(
-                "Drown the next player or mob you hit for 8s: their air runs out, then they take 3.75 hearts of true damage"));
+                "Drown the next player or mob you hit for 8s then they take 3.75 hearts of true damage"));
     }
 
     @Override

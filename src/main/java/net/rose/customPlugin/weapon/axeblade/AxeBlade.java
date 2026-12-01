@@ -96,7 +96,7 @@ public final class AxeBlade extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(Ability.of("Axe Blade", "Axe properties with a sword's cooldown, and it breaks cobwebs like a sword"));
+        return List.of(Ability.of("Axe Blade", "Axe properties with a sword's cooldown"));
     }
 
     @Override

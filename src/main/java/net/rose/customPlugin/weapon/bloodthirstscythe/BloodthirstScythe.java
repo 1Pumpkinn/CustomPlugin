@@ -22,8 +22,8 @@ public final class BloodthirstScythe extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.of("Hit", "Store 0.3 hearts per hit (max 4)"),
-                Ability.offhand("Vampire sweep: slash the arc in front of you for 2.5 hearts of true damage and steal it back as health"),
-                Ability.of("Crouch + Offhand", "Spend every stored heart to heal yourself (30s cooldown, no blood is stored while it recharges)"));
+                Ability.offhand("Vampire sweep slash in front of you for 2.5 hearts of true damage and steal it back for health"),
+                Ability.of("Crouch + Offhand", "Spend every stored heart to heal yourself no blood is stored while it recharges)"));
     }
 
     @Override

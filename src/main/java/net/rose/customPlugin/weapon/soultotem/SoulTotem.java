@@ -26,8 +26,8 @@ public final class SoulTotem extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.passive("Works like a Totem of Undying: when you would die while holding it, it pops, saves you and is used up"),
-                Ability.passive("Each player you kill gives you half a heart, up to 15 hearts in total (lost when you die)"),
+                Ability.passive("Works like a Totem of Undying when you would die while holding it, it pops, saves you and is used up"),
+                Ability.passive("Each player you kill gives you half a heart, up to 15 hearts in total"),
                 Ability.offhand("Players near you lose 1 heart each, you gain 1 heart per player, for 30 seconds"));
     }
 

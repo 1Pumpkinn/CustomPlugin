@@ -54,7 +54,7 @@ public final class TurtleArmor {
         LEGGINGS("turtleleggings", "turtle_leggings", "Turtle Leggings", EquipmentSlot.LEGS, 37,
                 Material.CHAINMAIL_LEGGINGS, 6, "Leggings",
                 "Falling below " + LOW_HEALTH_HEARTS + " hearts gives Turtle Master IV for " + TURTLE_SECONDS
-                        + " seconds (" + TURTLE_COOLDOWN_SECONDS + " second cooldown), without the Slowness in the full set"),
+                        + " seconds (" + TURTLE_COOLDOWN_SECONDS + " second cooldown), without the Slowness if you have the full set"),
         BOOTS("turtleboots", "turtle_boots", "Turtle Boots", EquipmentSlot.FEET, 36, Material.CHAINMAIL_BOOTS,
                 3, "Boots", "+1 damage while crawling or swimming");
 

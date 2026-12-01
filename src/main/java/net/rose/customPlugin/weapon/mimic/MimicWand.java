@@ -55,8 +55,8 @@ public final class MimicWand extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand(
-                "Look at a player to turn into the last custom weapon they used, with its abilities and passives, "
-                        + "for 1 minute. Does nothing if they no longer carry that weapon"));
+                "Look at a player to copy their last used weapon they used, with its abilities and passives, "
+                        + "for 1 minute. Does nothing if they don't have a weapon or haven't used one"));
     }
 
     @Override

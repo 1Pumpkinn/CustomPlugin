@@ -22,8 +22,7 @@ public final class EnderRod extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Cast the hook: hit a player or mob to swap places with them"),
-                Ability.use("Fish like a normal rod"));
+                Ability.offhand("Cast a hook if you hit a player or mob you swap places with them"));
     }
 
     @Override

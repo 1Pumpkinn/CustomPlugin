@@ -22,7 +22,7 @@ public final class HuntersBow extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Highlight every player and mob near you, so they can be seen through walls"),
+                Ability.offhand("Highlight every player and mob near you"),
                 Ability.passive("Players and mobs hit by your arrows are highlighted"));
     }
 

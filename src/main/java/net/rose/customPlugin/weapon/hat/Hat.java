@@ -30,8 +30,8 @@ public final class Hat extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.of("Right-click / Offhand", "Throw the hat: it bounces anyone who touches it for a few seconds (thrown far, it hangs in the air as a jump pad)"),
-                Ability.of("Crouch + Right-click / Offhand", "Throw the hat: if it hits someone it sticks to them and spins like a razor"));
+                Ability.of("Right-click / Offhand", "Throw the hat bounces anyone who touches it for a few seconds (if thrown far, it hangs in the air as a jump pad)"),
+                Ability.of("Crouch + Right-click / Offhand", "Throw the hat if it hits a entity it sticks to them and damages them"));
     }
 
     @Override

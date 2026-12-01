@@ -29,7 +29,7 @@ public final class ZeusDisc extends CustomWeapon {
         return List.of(
                 Ability.of("Right-click", "Throw the disc. It ricochets off walls and flies back to you"),
                 Ability.offhand("Prime your next throw to strike everything it hits with lightning"),
-                Ability.passive("Hitting something near another target arcs sparks to nearby players and mobs for half a heart"));
+                Ability.passive("Hitting something near another target chain lightning's to nearby players and mobs"));
     }
 
     @Override

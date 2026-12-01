@@ -22,7 +22,7 @@ public final class FireWhip extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand(
-                "Crack the whip: a long line of fire that deals 2 hearts of true damage to everything it hits"));
+                "Cast a long line of fire that deals 2 hearts of true damage to everything it hits"));
     }
 
     @Override
