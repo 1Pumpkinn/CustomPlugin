@@ -56,7 +56,6 @@ public final class WeaponManager {
         context.deaths().register(weapon.key().getKey(), weapon.displayName(), weapon.color(), weapon.deathMessages());
         registry.register(id, weapon::create);
         addConfigDefaults(weapon);
-        lastUsed.track(weapon);
 
         Listener listener = weapon.createListener(context);
         if (listener != null) {

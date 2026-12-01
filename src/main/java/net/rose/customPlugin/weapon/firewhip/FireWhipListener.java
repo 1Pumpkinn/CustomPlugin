@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 public final class FireWhipListener extends AbilityListener<FireWhip> {
 
     private static final String LASH_ID = "fire_whip";
-    private static final long LASH_COOLDOWN_MS = 10_000;
+    private static final long LASH_COOLDOWN_MS = 25_000;
 
     private final WhipLash lash;
 

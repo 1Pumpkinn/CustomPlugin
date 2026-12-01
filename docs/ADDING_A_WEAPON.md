@@ -123,7 +123,7 @@ Reach for these before writing the same thing again:
 
 Every `AbilityListener` gets its own view of the cooldowns: starting a cooldown or priming an ability through
 `cooldowns`/`startCooldown`/`primedAbility` also records the weapon as the player's last used one
-(`LastUsedWeapons`, which the Mimic Wand reads). Melee hits and bow shots with the weapon in hand count too.
+(`LastUsedWeapons`, which the Mimic Wand reads). Plain melee hits and bow shots do not count, only abilities.
 Weapons need nothing extra for this, as long as their abilities go through the listener's `cooldowns`.
 
 Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped`, `onPlayerDeath`, `onPlayerQuit`.

@@ -5,6 +5,7 @@ import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.LastUsedWeapons;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -40,13 +41,15 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the last custom weapon they used and
- * that they still carry, for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
+ * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the weapon whose ability they primed or
+ * used last and that they still carry, for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
  * cooldown. While it is a copy, every ability and passive of that weapon works through the weapon's own listener,
  * because the item really is that weapon.
  *
@@ -73,6 +76,11 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     private final BukkitTask sweepTask;
     /** One boss bar per player that carries a live copy, counting down to when it turns back. */
     private final Map<UUID, BossBar> formBars = new HashMap<>();
+    /** The weapon each player is copying and the cooldowns of the real one, set aside until the copy turns back. */
+    private final Map<UUID, Held> held = new HashMap<>();
+
+    private record Held(CustomWeapon weapon, CooldownBars.Stash stash) {
+    }
 
     public MimicListener(WeaponContext context, MimicWand weapon) {
         super(context, weapon);
@@ -99,21 +107,14 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         }
 
         Player target = lookedAtPlayer(player);
-        if (target == null) {
-            tell(player, "Look at a player to copy their weapon", NamedTextColor.RED);
-            return;
-        }
+        if (target == null) return;
         CustomWeapon used = lastUsed.lastUsedBy(target);
-        if (used == null) {
-            tell(player, target.getName() + " hasn't used a custom weapon", NamedTextColor.RED);
-            return;
-        }
-        if (!carries(target, used)) {
-            tell(player, target.getName() + " no longer has the " + used.displayName(), NamedTextColor.RED);
-            return;
-        }
+        if (used == null || !carries(target, used)) return;
 
         ItemStack wand = inventory.getItem(slot);
+        // The copy starts with clean cooldowns; the real weapon's are set aside and come back when the copy turns back.
+        Set<String> ids = new HashSet<>(lastUsed.cooldownIdsOf(used));
+        held.put(player.getUniqueId(), new Held(used, cooldowns.stash(player, ids)));
         ItemStack form = weapon.makeForm(used, player, wand, System.currentTimeMillis() + FORM_MS);
         inventory.setItem(slot, form);
         cooldowns.markActivity(player); // the F press was used, even though the form's bar is not a cooldown
@@ -123,10 +124,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         World world = player.getWorld();
         world.playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, SoundCategory.PLAYERS, 1.0f, 1.2f);
         world.spawnParticle(Particle.PORTAL, at, 40, 0.4, 0.6, 0.4, 0.4);
-        player.sendActionBar(Component.text("You turned into the ", NamedTextColor.GRAY)
-                .append(Component.text(used.displayName(), used.color())));
-        target.sendActionBar(Component.text(player.getName() + " copied your ", NamedTextColor.GRAY)
-                .append(Component.text(used.displayName(), used.color())));
     }
 
     /** The first other player along the crosshair (walls stop it; mobs are ignored), or null. */
@@ -149,8 +146,11 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return false;
     }
 
-    private static void tell(Player player, String message, NamedTextColor color) {
-        player.sendActionBar(Component.text(message, color));
+    /** Ends the copy's cooldowns and puts back the ones the real weapon had before the copy was made. */
+    private void restoreCooldowns(Player player) {
+        Held was = held.remove(player.getUniqueId());
+        if (was == null) return;
+        cooldowns.restore(player, was.stash(), lastUsed.cooldownIdsOf(was.weapon()));
     }
 
     // ------------------------------------------------------------------ Turning back
@@ -245,11 +245,11 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         offhandRouter.weaponReleased(player, form); // whatever the copied weapon had armed is cancelled
         if (player.getUniqueId().equals(weapon.owner(form))) {
             hideFormBar(player);
+            restoreCooldowns(player);
             if (cooldown) {
                 startCooldown(player, COOLDOWN_ID, "Mimic", BossBar.Color.PURPLE, COOLDOWN_MS);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE,
                         SoundCategory.PLAYERS, 0.8f, 0.7f);
-                player.sendActionBar(Component.text("The Mimic Wand turned back", NamedTextColor.GRAY));
             }
         }
         return wand;
@@ -271,7 +271,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     public void onFormDrop(PlayerDropItemEvent event) {
         if (!weapon.isForm(event.getItemDrop().getItemStack())) return;
         event.setCancelled(true);
-        event.getPlayer().sendActionBar(Component.text("You can't drop a copied weapon", NamedTextColor.RED));
     }
 
     /** Dying with a copy drops the wand, not the copy. (With keepInventory it stays and runs out as usual.) */
@@ -279,6 +278,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     public void onFormDeath(PlayerDeathEvent event) {
         if (event.getKeepInventory()) return;
         hideFormBar(event.getEntity());
+        restoreCooldowns(event.getEntity());
         ListIterator<ItemStack> drops = event.getDrops().listIterator();
         while (drops.hasNext()) {
             ItemStack drop = drops.next();
@@ -318,9 +318,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         if (!moves) return;
 
         event.setCancelled(true);
-        if (event.getWhoClicked() instanceof Player player) {
-            player.sendActionBar(Component.text("A copied weapon can't leave your inventory", NamedTextColor.RED));
-        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

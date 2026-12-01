@@ -45,7 +45,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected AbilityListener(WeaponContext context, W weapon) {
         this.plugin = context.plugin();
         // The weapon's own view of the cooldowns: every ability it starts also counts as the player having used it.
-        this.cooldowns = context.cooldowns().tracking(player -> context.lastUsed().record(player, weapon));
+        this.cooldowns = context.cooldowns().tracking((player, id) -> context.lastUsed().record(player, weapon, id));
         this.weapon = weapon;
         this.router = context.offhand();
         this.router.register(this);

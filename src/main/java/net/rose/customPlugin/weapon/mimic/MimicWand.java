@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Mimic Wand. F while looking at a player turns the wand into a copy of the last custom weapon that player used,
+ * The Mimic Wand. F while looking at a player turns the wand into a copy of the weapon whose ability that player primed or used last,
  * with all of its abilities and passives, for a minute; then it turns back (see {@link MimicListener}).
  *
  * <p>The copy is a real, freshly made copy of that weapon, so every ability and passive of it works with no extra
@@ -55,8 +55,8 @@ public final class MimicWand extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand(
-                "Look at a player to copy their last used weapon they used, with its abilities and passives, "
-                        + "for 1 minute. Does nothing if they don't have a weapon or haven't used one"));
+                "Look at a player to copy the weapon of the last ability they primed or used, with its abilities "
+                        + "and passives, for 1 minute. Does nothing if they no longer have that weapon"));
     }
 
     @Override

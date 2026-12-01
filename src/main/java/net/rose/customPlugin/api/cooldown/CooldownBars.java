@@ -10,11 +10,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * Tracks per-player ability cooldowns and shows each active one as a boss bar
@@ -34,7 +37,7 @@ public final class CooldownBars {
     /** Counts every cooldown started or ability primed per player, so callers can tell whether an ability fired. */
     private final Map<UUID, Integer> activity;
     /** Told whenever a cooldown starts or an ability is primed through this instance; null on the shared one. */
-    private final Consumer<Player> onUse;
+    private final BiConsumer<Player, String> onUse;
 
     public CooldownBars(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -45,7 +48,7 @@ public final class CooldownBars {
     }
 
     /** A view that shares every cooldown with {@code shared} and also tells {@code onUse} when one is started. */
-    private CooldownBars(CooldownBars shared, Consumer<Player> onUse) {
+    private CooldownBars(CooldownBars shared, BiConsumer<Player, String> onUse) {
         this.plugin = shared.plugin;
         this.cooldowns = shared.cooldowns;
         this.primed = shared.primed;
@@ -54,11 +57,11 @@ public final class CooldownBars {
     }
 
     /**
-     * The same cooldowns, but {@code onUse} is called with the player each time an ability starts a cooldown or is
-     * primed through the returned instance. Each weapon's listener gets one, which is how the plugin knows which
+     * The same cooldowns, but {@code onUse} is called with the player and the cooldown id each time an ability starts
+     * a cooldown or is primed through the returned instance. Each weapon's listener gets one, which is how the plugin knows which
      * weapon a player used last (see LastUsedWeapons).
      */
-    public CooldownBars tracking(Consumer<Player> onUse) {
+    public CooldownBars tracking(BiConsumer<Player, String> onUse) {
         return new CooldownBars(this, onUse);
     }
 
@@ -70,7 +73,7 @@ public final class CooldownBars {
     /** Starts (or restarts) a cooldown and shows its boss bar. Creative players never get one. */
     public void start(Player player, String id, String label, BossBar.Color color, long durationMs) {
         markActivity(player);
-        if (onUse != null) onUse.accept(player);
+        if (onUse != null) onUse.accept(player, id);
         if (bypasses(player) || durationMs <= 0) return; // nothing to wait for (and 0 would make the bar's progress NaN)
         Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
 
@@ -121,10 +124,51 @@ public final class CooldownBars {
         return cooldown == null ? 0 : Math.max(0, cooldown.endsAt - System.currentTimeMillis());
     }
 
+    /** Cooldowns taken off a player for a while by {@link #stash}, to be put back by {@link #restore}. */
+    public static final class Stash {
+        private final List<Cooldown> held = new ArrayList<>();
+    }
+
+    /**
+     * Takes the running cooldowns with these ids off the player (their bars are hidden) so the ids start clean, and
+     * returns them for {@link #restore}. Used by the Mimic Wand so a copied weapon neither inherits nor spends the
+     * cooldowns of the real one.
+     */
+    public Stash stash(Player player, Collection<String> ids) {
+        Stash stash = new Stash();
+        Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
+        if (perPlayer == null) return stash;
+        for (String id : ids) {
+            Cooldown cooldown = perPlayer.remove(id);
+            if (cooldown == null) continue;
+            hide(player, cooldown);
+            stash.held.add(cooldown);
+        }
+        if (perPlayer.isEmpty()) cooldowns.remove(player.getUniqueId());
+        return stash;
+    }
+
+    /**
+     * Ends whatever cooldowns with these ids are running now (the copy's) and puts back the stashed ones that have
+     * not run out yet, with their bars.
+     */
+    public void restore(Player player, Stash stash, Collection<String> ids) {
+        for (String id : ids) cancel(player, id);
+        if (stash == null) return;
+        long now = System.currentTimeMillis();
+        Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
+        for (Cooldown cooldown : stash.held) {
+            if (cooldown.endsAt <= now) continue;
+            perPlayer.put(cooldown.id, cooldown);
+            show(player, cooldown);
+        }
+        if (perPlayer.isEmpty()) cooldowns.remove(player.getUniqueId());
+    }
+
     /** Shows a full "ready" boss bar for an ability that is primed and waiting to be used. */
     public void prime(Player player, String id, String label, BossBar.Color color) {
         markActivity(player);
-        if (onUse != null) onUse.accept(player);
+        if (onUse != null) onUse.accept(player, id);
         unprime(player, id);
         BossBar bar = BossBar.bossBar(Component.text(label + " - ready", NamedTextColor.WHITE), 1f,
                 BAR_COLOR, BossBar.Overlay.PROGRESS);

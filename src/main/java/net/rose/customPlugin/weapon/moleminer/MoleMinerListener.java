@@ -49,7 +49,7 @@ import java.util.UUID;
 public final class MoleMinerListener extends AbilityListener<MoleMiner> {
 
     private static final String TRAP_ID = "mole_trap";
-    private static final long TRAP_COOLDOWN_MS = 120_000;
+    private static final long TRAP_COOLDOWN_MS = 30_000;
     private static final double TRAP_RANGE = 30.0;
     private static final double AIM_RAY_SIZE = 0.6;
     private static final long TRAP_TICKS = 100; // 5 seconds
