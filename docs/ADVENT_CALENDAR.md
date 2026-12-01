@@ -2,7 +2,7 @@
 
 The calendar is a 6 row chest with 24 doors. Day 1 opens on `advent.start-month` / `advent.start-day` (December 1st),
 day 2 the next day, and so on (`config.yml`, section `advent`). A door that has opened can be claimed any time later that
-year. What a player has opened is saved on the player, one number per year, so a new year starts a new calendar.
+year. What a player has opened is saved in `plugins/CustomPlugin/advent-claims.yml` (and on the player), one number per year, written as soon as a door is opened and again on shutdown, so a restart keeps it and a new year starts a new calendar.
 
 ## Opening it: the gingerbread house NPC
 

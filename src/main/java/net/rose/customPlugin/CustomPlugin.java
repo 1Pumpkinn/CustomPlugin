@@ -88,6 +88,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SpawnZoneListener spawnZoneListener;
     private WeaponReturns weaponReturns;
     private TurtleArmorListener turtleListener;
+    private AdventCalendar adventCalendar;
 
     @Override
     public void onEnable() {
@@ -250,6 +251,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         // One line per day, from 1 to 24. A day with no line shows a closed door that says it is empty.
         AdventCalendar advent = new AdventCalendar(this);
+        this.adventCalendar = advent;
         advent.addReward(1, "8 Kill Tokens", () -> killToken.create(8));
         advent.addReward(2, "Axe Blade", () -> weaponRegistry.create("axeblade"));
         advent.addReward(3, "Peppermint Candy", peppermintCandy::create);
@@ -283,6 +285,8 @@ public final class CustomPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (packManager != null) packManager.stop();
+        // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
+        if (adventCalendar != null) adventCalendar.save();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();

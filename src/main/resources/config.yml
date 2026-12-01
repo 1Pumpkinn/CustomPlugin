@@ -237,7 +237,7 @@ advent:
   npc:
     scale: 4.5
     # Height multiplier on top of scale (1 = original proportions, below 1 = squatter and wider-looking, above 1 = taller).
-    height-scale: 0.8
+    height-scale: 0.95
     # Blocks between the top of the house and the label, raise it if the label sits too low.
     label-gap: 1.2
     label: "&c&lAdvent Calendar"

@@ -61,9 +61,9 @@ public final class AdventNpc implements Listener {
 
     /** Places the NPC with its feet at {@code feet}, turned to look toward {@code yaw}. */
     public void spawn(Location feet, float yaw) {
-        double scale = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.scale", 4.5));
+        double scale = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.scale", 3.5));
         // Extra stretch on the height only, so the house is taller without getting wider (1 = not stretched).
-        double stretch = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.height-scale", 0.8));
+        double stretch = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.height-scale", 0.82));
         double height = scale * stretch; // the model is one block tall at scale 1 (16 pixels)
         double labelGap = plugin.getConfig().getDouble("advent.npc.label-gap", 1.2);
 

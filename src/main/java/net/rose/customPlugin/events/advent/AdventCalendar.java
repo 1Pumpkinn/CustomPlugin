@@ -1,6 +1,7 @@
 package net.rose.customPlugin.events.advent;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -8,12 +9,15 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.io.IOException;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -26,8 +30,11 @@ import java.util.function.Supplier;
  * <p>A door can only be claimed on its own day. If a player misses a day, that door is gone for good (the menu just
  * plays a sound when they click it). A new year starts a fresh calendar.
  *
- * <p>What a player has opened is saved on the player (a bit per day, one number per year), so there is no file to
- * manage. Rewards are registered in {@code CustomPlugin.onEnable}, one line per day.
+ * <p>What a player has opened is saved in {@code advent-claims.yml} in the plugin folder (a bit per day, one number
+ * per year, per player UUID). The file is written the moment a door is opened or reset and again when the plugin is
+ * disabled, so a restart, stop or crash never forgets a claimed day. The same number is also kept on the player (the
+ * old storage), and a day counts as opened if either place has it, so claims made before this file existed are kept.
+ * Rewards are registered in {@code CustomPlugin.onEnable}, one line per day.
  */
 public final class AdventCalendar {
 
@@ -42,9 +49,27 @@ public final class AdventCalendar {
 
     private final JavaPlugin plugin;
     private final Map<Integer, Reward> rewards = new TreeMap<>();
+    private final File claimsFile;
+    private final YamlConfiguration claims;
 
     public AdventCalendar(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.claimsFile = new File(plugin.getDataFolder(), "advent-claims.yml");
+        this.claims = YamlConfiguration.loadConfiguration(claimsFile);
+    }
+
+    /** Writes the claimed doors to disk. Called after every change and when the plugin shuts down. */
+    public synchronized void save() {
+        try {
+            File folder = claimsFile.getParentFile();
+            if (folder != null && !folder.exists() && !folder.mkdirs()) {
+                plugin.getLogger().warning("Could not create " + folder + " to save the advent claims.");
+                return;
+            }
+            claims.save(claimsFile);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save advent-claims.yml: " + e.getMessage());
+        }
     }
 
     /**
@@ -135,10 +160,10 @@ public final class AdventCalendar {
 
         // Mark the door as opened first, then hand the reward over: whatever happens next, it can't be claimed twice.
         int before = claimedMask(player);
-        player.getPersistentDataContainer().set(claimedKey(player), PersistentDataType.INTEGER, before | bit(day));
+        setMask(player, before | bit(day));
         if (!inventory.addItem(item).isEmpty()) {
             // Didn't fit after all: give the door back instead of losing the reward.
-            player.getPersistentDataContainer().set(claimedKey(player), PersistentDataType.INTEGER, before);
+            setMask(player, before);
             return Result.INVENTORY_FULL;
         }
         return Result.OPENED;
@@ -146,19 +171,39 @@ public final class AdventCalendar {
 
     /** Closes a door again so it can be claimed once more (testing, or fixing a mistake). */
     public void reset(Player player, int day) {
-        PersistentDataContainer data = player.getPersistentDataContainer();
-        data.set(claimedKey(player), PersistentDataType.INTEGER, claimedMask(player) & ~bit(day));
+        setMask(player, claimedMask(player) & ~bit(day));
     }
 
     public void resetAll(Player player) {
-        player.getPersistentDataContainer().remove(claimedKey(player));
+        setMask(player, 0);
     }
 
+    /** What the player has opened this year: the saved file and the player's own data, combined. */
     private int claimedMask(Player player) {
-        return player.getPersistentDataContainer().getOrDefault(claimedKey(player), PersistentDataType.INTEGER, 0);
+        int fromFile = claims.getInt(path(player), 0);
+        int fromPlayer = player.getPersistentDataContainer()
+                .getOrDefault(claimedKey(), PersistentDataType.INTEGER, 0);
+        return fromFile | fromPlayer;
     }
 
-    private NamespacedKey claimedKey(Player player) {
+    /** Stores the mask in both places and writes the file straight away. */
+    private synchronized void setMask(Player player, int mask) {
+        claims.set(path(player), mask);
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        if (mask == 0) {
+            data.remove(claimedKey());
+        } else {
+            data.set(claimedKey(), PersistentDataType.INTEGER, mask);
+        }
+        save();
+    }
+
+    private String path(Player player) {
+        UUID id = player.getUniqueId();
+        return id + "." + today().getYear();
+    }
+
+    private NamespacedKey claimedKey() {
         return new NamespacedKey(plugin, "advent_" + today().getYear());
     }
 
