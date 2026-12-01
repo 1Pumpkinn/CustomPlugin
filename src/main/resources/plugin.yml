@@ -50,6 +50,12 @@ commands:
     aliases: [ armorshopopen ]
     permission: customplugin.armorshop
 
+  advent:
+    description: Open the advent calendar (a new door opens every day, with a reward behind it)
+    usage: /advent
+    aliases: [ adventcalendar ]
+    permission: customplugin.advent
+
   toggle:
     description: Turn a weapon passive on or off (/toggle mole for the Moler Miner's 1x2 mining)
     usage: /toggle mole
@@ -94,6 +100,12 @@ permissions:
   customplugin.toggle:
     description: Allows /toggle
     default: true
+  customplugin.advent:
+    description: Allows /advent
+    default: true
+  customplugin.advent.admin:
+    description: Allows /advent reset
+    default: op
   customplugin.combattag:
     description: Allows /combattag
     default: op

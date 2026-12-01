@@ -1,5 +1,10 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.advent.AdventCalendar;
+import net.rose.customPlugin.advent.AdventCommand;
+import net.rose.customPlugin.advent.AdventMenu;
+import net.rose.customPlugin.advent.PeppermintCandy;
+import net.rose.customPlugin.advent.PeppermintCandyListener;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
@@ -236,6 +241,24 @@ public final class CustomPlugin extends JavaPlugin {
         PluginCommand weaponPointsCommand = getCommand("weaponpoints");
         if (weaponPointsCommand != null) {
             weaponPointsCommand.setExecutor(new WeaponPointsCommand(weaponPointsMenu));
+        }
+
+        PeppermintCandy peppermintCandy = new PeppermintCandy(this);
+        getServer().getPluginManager().registerEvents(new PeppermintCandyListener(peppermintCandy), this);
+
+        // One line per day, from 1 to 24. A day with no line shows a closed door that says it is empty.
+        AdventCalendar advent = new AdventCalendar(this);
+        advent.addReward(1, "8 Kill Tokens", () -> killToken.create(8));
+        advent.addReward(2, "Axe Blade", () -> weaponRegistry.create("axeblade"));
+        advent.addReward(3, "Peppermint Candy", peppermintCandy::create);
+        advent.addReward(4, "16 Kill Tokens", () -> killToken.create(16));
+        AdventMenu adventMenu = new AdventMenu(this, advent);
+        getServer().getPluginManager().registerEvents(adventMenu, this);
+        PluginCommand adventCommand = getCommand("advent");
+        if (adventCommand != null) {
+            AdventCommand adventExecutor = new AdventCommand(adventMenu, advent);
+            adventCommand.setExecutor(adventExecutor);
+            adventCommand.setTabCompleter(adventExecutor);
         }
     }
 

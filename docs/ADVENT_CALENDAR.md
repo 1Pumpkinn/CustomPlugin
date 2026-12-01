@@ -1,0 +1,73 @@
+# Advent calendar
+
+`/advent` opens a 6 row chest with 24 doors. Day 1 opens on `advent.start-month` / `advent.start-day` (December 1st),
+day 2 the next day, and so on (`config.yml`, section `advent`). A door that has opened can be claimed any time later that
+year. What a player has opened is saved on the player, one number per year, so a new year starts a new calendar.
+`/advent reset <player> [day]` (`customplugin.advent.admin`) closes doors again, and `advent.unlock-all: true` opens every
+door that has a reward, both for testing.
+
+## Adding a day
+
+One line in `CustomPlugin.onEnable`, next to the others:
+
+```java
+advent.addReward(5, "Frost Spear", () -> weaponRegistry.create("frostspear"));
+advent.addReward(6, "4 Peppermint Candy", () -> peppermintCandy.create(4));
+```
+
+The label is only used in the chat message. The supplier makes a fresh item each time. A day with no line shows a closed
+door that says it is empty. A reward that does not fit in the inventory is not given and the door stays closed.
+
+## The background
+
+The chest is the vanilla chest GUI with a picture drawn over it. The picture is one character of a resource pack font
+(`font/advent_calendar.json`), and the menu title is that character, so there is no model involved and the picture can
+be any size you like up to the chest. Nothing in the plugin needs to change when you swap the picture.
+
+File: `src/main/resources/customplugin/assets/customplugin/textures/gui/advent_calendar.png`
+
+- 256x256 PNG. Draw the calendar in the top-left 176x222 pixels (that is the whole chest including the player inventory
+  below it) and leave the rest transparent.
+- Make the 176x222 area fully opaque. Anything transparent shows the vanilla grey chest behind it.
+- Items are drawn on top of the picture, so it only has to hold the artwork.
+- Until the file exists the title shows a missing-character box.
+
+Where the slots are, in pixels from the top-left corner of the 176x222 area (each slot is 16x16, the cell around it 18x18):
+
+| What                    | Slot (column, row)                      | x of the 16x16 slot       | y                       |
+|-------------------------|-----------------------------------------|---------------------------|-------------------------|
+| Doors, left side        | columns 1, 2, 3, rows 1 to 4            | 26, 44, 62                | 36, 54, 72, 90          |
+| Doors, right side       | columns 5, 6, 7, rows 1 to 4            | 98, 116, 134              | 36, 54, 72, 90          |
+| Middle column (free)    | column 4, rows 1 to 4                   | 80                        | 36 to 106 (a tree, a star) |
+| Info star               | column 4, row 0                         | 80                        | 18                      |
+| Player inventory        | 3 rows of 9, then the hotbar            | 8, 26, 44 ... 152         | 140, 158, 176, hotbar 198 |
+
+Day 1 is the top-left door and the days run left to right, then down: day 1 to 3 and 4 to 6 on the first row, 7 to 9 and
+10 to 12 on the second, and so on to day 24 at the bottom right. The vanilla "Inventory" label is drawn in dark grey at
+x 8, y 128, so keep that spot plain.
+
+## The door items
+
+A closed door and a door that is ready to open are items with their own models (`advent_door_closed`,
+`advent_door_ready`), so the art does not have to be in the background only. They show the day number in the corner of
+the slot (the stack size) and a tooltip with the date. For now they use a vanilla barrier and nether star as stand-ins.
+To use your own, add a 16x16 PNG and point the model at it:
+
+```json
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "customplugin:item/advent_door_ready"
+  }
+}
+```
+
+in `models/item/advent_door_ready.json`, with the PNG at `textures/item/advent_door_ready.png`. If the doors are already
+drawn in the background, make the closed one fully transparent: the slot still has its tooltip and click, and the art
+shows through. A door that has opened shows the reward item itself.
+
+## Peppermint Candy
+
+`PeppermintCandy` is a cookie with its own model (`peppermint_candy`), eatable at any hunger level. Eating it gives
+Resistance II for 2 minutes. Its texture goes at `textures/item/peppermint_candy.png`. Ability damage is true damage and
+ignores Resistance, so the candy only helps against normal hits.

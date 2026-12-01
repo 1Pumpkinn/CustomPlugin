@@ -44,7 +44,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
     /** The sections of config.yml that can be reset on their own. */
     private static final List<String> SECTIONS = List.of(
-            "weapons", "weapon-limit", "shop", "dropped-item-beacon");
+            "weapons", "weapon-limit", "shop", "dropped-item-beacon", "advent");
 
     /** Never reset, not even by "reset all": setting up the pack host again is a chore. */
     private static final String KEPT_SECTION = "resource-pack";
