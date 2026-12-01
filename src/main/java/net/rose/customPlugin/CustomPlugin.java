@@ -140,6 +140,8 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(turtleListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
+        weaponManager.offhandRouter().disableHandWhen(
+                (player, hand) -> weaponLimit.disabledIn(player, hand) != null);
         getServer().getPluginManager().registerEvents(new WeaponLimitListener(weaponLimit, limitNotifier), this);
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);

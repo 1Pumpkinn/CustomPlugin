@@ -1,10 +1,12 @@
 package net.rose.customPlugin.api;
 
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -15,6 +17,7 @@ public final class OffhandRouter {
 
     private final List<AbilityListener<?>> listeners = new ArrayList<>();
     private Predicate<Player> offhandBlocked = player -> false;
+    private BiPredicate<Player, EquipmentSlot> handDisabled = (player, hand) -> false;
 
     void register(AbilityListener<?> listener) {
         listeners.add(listener);
@@ -23,6 +26,16 @@ public final class OffhandRouter {
     /** Lets the weapon limit stop a disabled offhand weapon from taking over the key. */
     public void blockOffhandWhen(Predicate<Player> blocked) {
         this.offhandBlocked = blocked;
+    }
+
+    /** Lets the weapon limit tell passives whether the weapon in a hand is disabled. */
+    public void disableHandWhen(BiPredicate<Player, EquipmentSlot> disabled) {
+        this.handDisabled = disabled;
+    }
+
+    /** Whether the weapon limit has disabled whatever is in this hand (false if it is not a weapon). */
+    public boolean isDisabledIn(Player player, EquipmentSlot hand) {
+        return handDisabled.test(player, hand);
     }
 
     public boolean isOffhandBlocked(Player player) {

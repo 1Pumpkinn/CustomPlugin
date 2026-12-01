@@ -5,6 +5,7 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -95,6 +96,11 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    /** Whether the weapon limit has disabled the weapon in this hand: its passives must not run either. */
+    protected final boolean limitDisabled(Player player, EquipmentSlot hand) {
+        return router.isDisabledIn(player, hand);
+    }
 
     /** A key in this plugin's namespace, for tagging arrows, entities or items. */
     protected final NamespacedKey key(String name) {

@@ -8,6 +8,7 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.NamespacedKey;
@@ -71,8 +72,11 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     }
 
     private boolean holding(Player player) {
-        return weapon.isWeapon(player.getInventory().getItemInMainHand())
-                || weapon.isWeapon(player.getInventory().getItemInOffHand());
+        // A totem the weapon limit disabled gives no hearts, held or not.
+        return (weapon.isWeapon(player.getInventory().getItemInMainHand())
+                && !limitDisabled(player, EquipmentSlot.HAND))
+                || (weapon.isWeapon(player.getInventory().getItemInOffHand())
+                && !limitDisabled(player, EquipmentSlot.OFF_HAND));
     }
 
     private double storedBonus(Player player) {
