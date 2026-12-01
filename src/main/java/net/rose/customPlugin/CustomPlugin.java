@@ -3,6 +3,8 @@ package net.rose.customPlugin;
 import net.rose.customPlugin.advent.AdventCalendar;
 import net.rose.customPlugin.advent.AdventCommand;
 import net.rose.customPlugin.advent.AdventMenu;
+import net.rose.customPlugin.advent.AdventNpc;
+import net.rose.customPlugin.advent.AdventNpcCommand;
 import net.rose.customPlugin.advent.PeppermintCandy;
 import net.rose.customPlugin.advent.PeppermintCandyListener;
 import net.rose.customPlugin.api.WeaponManager;
@@ -254,11 +256,21 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(4, "16 Kill Tokens", () -> killToken.create(16));
         AdventMenu adventMenu = new AdventMenu(this, advent);
         getServer().getPluginManager().registerEvents(adventMenu, this);
+        // The calendar is only opened by the gingerbread house NPC: /advent can't be typed, same as /shop.
         PluginCommand adventCommand = getCommand("advent");
         if (adventCommand != null) {
-            AdventCommand adventExecutor = new AdventCommand(adventMenu, advent);
-            adventCommand.setExecutor(adventExecutor);
-            adventCommand.setTabCompleter(adventExecutor);
+            adventCommand.setExecutor(new AdventCommand(adventMenu));
+        }
+        getServer().getPluginManager().registerEvents(
+                new ShopCommandGuard(this, "advent", "Visit the Gingerbread House to open the advent calendar."), this);
+
+        AdventNpc adventNpc = new AdventNpc(this, adventMenu);
+        getServer().getPluginManager().registerEvents(adventNpc, this);
+        PluginCommand adventNpcCommand = getCommand("adventnpc");
+        if (adventNpcCommand != null) {
+            AdventNpcCommand adventNpcExecutor = new AdventNpcCommand(adventNpc, advent);
+            adventNpcCommand.setExecutor(adventNpcExecutor);
+            adventNpcCommand.setTabCompleter(adventNpcExecutor);
         }
     }
 

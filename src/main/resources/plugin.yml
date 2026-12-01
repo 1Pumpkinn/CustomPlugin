@@ -51,10 +51,15 @@ commands:
     permission: customplugin.armorshop
 
   advent:
-    description: Open the advent calendar (a new door opens every day, with a reward behind it)
-    usage: /advent
+    description: Open the advent calendar (only the gingerbread house NPC can run it for a player, or the console with /advent <player>)
+    usage: /advent <player>
     aliases: [ adventcalendar ]
     permission: customplugin.advent
+
+  adventnpc:
+    description: Place or remove the gingerbread house NPC, or close a player's advent doors again
+    usage: /adventnpc <spawn|remove|reset <player> [day]>
+    permission: customplugin.advent.admin
 
   toggle:
     description: Turn a weapon passive on or off (/toggle mole for the Moler Miner's 1x2 mining)
@@ -101,10 +106,10 @@ permissions:
     description: Allows /toggle
     default: true
   customplugin.advent:
-    description: Allows /advent
+    description: "Allows /advent. Typing it in chat is always blocked, but the NPC can still run it for the player"
     default: true
   customplugin.advent.admin:
-    description: Allows /advent reset
+    description: Allows /adventnpc (place or remove the NPC, reset doors)
     default: op
   customplugin.combattag:
     description: Allows /combattag

@@ -219,7 +219,7 @@ shopkeepers:
   # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
   open-armor-shop-names: ["Armor Shop"]
 
-# Advent calendar (/advent). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
+# Advent calendar (opened by the gingerbread house NPC, place it with /adventnpc spawn; /advent can't be typed). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
 # day 24. A door can only be opened on its own day: a day that was missed can't be claimed later. A new year starts a new
 # calendar. The day changes at midnight in the time zone below.
 # Which reward is behind which door is set in CustomPlugin.onEnable (one addReward line per day).
@@ -229,6 +229,11 @@ advent:
   # The time zone the day changes at midnight in. North America (Canada): America/Toronto (Eastern), America/Vancouver
   # (Pacific), America/Winnipeg, America/Halifax...
   timezone: America/Toronto
-  # For testing: every door that has a reward can be opened right now, whatever the date (missed days included). Use /advent reset <player> to close
+  # For testing: every door that has a reward can be opened right now, whatever the date (missed days included). Use /adventnpc reset <player> to close
   # a player's doors again.
   unlock-all: false
+  # The gingerbread house NPC. scale 1 is one block tall; label is the floating name over it (& colour codes work,
+  # leave it empty for no label). Changes apply to NPCs placed after a reload, so remove and place it again.
+  npc:
+    scale: 2.5
+    label: "&c&lAdvent Calendar"
