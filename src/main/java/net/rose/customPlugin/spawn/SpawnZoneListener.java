@@ -59,10 +59,16 @@ public final class SpawnZoneListener implements Listener {
     private final BukkitTask wallTask;
     /** Player -> the wall blocks currently shown to them. */
     private final Map<UUID, Set<Location>> shownWalls = new HashMap<>();
+    /** What the walls a player sees were last built for, so they are only worked out again when that changes. */
+    private final Map<UUID, WallBuild> wallBuild = new HashMap<>();
     private int wallTicks;
     /** Rider -> where their mount last was outside the zone. */
     private final Map<UUID, Location> lastOutside = new HashMap<>();
     private final Map<UUID, Long> lastMessage = new HashMap<>();
+
+    /** The block a player stood on and whether they were in combat when their wall was last built. */
+    private record WallBuild(int x, int y, int z, boolean inCombat) {
+    }
 
     public SpawnZoneListener(JavaPlugin plugin, SpawnZone zone, CombatListener combat) {
         this.plugin = plugin;
@@ -77,6 +83,7 @@ public final class SpawnZoneListener implements Listener {
         wallTask.cancel();
         for (Player player : plugin.getServer().getOnlinePlayers()) clearWall(player);
         shownWalls.clear();
+        wallBuild.clear();
         lastOutside.clear();
         lastMessage.clear();
     }
@@ -251,6 +258,7 @@ public final class SpawnZoneListener implements Listener {
         lastOutside.remove(id);
         lastMessage.remove(id);
         shownWalls.remove(id);
+        wallBuild.remove(id);
     }
 
     private BlockData wallData() {
@@ -260,7 +268,12 @@ public final class SpawnZoneListener implements Listener {
         return material.createBlockData();
     }
 
-    /** Every tick: shows players in combat the border of the zone as blocks, and hides it again when it isn't needed. */
+    /**
+     * Every tick: shows players in combat the border of the zone as blocks, and hides it again when it isn't needed.
+     * Working out the border walks the blocks around the player, so it is only redone when the player steps onto a
+     * new block, their combat state changes, or the periodic resend comes around (which also picks up anything placed
+     * or broken in the zone meanwhile); otherwise the wall already shown is left alone.
+     */
     private void updateWalls() {
         boolean enabled = active() && plugin.getConfig().getBoolean("combat.spawn-zone.wall.enabled", true);
         wallTicks++;
@@ -270,7 +283,18 @@ public final class SpawnZoneListener implements Listener {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             UUID id = player.getUniqueId();
             Set<Location> old = shownWalls.getOrDefault(id, Set.of());
-            Set<Location> wanted = enabled && blocked(player) ? wallAround(player) : Set.of();
+
+            boolean inCombat = enabled && blocked(player);
+            Location at = player.getLocation();
+            WallBuild build = new WallBuild(at.getBlockX(), at.getBlockY(), at.getBlockZ(), inCombat);
+
+            Set<Location> wanted;
+            if (build.equals(wallBuild.get(id)) && !resend) {
+                wanted = old;
+            } else {
+                wanted = inCombat ? wallAround(player) : Set.of();
+                wallBuild.put(id, build);
+            }
             if (old.isEmpty() && wanted.isEmpty()) continue;
 
             if (fake == null) fake = wallData();

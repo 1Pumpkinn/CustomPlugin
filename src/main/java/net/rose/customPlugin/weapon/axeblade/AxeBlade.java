@@ -10,14 +10,9 @@ import io.papermc.paper.registry.set.RegistrySet;
 import net.kyori.adventure.util.TriState;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.event.Listener;
 import org.bukkit.block.BlockType;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -43,26 +38,20 @@ public final class AxeBlade extends CustomWeapon {
     /** Bump when the tool component changes: older copies get it once (see {@link #upgradeComponents}). */
     private static final int UPGRADE_VERSION = 1;
 
-    /** Added to the player's 1 base damage. 8.0 makes 9 in total; was 9.0 (a netherite axe's 10) before the crit nerf. */
-    private static final double DAMAGE_MODIFIER = 8.0;
-
-    private final JavaPlugin plugin;
-
     public AxeBlade(JavaPlugin plugin) {
         super(plugin, "axeblade", "axe_blade", "Axe Blade", COLOR, Material.NETHERITE_AXE);
-        this.plugin = plugin;
     }
 
+    /** 9 in total with the player's base 1: a netherite axe has 10, so a crit lands softer. */
     @Override
-    protected void customize(ItemMeta meta) {
-        // Setting any attribute modifier replaces the item's defaults, so the damage is restated (9 in total with the
-        // player's 1, a netherite axe has 10), and the attack speed is a netherite sword's: 4.0 - 2.4 = 1.6 attacks per second.
-        meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
-                new NamespacedKey(plugin, "axe_blade_damage"), DAMAGE_MODIFIER,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-        meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
-                new NamespacedKey(plugin, "axe_blade_speed"), -2.4,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+    protected double meleeDamage() {
+        return 9.0;
+    }
+
+    /** As fast as a netherite sword, not an axe. */
+    @Override
+    protected double attackSpeed() {
+        return 1.6;
     }
 
     @Override

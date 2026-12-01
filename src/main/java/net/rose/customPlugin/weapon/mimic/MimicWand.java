@@ -6,11 +6,8 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -32,11 +29,9 @@ public final class MimicWand extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xB45CFF);
 
-    /** Added to the player's 1 base damage, so melee hits with the wand or a copy do 2 (one heart). */
-    private static final double MELEE_DAMAGE_MODIFIER = 1.0;
-
-    /** Attack speed modifier: 4.0 - 3.2 = 0.8 attacks per second, a little slower than the Volcanic Axe's 0.95. */
-    private static final double MELEE_SPEED_MODIFIER = -3.2;
+    /** Melee with the wand, and with every copy: 2 damage (one heart) at 0.8 attacks per second, weaker and slower than any real weapon. */
+    private static final double MELEE_DAMAGE = 2.0;
+    private static final double MELEE_SPEED = 0.8;
 
     private final JavaPlugin plugin;
     private final NamespacedKey formUntil;
@@ -74,14 +69,7 @@ public final class MimicWand extends CustomWeapon {
 
     /** Replaces whatever melee damage and attack speed the item had with the wand's weak, slow ones. */
     private void weakenMelee(ItemMeta meta) {
-        meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE);
-        meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
-        meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
-                new NamespacedKey(plugin, "mimic_damage"), MELEE_DAMAGE_MODIFIER,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-        meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
-                new NamespacedKey(plugin, "mimic_speed"), MELEE_SPEED_MODIFIER,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        applyMelee(meta, MELEE_DAMAGE, MELEE_SPEED);
     }
 
     @Override

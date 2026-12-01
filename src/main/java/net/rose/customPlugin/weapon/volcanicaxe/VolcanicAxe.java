@@ -5,12 +5,7 @@ import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.event.Listener;
-import org.bukkit.inventory.EquipmentSlotGroup;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -49,15 +44,14 @@ public final class VolcanicAxe extends CustomWeapon {
     }
 
     @Override
-    protected void customize(ItemMeta meta) {
-        // Barely slower than a vanilla netherite axe (1.0 -> 0.95 attacks/s). Setting any attribute modifier
-        // replaces the item's defaults, so the netherite axe's damage (10) is restated too.
-        meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
-                new NamespacedKey(plugin, "volcanic_axe_damage"), 9.0,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-        meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
-                new NamespacedKey(plugin, "volcanic_axe_speed"), -3.05,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+    protected double meleeDamage() {
+        return 10.0; // the netherite axe it is built on
+    }
+
+    /** Barely slower than a vanilla netherite axe (1.0 -> 0.95 attacks/s). */
+    @Override
+    protected double attackSpeed() {
+        return 0.95;
     }
 
     @Override

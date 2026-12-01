@@ -6,8 +6,11 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -38,6 +41,10 @@ import java.util.Set;
  * See docs/ADDING_A_WEAPON.md for the full checklist (including the resource pack files).
  */
 public abstract class CustomWeapon {
+
+    /** Every player swings with 1 damage and 4 attacks per second before the item's modifiers; melee values are totals, so these come off. */
+    private static final double BASE_ATTACK_DAMAGE = 1.0;
+    private static final double BASE_ATTACK_SPEED = 4.0;
 
     private final String id;
     private final String displayName;
@@ -143,6 +150,44 @@ public abstract class CustomWeapon {
     protected void customize(ItemMeta meta) {
     }
 
+    /**
+     * Total melee damage with the weapon in hand, the player's own 1 included: a netherite axe is 10, a sword 7.
+     * 0 (the default) keeps the damage of the base item it is built on. Set {@link #attackSpeed()} as well.
+     */
+    protected double meleeDamage() {
+        return 0;
+    }
+
+    /** Attacks per second: a netherite sword is 1.6, a netherite axe 1.0. 0 (the default) keeps the base item's speed. */
+    protected double attackSpeed() {
+        return 0;
+    }
+
+    /**
+     * Sets how hard and how fast the weapon swings, replacing whatever the base item had (a trident's damage, a bow's
+     * speed, ...). {@code damage} is the whole hit, the player's base 1 included; {@code speed} is attacks per second.
+     * Either can be 0 to leave that one alone.
+     *
+     * <p>{@link #create} calls this with {@link #meleeDamage()} and {@link #attackSpeed()}, so most weapons only need
+     * those two. Call it yourself from {@link #customize} for anything less usual (or on a meta you build by hand, the
+     * Mimic Wand does this for its copies). Both modifiers are keyed to the weapon, so changing the numbers later
+     * reaches weapons players already hold.
+     */
+    protected final void applyMelee(ItemMeta meta, double damage, double speed) {
+        if (damage > 0) {
+            meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE);
+            meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
+                    new NamespacedKey(key.getNamespace(), key.getKey() + "_damage"), damage - BASE_ATTACK_DAMAGE,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        }
+        if (speed > 0) {
+            meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
+            meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
+                    new NamespacedKey(key.getNamespace(), key.getKey() + "_speed"), speed - BASE_ATTACK_SPEED,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        }
+    }
+
     /** Runs once the item is complete: for what the meta can't reach (data components such as the jukebox one). */
     protected void finish(ItemStack item) {
     }
@@ -217,6 +262,7 @@ public abstract class CustomWeapon {
         meta.setItemModel(key); // resource pack model: customplugin:<keyName>
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
+        applyMelee(meta, meleeDamage(), attackSpeed()); // the weapon's own numbers, if it set any
         customize(meta);
         item.setItemMeta(meta);
         if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants(), enchantLevels()); // weapons always come fully enchanted

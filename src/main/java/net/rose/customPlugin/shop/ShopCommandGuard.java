@@ -38,8 +38,8 @@ public final class ShopCommandGuard implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
 
-        String message = event.getMessage().trim();
-        String label = message.startsWith("/") ? message.substring(1).trim() : message;
+        String command = event.getMessage().trim();
+        String label = command.startsWith("/") ? command.substring(1).trim() : command;
         int space = label.indexOf(' ');
         if (space >= 0) label = label.substring(0, space);
         label = label.toLowerCase(Locale.ROOT);
