@@ -1,4 +1,4 @@
-package net.rose.customPlugin.advent;
+package net.rose.customPlugin.events.advent;
 
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
@@ -13,6 +13,7 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -60,8 +61,11 @@ public final class AdventNpc implements Listener {
 
     /** Places the NPC with its feet at {@code feet}, turned to look toward {@code yaw}. */
     public void spawn(Location feet, float yaw) {
-        double scale = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.scale", 2.5));
-        double height = scale; // the model is one block tall at scale 1 (16 pixels)
+        double scale = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.scale", 4.5));
+        // Extra stretch on the height only, so the house is taller without getting wider (1 = not stretched).
+        double stretch = Math.max(0.1, plugin.getConfig().getDouble("advent.npc.height-scale", 0.8));
+        double height = scale * stretch; // the model is one block tall at scale 1 (16 pixels)
+        double labelGap = plugin.getConfig().getDouble("advent.npc.label-gap", 1.2);
 
         Location base = feet.clone();
         base.setYaw(yaw);
@@ -73,32 +77,41 @@ public final class AdventNpc implements Listener {
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             display.setBrightness(new Display.Brightness(15, 15));
             display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                    new Vector3f((float) scale), new Quaternionf()));
+                    new Vector3f((float) scale, (float) height, (float) scale), new Quaternionf()));
             display.setViewRange(1.5f);
+            protect(display);
             display.setPersistent(true);
             display.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
         });
 
         // The click box: a little wider than the model, as tall as it.
         base.getWorld().spawn(base.clone(), Interaction.class, box -> {
-            box.setInteractionWidth((float) (scale * 0.9));
+            box.setInteractionWidth((float) (scale * 1.4));
             box.setInteractionHeight((float) height);
             box.setResponsive(true);
+            protect(box);
             box.setPersistent(true);
             box.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
         });
 
         String label = plugin.getConfig().getString("advent.npc.label", "&c&lAdvent Calendar");
         if (label != null && !label.isBlank()) {
-            Location above = base.clone().add(0, height + 0.35, 0);
+            Location above = base.clone().add(0, height + labelGap, 0);
             base.getWorld().spawn(above, TextDisplay.class, text -> {
                 text.text(LegacyComponentSerializer.legacyAmpersand().deserialize(label));
                 text.setBillboard(Display.Billboard.CENTER);
                 text.setSeeThrough(false);
+                protect(text);
                 text.setPersistent(true);
                 text.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
             });
         }
+    }
+
+    /** Parts can't be hurt, pushed or fall: invulnerable and without gravity. */
+    private static void protect(Entity entity) {
+        entity.setInvulnerable(true);
+        entity.setGravity(false);
     }
 
     /** Removes every NPC part within a few blocks of {@code at}; returns how many entities were removed. */
@@ -126,9 +139,15 @@ public final class AdventNpc implements Listener {
         menu.open(player);
     }
 
-    /** The NPC can't be hurt or knocked about. */
-    @EventHandler(priority = EventPriority.HIGH)
+    /** The NPC can't be hurt or killed: every kind of damage is cancelled, whoever or whatever deals it. */
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onDamage(EntityDamageEvent event) {
+        if (isNpcPart(event.getEntity())) event.setCancelled(true);
+    }
+
+    /** Hits by a player or a projectile (the damage event above is cancelled too; this stops it earlier). */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onHit(EntityDamageByEntityEvent event) {
         if (isNpcPart(event.getEntity())) event.setCancelled(true);
     }
 }

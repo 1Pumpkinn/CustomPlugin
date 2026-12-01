@@ -1,4 +1,4 @@
-package net.rose.customPlugin.advent;
+package net.rose.customPlugin.events.advent;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -132,9 +132,15 @@ public final class AdventCalendar {
 
         PlayerInventory inventory = player.getInventory();
         if (!fits(inventory, item)) return Result.INVENTORY_FULL;
-        inventory.addItem(item);
 
-        player.getPersistentDataContainer().set(claimedKey(player), PersistentDataType.INTEGER, claimedMask(player) | bit(day));
+        // Mark the door as opened first, then hand the reward over: whatever happens next, it can't be claimed twice.
+        int before = claimedMask(player);
+        player.getPersistentDataContainer().set(claimedKey(player), PersistentDataType.INTEGER, before | bit(day));
+        if (!inventory.addItem(item).isEmpty()) {
+            // Didn't fit after all: give the door back instead of losing the reward.
+            player.getPersistentDataContainer().set(claimedKey(player), PersistentDataType.INTEGER, before);
+            return Result.INVENTORY_FULL;
+        }
         return Result.OPENED;
     }
 

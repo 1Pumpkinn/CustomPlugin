@@ -1,4 +1,4 @@
-package net.rose.customPlugin.advent;
+package net.rose.customPlugin.events.advent;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;

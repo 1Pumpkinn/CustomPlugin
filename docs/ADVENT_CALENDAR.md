@@ -12,7 +12,7 @@ Players open the calendar by right-clicking the gingerbread house NPC. `/advent`
 chunk.
 
 - `/adventnpc spawn` places it where you stand, facing you. `/adventnpc remove` removes the one within 6 blocks.
-- `advent.npc.scale` and `advent.npc.label` in `config.yml` set its size and floating name (remove and place it again to apply).
+- `advent.npc.scale`, `advent.npc.height-scale`, `advent.npc.label` and `advent.npc.label-gap` in `config.yml` set its size, extra height, floating name and how far the name floats above it (remove and place it again to apply).
 - Model: `models/item/ginger.json`, texture `textures/item/ginger.png`, item definition `items/ginger.json`.
 
 `/adventnpc reset <player> [day]` (`customplugin.advent.admin`) closes doors again, and `advent.unlock-all: true` opens every

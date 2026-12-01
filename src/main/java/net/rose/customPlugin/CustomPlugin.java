@@ -1,12 +1,12 @@
 package net.rose.customPlugin;
 
-import net.rose.customPlugin.advent.AdventCalendar;
-import net.rose.customPlugin.advent.AdventCommand;
-import net.rose.customPlugin.advent.AdventMenu;
-import net.rose.customPlugin.advent.AdventNpc;
-import net.rose.customPlugin.advent.AdventNpcCommand;
-import net.rose.customPlugin.advent.PeppermintCandy;
-import net.rose.customPlugin.advent.PeppermintCandyListener;
+import net.rose.customPlugin.events.advent.AdventCalendar;
+import net.rose.customPlugin.events.advent.AdventCommand;
+import net.rose.customPlugin.events.advent.AdventMenu;
+import net.rose.customPlugin.events.advent.AdventNpc;
+import net.rose.customPlugin.events.advent.AdventNpcCommand;
+import net.rose.customPlugin.events.advent.PeppermintCandy;
+import net.rose.customPlugin.events.advent.PeppermintCandyListener;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;

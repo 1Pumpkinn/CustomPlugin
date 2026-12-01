@@ -235,5 +235,9 @@ advent:
   # The gingerbread house NPC. scale 1 is one block tall; label is the floating name over it (& colour codes work,
   # leave it empty for no label). Changes apply to NPCs placed after a reload, so remove and place it again.
   npc:
-    scale: 2.5
+    scale: 4.5
+    # Height multiplier on top of scale (1 = original proportions, below 1 = squatter and wider-looking, above 1 = taller).
+    height-scale: 0.8
+    # Blocks between the top of the house and the label, raise it if the label sits too low.
+    label-gap: 1.2
     label: "&c&lAdvent Calendar"
