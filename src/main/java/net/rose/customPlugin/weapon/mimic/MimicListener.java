@@ -9,6 +9,7 @@ import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -38,7 +39,10 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.HashMap;
 import java.util.ListIterator;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the last custom weapon they used and
@@ -54,20 +58,21 @@ import java.util.ListIterator;
 public final class MimicListener extends AbilityListener<MimicWand> {
 
     private static final String COOLDOWN_ID = "mimic";
-    private static final String FORM_ID = "mimic_form";
     /** How long the wand stays a copy. */
     private static final long FORM_MS = 60_000;
     /** Cooldown before the wand can copy again, counted from the moment it turns back. */
     private static final long COOLDOWN_MS = 60_000;
     private static final double RANGE = 40.0;
     private static final double RAY_SIZE = 0.5;
-    private static final long SWEEP_TICKS = 10L;
+    private static final long SWEEP_TICKS = 5L;
     /** Last inventory slot that holds items: 0-35 storage, 36-39 armor, 40 offhand. */
     private static final int LAST_SLOT = 40;
 
     private final LastUsedWeapons lastUsed;
     private final OffhandRouter offhandRouter;
     private final BukkitTask sweepTask;
+    /** One boss bar per player that carries a live copy, counting down to when it turns back. */
+    private final Map<UUID, BossBar> formBars = new HashMap<>();
 
     public MimicListener(WeaponContext context, MimicWand weapon) {
         super(context, weapon);
@@ -111,7 +116,8 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         ItemStack wand = inventory.getItem(slot);
         ItemStack form = weapon.makeForm(used, player, wand, System.currentTimeMillis() + FORM_MS);
         inventory.setItem(slot, form);
-        startCooldown(player, FORM_ID, "Mimic: " + used.displayName(), BossBar.Color.PURPLE, FORM_MS);
+        cooldowns.markActivity(player); // the F press was used, even though the form's bar is not a cooldown
+        updateFormBar(player);
 
         Location at = player.getLocation().add(0, 1.0, 0);
         World world = player.getWorld();
@@ -150,12 +156,64 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     // ------------------------------------------------------------------ Turning back
 
     private void sweepAll() {
-        for (Player player : Bukkit.getOnlinePlayers()) sweep(player, false, true);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            sweep(player, false, true);
+            updateFormBar(player);
+        }
     }
 
     @Override
     protected void onPlayerJoin(Player player) {
         sweep(player, false, true); // a copy that ran out while they were away turns back now
+        updateFormBar(player);
+    }
+
+    @Override
+    protected void onPlayerQuit(Player player) {
+        hideFormBar(player);
+    }
+
+    /**
+     * Shows how long the player's copy has left (read from the time stored on the item, so it does not depend on the
+     * cooldown system and also shows in creative and after a relog), or hides the bar if they carry none.
+     */
+    private void updateFormBar(Player player) {
+        ItemStack form = ownForm(player);
+        if (form == null) {
+            hideFormBar(player);
+            return;
+        }
+
+        long left = Math.max(0L, weapon.until(form) - System.currentTimeMillis());
+        long seconds = (left + 999) / 1000;
+        Component title = Component.text("Mimic: " + PlainTextComponentSerializer.plainText().serialize(form.effectiveName())
+                + " - " + seconds + "s", NamedTextColor.WHITE);
+        float progress = Math.max(0f, Math.min(1f, (float) left / FORM_MS));
+
+        BossBar bar = formBars.get(player.getUniqueId());
+        if (bar == null) {
+            bar = BossBar.bossBar(title, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+            formBars.put(player.getUniqueId(), bar);
+            player.showBossBar(bar);
+        } else {
+            bar.name(title);
+            bar.progress(progress);
+        }
+    }
+
+    private void hideFormBar(Player player) {
+        BossBar bar = formBars.remove(player.getUniqueId());
+        if (bar != null) player.hideBossBar(bar);
+    }
+
+    /** The live copy the player owns and carries (hotbar, inventory, armor, offhand or cursor), or null. */
+    private ItemStack ownForm(Player player) {
+        long now = System.currentTimeMillis();
+        for (ItemStack stack : player.getInventory().getContents()) {
+            if (weapon.isForm(stack) && !over(stack, player, now)) return stack;
+        }
+        ItemStack cursor = player.getItemOnCursor();
+        return weapon.isForm(cursor) && !over(cursor, player, now) ? cursor : null;
     }
 
     /**
@@ -186,7 +244,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         ItemStack wand = weapon.wandOf(form);
         offhandRouter.weaponReleased(player, form); // whatever the copied weapon had armed is cancelled
         if (player.getUniqueId().equals(weapon.owner(form))) {
-            cooldowns.cancel(player, FORM_ID);
+            hideFormBar(player);
             if (cooldown) {
                 startCooldown(player, COOLDOWN_ID, "Mimic", BossBar.Color.PURPLE, COOLDOWN_MS);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE,
@@ -200,7 +258,10 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     /** Called when the plugin stops: every copy turns back, so none survives a restart. */
     public void shutdown() {
         sweepTask.cancel();
-        for (Player player : Bukkit.getOnlinePlayers()) sweep(player, true, false);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            sweep(player, true, false);
+            hideFormBar(player);
+        }
     }
 
     // ------------------------------------------------------------------ Keeping the copy with its owner
@@ -217,7 +278,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onFormDeath(PlayerDeathEvent event) {
         if (event.getKeepInventory()) return;
-        cooldowns.cancel(event.getEntity(), FORM_ID);
+        hideFormBar(event.getEntity());
         ListIterator<ItemStack> drops = event.getDrops().listIterator();
         while (drops.hasNext()) {
             ItemStack drop = drops.next();

@@ -27,13 +27,12 @@ import org.bukkit.util.Vector;
 public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
 
     private static final int PULL_RANGE = 20;               // how far away an entity can be to pull it to u
-    private static final double AIM_RAY_SIZE = 1.5;         // fat ray: the crosshair only has to pass near the target
-    private static final double AIM_CONE_DEGREES = 14.0;    // fallback: nearest target inside this cone around the crosshair
+    private static final double AIM_RAY_SIZE = 0.5;         // the crosshair has to be on the target, the first one it touches is chained
     private static final double PULL_SPEED = 1.8;           // blocks per tick
     private static final double PULL_LIFT = 0.2;            // keeps the target off the floor while dragged
     private static final double PULL_STOP_DISTANCE = 2.0;
     private static final int PULL_MAX_TICKS = 12;
-    private static final long PULL_COOLDOWN_MS = 15_000;
+    private static final long PULL_COOLDOWN_MS = 20_000;
 
     private static final int GRAPPLE_RANGE = 35;            // how far away a block can be to grapple to it
     private static final double GRAPPLE_SPEED = 1.6;        // blocks per tick
@@ -53,7 +52,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     }
 
     /**
-     * Offhand key (F) while holding the Metalic Mace pulls the player or mob you're looking at, or, if you aren't
+     * Offhand key (F) while holding the Metalic Mace pulls the player or mob your crosshair is on, or, if you aren't
      * looking at one, chains you to the block you're looking at and pulls you to it. The swap itself is always cancelled.
      */
     @Override
@@ -109,7 +108,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     private void pull(Player player) {
         if (cooldowns.isOnCooldown(player, PULL_ID)) return; // boss bar already shows the time left
 
-        LivingEntity target = Aim.lookedAtOrNear(player, PULL_RANGE, AIM_RAY_SIZE, AIM_CONE_DEGREES);
+        LivingEntity target = Aim.lookedAt(player, PULL_RANGE, AIM_RAY_SIZE);
         if (target != null) {
             pullTarget(player, target);
             return;
@@ -185,11 +184,17 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
+    private static boolean inCobweb(LivingEntity entity) {
+        return entity.getLocation().getBlock().getType() == Material.COBWEB
+                || entity.getEyeLocation().getBlock().getType() == Material.COBWEB;
+    }
+
     private void pullTarget(Player player, LivingEntity target) {
         cooldowns.start(player, PULL_ID, "Chain Pull", BossBar.Color.PURPLE, PULL_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.8f);
 
         ChainEffects.Link link = chains.createLink();
+        boolean startedInWeb = inCobweb(target);
 
         new BukkitRunnable() {
             private int ticks = 0;
@@ -204,7 +209,8 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 }
 
                 boolean arrived = player.getLocation().distance(target.getLocation()) <= PULL_STOP_DISTANCE;
-                if (arrived || ticks >= PULL_MAX_TICKS) {
+                boolean caughtInWeb = !startedInWeb && inCobweb(target); // the pull stops where the web is and they stay in it
+                if (arrived || caughtInWeb || ticks >= PULL_MAX_TICKS) {
                     link.remove();
                     chains.bind(player, target);
                     cancel();

@@ -6,8 +6,11 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -29,6 +32,13 @@ public final class MimicWand extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xB45CFF);
 
+    /** Added to the player's 1 base damage, so melee hits with the wand or a copy do 2 (one heart). */
+    private static final double MELEE_DAMAGE_MODIFIER = 1.0;
+
+    /** Attack speed modifier: 4.0 - 3.2 = 0.8 attacks per second, a little slower than the Volcanic Axe's 0.95. */
+    private static final double MELEE_SPEED_MODIFIER = -3.2;
+
+    private final JavaPlugin plugin;
     private final NamespacedKey formUntil;
     private final NamespacedKey formOwner;
     private final NamespacedKey formWand;
@@ -36,6 +46,7 @@ public final class MimicWand extends CustomWeapon {
 
     public MimicWand(JavaPlugin plugin) {
         super(plugin, "mimic", "mimic_wand", "Mimic Wand", COLOR, Material.STICK);
+        this.plugin = plugin;
         this.formUntil = new NamespacedKey(plugin, "mimic_form_until");
         this.formOwner = new NamespacedKey(plugin, "mimic_form_owner");
         this.formWand = new NamespacedKey(plugin, "mimic_form_wand");
@@ -54,10 +65,23 @@ public final class MimicWand extends CustomWeapon {
         return listener;
     }
 
-    /** A stick would stack; the wand never does. */
+    /** A stick would stack; the wand never does. Its melee hits are weak and slow. */
     @Override
     protected void customize(ItemMeta meta) {
         meta.setMaxStackSize(1);
+        weakenMelee(meta);
+    }
+
+    /** Replaces whatever melee damage and attack speed the item had with the wand's weak, slow ones. */
+    private void weakenMelee(ItemMeta meta) {
+        meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE);
+        meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
+        meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
+                new NamespacedKey(plugin, "mimic_damage"), MELEE_DAMAGE_MODIFIER,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
+                new NamespacedKey(plugin, "mimic_speed"), MELEE_SPEED_MODIFIER,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
     }
 
     @Override
@@ -100,6 +124,7 @@ public final class MimicWand extends CustomWeapon {
     public ItemStack makeForm(CustomWeapon target, Player owner, ItemStack wand, long until) {
         ItemStack form = target.create();
         ItemMeta meta = form.getItemMeta();
+        weakenMelee(meta);
         PersistentDataContainer data = meta.getPersistentDataContainer();
         data.set(formUntil, PersistentDataType.LONG, until);
         data.set(formOwner, PersistentDataType.STRING, owner.getUniqueId().toString());

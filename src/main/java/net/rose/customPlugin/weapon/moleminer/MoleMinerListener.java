@@ -28,6 +28,7 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,7 +41,7 @@ import java.util.UUID;
 /**
  * Moler Miner.
  * <ul>
- *   <li>Passive (/toggle mole): breaking a block also breaks the one above or below it, so a tunnel is 1x2.</li>
+ *   <li>Passive (/toggle mole): breaking a block also breaks the one right behind it in the direction you mine, so you tunnel in a straight line.</li>
  *   <li>F: the player you aim at is trapped for a few seconds: a cobweb at their head and a pressure plate at their
  *       feet (real blocks that are put back afterwards; nobody can break them in the meantime).</li>
  * </ul>
@@ -107,18 +108,29 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         }
     }
 
-    /** The second block of the 1x2: above or below a block mined from the side, or the one behind it when mined up or down. */
+    /**
+     * The second block of the 1x2: the one straight behind the mined block, in the direction you are mining, so the
+     * tunnel is a straight line (into a wall it goes deeper, into the floor it goes down).
+     */
     private Block extraBlock(Player player, Block block) {
-        BlockFace face = null;
         RayTraceResult hit = player.rayTraceBlocks(8.0);
-        if (hit != null && hit.getHitBlock() != null && hit.getHitBlock().equals(block)) {
-            face = hit.getHitBlockFace();
+        if (hit != null && hit.getHitBlock() != null && hit.getHitBlock().equals(block) && hit.getHitBlockFace() != null) {
+            return block.getRelative(hit.getHitBlockFace().getOppositeFace());
         }
-        if (face == BlockFace.UP || face == BlockFace.DOWN) {
-            return block.getRelative(face.getOppositeFace());
+
+        Vector look = player.getEyeLocation().getDirection();
+        double ax = Math.abs(look.getX());
+        double ay = Math.abs(look.getY());
+        double az = Math.abs(look.getZ());
+        BlockFace along;
+        if (ay >= ax && ay >= az) {
+            along = look.getY() >= 0 ? BlockFace.UP : BlockFace.DOWN;
+        } else if (ax >= az) {
+            along = look.getX() >= 0 ? BlockFace.EAST : BlockFace.WEST;
+        } else {
+            along = look.getZ() >= 0 ? BlockFace.SOUTH : BlockFace.NORTH;
         }
-        int feetY = player.getLocation().getBlockY();
-        return block.getY() > feetY ? block.getRelative(BlockFace.DOWN) : block.getRelative(BlockFace.UP);
+        return block.getRelative(along);
     }
 
     private boolean canBreak(Block block) {

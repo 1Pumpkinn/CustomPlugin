@@ -25,7 +25,7 @@ public final class MoleMiner extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.passive("Run /toggle mole to mine a 1x2 tunnel: every block you break takes the one above or below with it"),
+                Ability.passive("Run /toggle mole to mine in a straight line: every block you break takes the one right behind it with it"),
                 Ability.offhand("Aim at a player to trap them: a cobweb at their head and a pressure plate at their feet for a few seconds"));
     }
 
