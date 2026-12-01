@@ -48,10 +48,10 @@ x 8, y 128, so keep that spot plain.
 
 ## The door items
 
-A closed door and a door that is ready to open are items with their own models (`advent_door_closed`,
-`advent_door_ready`), so the art does not have to be in the background only. They show the day number in the corner of
-the slot (the stack size) and a tooltip with the date. For now they use a vanilla barrier and nether star as stand-ins.
-To use your own, add a 16x16 PNG and point the model at it:
+Closed doors (not their day yet, or missed) are plain paper, and today's door is plain paper with a glint. They show the
+day number in the corner of the slot (the stack size). Clicking a door that can't be claimed just plays a sound. To give
+the doors your own art, add item definitions `items/advent_door_ready.json` / `items/advent_door_closed.json` and set the
+item model back in `AdventMenu`; a model looks like:
 
 ```json
 {

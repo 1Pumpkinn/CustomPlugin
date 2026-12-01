@@ -5,8 +5,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -17,14 +15,11 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -33,14 +28,12 @@ import java.util.Map;
  * behind the slots (see docs/ADVENT_CALENDAR.md): the title is one special character in the pack's own font, and
  * that character is the whole picture.
  *
- * <p>A door is one of: closed (not its day yet), ready (open it with a click) or opened (shows its reward). The
- * stack size of a closed or ready door is its day number, so the number shows in the corner of the slot even with
- * no texture at all.
+ * <p>Door slots are empty until the door is opened, then they show the reward the player got. Clicking a door's slot
+ * claims it if it is today's door; otherwise it only plays a sound.
  */
 public final class AdventMenu implements Listener {
 
     private static final int ROWS = 6;
-    private static final int INFO_SLOT = 4;
     private static final int DOORS_PER_ROW = 6;
 
     private static final Key FONT = Key.key("customplugin", "advent_calendar");
@@ -48,11 +41,7 @@ public final class AdventMenu implements Listener {
     /** U+E001 moves the text 8 pixels left (to the edge of the chest), U+E000 is the 176x222 background. See the font json. */
     private static final String BACKGROUND = "\uE001\uE000";
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
-
     private final AdventCalendar calendar;
-    private final NamespacedKey readyModel;
-    private final NamespacedKey closedModel;
     private final Component title;
 
     private static final class Holder implements InventoryHolder {
@@ -72,8 +61,6 @@ public final class AdventMenu implements Listener {
 
     public AdventMenu(JavaPlugin plugin, AdventCalendar calendar) {
         this.calendar = calendar;
-        this.readyModel = new NamespacedKey(plugin, "advent_door_ready");
-        this.closedModel = new NamespacedKey(plugin, "advent_door_closed");
         // White, because a font picture is tinted by the text colour and the default title colour is dark grey.
         this.title = Component.text(BACKGROUND, NamedTextColor.WHITE).font(FONT);
     }
@@ -94,15 +81,34 @@ public final class AdventMenu implements Listener {
     }
 
     private void populate(Holder holder, Player player) {
+        // Only doors the player has already opened hold an item (the reward they got). Every other slot stays empty:
+        // the doors are drawn by the resource pack background, and a click on an empty slot still tells us the door.
         Inventory inventory = holder.inventory;
         inventory.clear();
         holder.dayAt.clear();
         for (int day = 1; day <= AdventCalendar.DAYS; day++) {
             int slot = slotOf(day);
             holder.dayAt.put(slot, day);
-            inventory.setItem(slot, door(player, day));
+
+            AdventCalendar.Reward reward = calendar.reward(day);
+            if (reward != null && calendar.isClaimed(player, day)) {
+                ItemStack opened = opened(day, reward);
+                if (opened != null) inventory.setItem(slot, opened);
+            }
         }
-        inventory.setItem(INFO_SLOT, info(player));
+    }
+
+    /** A door that has been opened: the reward itself, so the player sees what they got. */
+    private ItemStack opened(int day, AdventCalendar.Reward reward) {
+        ItemStack item = reward.item().get();
+        if (item == null || item.isEmpty()) return null;
+
+        List<Component> lore = new ArrayList<>();
+        if (item.lore() != null) lore.addAll(item.lore());
+        lore.add(Component.empty());
+        lore.add(Component.text("Day " + day + " - opened", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+        item.lore(lore);
+        return item;
     }
 
     @EventHandler
@@ -138,87 +144,12 @@ public final class AdventMenu implements Listener {
                         .append(Component.text(reward.label(), NamedTextColor.WHITE)));
                 populate(holder, player);
             }
-            case LOCKED -> deny(player, "Day " + day + " opens on " + calendar.openDate(day).format(DATE));
-            case ALREADY_OPENED -> deny(player, "You already opened day " + day);
-            case NO_REWARD -> deny(player, "There is nothing behind this door yet");
-            case INVENTORY_FULL -> deny(player, "Your inventory is full");
+            // Can't claim it (not its day yet, a missed day, already opened, empty, no room): just a sound.
+            case LOCKED, MISSED, ALREADY_OPENED, NO_REWARD, INVENTORY_FULL -> deny(player);
         }
     }
 
-    private static void deny(Player player, String message) {
-        player.sendActionBar(Component.text(message, NamedTextColor.RED));
+    private static void deny(Player player) {
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-    }
-
-    private ItemStack door(Player player, int day) {
-        AdventCalendar.Reward reward = calendar.reward(day);
-        boolean unlocked = calendar.isUnlocked(day);
-
-        if (reward != null && unlocked && calendar.isClaimed(player, day)) {
-            ItemStack opened = opened(day, reward);
-            if (opened != null) return opened;
-        }
-        if (reward != null && unlocked) return ready(day);
-        return closed(day, unlocked);
-    }
-
-    /** A door that has opened: the reward itself, so the player sees what they got. */
-    private ItemStack opened(int day, AdventCalendar.Reward reward) {
-        ItemStack item = reward.item().get();
-        if (item == null || item.isEmpty()) return null;
-
-        List<Component> lore = new ArrayList<>();
-        if (item.lore() != null) lore.addAll(item.lore());
-        lore.add(Component.empty());
-        lore.add(line("Day " + day + " - opened", NamedTextColor.GREEN));
-        item.lore(lore);
-        return item;
-    }
-
-    private ItemStack ready(int day) {
-        ItemStack item = new ItemStack(Material.PAPER, day);
-        ItemMeta meta = item.getItemMeta();
-        meta.setItemModel(readyModel);
-        meta.displayName(line("Day " + day, NamedTextColor.GOLD));
-        meta.lore(List.of(
-                line("Ready to open", NamedTextColor.GREEN),
-                line("Click to open", NamedTextColor.YELLOW)));
-        meta.setEnchantmentGlintOverride(true);
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private ItemStack closed(int day, boolean unlocked) {
-        ItemStack item = new ItemStack(Material.PAPER, day);
-        ItemMeta meta = item.getItemMeta();
-        meta.setItemModel(closedModel);
-        meta.displayName(line("Day " + day, NamedTextColor.GRAY));
-        meta.lore(List.of(unlocked
-                ? line("Nothing behind this door yet", NamedTextColor.DARK_GRAY)
-                : line("Opens on " + calendar.openDate(day).format(DATE), NamedTextColor.DARK_GRAY)));
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private ItemStack info(Player player) {
-        ItemStack item = new ItemStack(Material.NETHER_STAR);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(line("Advent Calendar", NamedTextColor.RED));
-
-        List<Component> lore = new ArrayList<>();
-        lore.add(line("Doors opened: " + calendar.claimedCount(player) + "/" + AdventCalendar.DAYS, NamedTextColor.GREEN));
-        Integer next = calendar.nextLockedDay();
-        if (next != null) {
-            lore.add(line("Next door: day " + next + " on " + calendar.openDate(next).format(DATE), NamedTextColor.GRAY));
-        }
-        lore.add(line("A new door opens every day", NamedTextColor.GRAY));
-        meta.lore(lore);
-        meta.setEnchantmentGlintOverride(true);
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private static Component line(String text, NamedTextColor color) {
-        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
     }
 }

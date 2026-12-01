@@ -219,14 +219,16 @@ shopkeepers:
   # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
   open-armor-shop-names: ["Armor Shop"]
 
-# Advent calendar (/advent). Day 1 opens on start-month / start-day of the current year, day 2 the next day, and so on up
-# to day 24. A door that has opened can be opened any time later that year. A new year starts a new calendar.
+# Advent calendar (/advent). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
+# day 24. A door can only be opened on its own day: a day that was missed can't be claimed later. A new year starts a new
+# calendar. The day changes at midnight in the time zone below.
 # Which reward is behind which door is set in CustomPlugin.onEnable (one addReward line per day).
 advent:
   start-month: 12
   start-day: 1
-  # The time zone the doors open at midnight in (UTC, Europe/London, America/New_York, Australia/Sydney...).
-  timezone: UTC
-  # For testing: every door that has a reward can be opened right now, whatever the date. Use /advent reset <player> to close
+  # The time zone the day changes at midnight in. North America (Canada): America/Toronto (Eastern), America/Vancouver
+  # (Pacific), America/Winnipeg, America/Halifax...
+  timezone: America/Toronto
+  # For testing: every door that has a reward can be opened right now, whatever the date (missed days included). Use /advent reset <player> to close
   # a player's doors again.
   unlock-all: false
