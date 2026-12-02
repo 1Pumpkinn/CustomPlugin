@@ -8,7 +8,7 @@ Two events run on their own timer or by hand: the **supply drop** and **capture 
 | Command                                   | What it does                                                        |
 |-------------------------------------------|---------------------------------------------------------------------|
 | `/event list`                             | Shows what is running                                               |
-| `/event supplydrop start [here\|x z]`     | Starts a drop at a random spot, where you stand, or at x z          |
+| `/event supplydrop start [low\|mid\|high] [here\|x z]` | Starts a drop (tier optional, random if left out) at a random spot, where you stand, or at x z |
 | `/event capture start [here\|x z]`        | Same for the capture point                                          |
 | `/event <supplydrop\|capture> stop`       | Ends it and removes everything it put in the world                  |
 | `/event <supplydrop\|capture> status`     | One line about it                                                   |
@@ -22,26 +22,39 @@ spawn zone and at least `min-spawn-distance` from the world spawn.
 
 ## Supply drop
 
-A crate falls from `fall-height` blocks up, with a colored beam on the landing spot and the coordinates in chat. After it lands
-a player right-clicks it and stays within 4 blocks for `open-seconds`. Taking damage or walking away stops the opening (anyone
-can start again). When it opens the loot drops on the ground. An unopened crate vanishes after `despawn-minutes`.
+A crate falls from `fall-height` blocks up, with a beam in its tier's color on the landing spot and the coordinates in chat.
+Once it lands, players click it (left or right click, spamming is the point). Every click is a hit, everybody's hits add up
+and whoever lands the last one breaks it open. The loot drops on the ground. An unopened crate vanishes after `despawn-minutes` (30), even if nobody was ever near it.
 
-Loot is `loot.rolls` weighted picks from `loot.entries`. An entry has a `type` and a `weight`:
+Every automatic drop is one of the `tiers`, picked by `weight` (high is much rarer, mid a bit rare). With `/event supplydrop start <tier>` you choose it. The crate's chunk is kept loaded while it exists, so it still lands when nobody is near. `hits` is how many clicks it takes:
 
-| type          | extra keys           |
-|---------------|----------------------|
-| `kill-token`  | `min`, `max`         |
-| `tier-weapon` | `tier`               |
-| `weapon`      | `id` (a /weapon name) |
-| `peppermint`  | `min`, `max`         |
+| tier | weight | hits | loot                                   |
+|------|--------|------|----------------------------------------|
+| high | 5      | 1000 | 2 tier 1, 3 tier 2 and 6 tier 3 weapons |
+| mid  | 25     | 750  | 1 tier 1, 2 tier 2 and 3 tier 3 weapons |
+| low  | 70     | 500  | 1 tier 2 and 2 tier 3 weapons           |
+
+`loot` is a list of entries, each with a `type` and a `count`:
+
+| type          | extra keys               |
+|---------------|--------------------------|
+| `tier-weapon` | `tier` (different weapons while the tier has enough) |
+| `weapon`      | `id` (a /weapon name)    |
+| `kill-token`  | `min`, `max`             |
 | `item`        | `material`, `min`, `max` |
 
-The crate is an item display with the `customplugin:supply_crate` model (`models/item/supply_crate.json`, texture
-`textures/item/supply_crate.png`, converted from `supplycrate.bbmodel`). `scale` sets its size.
+Breaking the crate open plays the zombie breaking a door sound. The crate is an item display with the
+`customplugin:supply_crate` model (`models/item/supply_crate.json`, texture `textures/item/supply_crate.png`, converted from
+`supplycrate.bbmodel`). `scale` sets its size.
 
 ## Capture the point
 
-A ring appears at a spot announced in chat. While exactly one player stands in it, the capture bar fills one second per second.
-Two or more players inside = contested, nothing moves. Nobody inside, or another player standing on it alone, drains the bar. At
-`capture-seconds` the holder wins `reward.kill-tokens` kill tokens and a random `reward.tier-weapon` weapon. With no winner the
-event ends after `duration-minutes`. Players within 64 blocks see the bar. A player who dug down below the point's ground, or has blocks overhead, makes no progress and doesn't contest it.
+A ring appears at a random spot within `max-spawn-distance` (500) blocks of the world spawn, with its prize (a random
+`reward.tier-weapon` weapon) floating above it. Every second a player spends in the ring adds one second to their own time,
+nobody has to be alone and nothing drains. The first player to reach `capture-seconds` (300 = 5 minutes) wins the weapon, into
+their inventory or, if it is full, their crafting grid (then the floor). `reward.kill-tokens` can add tokens on top. With no
+winner the event ends after `duration-minutes`. Players within 64 blocks see the bar, which shows who leads.
+
+The ring follows the ground, so it has a lowest and a highest particle. Only a player whose feet are between those two (a
+little headroom included) counts, and a player with blocks overhead doesn't either. While the point is up nobody (except
+creative players) can break, place or pour blocks inside the circle, so nobody can dig down into it or build up over it.

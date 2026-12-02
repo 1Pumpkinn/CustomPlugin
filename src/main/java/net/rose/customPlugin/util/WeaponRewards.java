@@ -9,10 +9,14 @@ import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.limit.WeaponLimit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -64,6 +68,24 @@ public final class WeaponRewards {
         return registry.create(id);
     }
 
+    /**
+     * {@code count} fresh weapons of the tier. They are all different while the tier has enough weapons; past that the
+     * tier is shuffled again and used up once more. Empty if the tier has no weapons.
+     */
+    public List<ItemStack> randomWeapons(int tier, int count) {
+        List<String> ids = new ArrayList<>(idsOfTier(tier));
+        List<ItemStack> picked = new ArrayList<>();
+        if (ids.isEmpty()) return picked;
+
+        Collections.shuffle(ids);
+        for (int i = 0; i < count; i++) {
+            if (i > 0 && i % ids.size() == 0) Collections.shuffle(ids);
+            ItemStack weapon = registry.create(ids.get(i % ids.size()));
+            if (weapon != null) picked.add(weapon);
+        }
+        return picked;
+    }
+
     /** A fresh copy of the weapon by id, or null if no weapon has that id. */
     public ItemStack weapon(String id) {
         return registry.create(id);
@@ -92,5 +114,30 @@ public final class WeaponRewards {
                 player.getWorld().dropItem(at, left);
             }
         }
+    }
+
+    /**
+     * Gives the item to the player: inventory first, then a free slot of the 2x2 crafting grid (when they have no other
+     * menu open), and only then the floor at their feet, so a reward is never lost.
+     */
+    public static void giveOrCraftingGrid(Player player, ItemStack item) {
+        if (item == null || item.isEmpty()) return;
+        Map<Integer, ItemStack> left = player.getInventory().addItem(item);
+        if (left.isEmpty()) return;
+
+        ItemStack rest = left.values().iterator().next();
+        Inventory top = player.getOpenInventory().getTopInventory();
+        if (top.getType() == InventoryType.CRAFTING) {
+            // Slot 0 is the result, 1 to 4 are the grid.
+            for (int slot = 1; slot <= 4 && rest != null; slot++) {
+                ItemStack there = top.getItem(slot);
+                if (there == null || there.isEmpty()) {
+                    top.setItem(slot, rest);
+                    rest = null;
+                }
+            }
+        }
+        if (rest != null) player.getWorld().dropItem(player.getLocation(), rest);
+        player.updateInventory();
     }
 }

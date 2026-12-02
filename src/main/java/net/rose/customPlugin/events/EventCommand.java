@@ -2,6 +2,7 @@ package net.rose.customPlugin.events;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customPlugin.events.supplydrop.SupplyDrop;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -15,7 +16,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /event list | /event &lt;supplydrop|capture&gt; start [here|x z] | stop | status. Starts and stops the server events
+ * /event list | /event &lt;supplydrop|capture&gt; start [tier] [here|x z] | stop | status. The tier (low, mid, high)
+ * is only for the supply drop; without it the tier is random like the automatic ones. Starts and stops the server events
  * by hand (they also run on their own, see {@link EventManager}). Needs customplugin.events.admin.
  */
 public final class EventCommand implements CommandExecutor, TabCompleter {
@@ -63,9 +65,28 @@ public final class EventCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private void start(CommandSender sender, String label, ServerEvent event, String[] args) {
+    private void start(CommandSender sender, String label, ServerEvent event, String[] argv) {
+        // A supply drop can be told its tier right after "start": /event supplydrop start high here
+        String[] args = argv;
+        String tier = null;
+        if (event instanceof SupplyDrop && args.length >= 3) {
+            for (String key : ((SupplyDrop) event).tierKeys()) {
+                if (key.equalsIgnoreCase(args[2])) tier = key;
+            }
+            if (tier != null) {
+                List<String> rest = new ArrayList<>(List.of(args));
+                rest.remove(2);
+                args = rest.toArray(new String[0]);
+            }
+        }
+        final String chosen = tier;
+        java.util.function.BiConsumer<Location, String> run = (at, ignored) -> {
+            java.util.function.Consumer<String> reply = message -> sender.sendMessage(Component.text(message, NamedTextColor.GREEN));
+            if (event instanceof SupplyDrop drop) drop.start(at, chosen, reply);
+            else event.start(at, reply);
+        };
         if (args.length == 2) {
-            event.start(null, message -> sender.sendMessage(Component.text(message, NamedTextColor.GREEN)));
+            run.accept(null, null);
             return;
         }
         if (args.length == 3 && args[2].equalsIgnoreCase("here")) {
@@ -73,8 +94,7 @@ public final class EventCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(Component.text("Only a player can use \"here\".", NamedTextColor.RED));
                 return;
             }
-            Location feet = player.getLocation();
-            event.start(feet, message -> sender.sendMessage(Component.text(message, NamedTextColor.GREEN)));
+            run.accept(player.getLocation(), null);
             return;
         }
         if (args.length == 4) {
@@ -92,16 +112,16 @@ public final class EventCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(Component.text("That spot is water, lava or empty, pick another.", NamedTextColor.RED));
                     return;
                 }
-                event.start(spot, message -> sender.sendMessage(Component.text(message, NamedTextColor.GREEN)));
+                run.accept(spot, null);
             });
             return;
         }
-        sender.sendMessage(Component.text("Usage: /" + label + " " + event.id() + " start [here|<x> <z>]", NamedTextColor.YELLOW));
+        sender.sendMessage(Component.text("Usage: /" + label + " " + event.id() + " start [tier] [here|<x> <z>]", NamedTextColor.YELLOW));
     }
 
     private void usage(CommandSender sender, String label) {
         sender.sendMessage(Component.text("Usage: /" + label + " list  |  /" + label
-                + " <supplydrop|capture> <start [here|x z]|stop|status>", NamedTextColor.YELLOW));
+                + " <supplydrop|capture> <start [low|mid|high] [here|x z]|stop|status>", NamedTextColor.YELLOW));
     }
 
     @Override
@@ -115,6 +135,10 @@ public final class EventCommand implements CommandExecutor, TabCompleter {
         } else if (args.length == 2) {
             options.addAll(List.of("start", "stop", "status"));
         } else if (args.length == 3 && args[1].equalsIgnoreCase("start")) {
+            options.add("here");
+            ServerEvent event = manager.byId(args[0]);
+            if (event instanceof SupplyDrop drop) options.addAll(drop.tierKeys());
+        } else if (args.length == 4 && args[1].equalsIgnoreCase("start")) {
             options.add("here");
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

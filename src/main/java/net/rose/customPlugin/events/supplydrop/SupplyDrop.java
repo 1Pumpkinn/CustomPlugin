@@ -1,8 +1,10 @@
 package net.rose.customPlugin.events.supplydrop;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.events.EventLocations;
 import net.rose.customPlugin.events.ServerEvent;
 import net.rose.customPlugin.events.advent.PeppermintCandy;
@@ -16,6 +18,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
@@ -25,7 +28,7 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -40,6 +43,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,17 +53,17 @@ import java.util.function.Consumer;
 
 /**
  * The supply drop: a crate (an item display wearing the {@code customplugin:supply_crate} model) falls from the sky to
- * a spot announced in chat, with a colored beam on the landing spot so it can be found. Once it lands, a player
- * right-clicks it and stays close for {@code open-seconds}: taking damage or walking away stops the opening, so it is a
- * fight. When it opens, the loot drops on the ground for anyone to take. An unopened crate vanishes after
- * {@code despawn-minutes}.
+ * a spot announced in chat, with a colored beam on the landing spot so it can be found. Crates come in tiers (see
+ * {@code events.supply-drop.tiers}): one is picked by weight each time, and the higher the tier the more hits the crate
+ * takes. Once it lands, players click it (left or right click, as fast as they like) and every click is a hit. The hits
+ * of everybody add up, and whoever lands the last one breaks it open: the loot drops on the ground for anyone to take.
+ * An unopened crate vanishes after {@code despawn-minutes} (30), even if nobody was ever near it: its chunk is kept loaded.
  *
  * <p>Everything is read from {@code events.supply-drop} in config.yml. Nothing is saved: a restart removes the crate.
  */
 public final class SupplyDrop implements ServerEvent, Listener {
 
     private static final String PATH = "events.supply-drop.";
-    private static final double OPEN_RANGE = 4.0;
 
     private final JavaPlugin plugin;
     private final EventLocations locations;
@@ -68,29 +72,38 @@ public final class SupplyDrop implements ServerEvent, Listener {
     private final PeppermintCandy candy;
     private final NamespacedKey tag;
     private final ItemStack crateItem;
+    /** The server tick each player last hit the crate on, so one click that arrives as two events counts once. */
+    private final Map<UUID, Integer> lastHit = new HashMap<>();
 
     private Crate crate;
     private boolean starting;
+
+    /** One kind of crate, read from {@code events.supply-drop.tiers.<key>}. */
+    private record Tier(String key, String name, TextColor color, int weight, int hits, List<Map<?, ?>> loot) {
+    }
 
     /** Everything one crate is made of. */
     private static final class Crate {
         private final World world;
         private final Location ground;
         private final double scale;
+        private final Tier tier;
         private ItemDisplay display;
         private Interaction box;
         private TextDisplay label;
         private BukkitTask fall;
         private BukkitTask beam;
         private BukkitTask despawn;
-        private BukkitTask opening;
-        private UUID opener;
+        private int hits;
         private boolean landed;
+        /** The chunk the crate is in is kept loaded, or it vanishes when nobody is near (see launch). */
+        private boolean ticket;
 
-        private Crate(World world, Location ground, double scale) {
+        private Crate(World world, Location ground, double scale, Tier tier) {
             this.world = world;
             this.ground = ground;
             this.scale = scale;
+            this.tier = tier;
         }
 
         private List<Entity> parts() {
@@ -143,17 +156,47 @@ public final class SupplyDrop implements ServerEvent, Listener {
     public String status() {
         if (crate == null) return starting ? "finding a spot" : "not running";
         Location at = crate.ground;
-        return (crate.landed ? "landed at " : "falling to ") + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ();
+        String tier = crate.tier.name();
+        return tier + " crate " + (crate.landed
+                ? "landed at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()
+                + " (" + crate.hits + " / " + crate.tier.hits() + " hits)"
+                : "falling to " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ());
     }
 
     @Override
     public void start(Location at, Consumer<String> reply) {
+        start(at, null, reply);
+    }
+
+    /** The ids of the tiers ({@code high}, {@code mid}...), for /event. */
+    public List<String> tierKeys() {
+        List<String> keys = new ArrayList<>();
+        for (Tier tier : tiers()) keys.add(tier.key());
+        return keys;
+    }
+
+    /**
+     * Starts a drop of the given tier (the key from config.yml), or of a random tier by weight when {@code tierKey}
+     * is null, which is what the automatic drops do.
+     */
+    public void start(Location at, String tierKey, Consumer<String> reply) {
+        Tier chosen = null;
+        if (tierKey != null) {
+            for (Tier tier : tiers()) {
+                if (tier.key().equalsIgnoreCase(tierKey)) chosen = tier;
+            }
+            if (chosen == null) {
+                reply.accept("There is no crate tier called '" + tierKey + "' (" + String.join(", ", tierKeys()) + ").");
+                return;
+            }
+        }
+        final Tier forced = chosen;
         if (isActive()) {
             reply.accept("A supply drop is already running (" + status() + ").");
             return;
         }
         if (at != null) {
-            launch(at);
+            launch(at, forced);
             reply.accept("Supply drop started at " + at.getBlockX() + ", " + at.getBlockZ() + ".");
             return;
         }
@@ -168,7 +211,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 reply.accept("A supply drop is already running (" + status() + ").");
                 return;
             }
-            launch(spot);
+            launch(spot, forced);
             reply.accept("Supply drop started at " + spot.getBlockX() + ", " + spot.getBlockZ() + ".");
         });
     }
@@ -179,16 +222,68 @@ public final class SupplyDrop implements ServerEvent, Listener {
         starting = false;
     }
 
+    // ------------------------------------------------------------------ Tiers
+
+    /** The tiers in config.yml, in file order. */
+    private List<Tier> tiers() {
+        List<Tier> tiers = new ArrayList<>();
+        ConfigurationSection section = plugin.getConfig().getConfigurationSection(PATH + "tiers");
+        if (section == null) return tiers;
+        for (String key : section.getKeys(false)) {
+            ConfigurationSection entry = section.getConfigurationSection(key);
+            if (entry == null) continue;
+            tiers.add(new Tier(key, entry.getString("name", capitalize(key) + " Tier"), color(entry.getString("color")),
+                    Math.max(0, entry.getInt("weight", 1)), Math.max(1, entry.getInt("hits", 500)),
+                    entry.getMapList("loot")));
+        }
+        return tiers;
+    }
+
+    /** One tier picked by weight, or null if none can be picked. */
+    private Tier pickTier() {
+        List<Tier> tiers = tiers();
+        int total = 0;
+        for (Tier tier : tiers) total += tier.weight();
+        if (total <= 0) return null;
+        int pick = ThreadLocalRandom.current().nextInt(total);
+        for (Tier tier : tiers) {
+            pick -= tier.weight();
+            if (pick < 0) return tier;
+        }
+        return null;
+    }
+
+    private static String capitalize(String key) {
+        return key.isEmpty() ? key : key.substring(0, 1).toUpperCase(Locale.ROOT) + key.substring(1);
+    }
+
+    private static TextColor color(String raw) {
+        if (raw == null) return NamedTextColor.GOLD;
+        TextColor color = raw.startsWith("#") ? TextColor.fromHexString(raw) : NamedTextColor.NAMES.value(raw.toLowerCase(Locale.ROOT));
+        return color != null ? color : NamedTextColor.GOLD;
+    }
+
     // ------------------------------------------------------------------ Falling
 
-    private void launch(Location ground) {
+    private void launch(Location ground, Tier forced) {
+        Tier tier = forced != null ? forced : pickTier();
+        if (tier == null) {
+            plugin.getLogger().warning("Supply drop: events.supply-drop.tiers has no tier with a weight above 0, nothing was started.");
+            return;
+        }
+
         World world = ground.getWorld();
         double scale = Math.max(0.2, plugin.getConfig().getDouble(PATH + "scale", 0.75));
         double fallHeight = Math.max(10, plugin.getConfig().getDouble(PATH + "fall-height", 100));
         double speed = Math.max(0.05, plugin.getConfig().getDouble(PATH + "fall-speed", 0.3));
 
-        Crate made = new Crate(world, ground.clone(), scale);
+        Crate made = new Crate(world, ground.clone(), scale, tier);
         this.crate = made;
+        lastHit.clear();
+        // Nobody may be near the spot (the drop can be far out). Without a ticket the chunk unloads, the crate is
+        // removed with it and the drop silently ends before it lands.
+        world.addPluginChunkTicket(ground.getBlockX() >> 4, ground.getBlockZ() >> 4, plugin);
+        made.ticket = true;
 
         double centerOffset = 0.5 * scale; // the model's middle is on the entity, so its bottom is half a block (x scale) lower
         double restY = ground.getY() + centerOffset;
@@ -207,7 +302,8 @@ public final class SupplyDrop implements ServerEvent, Listener {
             display.setGravity(false);
         });
 
-        announce("A supply crate is falling" + where(ground) + "!");
+        announce(Component.text("A ").append(Component.text(tier.name(), tier.color()))
+                .append(Component.text(" supply crate is falling" + where(ground) + "!")));
         for (Player player : world.getPlayers()) {
             player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 0.6f);
         }
@@ -245,9 +341,9 @@ public final class SupplyDrop implements ServerEvent, Listener {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** A tall colored column on the landing spot, visible from far away. */
+    /** A tall column in the tier's color on the landing spot, visible from far away. */
     private void beam(Crate made) {
-        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(0xFFAA00), 3f);
+        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(made.tier.color().value()), 3f);
         for (double dy = 0; dy < 70; dy += 2) {
             made.world.spawnParticle(Particle.DUST, made.ground.getX(), made.ground.getY() + dy, made.ground.getZ(),
                     1, 0.1, 0, 0.1, 0, dust, true);
@@ -275,7 +371,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
             box.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
         });
         made.label = world.spawn(ground.clone().add(0, height + 0.6, 0), TextDisplay.class, text -> {
-            text.text(LegacyComponentSerializer.legacyAmpersand().deserialize("&6&lSupply Crate\n&7Right-click to open"));
+            text.text(labelText(made));
             text.setBillboard(Display.Billboard.CENTER);
             text.setSeeThrough(false);
             text.setPersistent(false);
@@ -283,67 +379,82 @@ public final class SupplyDrop implements ServerEvent, Listener {
             text.setGravity(false);
         });
 
-        announce("The supply crate has landed" + where(ground) + "! Right-click it and stay close to open it.");
-
-        long despawnTicks = (long) (Math.max(1, plugin.getConfig().getDouble(PATH + "despawn-minutes", 10)) * 60 * 20);
+        long despawnTicks = (long) (Math.max(1, plugin.getConfig().getDouble(PATH + "despawn-minutes", 30)) * 60 * 20);
         made.despawn = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (crate != made) return;
-            announce("The supply crate was never opened and has vanished.");
+            announce(Component.text("The supply crate was never opened and has vanished."));
             clear(made);
         }, despawnTicks);
     }
 
-    // ------------------------------------------------------------------ Opening
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof Interaction box)
-                || !box.getPersistentDataContainer().has(tag, PersistentDataType.BYTE)) return;
-        event.setCancelled(true);
-        if (event.getHand() != EquipmentSlot.HAND) return;
-
-        Crate made = crate;
-        if (made == null || !made.landed || !box.equals(made.box)) return;
-        Player player = event.getPlayer();
-        if (made.opener != null) {
-            if (!made.opener.equals(player.getUniqueId())) {
-                player.sendActionBar(Component.text("Someone is already opening the crate", NamedTextColor.RED));
-            }
-            return;
-        }
-        beginOpening(made, player);
+    private static Component labelText(Crate made) {
+        return Component.text(made.tier.name() + " Supply Crate", made.tier.color(), TextDecoration.BOLD)
+                .append(Component.newline())
+                .append(Component.text((made.tier.hits() - made.hits) + " hits left", NamedTextColor.GRAY));
     }
 
-    private void beginOpening(Crate made, Player player) {
-        int totalTicks = Math.max(1, plugin.getConfig().getInt(PATH + "open-seconds", 8)) * 20;
-        made.opener = player.getUniqueId();
-        player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 1f, 0.8f);
+    // ------------------------------------------------------------------ Opening
 
-        made.opening = new BukkitRunnable() {
-            private int ticks = 0;
+    /** A right click on the crate is a hit. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof Interaction box) || !isCrateBox(box)) return;
+        event.setCancelled(true);
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        hit(box, event.getPlayer());
+    }
 
-            @Override
-            public void run() {
-                if (crate != made) {
-                    cancel();
-                    return;
-                }
-                if (!player.isOnline() || player.isDead() || !player.getWorld().equals(made.world)
-                        || player.getLocation().distanceSquared(made.ground) > OPEN_RANGE * OPEN_RANGE) {
-                    interrupt(made, player, "You moved too far from the crate");
-                    return;
-                }
-                ticks += 2;
-                if (ticks >= totalTicks) {
-                    cancel();
-                    open(made, player);
-                    return;
-                }
-                player.sendActionBar(Component.text("Opening the crate  ", NamedTextColor.GOLD)
-                        .append(bar((double) ticks / totalTicks)));
-                if (ticks % 10 == 0) player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.8f, 1.2f);
-            }
-        }.runTaskTimer(plugin, 2L, 2L);
+    /** A left click on the crate is a hit too (Paper tells us before the attack is worked out). */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onAttack(PrePlayerAttackEntityEvent event) {
+        if (!(event.getAttacked() instanceof Interaction box) || !isCrateBox(box)) return;
+        event.setCancelled(true);
+        hit(box, event.getPlayer());
+    }
+
+    /** Same left click, for servers where it arrives as damage instead; hit() counts one click only once. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Interaction box) || !isCrateBox(box)) return;
+        event.setCancelled(true);
+        if (event.getDamager() instanceof Player player) hit(box, player);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lastHit.remove(event.getPlayer().getUniqueId());
+    }
+
+    private boolean isCrateBox(Interaction box) {
+        return box.getPersistentDataContainer().has(tag, PersistentDataType.BYTE);
+    }
+
+    private void hit(Interaction box, Player player) {
+        Crate made = crate;
+        if (made == null || !made.landed || !box.equals(made.box)) return;
+
+        // Spam clicking is the point, but one click must not count twice if two events come for it.
+        int now = Bukkit.getCurrentTick();
+        Integer before = lastHit.put(player.getUniqueId(), now);
+        if (before != null && before == now) return;
+
+        made.hits++;
+        int needed = made.tier.hits();
+        Location at = made.ground.clone().add(0, 0.95 * made.scale, 0);
+        made.world.playSound(at, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.8f,
+                0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+        made.world.spawnParticle(Particle.BLOCK, at, 6, 0.5 * made.scale, 0.4 * made.scale, 0.5 * made.scale, 0,
+                Material.OAK_PLANKS.createBlockData());
+
+        if (made.hits >= needed) {
+            open(made, player);
+            return;
+        }
+        player.sendActionBar(Component.text("Breaking the crate  ", made.tier.color())
+                .append(bar((double) made.hits / needed))
+                .append(Component.text("  " + made.hits + " / " + needed, NamedTextColor.GRAY)));
+        // The text only changes every few hits (and for the last ones), so a fast clicker does not flood everyone.
+        if (made.hits % 5 == 0 || needed - made.hits <= 10) made.label.text(labelText(made));
     }
 
     private static Component bar(double fraction) {
@@ -352,70 +463,45 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 .append(Component.text("|".repeat(20 - filled), NamedTextColor.DARK_GRAY));
     }
 
-    private void interrupt(Crate made, Player player, String why) {
-        if (made.opening != null) made.opening.cancel();
-        made.opening = null;
-        made.opener = null;
-        if (player.isOnline() && !why.isEmpty()) {
-            player.sendActionBar(Component.text(why, NamedTextColor.RED));
-            player.playSound(player.getLocation(), Sound.BLOCK_CHEST_CLOSE, 1f, 0.8f);
-        }
-    }
-
-    /** Getting hurt while opening stops it. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent event) {
-        Crate made = crate;
-        if (made == null || made.opener == null || !(event.getEntity() instanceof Player player)) return;
-        if (player.getUniqueId().equals(made.opener)) interrupt(made, player, "You were hit, the opening stopped");
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        Crate made = crate;
-        if (made != null && event.getPlayer().getUniqueId().equals(made.opener)) interrupt(made, event.getPlayer(), "");
-    }
-
     private void open(Crate made, Player opener) {
         Location at = made.ground.clone().add(0, 0.5, 0);
         World world = made.world;
-        world.playSound(at, Sound.BLOCK_CHEST_OPEN, 2f, 0.7f);
+        // A door being smashed in, which is what a crate being broken open sounds like.
+        world.playSound(at, Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 2f, 1f);
         world.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 2f, 1f);
         world.spawnParticle(Particle.FIREWORK, at, 60, 0.8, 0.8, 0.8, 0.15);
+        world.spawnParticle(Particle.BLOCK, at, 40, 0.8, 0.6, 0.8, 0, Material.OAK_PLANKS.createBlockData());
 
-        for (ItemStack item : rollLoot()) {
+        for (ItemStack item : rollLoot(made.tier)) {
             if (item != null && !item.isEmpty()) world.dropItemNaturally(at, item);
         }
-        announce(opener.getName() + " opened the supply crate" + where(made.ground) + ". The loot is on the ground!");
+        announce(Component.text(opener.getName() + " opend the ")
+                .append(Component.text(made.tier.name(), made.tier.color()))
+                .append(Component.text(" supply crate" + where(made.ground) + ". ")));
         clear(made);
     }
 
     // ------------------------------------------------------------------ Loot
 
     /**
-     * Rolls {@code loot.rolls} times on the weighted {@code loot.entries} list. An entry is a map with a {@code type}
-     * (kill-token, tier-weapon, weapon or item) and a {@code weight}, plus {@code min} / {@code max} for an
-     * amount, {@code tier}, {@code id} (a weapon id) or {@code material}.
+     * Everything one tier drops, listed in {@code loot}. An entry is a map with a {@code type} (tier-weapon, weapon,
+     * kill-token or item) and a {@code count} (how many times it is given, default 1), plus {@code tier} (a weapon
+     * tier), {@code id} (a weapon id), {@code material} or {@code min} / {@code max} (an amount) for the type.
      */
-    private List<ItemStack> rollLoot() {
-        List<Map<?, ?>> entries = plugin.getConfig().getMapList(PATH + "loot.entries");
-        int rolls = Math.max(1, plugin.getConfig().getInt(PATH + "loot.rolls", 3));
+    private List<ItemStack> rollLoot(Tier tier) {
         List<ItemStack> loot = new ArrayList<>();
-
-        int total = 0;
-        for (Map<?, ?> entry : entries) total += Math.max(0, number(entry, "weight", 1));
-        if (total <= 0) return loot;
-
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i < rolls; i++) {
-            int pick = random.nextInt(total);
-            for (Map<?, ?> entry : entries) {
-                pick -= Math.max(0, number(entry, "weight", 1));
-                if (pick < 0) {
-                    ItemStack item = build(entry, random);
-                    if (item != null) loot.add(item);
-                    break;
-                }
+        for (Map<?, ?> entry : tier.loot()) {
+            int count = Math.max(1, number(entry, "count", 1));
+            Object type = entry.get("type");
+            if (type != null && type.toString().equalsIgnoreCase("tier-weapon")) {
+                // All different while the tier has enough weapons.
+                loot.addAll(rewards.randomWeapons(number(entry, "tier", 3), count));
+                continue;
+            }
+            for (int i = 0; i < count; i++) {
+                ItemStack item = build(entry, random);
+                if (item != null) loot.add(item);
             }
         }
         return loot;
@@ -431,8 +517,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
         switch (kind) {
             case "kill-token":
                 return killToken.create(Math.min(amount, 64));
-            case "tier-weapon":
-                return rewards.randomWeapon(number(entry, "tier", 3), null);
             case "weapon": {
                 Object id = entry.get("id");
                 return id == null ? null : rewards.weapon(id.toString());
@@ -463,17 +547,21 @@ public final class SupplyDrop implements ServerEvent, Listener {
         return " at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ();
     }
 
-    private void announce(String message) {
+    private void announce(Component message) {
         plugin.getServer().broadcast(Component.text("[Supply Drop] ", NamedTextColor.GOLD)
-                .append(Component.text(message, NamedTextColor.YELLOW)));
+                .append(message.colorIfAbsent(NamedTextColor.YELLOW)));
     }
 
     /** Removes the crate and everything that belongs to it. */
     private void clear(Crate made) {
-        for (BukkitTask task : new BukkitTask[]{made.fall, made.beam, made.despawn, made.opening}) {
+        for (BukkitTask task : new BukkitTask[]{made.fall, made.beam, made.despawn}) {
             if (task != null) task.cancel();
         }
         for (Entity part : made.parts()) part.remove();
+        if (made.ticket) {
+            made.world.removePluginChunkTicket(made.ground.getBlockX() >> 4, made.ground.getBlockZ() >> 4, plugin);
+            made.ticket = false;
+        }
         if (crate == made) crate = null;
     }
 }

@@ -264,8 +264,9 @@ events:
   # Automatic events only start with at least this many players online.
   min-players: 2
 
-  # A crate falls from the sky. Right-click it and stay close to open it; getting hit stops the opening. The loot drops
-  # on the ground. Model: models/item/supply_crate.json.
+  # A crate falls from the sky. Players click it (left or right click, spam as fast as you like): every click is a hit,
+  # everybody's hits add up, and whoever lands the last one breaks it open. The loot drops on the ground.
+  # Model: models/item/supply_crate.json.
   supply-drop:
     auto: true
     interval-minutes: 60
@@ -277,43 +278,64 @@ events:
     fall-speed: 0.3
     # Crate size (1 = about 2 blocks wide).
     scale: 0.75
-    # Seconds a player has to stay next to the crate to open it, and how long an unopened crate stays.
-    open-seconds: 8
-    despawn-minutes: 10
-    # The loot: `rolls` picks from `entries`, each pick chosen by weight.
-    # type: kill-token (min / max), tier-weapon (tier), weapon (id), item (material, min / max)
+    # How long an unopened crate stays, whether anyone is near it or not (its chunk stays loaded until then).
+    despawn-minutes: 30
+    # Crate tiers. Every drop is one of them, picked by `weight` (a bigger number comes up more often). `hits` is how many
+    # clicks it takes. Automatic drops are random: low is common, mid a bit rare, high much rarer
+    # (/event supplydrop start <low|mid|high> picks the tier by hand). `name` and `color` (a color name or #RRGGBB) show on the label, in chat and on the beam.
+    # `loot` is everything the crate drops: type tier-weapon (tier, count), weapon (id, count),
+    # kill-token (min, max, count) or item (material, min, max, count). Tier 1 weapons are the best ones.
     # Christmas items (peppermint candy, the Peppermint Cutlass) are advent calendar only and never drop from events.
-    loot:
-      rolls: 3
-      entries:
-        - {type: kill-token, min: 2, max: 5, weight: 40}
-        - {type: tier-weapon, tier: 3, weight: 25}
-        - {type: tier-weapon, tier: 2, weight: 12}
-        - {type: tier-weapon, tier: 1, weight: 4}
-        - {type: item, material: GOLDEN_APPLE, min: 2, max: 4, weight: 20}
-        - {type: item, material: ENDER_PEARL, min: 2, max: 4, weight: 15}
+    tiers:
+      high:
+        name: "High Tier"
+        color: "#FF5555"
+        weight: 5
+        hits: 1000
+        loot:
+          - {type: tier-weapon, tier: 1, count: 2}
+          - {type: tier-weapon, tier: 2, count: 3}
+          - {type: tier-weapon, tier: 3, count: 6}
+      mid:
+        name: "Mid Tier"
+        color: "#FFAA00"
+        weight: 25
+        hits: 750
+        loot:
+          - {type: tier-weapon, tier: 1, count: 1}
+          - {type: tier-weapon, tier: 2, count: 2}
+          - {type: tier-weapon, tier: 3, count: 3}
+      low:
+        name: "Low Tier"
+        color: "#55FF55"
+        weight: 70
+        hits: 500
+        loot:
+          - {type: tier-weapon, tier: 2, count: 1}
+          - {type: tier-weapon, tier: 3, count: 2}
 
-  # A circle appears. Stand in it alone to fill the capture bar (two or more players inside = contested, empty = it
-  # drains). The player who fills it wins the reward.
+  # A circle appears with a weapon floating above it. Every second a player spends in the circle is a second added to
+  # their own time (nobody has to be alone, nothing drains). The first player to reach `capture-seconds` wins the weapon:
+  # into their inventory, or their crafting grid if it is full. Nobody can break, place or pour blocks inside the circle
+  # while it is up, and only players standing between the lowest and the highest ring particle count.
   capture-point:
     auto: true
     interval-minutes: 90
     jitter-minutes: 20
     announce-coordinates: true
-    # It appears between these distances (in blocks) from the world spawn, so it is fairly close to it.
+    # It appears between these distances (in blocks) from the world spawn: a random spot within 500 blocks of it.
     min-spawn-distance: 80
-    max-spawn-distance: 300
+    max-spawn-distance: 500
     # Radius of the circle in blocks.
     radius: 6
-    # Players who dig down (or tunnel under it) can still stand there but make no progress and don't contest it.
-    # Seconds of uncontested standing it takes to capture it.
-    capture-seconds: 60
+    # Seconds in the circle it takes to win (300 = 5 minutes of time added up).
+    capture-seconds: 300
     # The event ends with no winner after this long.
-    duration-minutes: 15
+    duration-minutes: 20
     reward:
-      kill-tokens: 8
-      # A random weapon of this tier on top (0 = none).
-      tier-weapon: 2
+      kill-tokens: 0
+      # A random weapon of this tier floats above the point and is the prize (0 = none).
+      tier-weapon: 1
 
 # Daily contracts. Each player gets `per-day` random contracts (1 to 5) at midnight in `timezone` and claims a reward for
 # each finished one from the Contracts NPC. /contracts can't be typed: give the NPC the command `contracts` (or

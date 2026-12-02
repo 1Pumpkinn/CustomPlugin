@@ -321,7 +321,9 @@ public final class CustomPlugin extends JavaPlugin {
         SupplyDrop supplyDrop = new SupplyDrop(this, eventLocations, weaponRewards, killToken, peppermintCandy);
         getServer().getPluginManager().registerEvents(supplyDrop, this);
         eventManager.register(supplyDrop);
-        eventManager.register(new CapturePoint(this, eventLocations, weaponRewards, killToken));
+        CapturePoint capturePoint = new CapturePoint(this, eventLocations, weaponRewards, killToken);
+        getServer().getPluginManager().registerEvents(capturePoint, this);
+        eventManager.register(capturePoint);
         eventManager.start();
         PluginCommand eventCommand = getCommand("event");
         if (eventCommand != null) {
