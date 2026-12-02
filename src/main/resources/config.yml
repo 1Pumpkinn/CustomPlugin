@@ -332,6 +332,8 @@ events:
     capture-seconds: 300
     # The event ends with no winner after this long.
     duration-minutes: 20
+    # Volume (0 to 1, 0 = silent) of the sound played when someone captures the point.
+    finish-sound-volume: 0.3
     reward:
       kill-tokens: 0
       # A random weapon of this tier floats above the point and is the prize (0 = none).

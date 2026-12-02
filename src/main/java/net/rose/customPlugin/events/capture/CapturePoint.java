@@ -453,7 +453,9 @@ public final class CapturePoint implements ServerEvent, Listener {
 
     private void captured(Point made, Player winner) {
         announce(winner.getName() + " captured the point!");
-        made.world.playSound(made.center, Sound.UI_TOAST_CHALLENGE_COMPLETE, 2f, 1f);
+        // Quiet on purpose: a volume above 1 only widens how far it carries, and the old 2f was far too loud.
+        float volume = (float) Math.max(0, Math.min(1, plugin.getConfig().getDouble(PATH + "finish-sound-volume", 0.3)));
+        if (volume > 0) made.world.playSound(made.center, Sound.UI_TOAST_CHALLENGE_COMPLETE, volume, 1f);
 
         int tokens = Math.max(0, plugin.getConfig().getInt(PATH + "reward.kill-tokens", 0));
         List<ItemStack> tokenStacks = new ArrayList<>();
