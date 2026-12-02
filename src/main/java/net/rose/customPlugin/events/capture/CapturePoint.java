@@ -11,6 +11,7 @@ import net.rose.customPlugin.weapon.killtoken.KillToken;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -43,6 +44,8 @@ public final class CapturePoint implements ServerEvent {
 
     private static final String PATH = "events.capture-point.";
     private static final double VERTICAL_RANGE = 5.0;
+    /** Standing more than this far below the point's ground (in a hole you dug) doesn't count. */
+    private static final double MAX_BELOW = 1.5;
     private static final double BAR_RANGE = 64.0; // players this close see the capture bar
 
     private final JavaPlugin plugin;
@@ -207,6 +210,12 @@ public final class CapturePoint implements ServerEvent {
             GameMode mode = player.getGameMode();
             if (player.isDead() || mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) continue;
             if (!isInside(made, player.getLocation())) continue;
+            if (isHidden(made, player.getLocation())) {
+                // They can dig, they just don't count: no progress and they don't contest either.
+                player.sendActionBar(Component.text("You can't capture from underground, get back on the surface",
+                        NamedTextColor.RED));
+                continue;
+            }
             inside.add(player);
         }
 
@@ -275,6 +284,16 @@ public final class CapturePoint implements ServerEvent {
         double dx = at.getX() - made.center.getX();
         double dz = at.getZ() - made.center.getZ();
         return dx * dx + dz * dz <= made.radius * made.radius && Math.abs(at.getY() - made.center.getY()) <= VERTICAL_RANGE;
+    }
+
+    /**
+     * Below the point's ground (dug down into a hole) or with blocks overhead (tunnelled under it): such a player
+     * is hiding, not capturing.
+     */
+    private static boolean isHidden(Point made, Location at) {
+        if (at.getY() < made.center.getY() - MAX_BELOW) return true;
+        int highest = made.world.getHighestBlockYAt(at.getBlockX(), at.getBlockZ(), HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        return highest > at.getBlockY() + 1; // something solid sits above their head
     }
 
     /** The ring on the ground (white when free, green while captured, yellow when contested) and a beam in the middle. */

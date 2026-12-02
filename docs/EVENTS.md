@@ -44,4 +44,4 @@ The crate is an item display with the `customplugin:supply_crate` model (`models
 A ring appears at a spot announced in chat. While exactly one player stands in it, the capture bar fills one second per second.
 Two or more players inside = contested, nothing moves. Nobody inside, or another player standing on it alone, drains the bar. At
 `capture-seconds` the holder wins `reward.kill-tokens` kill tokens and a random `reward.tier-weapon` weapon. With no winner the
-event ends after `duration-minutes`. Players within 64 blocks see the bar.
+event ends after `duration-minutes`. Players within 64 blocks see the bar. A player who dug down below the point's ground, or has blocks overhead, makes no progress and doesn't contest it.

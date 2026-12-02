@@ -7,7 +7,7 @@ and claims a reward for each finished one from the **Contracts NPC**. Unfinished
 
 `/contracts` can't be typed in chat (same as `/shop` and `/advent`, see `ShopCommandGuard`). Add the command to your NPC plugin
 (FancyNpcs or similar): `contracts` run as the player, or `contracts %player%` run from the console. `/contracts <player>`
-also works from the console. Nothing else opens the menu.
+also works from the console. Nothing else opens the menu, except that players with `customplugin.contracts.admin` (op) can type `/contracts` themselves to test it.
 
 `/contractadmin <info|reroll|complete> <player> [number]` (`customplugin.contracts.admin`) is for testing: look at someone's
 contracts, deal a fresh set, or finish one.

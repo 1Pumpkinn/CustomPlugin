@@ -304,7 +304,7 @@ public final class CustomPlugin extends JavaPlugin {
             contractsCommand.setExecutor(new ContractCommand(contractMenu));
         }
         getServer().getPluginManager().registerEvents(
-                new ShopCommandGuard(this, "contracts", "Talk to the Contracts NPC to open your daily contracts."), this);
+                new ShopCommandGuard(this, "contracts", "Talk to the Contracts NPC to open your daily contracts.", "customplugin.contracts.admin"), this);
         PluginCommand contractAdminCommand = getCommand("contractadmin");
         if (contractAdminCommand != null) {
             ContractAdminCommand contractAdmin = new ContractAdminCommand(contractManager);

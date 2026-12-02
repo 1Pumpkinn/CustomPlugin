@@ -299,6 +299,7 @@ events:
     announce-coordinates: true
     # Radius of the circle in blocks.
     radius: 6
+    # Players who dig down (or tunnel under it) can still stand there but make no progress and don't contest it.
     # Seconds of uncontested standing it takes to capture it.
     capture-seconds: 60
     # The event ends with no winner after this long.
@@ -310,7 +311,7 @@ events:
 
 # Daily contracts. Each player gets `per-day` random contracts (1 to 5) at midnight in `timezone` and claims a reward for
 # each finished one from the Contracts NPC. /contracts can't be typed: give the NPC the command `contracts` (or
-# `contracts %player%` from the console). /contractadmin is for testing.
+# `contracts %player%` from the console). Admins (customplugin.contracts.admin) can also type /contracts to test. /contractadmin is for testing.
 # Per contract (list.<id>): enabled, target, and reward. A reward is tier:<n> (a random weapon from that tier),
 # tokens:<n> (kill tokens) or weapon:<id> (one specific weapon). Damage is in half hearts (2 = 1 heart).
 contracts:

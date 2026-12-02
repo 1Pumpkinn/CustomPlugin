@@ -26,17 +26,29 @@ public final class ShopCommandGuard implements Listener {
     private final JavaPlugin plugin;
     private final String commandName;
     private final String message;
+    private final String bypassPermission;
 
     /** @param commandName the command to guard ("shop", "armorshop") */
     public ShopCommandGuard(JavaPlugin plugin, String commandName, String message) {
+        this(plugin, commandName, message, null);
+    }
+
+    /** @param bypassPermission players with it can type the command (admins testing); null means nobody can */
+    public ShopCommandGuard(JavaPlugin plugin, String commandName, String message, String bypassPermission) {
         this.plugin = plugin;
         this.commandName = commandName;
         this.message = message;
+        this.bypassPermission = bypassPermission;
+    }
+
+    private boolean bypasses(Player player) {
+        return bypassPermission != null && player.hasPermission(bypassPermission);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
+        if (bypasses(player)) return;
 
         String command = event.getMessage().trim();
         String label = command.startsWith("/") ? command.substring(1).trim() : command;
@@ -55,6 +67,7 @@ public final class ShopCommandGuard implements Listener {
 
     @EventHandler
     public void onCommandList(PlayerCommandSendEvent event) {
+        if (bypasses(event.getPlayer())) return;
         Command ours = plugin.getCommand(commandName);
         if (ours == null) return;
 
