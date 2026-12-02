@@ -81,5 +81,5 @@ shows through. A door that has opened shows the reward item itself.
 ## Peppermint Candy
 
 `PeppermintCandy` is a cookie with its own model (`peppermint_candy`), eatable at any hunger level. Eating it gives
-Resistance II for 2 minutes. Its texture goes at `textures/item/peppermint_candy.png`. Ability damage is true damage and
+Resistance II for 2 minutes. Its texture is `textures/item/peppermint_candy.png`. It is the day 2 reward (the Axe Blade moved to day 3). Ability damage is true damage and
 ignores Resistance, so the candy only helps against normal hits.

@@ -1,5 +1,17 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.contracts.ContractAdminCommand;
+import net.rose.customPlugin.contracts.ContractCommand;
+import net.rose.customPlugin.contracts.ContractListener;
+import net.rose.customPlugin.contracts.ContractManager;
+import net.rose.customPlugin.contracts.ContractMenu;
+import net.rose.customPlugin.events.EventCommand;
+import net.rose.customPlugin.events.EventLocations;
+import net.rose.customPlugin.events.EventManager;
+import net.rose.customPlugin.events.capture.CapturePoint;
+import net.rose.customPlugin.events.supplydrop.SupplyDrop;
+import net.rose.customPlugin.util.WeaponRewards;
+import net.rose.customPlugin.weapon.peppermintcutlass.PeppermintCutlass;
 import net.rose.customPlugin.events.advent.AdventCalendar;
 import net.rose.customPlugin.events.advent.AdventCommand;
 import net.rose.customPlugin.events.advent.AdventMenu;
@@ -89,6 +101,8 @@ public final class CustomPlugin extends JavaPlugin {
     private WeaponReturns weaponReturns;
     private TurtleArmorListener turtleListener;
     private AdventCalendar adventCalendar;
+    private ContractManager contractManager;
+    private EventManager eventManager;
 
     @Override
     public void onEnable() {
@@ -132,6 +146,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new AxeBlade(this));
         weaponManager.register(new FireWhip(this));
         weaponManager.register(new EnderRod(this));
+        weaponManager.register(new PeppermintCutlass(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
@@ -253,8 +268,8 @@ public final class CustomPlugin extends JavaPlugin {
         AdventCalendar advent = new AdventCalendar(this);
         this.adventCalendar = advent;
         advent.addReward(1, "8 Kill Tokens", () -> killToken.create(8));
-        advent.addReward(2, "Axe Blade", () -> weaponRegistry.create("axeblade"));
-        advent.addReward(3, "Peppermint Candy", peppermintCandy::create);
+        advent.addReward(2, "Peppermint Candy", peppermintCandy::create);
+        advent.addReward(3, "Axe Blade", () -> weaponRegistry.create("axeblade"));
         advent.addReward(4, "16 Kill Tokens", () -> killToken.create(16));
         AdventMenu adventMenu = new AdventMenu(this, advent);
         getServer().getPluginManager().registerEvents(adventMenu, this);
@@ -274,6 +289,43 @@ public final class CustomPlugin extends JavaPlugin {
             adventNpcCommand.setExecutor(adventNpcExecutor);
             adventNpcCommand.setTabCompleter(adventNpcExecutor);
         }
+
+        // Shared by the contracts and the events: "a random tier 2 weapon" and so on.
+        WeaponRewards weaponRewards = new WeaponRewards(weaponManager, weaponRegistry, weaponLimit);
+
+        // Daily contracts. Opened by the Contracts NPC: /contracts can't be typed, same as /shop and /advent.
+        this.contractManager = new ContractManager(this, weaponRewards, killToken, turtleArmor);
+        contractManager.start();
+        getServer().getPluginManager().registerEvents(new ContractListener(this, contractManager, weaponManager), this);
+        ContractMenu contractMenu = new ContractMenu(this, contractManager);
+        getServer().getPluginManager().registerEvents(contractMenu, this);
+        PluginCommand contractsCommand = getCommand("contracts");
+        if (contractsCommand != null) {
+            contractsCommand.setExecutor(new ContractCommand(contractMenu));
+        }
+        getServer().getPluginManager().registerEvents(
+                new ShopCommandGuard(this, "contracts", "Talk to the Contracts NPC to open your daily contracts."), this);
+        PluginCommand contractAdminCommand = getCommand("contractadmin");
+        if (contractAdminCommand != null) {
+            ContractAdminCommand contractAdmin = new ContractAdminCommand(contractManager);
+            contractAdminCommand.setExecutor(contractAdmin);
+            contractAdminCommand.setTabCompleter(contractAdmin);
+        }
+
+        // Server events: the supply drop and capture the point. They start on their own (events.* in config.yml) or with /event.
+        EventLocations eventLocations = new EventLocations(this);
+        this.eventManager = new EventManager(this);
+        SupplyDrop supplyDrop = new SupplyDrop(this, eventLocations, weaponRewards, killToken, peppermintCandy);
+        getServer().getPluginManager().registerEvents(supplyDrop, this);
+        eventManager.register(supplyDrop);
+        eventManager.register(new CapturePoint(this, eventLocations, weaponRewards, killToken));
+        eventManager.start();
+        PluginCommand eventCommand = getCommand("event");
+        if (eventCommand != null) {
+            EventCommand eventExecutor = new EventCommand(eventManager, eventLocations);
+            eventCommand.setExecutor(eventExecutor);
+            eventCommand.setTabCompleter(eventExecutor);
+        }
     }
 
     /** Which shop sells this registered id; anything unknown counts as a weapon. */
@@ -287,6 +339,8 @@ public final class CustomPlugin extends JavaPlugin {
         if (packManager != null) packManager.stop();
         // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
         if (adventCalendar != null) adventCalendar.save();
+        if (contractManager != null) contractManager.shutdown();
+        if (eventManager != null) eventManager.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();

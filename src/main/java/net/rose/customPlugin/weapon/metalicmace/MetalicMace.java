@@ -26,7 +26,7 @@ public final class MetalicMace extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Pull a player or mob in with a chain, or look at a block to chain yourself to it and pull yourself there"),
-                Ability.of("Chain", "The pulled target is slowed for 8s and can't jump or use wind charges"));
+                Ability.of("Chain", "The pulled target can't jump or use wind charges for 3s"));
     }
 
     @Override

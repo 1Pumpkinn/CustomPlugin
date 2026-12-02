@@ -61,6 +61,23 @@ commands:
     usage: /adventnpc <spawn|remove|reset <player> [day]>
     permission: customplugin.advent.admin
 
+  contracts:
+    description: Open the daily contracts (only the Contracts NPC can run it for a player, or the console with /contracts <player>)
+    usage: /contracts <player>
+    aliases: [ contract, dailycontracts ]
+    permission: customplugin.contracts
+
+  contractadmin:
+    description: Look at, re-deal or finish a player's daily contracts (testing)
+    usage: /contractadmin <info|reroll|complete> <player> [contract number]
+    permission: customplugin.contracts.admin
+
+  event:
+    description: Start or stop the supply drop and capture the point events
+    usage: /event <list|supplydrop|capture> <start [here|x z]|stop|status>
+    aliases: [ events ]
+    permission: customplugin.events.admin
+
   toggle:
     description: Turn a weapon passive on or off (/toggle mole for the Moler Miner's 1x2 mining)
     usage: /toggle mole
@@ -110,6 +127,15 @@ permissions:
     default: true
   customplugin.advent.admin:
     description: Allows /adventnpc (place or remove the NPC, reset doors)
+    default: op
+  customplugin.contracts:
+    description: "Allows /contracts. Typing it in chat is always blocked, but an NPC can still run it for the player"
+    default: true
+  customplugin.contracts.admin:
+    description: Allows /contractadmin
+    default: op
+  customplugin.events.admin:
+    description: Allows /event
     default: op
   customplugin.combattag:
     description: Allows /combattag

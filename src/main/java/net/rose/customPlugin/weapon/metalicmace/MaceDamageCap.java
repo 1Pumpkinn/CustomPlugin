@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.metalicmace;
 
 import org.bukkit.Material;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -9,39 +10,50 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 
 /**
- * Caps what a single mace hit (smash bonus included) can deal to any target, players and mobs.
- * Method from peroxide-dev/macedamagecap: when the hit is over the cap, the reduction modifiers
- * (armor, blocking, magic, absorption) are zeroed and the base damage is set to the cap, so the target
- * loses exactly the cap. Everything else about the hit stays vanilla.
+ * Caps what a single mace hit (smash bonus included) can deal to any target, players and mobs, at 6 hearts.
+ * Method from peroxide-dev/macedamagecap: when the hit is over the cap, the reduction modifiers (armor, blocking,
+ * magic, resistance...) are zeroed and the base damage is set to the cap, so the target loses exactly the cap.
+ *
+ * <p>Absorption hearts still soak the capped hit first, like any other damage: the absorption modifier is worked out
+ * again from the capped amount. (It used to be zeroed, which sent the whole hit straight through the golden hearts
+ * to real health.)
  */
 @SuppressWarnings("deprecation")
 public final class MaceDamageCap implements Listener {
 
-    private static final double DAMAGE_CAP = 8.0; // 4 hearts
-
-    private static final DamageModifier[] REDUCTION_MODIFIERS = {
-            DamageModifier.ARMOR,
-            DamageModifier.BLOCKING,
-            DamageModifier.MAGIC,
-            DamageModifier.ABSORPTION
-    };
+    private static final double DAMAGE_CAP = 12.0; // 6 hearts
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMaceHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (attacker.getInventory().getItemInMainHand().getType() != Material.MACE) return;
 
-        if (event.getDamage(DamageModifier.BASE) <= DAMAGE_CAP) return;
-        // A heavily armored target can already be taking less than the cap: never raise that.
-        if (event.getFinalDamage() <= DAMAGE_CAP) return;
+        boolean hasAbsorption = event.isApplicable(DamageModifier.ABSORPTION);
 
-        for (DamageModifier modifier : REDUCTION_MODIFIERS) {
+        // What the hit would deal before absorption hearts soak any of it (the absorption modifier is negative).
+        double beforeAbsorption = event.getFinalDamage();
+        if (hasAbsorption) beforeAbsorption -= event.getDamage(DamageModifier.ABSORPTION);
+        // A heavily armored target can already be taking less than the cap: never raise that.
+        if (beforeAbsorption <= DAMAGE_CAP) return;
+
+        for (DamageModifier modifier : DamageModifier.values()) {
+            if (modifier == DamageModifier.BASE || modifier == DamageModifier.ABSORPTION) continue;
+            if (!event.isApplicable(modifier)) continue;
             try {
                 event.setDamage(modifier, 0);
             } catch (UnsupportedOperationException ignored) {
-                // this modifier does not apply to the event
+                // this modifier can't be changed on this event
             }
         }
-        event.setDamage(DAMAGE_CAP);
+        event.setDamage(DamageModifier.BASE, DAMAGE_CAP);
+
+        // Absorption hearts take their share of the capped hit; only the rest reaches health.
+        if (hasAbsorption && event.getEntity() instanceof LivingEntity victim) {
+            try {
+                event.setDamage(DamageModifier.ABSORPTION, -Math.min(victim.getAbsorptionAmount(), DAMAGE_CAP));
+            } catch (UnsupportedOperationException ignored) {
+                // leave the vanilla absorption as it is
+            }
+        }
     }
 }

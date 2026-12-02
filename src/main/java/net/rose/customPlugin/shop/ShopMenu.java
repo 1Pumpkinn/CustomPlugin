@@ -234,6 +234,8 @@ public final class ShopMenu implements Listener {
         player.sendMessage(Component.text("Bought ", NamedTextColor.GREEN)
                 .append(Component.text(info.name(), info.color()))
                 .append(Component.text(" for " + format(price), NamedTextColor.GREEN)));
+        // Tells the daily contracts (buy a tier N weapon) that a purchase went through.
+        plugin.getServer().getPluginManager().callEvent(new WeaponPurchaseEvent(player, id, limit.tierOf(info), price));
         populate(holder, player);
     }
 

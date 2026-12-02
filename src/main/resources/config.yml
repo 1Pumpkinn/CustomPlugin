@@ -105,6 +105,9 @@ weapons:
   enderrod:
     tier: 3
     price: 24
+  peppermintcutlass:
+    tier: 2
+    price: 40
   mimic:
     tier: 1
     price: 64
@@ -241,3 +244,118 @@ advent:
     # Blocks between the top of the house and the label, raise it if the label sits too low.
     label-gap: 1.2
     label: "&c&lAdvent Calendar"
+
+# Server events: a supply drop and a capture the point. Both start on their own (auto) once enough players are online,
+# or by hand with /event <supplydrop|capture> start [here|x z] and stop with /event <id> stop. Needs customplugin.events.admin.
+# Places are random dry spots inside the circle below, outside the spawn zone. The first automatic run is one interval
+# after the server starts.
+events:
+  # World the events happen in (falls back to the first overworld).
+  world: world
+  # The circle events can happen in: center x / z and radius in blocks (the world border is respected too).
+  center-x: 0
+  center-z: 0
+  radius: 1000
+  # Stay at least this far from the world spawn.
+  min-spawn-distance: 200
+  # Automatic events only start with at least this many players online.
+  min-players: 2
+
+  # A crate falls from the sky. Right-click it and stay close to open it; getting hit stops the opening. The loot drops
+  # on the ground. Model: models/item/supply_crate.json.
+  supply-drop:
+    auto: true
+    interval-minutes: 60
+    jitter-minutes: 15
+    # Put the coordinates in the chat announcements.
+    announce-coordinates: true
+    # How high the crate starts above the ground, and how fast it falls (blocks per tick).
+    fall-height: 100
+    fall-speed: 0.3
+    # Crate size (1 = about 2 blocks wide).
+    scale: 0.75
+    # Seconds a player has to stay next to the crate to open it, and how long an unopened crate stays.
+    open-seconds: 8
+    despawn-minutes: 10
+    # The loot: `rolls` picks from `entries`, each pick chosen by weight.
+    # type: kill-token (min / max), tier-weapon (tier), weapon (id), peppermint (min / max), item (material, min / max)
+    loot:
+      rolls: 3
+      entries:
+        - {type: kill-token, min: 2, max: 5, weight: 40}
+        - {type: tier-weapon, tier: 3, weight: 25}
+        - {type: tier-weapon, tier: 2, weight: 12}
+        - {type: tier-weapon, tier: 1, weight: 4}
+        - {type: peppermint, min: 1, max: 2, weight: 15}
+        - {type: item, material: GOLDEN_APPLE, min: 2, max: 4, weight: 20}
+        - {type: item, material: ENDER_PEARL, min: 2, max: 4, weight: 15}
+
+  # A circle appears. Stand in it alone to fill the capture bar (two or more players inside = contested, empty = it
+  # drains). The player who fills it wins the reward.
+  capture-point:
+    auto: true
+    interval-minutes: 90
+    jitter-minutes: 20
+    announce-coordinates: true
+    # Radius of the circle in blocks.
+    radius: 6
+    # Seconds of uncontested standing it takes to capture it.
+    capture-seconds: 60
+    # The event ends with no winner after this long.
+    duration-minutes: 15
+    reward:
+      kill-tokens: 8
+      # A random weapon of this tier on top (0 = none).
+      tier-weapon: 2
+
+# Daily contracts. Each player gets `per-day` random contracts (1 to 5) at midnight in `timezone` and claims a reward for
+# each finished one from the Contracts NPC. /contracts can't be typed: give the NPC the command `contracts` (or
+# `contracts %player%` from the console). /contractadmin is for testing.
+# Per contract (list.<id>): enabled, target, and reward. A reward is tier:<n> (a random weapon from that tier),
+# tokens:<n> (kill tokens) or weapon:<id> (one specific weapon). Damage is in half hearts (2 = 1 heart).
+contracts:
+  per-day: 3
+  timezone: America/Toronto
+  list:
+    kill_player:
+      target: 1
+      reward: "tier:3"
+    deal_damage:
+      target: 1000
+      reward: "tier:2"
+    take_damage:
+      target: 10000
+      reward: "tier:1"
+    steps:
+      target: 10000
+      reward: "tier:2"
+    kill_streak:
+      target: 3
+      reward: "tier:2"
+    buy_tier_3:
+      target: 1
+      reward: "tokens:8"
+    buy_tier_2:
+      target: 1
+      reward: "tokens:16"
+    buy_tier_1:
+      target: 1
+      reward: "tokens:32"
+    pop_totems:
+      target: 100
+      reward: "weapon:soultotem"
+    break_blocks:
+      target: 1000
+      reward: "weapon:molerminer"
+    fish:
+      target: 100
+      reward: "weapon:enderrod"
+    turtle_armor:
+      target: 1
+      reward: "weapon:turtlechestplate"
+    bow_shots:
+      target: 100
+      reward: "weapon:huntersbow"
+    break_shields:
+      target: 100
+      reward: "weapon:skullbash"

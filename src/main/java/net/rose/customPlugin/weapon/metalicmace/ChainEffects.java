@@ -17,8 +17,6 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
@@ -35,15 +33,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Metalic Mace's chain: a visual chain for the pull, and a bind on the pulled player that slows them,
- * stops them jumping (jump strength is zeroed) and stops them using wind charges (checked through
- * {@link #isChained(Player)}).
+ * The Metalic Mace's chain: a visual chain for the pull, and a bind on the pulled player that stops them jumping
+ * (jump strength is zeroed) and stops them using wind charges (checked through {@link #isChained(Player)}), both
+ * for 3 seconds. The pull itself no longer slows anyone.
  */
 public final class ChainEffects {
 
-    private static final int BIND_TICKS = 160;              // 8s no jumping or wind charges
-    private static final int SLOWNESS_TICKS = 160;
-    private static final int SLOWNESS_AMPLIFIER = 1;        // Slowness II, same as the freeze
+    private static final int BIND_TICKS = 60;               // 3s no jumping or wind charges
 
     private static final float CHAIN_THICKNESS = 1.5f;      // scales the chain's width so it reads from a distance
     private static final int SMOOTHING_TICKS = 2;
@@ -82,7 +78,7 @@ public final class ChainEffects {
         return link;
     }
 
-    /** Slows the target for 5s and stops them jumping or using wind charges for a few seconds. */
+    /** Stops the target jumping or using wind charges for 3 seconds. */
     public void bind(Player caster, LivingEntity target) {
         if (!Targets.isValidTarget(caster, target)) return;
         release(target);
@@ -90,8 +86,6 @@ public final class ChainEffects {
         Bind bind = new Bind();
         binds.put(target.getUniqueId(), bind);
 
-        target.addPotionEffect(new PotionEffect(
-                PotionEffectType.SLOWNESS, SLOWNESS_TICKS, SLOWNESS_AMPLIFIER, false, true, true));
         lockJump(target);
 
         target.getWorld().playSound(target.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 0.7f);
