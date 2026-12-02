@@ -274,6 +274,9 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(2, "Peppermint Candy", peppermintCandy::create);
         advent.addReward(3, "Axe Blade", () -> weaponRegistry.create("axeblade"));
         advent.addReward(4, "16 Kill Tokens", () -> killToken.create(16));
+        advent.addReward(5, "Peppermint Cutlass", () -> weaponRegistry.create("peppermintcutlass"));
+        advent.addReward(6, "Magnetic Disc", () -> weaponRegistry.create("magneticdisc"));
+        advent.addReward(7, "32 Kill Tokens", () -> killToken.create(32));
         AdventMenu adventMenu = new AdventMenu(this, advent);
         getServer().getPluginManager().registerEvents(adventMenu, this);
         // The calendar is only opened by the gingerbread house NPC: /advent can't be typed, same as /shop.
