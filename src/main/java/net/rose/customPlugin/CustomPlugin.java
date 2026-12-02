@@ -8,6 +8,13 @@ import net.rose.customPlugin.contracts.ContractMenu;
 import net.rose.customPlugin.events.EventCommand;
 import net.rose.customPlugin.events.EventLocations;
 import net.rose.customPlugin.events.EventManager;
+import net.rose.customPlugin.events.ticket.EventTicket;
+import net.rose.customPlugin.events.ticket.EventTicketCommand;
+import net.rose.customPlugin.events.ticket.EventTicketListener;
+import net.rose.customPlugin.killeffect.KillEffectCommand;
+import net.rose.customPlugin.killeffect.KillEffects;
+import net.rose.customPlugin.killeffect.SnowmanEffect;
+import net.rose.customPlugin.killeffect.SoulEffect;
 import net.rose.customPlugin.events.capture.CapturePoint;
 import net.rose.customPlugin.events.supplydrop.SupplyDrop;
 import net.rose.customPlugin.util.WeaponRewards;
@@ -79,6 +86,7 @@ import net.rose.customPlugin.weapon.enderrod.EnderRod;
 import net.rose.customPlugin.weapon.firewhip.FireWhip;
 import net.rose.customPlugin.weapon.tideblade.TideBlade;
 import net.rose.customPlugin.weapon.tricksterbow.TricksterBow;
+import net.rose.customPlugin.weapon.titanaxe.TitanAxe;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customPlugin.weapon.volcanicaxe.VolcanicAxe;
@@ -103,6 +111,7 @@ public final class CustomPlugin extends JavaPlugin {
     private AdventCalendar adventCalendar;
     private ContractManager contractManager;
     private EventManager eventManager;
+    private KillEffects killEffects;
 
     @Override
     public void onEnable() {
@@ -130,6 +139,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.weaponManager = new WeaponManager(this, legendaries, weaponRegistry, cooldownBars, deathMessages);
         weaponManager.register(new TideBlade(this));
         weaponManager.register(new VolcanicAxe(this));
+        weaponManager.register(new TitanAxe(this));
         weaponManager.register(new FrostSpear(this, frostEffects));
         weaponManager.register(new MetalicMace(this));
         weaponManager.register(new TricksterBow(this));
@@ -334,6 +344,28 @@ public final class CustomPlugin extends JavaPlugin {
             eventCommand.setExecutor(eventExecutor);
             eventCommand.setTabCompleter(eventExecutor);
         }
+
+        // Event tickets: right-click one to start an event. /eventticket gives them out.
+        EventTicket eventTicket = new EventTicket(this);
+        getServer().getPluginManager().registerEvents(new EventTicketListener(this, eventTicket, eventManager), this);
+        PluginCommand eventTicketCommand = getCommand("eventticket");
+        if (eventTicketCommand != null) {
+            EventTicketCommand ticketExecutor = new EventTicketCommand(eventTicket, eventManager);
+            eventTicketCommand.setExecutor(ticketExecutor);
+            eventTicketCommand.setTabCompleter(ticketExecutor);
+        }
+
+        // Kill effects: played where a player dies to another player, for killers with the effect's permission.
+        this.killEffects = new KillEffects(this);
+        killEffects.register(new SnowmanEffect(this));
+        killEffects.register(new SoulEffect(this));
+        getServer().getPluginManager().registerEvents(killEffects, this);
+        PluginCommand killEffectCommand = getCommand("killeffect");
+        if (killEffectCommand != null) {
+            KillEffectCommand killEffectExecutor = new KillEffectCommand(killEffects);
+            killEffectCommand.setExecutor(killEffectExecutor);
+            killEffectCommand.setTabCompleter(killEffectExecutor);
+        }
     }
 
     /** Whether the shop may list this id (seasonal weapons such as the Peppermint Cutlass are not sold). */
@@ -355,6 +387,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (adventCalendar != null) adventCalendar.save();
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
+        if (killEffects != null) killEffects.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();

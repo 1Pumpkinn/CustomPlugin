@@ -24,7 +24,7 @@ import java.util.UUID;
 /** The Zeus Disc's electricity: the primed real-lightning strike, and the particle spark-chain passive. Players and mobs are both hit. */
 public final class ZeusLightning {
 
-    private static final double STRIKE_DAMAGE = 8.0;        // true damage, 4 hearts (the disc itself is 3 hearts)
+    private static final double STRIKE_DAMAGE = 4.0;        // true damage, 2 hearts (the disc itself is 3 hearts)
     private static final double CHAIN_DAMAGE = 1.0;         // half a heart, a normal hit (armor applies)
     private static final double CHAIN_RANGE = 6.0;          // anything this close to a chained target gets zapped too
     private static final int CHAIN_WAVES = 4;               // how many times it can spread outwards

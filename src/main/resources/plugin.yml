@@ -94,6 +94,17 @@ commands:
     usage: /spawnzone <pos1|pos2|radius|clear|info>
     permission: customplugin.spawnzone
 
+  eventticket:
+    description: Get Event Tickets (right-click one to start a server event)
+    usage: /eventticket <get [amount] [event] | give <player> [amount] [event]>
+    permission: customplugin.eventticket.admin
+
+  killeffect:
+    description: Pick the effect that plays when you kill a player, or turn it off
+    usage: /killeffect [list|none|<name>|preview <name>]
+    aliases: [ killeffects ]
+    permission: customplugin.killeffect
+
 permissions:
   customplugin.spawnzone:
     description: Allows /spawnzone
@@ -140,6 +151,27 @@ permissions:
   customplugin.combattag:
     description: Allows /combattag
     default: op
+  customplugin.eventticket.admin:
+    description: Allows /eventticket (hand out Event Tickets)
+    default: op
+  customplugin.killeffect:
+    description: Allows /killeffect (you still need the permission of an effect to have it)
+    default: true
+  customplugin.killeffects.admin:
+    description: Allows /killeffect preview
+    default: op
+  customplugin.killeffect.snowman:
+    description: The Snowman kill effect (Christmas)
+    default: op
+  customplugin.killeffect.soul:
+    description: The Soul Harvest kill effect
+    default: op
+  customplugin.killeffect.*:
+    description: Every kill effect
+    default: op
+    children:
+      customplugin.killeffect.snowman: true
+      customplugin.killeffect.soul: true
   customplugin.weaponlimit.bypass:
     description: Not affected by the weapon limit (weapon-limit in config.yml)
     default: false

@@ -78,6 +78,9 @@ weapons:
   volcanicaxe:
     tier: 2
     price: 48
+  titanaxe:
+    tier: 2
+    price: 32
   bloodthirstscythe:
     tier: 1
     price: 72
@@ -338,6 +341,14 @@ events:
       kill-tokens: 0
       # A random weapon of this tier floats above the point and is the prize (0 = none).
       tier-weapon: 1
+
+# Kill effects: an effect plays where a player dies to another player. A killer uses an effect when they have its
+# permission: customplugin.killeffect.snowman (Christmas snowman) or customplugin.killeffect.soul (soul harvest), or
+# customplugin.killeffect.* for all of them, so ranks can get effects from a permissions plugin. Players pick theirs
+# with /killeffect (until they do, the first one they have is used). Operators can use every effect. Admins can try one
+# with /killeffect preview <name>.
+kill-effects:
+  enabled: true
 
 # Daily contracts. Each player gets `per-day` random contracts (1 to 5) at midnight in `timezone` and claims a reward for
 # each finished one from the Contracts NPC. /contracts can't be typed: give the NPC the command `contracts` (or
