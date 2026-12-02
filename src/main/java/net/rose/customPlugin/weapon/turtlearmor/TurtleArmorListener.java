@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -137,11 +138,14 @@ public final class TurtleArmorListener implements Listener {
         player.addPotionEffect(new PotionEffect(type, PotionEffect.INFINITE_DURATION, 0, true, false, true));
     }
 
-    /** Whether the effect looks exactly like one the chestplate gave: infinite, level I, ambient, no particles. */
+    /**
+     * Whether the effect looks like one the chestplate gave: infinite, ambient, no particles. The level is not
+     * checked, so an effect saved by an older version (or one that got a different level) can never be left behind.
+     * No potion or ability in the plugin gives an infinite, ambient, particle-less effect.
+     */
     private static boolean isShellEffect(PotionEffect effect) {
         return effect != null
                 && effect.getDuration() == PotionEffect.INFINITE_DURATION
-                && effect.getAmplifier() == 0
                 && effect.isAmbient()
                 && !effect.hasParticles();
     }
@@ -185,13 +189,20 @@ public final class TurtleArmorListener implements Listener {
     /** An effect saved while the player was away (after a crash, say) is put right as soon as they are back. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        update(event.getPlayer()); // right away, so a leftover effect never shows for even a tick
         checkSoon(event.getPlayer());
     }
 
     /** Effects are saved with the player, so the chestplate's are taken off before they go. */
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         queued.remove(event.getPlayer().getUniqueId());
+        removeShellEffects(event.getPlayer());
+    }
+
+    /** A kick or a crash-on-join path can skip the normal quit handling, so the effects are also removed here. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onKick(PlayerKickEvent event) {
         removeShellEffects(event.getPlayer());
     }
 

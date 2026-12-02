@@ -11,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -172,13 +173,13 @@ public final class WeaponLimit {
 
         Set<Integer> disabledSlots = new HashSet<>();
         Set<Integer> duplicateSlots = new HashSet<>();
-        Set<String> active = new HashSet<>();
+        Map<String, Integer> active = new HashMap<>(); // weapon id -> what it really costs (set discount applied)
         Map<Integer, Integer> costs = new LinkedHashMap<>(); // slot -> what the weapon really costs (set discount applied)
         int used = 0;
         for (int i : counted) {
             Carried carried = slotOrder.get(i);
-            int cost = Math.max(0, carried.cost() - setDiscount(sets, carried.weapon().id(), active));
-            if (noDuplicates && active.contains(carried.weapon().id())) {
+            int cost = Math.max(0, carried.cost() - setDiscount(sets, carried.weapon().id(), carried.cost(), active));
+            if (noDuplicates && active.containsKey(carried.weapon().id())) {
                 disabledSlots.add(carried.slot());
                 duplicateSlots.add(carried.slot());
             } else if (limited && used + cost > maxPoints) {
@@ -186,7 +187,7 @@ public final class WeaponLimit {
             } else {
                 used += cost;
                 costs.put(carried.slot(), cost);
-                active.add(carried.weapon().id());
+                active.put(carried.weapon().id(), cost);
             }
         }
 
@@ -243,18 +244,24 @@ public final class WeaponLimit {
 
     /**
      * How many points the weapon saves because it completes a set: when every other weapon of the set is already
-     * counted, the set costs its own points instead of the pieces added up, and the difference comes off this one.
+     * counted, the whole set costs exactly the set's points, so whatever the pieces have cost so far plus this one
+     * is brought down to that (the difference comes off this piece, never below 0).
      */
-    private int setDiscount(List<WeaponSet> sets, String id, Set<String> active) {
+    private int setDiscount(List<WeaponSet> sets, String id, int ownCost, Map<String, Integer> active) {
         for (WeaponSet set : sets) {
-            if (!set.weapons().contains(id) || active.contains(id)) continue;
+            if (!set.weapons().contains(id) || active.containsKey(id)) continue;
             boolean completes = true;
-            int piecePoints = 0;
+            int counted = ownCost;
             for (String other : set.weapons()) {
-                piecePoints += settings.points(other);
-                if (!other.equals(id) && !active.contains(other)) completes = false;
+                if (other.equals(id)) continue;
+                Integer cost = active.get(other);
+                if (cost == null) {
+                    completes = false;
+                    break;
+                }
+                counted += cost;
             }
-            if (completes) return Math.max(0, piecePoints - set.points());
+            if (completes) return Math.max(0, counted - set.points());
         }
         return 0;
     }
