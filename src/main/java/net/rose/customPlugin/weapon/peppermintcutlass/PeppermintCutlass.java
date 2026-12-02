@@ -25,7 +25,7 @@ public final class PeppermintCutlass extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Sugar Rush: Speed II and Resistance I for 5s"),
+                Ability.offhand("Sugar Rush: Speed II and Regeneration II for 5s"),
                 Ability.passive("Hits chill the target with Slowness I for 3s"));
     }
 
@@ -43,11 +43,23 @@ public final class PeppermintCutlass extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 2;
+        return 3;
+    }
+
+    /** A Christmas weapon: never sold. */
+    @Override
+    public boolean soldInShop() {
+        return false;
+    }
+
+    /** Only the advent calendar gives it out: no random reward (events, contracts, fishing) can pick it. */
+    @Override
+    public boolean limited() {
+        return true;
     }
 
     @Override
     public int defaultPrice() {
-        return 40;
+        return 16;
     }
 }

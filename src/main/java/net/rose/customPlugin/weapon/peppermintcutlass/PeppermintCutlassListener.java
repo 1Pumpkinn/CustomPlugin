@@ -20,7 +20,7 @@ import org.bukkit.potion.PotionEffectType;
 /**
  * Peppermint Cutlass.
  * <ul>
- *   <li>Offhand (F): Sugar Rush, Speed II and Resistance I for 5 seconds on you.</li>
+ *   <li>Offhand (F): Sugar Rush, Speed II and Regeneration II for 5 seconds on you.</li>
  *   <li>Passive: a melee hit chills the target with Slowness I for 3 seconds.</li>
  * </ul>
  */
@@ -30,7 +30,7 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
     private static final long RUSH_COOLDOWN_MS = 25_000;
     private static final int RUSH_TICKS = 5 * 20;
     private static final int RUSH_SPEED_AMPLIFIER = 1;       // Speed II
-    private static final int RUSH_RESISTANCE_AMPLIFIER = 0;  // Resistance I
+    private static final int RUSH_REGENERATION_AMPLIFIER = 1; // Regeneration II
 
     private static final int CHILL_TICKS = 3 * 20;
     private static final int CHILL_AMPLIFIER = 0;            // Slowness I
@@ -45,7 +45,7 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
         if (!ready(player, RUSH_ID)) return; // the boss bar already shows the time left
 
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, RUSH_TICKS, RUSH_SPEED_AMPLIFIER, false, true, true));
-        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, RUSH_TICKS, RUSH_RESISTANCE_AMPLIFIER, false, true, true));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, RUSH_TICKS, RUSH_REGENERATION_AMPLIFIER, false, true, true));
 
         startCooldown(player, RUSH_ID, "Sugar Rush", BossBar.Color.RED, RUSH_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_BURP, 0.7f, 1.6f);

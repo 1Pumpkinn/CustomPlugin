@@ -12,8 +12,10 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
 /**
- * Finds where events happen: a random dry spot on the surface inside a circle (events.center-x, center-z, radius),
- * inside the world border, outside the spawn zone and at least events.min-spawn-distance from the world spawn.
+ * Finds where events happen: a random dry spot on the surface inside a circle (centered on the world spawn, or on
+ * events.center-x / center-z when events.use-world-spawn is false; events.radius), inside the world border, outside
+ * the spawn zone and at least events.min-spawn-distance from the world spawn. An event can ask for its own distance
+ * range from the world spawn (the capture point stays fairly close to it).
  * Chunks are loaded without freezing the server, so every answer comes through a callback on the main thread.
  */
 public final class EventLocations {
@@ -36,30 +38,59 @@ public final class EventLocations {
         return Bukkit.getWorlds().get(0);
     }
 
-    /** A random good spot (the block above the surface), or null to the callback if none was found. */
-    public void pick(Consumer<Location> done) {
-        attempt(0, done);
+    /** The center of the events circle: the world spawn, unless {@code events.use-world-spawn} is false. */
+    public Location center() {
+        World world = world();
+        if (plugin.getConfig().getBoolean("events.use-world-spawn", true)) return world.getSpawnLocation();
+        return new Location(world, plugin.getConfig().getDouble("events.center-x", 0),
+                world.getSpawnLocation().getY(), plugin.getConfig().getDouble("events.center-z", 0));
     }
 
-    private void attempt(int number, Consumer<Location> done) {
+    /** A random good spot (the block above the surface), or null to the callback if none was found. */
+    public void pick(Consumer<Location> done) {
+        double radius = Math.max(10, plugin.getConfig().getDouble("events.radius", 1000));
+        pick(plugin.getConfig().getDouble("events.min-spawn-distance", 200), radius, done);
+    }
+
+    /**
+     * Like {@link #pick(Consumer)} but between {@code minDistance} and {@code maxDistance} blocks from the world
+     * spawn (the spawn zone is still left out).
+     */
+    public void pick(double minDistance, double maxDistance, Consumer<Location> done) {
+        double min = Math.max(0, minDistance);
+        double max = Math.max(min + 10, maxDistance);
+        attempt(0, min, max, done);
+    }
+
+    private void attempt(int number, double min, double max, Consumer<Location> done) {
         if (number >= ATTEMPTS) {
             done.accept(null);
             return;
         }
         World world = world();
-        double radius = Math.max(10, plugin.getConfig().getDouble("events.radius", 1000));
-        double centerX = plugin.getConfig().getDouble("events.center-x", 0);
-        double centerZ = plugin.getConfig().getDouble("events.center-z", 0);
+        Location spawn = world.getSpawnLocation();
+        Location center = center();
 
+        // A spot between min and max blocks from the world spawn, spread evenly over that ring. The events circle is
+        // centered on the spawn unless a center was set, so the ring is around the spawn and the circle only
+        // matters when it is moved elsewhere.
         ThreadLocalRandom random = ThreadLocalRandom.current();
         double angle = random.nextDouble(0, Math.PI * 2);
-        double distance = radius * Math.sqrt(random.nextDouble()); // even spread over the circle
-        int x = (int) Math.floor(centerX + Math.cos(angle) * distance);
-        int z = (int) Math.floor(centerZ + Math.sin(angle) * distance);
+        double distance = Math.sqrt(random.nextDouble(min * min, max * max));
+        int x = (int) Math.floor(spawn.getX() + Math.cos(angle) * distance);
+        int z = (int) Math.floor(spawn.getZ() + Math.sin(angle) * distance);
+
+        double circle = Math.max(10, plugin.getConfig().getDouble("events.radius", 1000));
+        double cx = x + 0.5 - center.getX();
+        double cz = z + 0.5 - center.getZ();
+        if (cx * cx + cz * cz > circle * circle) {
+            attempt(number + 1, min, max, done);
+            return;
+        }
 
         resolve(world, x, z, location -> {
-            if (location != null && allowed(location)) done.accept(location);
-            else attempt(number + 1, done);
+            if (location != null && allowed(location, min)) done.accept(location);
+            else attempt(number + 1, min, max, done);
         });
     }
 
@@ -75,11 +106,10 @@ public final class EventLocations {
         }));
     }
 
-    private boolean allowed(Location location) {
+    private boolean allowed(Location location, double minimum) {
         World world = location.getWorld();
         if (!world.getWorldBorder().isInside(location)) return false;
         if (AbilityZone.contains(location)) return false;
-        double minimum = plugin.getConfig().getDouble("events.min-spawn-distance", 200);
         Location spawn = world.getSpawnLocation();
         double dx = location.getX() - spawn.getX();
         double dz = location.getZ() - spawn.getZ();

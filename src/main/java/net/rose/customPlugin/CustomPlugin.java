@@ -154,7 +154,10 @@ public final class CustomPlugin extends JavaPlugin {
         turtleArmor.register(weaponManager);
         // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
-        getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken), this);
+        getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken, id -> {
+            CustomWeapon weapon = weaponManager.byId(id);
+            return weapon == null || !weapon.limited();
+        }), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
         this.weaponLimit = new WeaponLimit(this, legendaries);
@@ -216,7 +219,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Weapon Shop", "weapon",
-                id -> shopCategoryOf(id) == ShopCategory.WEAPON);
+                id -> shopCategoryOf(id) == ShopCategory.WEAPON && soldInShop(id));
         getServer().getPluginManager().registerEvents(shopMenu, this);
         PluginCommand shopCommand = getCommand("shop");
         if (shopCommand != null) {
@@ -326,6 +329,12 @@ public final class CustomPlugin extends JavaPlugin {
             eventCommand.setExecutor(eventExecutor);
             eventCommand.setTabCompleter(eventExecutor);
         }
+    }
+
+    /** Whether the shop may list this id (seasonal weapons such as the Peppermint Cutlass are not sold). */
+    private boolean soldInShop(String id) {
+        CustomWeapon weapon = weaponManager.byId(id);
+        return weapon == null || weapon.soldInShop();
     }
 
     /** Which shop sells this registered id; anything unknown counts as a weapon. */

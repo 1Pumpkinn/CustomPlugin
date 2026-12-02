@@ -90,6 +90,23 @@ public abstract class CustomWeapon {
         return ShopCategory.WEAPON;
     }
 
+    /**
+     * Whether the shop lists this weapon. A weapon that returns false (seasonal weapons) is still given out by
+     * /weapon and, unless it is {@link #limited()}, can be a random reward.
+     */
+    public boolean soldInShop() {
+        return true;
+    }
+
+    /**
+     * Whether this weapon is limited: only handed out by something that names it directly (the advent calendar, a
+     * contract that says {@code weapon:<id>}, /weapon). Random pools never pick it: not the "random tier N weapon"
+     * rewards of events and contracts, nor fishing.
+     */
+    public boolean limited() {
+        return false;
+    }
+
     /** Shop price in kill tokens written to config.yml the first time the weapon is registered. */
     public int defaultPrice() {
         return 32;

@@ -394,7 +394,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
 
     /**
      * Rolls {@code loot.rolls} times on the weighted {@code loot.entries} list. An entry is a map with a {@code type}
-     * (kill-token, tier-weapon, weapon, peppermint or item) and a {@code weight}, plus {@code min} / {@code max} for an
+     * (kill-token, tier-weapon, weapon or item) and a {@code weight}, plus {@code min} / {@code max} for an
      * amount, {@code tier}, {@code id} (a weapon id) or {@code material}.
      */
     private List<ItemStack> rollLoot() {
@@ -438,7 +438,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 return id == null ? null : rewards.weapon(id.toString());
             }
             case "peppermint":
-                return candy.create(Math.min(amount, 64));
+                return null; // Christmas items are advent calendar only: an old config entry is ignored
             case "item": {
                 Object name = entry.get("material");
                 Material material = name == null ? null : Material.matchMaterial(name.toString());

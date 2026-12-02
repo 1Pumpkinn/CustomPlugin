@@ -105,9 +105,10 @@ weapons:
   enderrod:
     tier: 3
     price: 24
+  # Christmas weapon: not sold in /shop (see CustomWeapon#soldInShop), only found in events and rewards.
   peppermintcutlass:
-    tier: 2
-    price: 40
+    tier: 3
+    price: 16
   mimic:
     tier: 1
     price: 64
@@ -252,7 +253,9 @@ advent:
 events:
   # World the events happen in (falls back to the first overworld).
   world: world
-  # The circle events can happen in: center x / z and radius in blocks (the world border is respected too).
+  # The circle events can happen in is centered on the world spawn (/setworldspawn), not on 0, 0. Set use-world-spawn
+  # to false to use center-x / center-z instead. radius is in blocks (the world border is respected too).
+  use-world-spawn: true
   center-x: 0
   center-z: 0
   radius: 1000
@@ -278,7 +281,8 @@ events:
     open-seconds: 8
     despawn-minutes: 10
     # The loot: `rolls` picks from `entries`, each pick chosen by weight.
-    # type: kill-token (min / max), tier-weapon (tier), weapon (id), peppermint (min / max), item (material, min / max)
+    # type: kill-token (min / max), tier-weapon (tier), weapon (id), item (material, min / max)
+    # Christmas items (peppermint candy, the Peppermint Cutlass) are advent calendar only and never drop from events.
     loot:
       rolls: 3
       entries:
@@ -286,7 +290,6 @@ events:
         - {type: tier-weapon, tier: 3, weight: 25}
         - {type: tier-weapon, tier: 2, weight: 12}
         - {type: tier-weapon, tier: 1, weight: 4}
-        - {type: peppermint, min: 1, max: 2, weight: 15}
         - {type: item, material: GOLDEN_APPLE, min: 2, max: 4, weight: 20}
         - {type: item, material: ENDER_PEARL, min: 2, max: 4, weight: 15}
 
@@ -297,6 +300,9 @@ events:
     interval-minutes: 90
     jitter-minutes: 20
     announce-coordinates: true
+    # It appears between these distances (in blocks) from the world spawn, so it is fairly close to it.
+    min-spawn-distance: 80
+    max-spawn-distance: 300
     # Radius of the circle in blocks.
     radius: 6
     # Players who dig down (or tunnel under it) can still stand there but make no progress and don't contest it.

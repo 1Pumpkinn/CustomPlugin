@@ -17,7 +17,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -224,6 +226,33 @@ public final class SpawnZoneListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent event) {
         refreshWall(event.getPlayer());
+    }
+
+    /**
+     * The wall is only drawn client side, so the server sees air there and would let a player place blocks into it
+     * or against it. Nothing can be built on the wall a player is being shown.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlaceOnWall(BlockPlaceEvent event) {
+        Player player = event.getPlayer();
+        if (!isWallBlock(player, event.getBlockPlaced()) && !isWallBlock(player, event.getBlockAgainst())) return;
+
+        event.setCancelled(true);
+        refreshWall(player);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketOnWall(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        if (!isWallBlock(player, event.getBlock()) && !isWallBlock(player, event.getBlockClicked())) return;
+
+        event.setCancelled(true);
+        refreshWall(player);
+    }
+
+    private boolean isWallBlock(Player player, Block block) {
+        Set<Location> wall = shownWalls.get(player.getUniqueId());
+        return wall != null && block != null && wall.contains(block.getLocation());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

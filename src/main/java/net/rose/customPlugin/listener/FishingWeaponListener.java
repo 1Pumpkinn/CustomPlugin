@@ -27,11 +27,14 @@ public final class FishingWeaponListener implements Listener {
 
     private final JavaPlugin plugin;
     private final WeaponRegistry registry;
+    private final java.util.function.Predicate<String> allowed;
     private final KillToken killToken;
 
-    public FishingWeaponListener(JavaPlugin plugin, WeaponRegistry registry, KillToken killToken) {
+    public FishingWeaponListener(JavaPlugin plugin, WeaponRegistry registry, KillToken killToken,
+                                 java.util.function.Predicate<String> allowed) {
         this.plugin = plugin;
         this.registry = registry;
+        this.allowed = allowed;
         this.killToken = killToken;
         plugin.getLogger().info("[fishing] enabled=" + plugin.getConfig().getBoolean("fishing.enabled", true)
                 + ", weapon-chance=" + plugin.getConfig().getDouble("fishing.weapon-chance-percent", 0.1)
@@ -75,7 +78,7 @@ public final class FishingWeaponListener implements Listener {
     }
 
     private ItemStack randomWeapon() {
-        List<String> ids = new ArrayList<>(registry.ids());
+        List<String> ids = new ArrayList<>(registry.ids().stream().filter(allowed).toList()); // limited weapons are left out
         if (ids.isEmpty()) return null;
         // Try a few picks in case one weapon fails to build, instead of silently giving up.
         for (int attempt = 0; attempt < 3; attempt++) {
