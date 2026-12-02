@@ -27,7 +27,7 @@ import java.util.Set;
 
 /**
  * The Turtle Shell armor set. Every piece is a normal custom weapon ({@link CustomWeapon}), so it is in /weapon, the
- * armor shop (48 kill tokens each) and the weapon limit (1 point per piece, 3 for the whole set: see
+ * armor shop (48 kill tokens each) and the weapon limit (1 point per piece, 2 for the whole set: see
  * {@code weapon-limit.sets} in config.yml). The helmet is a vanilla turtle shell helmet with its vanilla texture; the
  * other three pieces have their own item textures and wear the {@code customplugin:turtle} equipment model.
  */

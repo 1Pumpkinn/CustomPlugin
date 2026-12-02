@@ -115,7 +115,7 @@ weapons:
   mimic:
     tier: 1
     price: 64
-  # Turtle Shell armor: 1 weapon point per piece, but only 3 for the full set (see weapon-limit.sets).
+  # Turtle Shell armor: 1 weapon point per piece, but only 2 for the full set (see weapon-limit.sets).
   turtlehelmet:
     tier: 2
     price: 48
@@ -167,7 +167,7 @@ weapon-limit:
     turtlearmor:
       name: Turtle Shell armor
       weapons: [turtlehelmet, turtlechestplate, turtleleggings, turtleboots]
-      points: 3
+      points: 2
   # Tier for any weapon with no tier under weapons (new weapons stay expensive until you place them).
   default-tier: 1
 
