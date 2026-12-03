@@ -17,7 +17,10 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
+import org.bukkit.block.Block;
 import org.bukkit.World;
+import org.bukkit.util.VoxelShape;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -58,6 +61,10 @@ import java.util.function.Consumer;
  * takes. Once it lands, players click it (left or right click, as fast as they like) and every click is a hit. The hits
  * of everybody add up, and whoever lands the last one breaks it open: the loot drops on the ground for anyone to take.
  * An unopened crate vanishes after {@code despawn-minutes} (30), even if nobody was ever near it: its chunk is kept loaded.
+ * The crate descends for {@code fall-seconds} (60), rests on the highest ground under its whole footprint (so it never
+ * sinks into a slope or a ledge), and the loot is scattered up to {@code scatter-radius} (10) blocks around it.
+ * Several crates can be dropped at once by hand with /event supplydrop start (the automatic timer only starts a new
+ * drop while none is running).
  *
  * <p>Everything is read from {@code events.supply-drop} in config.yml. Nothing is saved: a restart removes the crate.
  */
@@ -75,8 +82,10 @@ public final class SupplyDrop implements ServerEvent, Listener {
     /** The server tick each player last hit the crate on, so one click that arrives as two events counts once. */
     private final Map<UUID, Integer> lastHit = new HashMap<>();
 
-    private Crate crate;
-    private boolean starting;
+    /** Every crate that is falling or waiting to be opened (more than one when dropped by hand). */
+    private final List<Crate> crates = new ArrayList<>();
+    /** How many drops are still looking for a spot. */
+    private int starting;
 
     /** One kind of crate, read from {@code events.supply-drop.tiers.<key>}. */
     private record Tier(String key, String name, TextColor color, int weight, int hits, List<Map<?, ?>> loot) {
@@ -149,18 +158,21 @@ public final class SupplyDrop implements ServerEvent, Listener {
 
     @Override
     public boolean isActive() {
-        return crate != null || starting;
+        return !crates.isEmpty() || starting > 0;
     }
 
     @Override
     public String status() {
-        if (crate == null) return starting ? "finding a spot" : "not running";
-        Location at = crate.ground;
-        String tier = crate.tier.name();
-        return tier + " crate " + (crate.landed
-                ? "landed at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()
-                + " (" + crate.hits + " / " + crate.tier.hits() + " hits)"
-                : "falling to " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ());
+        if (crates.isEmpty()) return starting > 0 ? "finding a spot" : "not running";
+        List<String> parts = new ArrayList<>();
+        for (Crate made : crates) {
+            Location at = made.ground;
+            parts.add(made.tier.name() + " crate " + (made.landed
+                    ? "landed at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()
+                    + " (" + made.hits + " / " + made.tier.hits() + " hits)"
+                    : "falling to " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()));
+        }
+        return String.join("; ", parts);
     }
 
     @Override
@@ -191,26 +203,21 @@ public final class SupplyDrop implements ServerEvent, Listener {
             }
         }
         final Tier forced = chosen;
-        if (isActive()) {
-            reply.accept("A supply drop is already running (" + status() + ").");
-            return;
-        }
+        // Several drops can run at once: starting one while another is falling or waiting just adds a crate.
         if (at != null) {
-            launch(at, forced);
-            reply.accept("Supply drop started at " + at.getBlockX() + ", " + at.getBlockZ() + ".");
+            Location spot = settle(at);
+            launch(spot, forced);
+            reply.accept("Supply drop started at " + spot.getBlockX() + ", " + spot.getBlockZ() + ".");
             return;
         }
-        starting = true;
-        locations.pick(spot -> {
-            starting = false;
-            if (spot == null) {
+        starting++;
+        locations.pick(found -> {
+            starting = Math.max(0, starting - 1);
+            if (found == null) {
                 reply.accept("Could not find a good spot for the supply drop, try again.");
                 return;
             }
-            if (crate != null) {
-                reply.accept("A supply drop is already running (" + status() + ").");
-                return;
-            }
+            Location spot = settle(found);
             launch(spot, forced);
             reply.accept("Supply drop started at " + spot.getBlockX() + ", " + spot.getBlockZ() + ".");
         });
@@ -218,8 +225,8 @@ public final class SupplyDrop implements ServerEvent, Listener {
 
     @Override
     public void stop() {
-        if (crate != null) clear(crate);
-        starting = false;
+        for (Crate made : new ArrayList<>(crates)) clear(made);
+        starting = 0;
     }
 
     // ------------------------------------------------------------------ Tiers
@@ -275,11 +282,11 @@ public final class SupplyDrop implements ServerEvent, Listener {
         World world = ground.getWorld();
         double scale = Math.max(0.2, plugin.getConfig().getDouble(PATH + "scale", 0.75));
         double fallHeight = Math.max(10, plugin.getConfig().getDouble(PATH + "fall-height", 100));
-        double speed = Math.max(0.05, plugin.getConfig().getDouble(PATH + "fall-speed", 0.3));
+        // The whole descent takes this long, whatever the height (a minute by default).
+        long fallTicks = Math.max(20L, Math.round(plugin.getConfig().getDouble(PATH + "fall-seconds", 60) * 20));
 
         Crate made = new Crate(world, ground.clone(), scale, tier);
-        this.crate = made;
-        lastHit.clear();
+        this.crates.add(made);
         // Nobody may be near the spot (the drop can be far out). Without a ticket the chunk unloads, the crate is
         // removed with it and the drop silently ends before it lands.
         world.addPluginChunkTicket(ground.getBlockX() >> 4, ground.getBlockZ() >> 4, plugin);
@@ -311,7 +318,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
         made.beam = new BukkitRunnable() {
             @Override
             public void run() {
-                if (crate != made) {
+                if (!crates.contains(made)) {
                     cancel();
                     return;
                 }
@@ -319,26 +326,74 @@ public final class SupplyDrop implements ServerEvent, Listener {
             }
         }.runTaskTimer(plugin, 0L, 10L);
 
+        final double fromY = startY;
         made.fall = new BukkitRunnable() {
+            private long elapsed;
+
             @Override
             public void run() {
-                if (crate != made || made.display == null || !made.display.isValid()) {
+                if (!crates.contains(made) || made.display == null || !made.display.isValid()) {
                     cancel();
-                    if (crate == made) clear(made);
+                    if (crates.contains(made)) clear(made);
                     return;
                 }
-                Location now = made.display.getLocation();
-                double next = now.getY() - speed;
-                world.spawnParticle(Particle.CLOUD, now, 3, 0.25, 0.1, 0.25, 0.01);
-                if (next <= restY) {
+                elapsed++;
+                if (elapsed >= fallTicks) {
                     made.display.teleport(new Location(world, ground.getX(), restY, ground.getZ()));
                     cancel();
                     land(made);
                     return;
                 }
-                made.display.teleport(new Location(world, ground.getX(), next, ground.getZ()));
+                double next = fromY - (fromY - restY) * ((double) elapsed / fallTicks);
+                Location now = new Location(world, ground.getX(), next, ground.getZ());
+                if (elapsed % 2 == 0) world.spawnParticle(Particle.CLOUD, now, 3, 0.25, 0.1, 0.25, 0.01);
+                made.display.teleport(now);
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    /**
+     * Where a crate really rests: the highest ground under any part of its footprint, so a crate dropped on a slope,
+     * a ledge, a slab or snow never ends up inside a block. Each of nine points over the crate's width looks down for
+     * the first solid block (leaves and liquids are ignored) and takes that block's real top, so half blocks count as
+     * half. Anything more than a block and a half above the spot is a wall or a tree trunk, not a floor, and is left
+     * out. The x and z stay where they are; only the height changes.
+     */
+    private Location settle(Location at) {
+        World world = at.getWorld();
+        double scale = Math.max(0.2, plugin.getConfig().getDouble(PATH + "scale", 0.75));
+        double half = 1.0 * scale; // the model is 2 blocks wide at scale 1
+        double ceiling = at.getY() + 1.5;
+        double best = Double.NEGATIVE_INFINITY;
+        double centerTop = Double.NEGATIVE_INFINITY;
+        for (int ix = -1; ix <= 1; ix++) {
+            for (int iz = -1; iz <= 1; iz++) {
+                double top = surfaceTop(world, at.getX() + ix * half, at.getZ() + iz * half, at.getBlockY() + 2);
+                if (ix == 0 && iz == 0) centerTop = top;
+                if (top <= ceiling && top > best) best = top;
+            }
+        }
+        if (best == Double.NEGATIVE_INFINITY) best = centerTop > Double.NEGATIVE_INFINITY ? centerTop : at.getY();
+        Location settled = at.clone();
+        settled.setY(best);
+        return settled;
+    }
+
+    /** The top of the first solid block at or below {@code fromY} in the column of x, z (no leaves, no liquids). */
+    private static double surfaceTop(World world, double x, double z, int fromY) {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        int bottom = Math.max(world.getMinHeight(), fromY - 64);
+        for (int y = Math.min(fromY, world.getMaxHeight() - 1); y >= bottom; y--) {
+            Block block = world.getBlockAt(bx, y, bz);
+            if (block.isLiquid() || block.isPassable() || Tag.LEAVES.isTagged(block.getType())) continue;
+            VoxelShape shape = block.getCollisionShape();
+            if (shape.getBoundingBoxes().isEmpty()) continue;
+            double max = 0;
+            for (org.bukkit.util.BoundingBox box : shape.getBoundingBoxes()) max = Math.max(max, box.getMaxY());
+            return y + max;
+        }
+        return Double.NEGATIVE_INFINITY;
     }
 
     /** A tall column in the tier's color on the landing spot, visible from far away. */
@@ -381,7 +436,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
 
         long despawnTicks = (long) (Math.max(1, plugin.getConfig().getDouble(PATH + "despawn-minutes", 30)) * 60 * 20);
         made.despawn = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (crate != made) return;
+            if (!crates.contains(made)) return;
             announce(Component.text("The supply crate was never opened and has vanished."));
             clear(made);
         }, despawnTicks);
@@ -430,8 +485,14 @@ public final class SupplyDrop implements ServerEvent, Listener {
     }
 
     private void hit(Interaction box, Player player) {
-        Crate made = crate;
-        if (made == null || !made.landed || !box.equals(made.box)) return;
+        Crate made = null;
+        for (Crate candidate : crates) {
+            if (candidate.landed && box.equals(candidate.box)) {
+                made = candidate;
+                break;
+            }
+        }
+        if (made == null) return;
 
         // Spam clicking is the point, but one click must not count twice if two events come for it.
         int now = Bukkit.getCurrentTick();
@@ -472,13 +533,41 @@ public final class SupplyDrop implements ServerEvent, Listener {
         world.spawnParticle(Particle.FIREWORK, at, 60, 0.8, 0.8, 0.8, 0.15);
         world.spawnParticle(Particle.BLOCK, at, 40, 0.8, 0.6, 0.8, 0, Material.OAK_PLANKS.createBlockData());
 
+        // The loot is thrown all around the crate, up to scatter-radius blocks away, instead of in one pile.
+        double scatter = Math.max(0, plugin.getConfig().getDouble(PATH + "scatter-radius", 10));
         for (ItemStack item : rollLoot(made.tier)) {
-            if (item != null && !item.isEmpty()) world.dropItemNaturally(at, item);
+            if (item == null || item.isEmpty()) continue;
+            if (scatter <= 0.5) {
+                world.dropItemNaturally(at, item);
+                continue;
+            }
+            Location spot = scatterSpot(made, scatter);
+            world.spawnParticle(Particle.FIREWORK, spot, 6, 0.2, 0.3, 0.2, 0.03);
+            world.dropItem(spot, item, dropped -> dropped.setVelocity(new org.bukkit.util.Vector(0, 0.15, 0)));
         }
         announce(Component.text(opener.getName() + " opend the ")
                 .append(Component.text(made.tier.name(), made.tier.color()))
                 .append(Component.text(" supply crate" + where(made.ground) + ". ")));
         clear(made);
+    }
+
+    /** A random spot on the ground between 2 and {@code radius} blocks from the crate (inside the world border). */
+    private Location scatterSpot(Crate made, double radius) {
+        World world = made.world;
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double min = Math.min(2, radius);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = random.nextDouble(0, Math.PI * 2);
+            double distance = min + (radius - min) * Math.sqrt(random.nextDouble());
+            double x = made.ground.getX() + Math.cos(angle) * distance;
+            double z = made.ground.getZ() + Math.sin(angle) * distance;
+            Location probe = new Location(world, x, made.ground.getY(), z);
+            if (!world.getWorldBorder().isInside(probe)) continue;
+            double top = surfaceTop(world, x, z, made.ground.getBlockY() + 6);
+            if (top == Double.NEGATIVE_INFINITY) continue;
+            return new Location(world, x, top + 0.3, z);
+        }
+        return made.ground.clone().add(0, 0.5, 0);
     }
 
     // ------------------------------------------------------------------ Loot
@@ -558,10 +647,21 @@ public final class SupplyDrop implements ServerEvent, Listener {
             if (task != null) task.cancel();
         }
         for (Entity part : made.parts()) part.remove();
+        crates.remove(made);
         if (made.ticket) {
-            made.world.removePluginChunkTicket(made.ground.getBlockX() >> 4, made.ground.getBlockZ() >> 4, plugin);
             made.ticket = false;
+            // Two crates can share a chunk, and the plugin holds only one ticket per chunk: let go of it with the last one.
+            int cx = made.ground.getBlockX() >> 4;
+            int cz = made.ground.getBlockZ() >> 4;
+            boolean shared = false;
+            for (Crate other : crates) {
+                if (other.ticket && other.world.equals(made.world)
+                        && (other.ground.getBlockX() >> 4) == cx && (other.ground.getBlockZ() >> 4) == cz) {
+                    shared = true;
+                    break;
+                }
+            }
+            if (!shared) made.world.removePluginChunkTicket(cx, cz, plugin);
         }
-        if (crate == made) crate = null;
     }
 }

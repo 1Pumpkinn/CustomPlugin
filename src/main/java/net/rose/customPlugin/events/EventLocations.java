@@ -48,8 +48,8 @@ public final class EventLocations {
 
     /** A random good spot (the block above the surface), or null to the callback if none was found. */
     public void pick(Consumer<Location> done) {
-        double radius = Math.max(10, plugin.getConfig().getDouble("events.radius", 1000));
-        pick(plugin.getConfig().getDouble("events.min-spawn-distance", 200), radius, done);
+        double radius = Math.max(10, plugin.getConfig().getDouble("events.radius", 500));
+        pick(plugin.getConfig().getDouble("events.min-spawn-distance", 100), radius, done);
     }
 
     /**
@@ -80,7 +80,7 @@ public final class EventLocations {
         int x = (int) Math.floor(spawn.getX() + Math.cos(angle) * distance);
         int z = (int) Math.floor(spawn.getZ() + Math.sin(angle) * distance);
 
-        double circle = Math.max(10, plugin.getConfig().getDouble("events.radius", 1000));
+        double circle = Math.max(10, plugin.getConfig().getDouble("events.radius", 500));
         double cx = x + 0.5 - center.getX();
         double cz = z + 0.5 - center.getZ();
         if (cx * cx + cz * cz > circle * circle) {

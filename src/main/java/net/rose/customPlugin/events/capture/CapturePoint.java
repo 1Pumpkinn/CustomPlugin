@@ -177,7 +177,7 @@ public final class CapturePoint implements ServerEvent, Listener {
         starting = true;
         // Within this many blocks of the world spawn (not all the way out like the supply drop).
         double min = plugin.getConfig().getDouble(PATH + "min-spawn-distance", 80);
-        double max = plugin.getConfig().getDouble(PATH + "max-spawn-distance", 500);
+        double max = plugin.getConfig().getDouble(PATH + "max-spawn-distance", 250);
         locations.pick(min, max, spot -> {
             starting = false;
             if (spot == null) {
@@ -204,7 +204,7 @@ public final class CapturePoint implements ServerEvent, Listener {
     private void launch(Location center) {
         World world = center.getWorld();
         double radius = Math.max(2, plugin.getConfig().getDouble(PATH + "radius", 6));
-        int seconds = Math.max(5, plugin.getConfig().getInt(PATH + "capture-seconds", 300));
+        int seconds = Math.max(5, plugin.getConfig().getInt(PATH + "capture-seconds", 180));
         Point made = new Point(world, center.clone(), radius, seconds);
         this.point = made;
 
@@ -257,8 +257,7 @@ public final class CapturePoint implements ServerEvent, Listener {
             });
         }
 
-        announce("A capture point has appeared" + where(center) + "! Every second you spend in the circle counts, the first player to reach "
-                + format(seconds) + " wins.");
+        announce("A capture point has appeared" + where(center));
         for (Player player : world.getPlayers()) player.playSound(player.getLocation(), Sound.EVENT_RAID_HORN, 1f, 1f);
 
         made.logic = new BukkitRunnable() {

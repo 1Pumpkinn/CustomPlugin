@@ -261,14 +261,15 @@ events:
   use-world-spawn: true
   center-x: 0
   center-z: 0
-  radius: 1000
+  radius: 500
   # Stay at least this far from the world spawn.
-  min-spawn-distance: 200
+  min-spawn-distance: 100
   # Automatic events only start with at least this many players online.
   min-players: 2
 
   # A crate falls from the sky. Players click it (left or right click, spam as fast as you like): every click is a hit,
-  # everybody's hits add up, and whoever lands the last one breaks it open. The loot drops on the ground.
+  # everybody's hits add up, and whoever lands the last one breaks it open. The loot is scattered around it.
+  # /event supplydrop start can be used again while a crate is out to drop several at once.
   # Model: models/item/supply_crate.json.
   supply-drop:
     auto: true
@@ -276,9 +277,11 @@ events:
     jitter-minutes: 15
     # Put the coordinates in the chat announcements.
     announce-coordinates: true
-    # How high the crate starts above the ground, and how fast it falls (blocks per tick).
+    # How high the crate starts above the ground, and how long the whole descent takes in seconds (60 = a minute).
     fall-height: 100
-    fall-speed: 0.3
+    fall-seconds: 60
+    # When a crate is opened its loot is scattered on the ground up to this many blocks away (0 = one pile).
+    scatter-radius: 10
     # Crate size (1 = about 2 blocks wide).
     scale: 0.75
     # How long an unopened crate stays, whether anyone is near it or not (its chunk stays loaded until then).
@@ -326,13 +329,13 @@ events:
     interval-minutes: 90
     jitter-minutes: 20
     announce-coordinates: true
-    # It appears between these distances (in blocks) from the world spawn: a random spot within 500 blocks of it.
+    # It appears between these distances (in blocks) from the world spawn: a random spot within 250 blocks of it.
     min-spawn-distance: 80
-    max-spawn-distance: 500
+    max-spawn-distance: 250
     # Radius of the circle in blocks.
     radius: 6
-    # Seconds in the circle it takes to win (300 = 5 minutes of time added up).
-    capture-seconds: 300
+    # Seconds in the circle it takes to win (180 = 3 minutes of time added up).
+    capture-seconds: 180
     # The event ends with no winner after this long.
     duration-minutes: 20
     # Volume (0 to 1, 0 = silent) of the sound played when someone captures the point.
