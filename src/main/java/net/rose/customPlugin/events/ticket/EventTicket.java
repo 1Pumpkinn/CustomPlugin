@@ -21,9 +21,11 @@ public final class EventTicket {
     /** The ticket's event when it is not tied to one: any event that is not already running. */
     public static final String RANDOM = "random";
 
+    private final JavaPlugin plugin;
     private final NamespacedKey key;
 
     public EventTicket(JavaPlugin plugin) {
+        this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "event_ticket");
     }
 
@@ -42,7 +44,8 @@ public final class EventTicket {
                         .decoration(TextDecoration.ITALIC, false),
                 Component.text("The ticket is used up when the event starts", NamedTextColor.DARK_GRAY)
                         .decoration(TextDecoration.ITALIC, false)));
-        meta.setEnchantmentGlintOverride(true);
+        meta.setItemModel(new NamespacedKey(plugin, "event_ticket")); // resource pack model: customplugin:event_ticket
+        meta.setEnchantmentGlintOverride(false);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, eventId);
         item.setItemMeta(meta);
         return item;

@@ -55,11 +55,13 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         startCooldown(player, SLAM_ID, "Titan Slam", BossBar.Color.RED, SLAM_COOLDOWN_MS);
         player.swingMainHand();
 
+        // The weight of the swing: slows the user, whether or not anything was hit. It is given first so nothing in
+        // the explosion can stop it, and any weaker or shorter Slowness already on the player is replaced first.
+        player.removePotionEffect(PotionEffectType.SLOWNESS);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, true, true));
+
         Location impact = impactPoint(player);
         explode(player, impact);
-
-        // The weight of the swing: slows the user, whether or not anything was hit.
-        player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, false, true));
     }
 
     /** Where the axe lands: on the target being looked at, else the ground in front of the player. */
