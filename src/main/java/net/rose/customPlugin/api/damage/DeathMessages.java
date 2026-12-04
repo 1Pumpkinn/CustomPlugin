@@ -39,6 +39,7 @@ public final class DeathMessages implements Listener {
     public static final String TITAN_AXE = "titan_axe";
     public static final String ZEUS_DISC = "zeus_disc";
     public static final String PETAL_BLADE = "petal_blade";
+    public static final String SHADOW_DAGGER = "shadow_dagger";
     public static final String TEMPEST_TRIDENT = "tempest_trident";
     public static final String HAT = "hat";
     public static final String BLOODTHIRST_SCYTHE = "bloodthirst_scythe";
