@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "customplugin:item/queen_bee_crossbow_pulling_2"
+  }
+}

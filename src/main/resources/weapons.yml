@@ -35,6 +35,9 @@ weapons:
   huntersbow:
     tier: 3
     price: 16
+  queenbeecrossbow:
+    tier: 2
+    price: 32
   zeusdisc:
     tier: 2
     price: 48
