@@ -1,0 +1,24 @@
+# Shop: kill token prices per tier, and the Shopkeepers plugin hook.
+# Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
+
+# /shop: weapons are bought with kill tokens (the red dye a player drops when they die in PvP).
+# A weapon's price is weapons.<id>.price if set, otherwise its tier's price below, otherwise default-price.
+# Buying has no effect on the weapon limit: a weapon bought past weapon-limit.max-points is simply disabled until
+# the player has the room for it.
+shop:
+  # Kill tokens each tier costs.
+  tier-prices:
+    1: 5
+    2: 3
+    3: 2
+  # Price for a tier that is not listed above.
+  default-price: 5
+
+# Shopkeepers plugin hook. Right-clicking a Shopkeepers NPC (or any shopkeeper) whose name is in this list opens this
+# plugin's weapon shop instead of the shopkeeper's own trading screen. Colour codes and capitals are ignored. Name the
+# shopkeeper in the Shopkeepers editor (shift-right-click it as an op) to match one of these. The editor still opens
+# normally. Leave the list empty to turn the hook off.
+shopkeepers:
+  open-shop-names: ["Weapon Shop"]
+  # Same, for the armor shop (armor is not sold in the weapon shop). Prices and tiers work like the weapon shop's.
+  open-armor-shop-names: ["Armor Shop"]

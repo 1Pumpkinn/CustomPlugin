@@ -1,0 +1,135 @@
+# Weapons: every weapon's tier, price and weapon points, the weapon point limit, and fishing drops.
+# Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
+# No need to restart for tiers, points or prices: a reload applies them everywhere at once (the weapon limit, the shops,
+# and every weapon players already own, including in ender chests, dropped on the ground and in loaded chests). Weapons
+# in unloaded chunks or on offline players are updated when they are next opened or their owner joins.
+# When an update of the plugin changes a weapon's default tier, price or points, your value follows it only if you
+# had left it at the old default (the plugin keeps weapon-defaults.yml to know). Values you changed yourself stay.
+
+# =====================================================================================================================
+# WEAPONS - the one place to change a weapon's tier and price.
+# The id is the weapon's /weapon name.
+#   tier:   1 = best / most expensive. What a tier costs in weapon points is set in weapon-limit.tier-points.
+#   price:  kill tokens it costs in /shop. Leave it out to use the tier's price (shop.tier-prices).
+#   points: weapon points it uses. Leave it out to use the tier's points (weapon-limit.tier-points).
+# =====================================================================================================================
+weapons:
+  tideblade:
+    tier: 3
+    price: 8
+  petalblade:
+    tier: 3
+    price: 16
+  tempesttrident:
+    tier: 2
+    price: 24
+  hat:
+    tier: 2
+    price: 32
+  tricksterbow:
+    tier: 2
+    price: 32
+  huntersbow:
+    tier: 3
+    price: 16
+  zeusdisc:
+    tier: 2
+    price: 48
+  frostspear:
+    tier: 1
+    price: 48
+  volcanicaxe:
+    tier: 2
+    price: 48
+  titanaxe:
+    tier: 2
+    price: 32
+  bloodthirstscythe:
+    tier: 1
+    price: 72
+  metalicmace:
+    tier: 1
+    price: 80
+  skullbash:
+    tier: 2
+    price: 40
+  soultotem:
+    tier: 1
+    price: 64
+  molerminer:
+    tier: 2
+    price: 32
+  magneticdisc:
+    tier: 2
+    price: 48
+  axeblade:
+    tier: 3
+    price: 16
+  firewhip:
+    tier: 3
+    price: 24
+  enderrod:
+    tier: 3
+    price: 24
+  # Christmas weapon: not sold in /shop (see CustomWeapon#soldInShop), only found in events and rewards.
+  peppermintcutlass:
+    tier: 3
+    price: 16
+  mimic:
+    tier: 1
+    price: 64
+  # Turtle Shell armor: 1 weapon point per piece, but only 2 for the full set (see weapon-limit.sets).
+  turtlehelmet:
+    tier: 2
+    price: 48
+    points: 1
+  turtlechestplate:
+    tier: 2
+    price: 48
+    points: 1
+  turtleleggings:
+    tier: 2
+    price: 48
+    points: 1
+  turtleboots:
+    tier: 2
+    price: 48
+    points: 1
+
+# Weapon points. Every custom weapon in a player's inventory costs points, depending on its tier (see weapons above).
+# When the weapons a player carries add up to more than max-points, the weapon that goes over is disabled: it can't
+# be used for its abilities or to attack until the player drops or gets rid of enough other weapons. Weapons are
+# counted in the order the player picked them up (oldest first), so the latest weapon that goes over the points is
+# the one that gets disabled.
+# A player also can't use two of the same weapon: the first copy they picked up works, every later copy is disabled
+# (and costs no points). Set allow-duplicates to true to allow it. Both only apply while enabled is true.
+# /weaponpoints opens a menu showing the weapons a player carries and how many points they are using.
+# Players with the customplugin.weaponlimit.bypass permission are not limited.
+weapon-limit:
+  enabled: true
+  max-points: 6
+  # Allow carrying (and using) more than one copy of the same weapon.
+  allow-duplicates: false
+  # Points each tier costs. Add tiers freely (every tier used in weapons needs an entry here).
+  tier-points:
+    1: 3
+    2: 2
+    3: 1
+  # Sets of weapons that cost less together: when a player carries every weapon of a set, the whole set costs
+  # `points` instead of its pieces added up (the piece that completes the set takes the difference). Worn armor
+  # pieces only count for the limit when they belong to a set.
+  sets:
+    turtlearmor:
+      name: Turtle Shell armor
+      weapons: [turtlehelmet, turtlechestplate, turtleleggings, turtleboots]
+      points: 2
+  # Tier for any weapon with no tier under weapons (new weapons stay expensive until you place them).
+  default-tier: 1
+
+# Fishing: every catch has these chances (in percent) to be a random custom weapon or a kill token instead.
+fishing:
+  enabled: true
+  weapon-chance-percent: 0.1 # DEBUG: set back to 0.1
+  kill-token-chance-percent: 5
+  # Logs every weapon / kill token catch to the console (handy while testing with a high weapon-chance-percent).
+  debug: false

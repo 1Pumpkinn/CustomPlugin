@@ -1,7 +1,7 @@
 # Server events
 
 Two events run on their own timer or by hand: the **supply drop** and **capture the point**. All settings are under
-`events:` in `config.yml` (`/customplugin reload` applies them; `/customplugin reset events confirm` puts the defaults back).
+`events:` in `events.yml` (`/customplugin reload` applies them; `/customplugin reset events confirm` puts the defaults back).
 
 ## Running them
 

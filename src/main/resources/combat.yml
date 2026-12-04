@@ -1,0 +1,35 @@
+# Combat tag and the spawn zone.
+# Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
+
+# Combat. A player who hits another player (or hits them with a weapon ability), or is hit by one, is in combat for
+# duration-seconds. While in combat they can't run commands. Dying ends it. Players with the
+# customplugin.combat.bypass permission are never put in combat and can always run commands.
+combat:
+  enabled: true
+  duration-seconds: 30
+  # Show the time left in combat on the action bar.
+  action-bar: true
+  # Leaving in combat (quit / time out) kills the player and drops all their items. A server stop or restart is
+  # never punished.
+  # Commands that still work in combat, without the slash (e.g. [msg, r]). Leave empty to block every command.
+  allowed-commands: [msg, gamemode, warn, ban, tempban, mute, unmute, pardon, combattag]
+  # Spawn zone: the WorldGuard region named below (needs the WorldGuard plugin). If WorldGuard or the region is missing
+  # it falls back to the cuboid set in game with /spawnzone pos1, pos2 or radius.
+  # A player in combat can't enter it: not on foot,
+  # not with ender pearls or chorus fruit, not in boats, minecarts or on mounts, not with mace launches, wind charges,
+  # riptide, elytra or knockback. Players already inside when combat starts can leave.
+  spawn-zone:
+    enabled: true
+    region: spawnarea
+    # Custom weapon abilities and passives do nothing in the spawn zone, and can't affect anyone standing in it
+    # (arrows, discs, abilities, passives... from outside included).
+    disable-abilities: true
+    # How hard a player in combat is pushed back when they run into the border (0 = just stopped).
+    push-strength: 0.4
+    # While in combat, the border is shown as a wall of blocks (only they see it, nothing is really placed, so wind
+    # charges can't be used off it). material is any block, distance is how close they must be to see it.
+    wall:
+      enabled: true
+      material: RED_STAINED_GLASS
+      distance: 6
+    message: "You can't enter spawn while in combat."

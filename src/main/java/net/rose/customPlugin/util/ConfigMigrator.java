@@ -13,14 +13,16 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Upgrades an older config.yml to the current layout. The old file is kept as config-backup-v&lt;old version&gt;.yml, a
- * fresh commented config.yml is written, and every value the server owner had set is carried over (the old
+ * Upgrades an older config.yml to the current layout. The old file is kept as config-backup-v&lt;old version&gt;.yml, fresh
+ * commented files are written, and every value the server owner had set is carried over (the old
  * {@code weapon-limit.weapon-tiers.<id>} and {@code shop.<id>} entries become {@code weapons.<id>.tier / price}).
  * Settings that no longer exist (version 3 dropped the {@code hat} and {@code petal-blade} sections) are left behind.
+ * Version 4 split the one config.yml into several files (see {@link ConfigFiles}); nothing changes path, so every
+ * value of a version 3 file is carried over as it is.
  */
 public final class ConfigMigrator {
 
-    public static final int CURRENT_VERSION = 3;
+    public static final int CURRENT_VERSION = 4;
 
     private static final Set<String> SHOP_NON_WEAPON_KEYS = Set.of("default-price");
 
@@ -50,7 +52,7 @@ public final class ConfigMigrator {
             carried.put(key, old.get(key));
         }
 
-        plugin.saveResource("config.yml", true);
+        ConfigFiles.installAll(plugin);
         plugin.reloadConfig();
         FileConfiguration config = plugin.getConfig();
 
@@ -63,13 +65,13 @@ public final class ConfigMigrator {
                 config.set("weapons." + key.substring("shop.weapon-prices.".length()) + ".price", value);
             } else if (key.startsWith("shop.") && key.indexOf('.', 5) < 0 && !SHOP_NON_WEAPON_KEYS.contains(key.substring(5))) {
                 config.set("weapons." + key.substring(5) + ".price", value); // old "shop.<id>: price"
-            } else if (!key.equals("config-version") && config.contains(key)) {
+            } else if (!key.equals("config-version") && (oldVersion >= 3 || config.contains(key))) {
                 config.set(key, value);
             }
         }
         config.set("config-version", CURRENT_VERSION);
         plugin.saveConfig();
-        plugin.getLogger().info("Upgraded config.yml to version " + CURRENT_VERSION
+        plugin.getLogger().info("Upgraded the config to version " + CURRENT_VERSION
                 + " (the old one is saved as " + backupName + ").");
     }
 }

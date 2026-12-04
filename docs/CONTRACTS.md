@@ -31,7 +31,7 @@ contracts, deal a fresh set, or finish one.
 | `bow_shots`    | Arrows shot from a bow (not a crossbow)                             | 100            | Hunter's Bow             |
 | `break_shields`| An axe hit that puts a blocking player's shield on cooldown         | 100            | Skull Bash               |
 
-Damage is in half hearts (2 = 1 heart). In `config.yml`, `contracts.list.<id>` takes `enabled`, `target` and `reward`; a reward is
+Damage is in half hearts (2 = 1 heart). In `contracts.yml`, `contracts.list.<id>` takes `enabled`, `target` and `reward`; a reward is
 `tier:<n>`, `tokens:<n>` or `weapon:<id>`. A random weapon is picked from the weapon shop's weapons of that tier (never armor),
 skipping ones the player already carries when duplicates are off.
 

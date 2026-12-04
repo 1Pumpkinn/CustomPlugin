@@ -53,6 +53,7 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.spawn.SpawnZone;
 import net.rose.customPlugin.spawn.SpawnZoneCommand;
 import net.rose.customPlugin.spawn.SpawnZoneListener;
+import net.rose.customPlugin.util.ConfigFiles;
 import net.rose.customPlugin.util.ConfigMigrator;
 import net.rose.customPlugin.util.WeaponDefaultsSync;
 import net.rose.customPlugin.listener.DroppedItemGlowListener;
@@ -113,9 +114,27 @@ public final class CustomPlugin extends JavaPlugin {
     private EventManager eventManager;
     private KillEffects killEffects;
 
+    // The settings are split over several files (see ConfigFiles) but are still one config in memory.
+    @Override
+    public void saveDefaultConfig() {
+        super.saveDefaultConfig();
+        ConfigFiles.installMissing(this);
+    }
+
+    @Override
+    public void reloadConfig() {
+        super.reloadConfig();
+        ConfigFiles.load(this, getConfig());
+    }
+
+    @Override
+    public void saveConfig() {
+        ConfigFiles.save(this, getConfig());
+    }
+
     @Override
     public void onEnable() {
-        // Creates config.yml, and upgrades an older one to the current layout (the old file is backed up).
+        // Creates the config files, and upgrades an older layout to the current one (the old file is backed up).
         ConfigMigrator.run(this);
         // A config.yml that is missing a setting gets it added; values it already has are kept.
         getConfig().options().copyDefaults(true);

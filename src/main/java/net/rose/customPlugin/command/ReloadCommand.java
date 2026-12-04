@@ -11,6 +11,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryHolder;
+import net.rose.customPlugin.util.ConfigFiles;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -30,19 +31,19 @@ import java.util.Map;
 import java.util.function.IntSupplier;
 
 /**
- * /customplugin reload - re-reads config.yml. Weapon tiers, points and prices are read from the config whenever they
+ * /customplugin reload - re-reads the config files (config.yml, weapons.yml, events.yml...). Weapon tiers, points and prices are read from the config whenever they
  * are used, so they apply straight away, and every weapon that already exists (carried, in ender chests, dropped or
  * in loaded containers) is brought up to date at the same time. Shop and weapon points menus that are open are closed
  * so they do not show the old numbers. (Resource pack and dropped-item beacon settings: use /weaponpack reload or
  * restart.)
  *
  * <p>/customplugin reset - puts the default settings back, either everything or one section. Always asks for
- * "confirm" first, and the current config.yml is saved as config-backup-&lt;time&gt;.yml before it is changed. The
+ * "confirm" first, and the current files are copied to a config-backup-&lt;time&gt; folder before they are changed. The
  * {@code resource-pack} section is never reset: "reset all" keeps it as it is.
  */
 public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
-    /** The sections of config.yml that can be reset on their own. */
+    /** The sections that can be reset on their own (each lives in its own file, see ConfigFiles). */
     private static final List<String> SECTIONS = List.of(
             "weapons", "weapon-limit", "shop", "dropped-item-beacon", "advent", "events", "contracts");
 
@@ -64,7 +65,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         if (action.equals("reload")) {
             plugin.reloadConfig();
             int updated = applyToServer();
-            send(sender, "config.yml reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
+            send(sender, "Config files reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
                     NamedTextColor.GREEN);
         } else if (action.equals("reset")) {
             reset(sender, label, args);
@@ -88,25 +89,23 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (!confirmed) {
-            send(sender, "This puts the default " + (target.equals("all") ? "config.yml" : "'" + target + "' settings")
+            send(sender, "This puts the default " + (target.equals("all") ? "config files" : "'" + target + "' settings")
                     + " back (your current file is backed up first). Run /" + label + " reset " + target
                     + " confirm to do it.", NamedTextColor.YELLOW);
             return;
         }
 
-        File file = new File(plugin.getDataFolder(), "config.yml");
-        File backup = new File(plugin.getDataFolder(),
-                "config-backup-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + ".yml");
+        File backup;
         try {
-            if (file.exists()) Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            backup = ConfigFiles.backup(plugin);
         } catch (IOException e) {
-            send(sender, "Could not back up config.yml, nothing was changed: " + e.getMessage(), NamedTextColor.RED);
+            send(sender, "Could not back up the config files, nothing was changed: " + e.getMessage(), NamedTextColor.RED);
             return;
         }
 
         if (target.equals("all")) {
             Map<String, Object> pack = keptValues();
-            plugin.saveResource("config.yml", true);
+            ConfigFiles.installAll(plugin);
             plugin.reloadConfig();
             for (Map.Entry<String, Object> entry : pack.entrySet()) {
                 plugin.getConfig().set(KEPT_SECTION + "." + entry.getKey(), entry.getValue());
@@ -117,7 +116,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             return;
         }
         int updated = applyToServer();
-        send(sender, (target.equals("all") ? "config.yml" : "'" + target + "'") + " is back to the defaults (old one saved as "
+        send(sender, (target.equals("all") ? "The config files are" : "'" + target + "' is") + " back to the defaults (old one saved as "
                 + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN);
     }
 
@@ -150,9 +149,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
     /** Puts one section back to the jar's defaults: its default values are written and anything extra is removed. */
     private boolean resetSection(String section) {
-        InputStream stream = plugin.getResource("config.yml");
-        if (stream == null) return false;
-        YamlConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        YamlConfiguration defaults = ConfigFiles.jarDefaults(plugin);
         ConfigurationSection defaultSection = defaults.getConfigurationSection(section);
         if (defaultSection == null) return false;
 

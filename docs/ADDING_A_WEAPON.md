@@ -1,7 +1,7 @@
 # Adding a weapon
 
 A weapon is two small classes plus its resource pack files. Everything else (the `/weapon` command, the shop,
-the weapon limit, the dropped-item beacon, lore refreshing, the `weapons.<id>` entry in `config.yml`) is wired up
+the weapon limit, the dropped-item beacon, lore refreshing, the `weapons.<id>` entry in `weapons.yml`) is wired up
 for you by `WeaponManager.register`.
 
 Every weapon in the plugin is built this way. The Hunter's Bow (`weapon/huntersbow/HuntersBow.java` +
@@ -59,7 +59,7 @@ public final class MyBow extends CustomWeapon {
 |--------------------------------|-------------------------------------------------------------------------------|
 | `abilities()`                  | The lore lines. `Ability.offhand / passive / use / of(trigger, text)`.        |
 | `createListener(ctx)`          | Your abilities. Return `null` if the weapon has none.                         |
-| `defaultTier()` / `defaultPrice()` | Written to `config.yml` the first time (defaults: tier 2, price 32). The server owner edits them there afterwards. |
+| `defaultTier()` / `defaultPrice()` | Written to `weapons.yml` the first time (defaults: tier 2, price 32). The server owner edits them there afterwards. |
 | `meleeDamage()` / `attackSpeed()` | The weapon's hit and swing speed, replacing whatever the base item had (a netherite axe is 10 damage, a sword 1.6 attacks/s). Leave both out to keep the base item's. `applyMelee(meta, damage, speed)` does the same on a meta you build yourself. |
 | `customize(ItemMeta)`          | Attributes, flags, unbreakable, etc.                                          |
 | `finish(ItemStack)`            | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
@@ -70,7 +70,7 @@ public final class MyBow extends CustomWeapon {
 | `onDisable()`                  | End anything the weapon keeps running (displays, tasks, effects).             |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |
 
-The `id` is lower case with no spaces. It is the `/weapon` name and the key under `weapons:` in `config.yml`.
+The `id` is lower case with no spaces. It is the `/weapon` name and the key under `weapons:` in `weapons.yml`.
 
 ## 2. The abilities: extend `AbilityListener`
 
@@ -158,7 +158,7 @@ No Java change is needed: the pack archive picks up everything in that folder.
 ## 5. Changing a weapon later
 
 Players keep the items they already have, so a change has to reach old copies too. Tier, points and price are not on
-the item: they are read from `config.yml` every time, so the weapon limit and the shops follow a change (and
+the item: they are read from `weapons.yml` every time, so the weapon limit and the shops follow a change (and
 `/customplugin reload` applies it to everything at once). Lore, attribute modifiers (damage, attack speed), the
 unbreakable flag, the resource pack model and the skipped enchantments are re-synced by `WeaponLoreRefresher`: when a
 player joins, picks the weapon up or opens a chest, barrel, shulker box, ender chest or hopper, and for everything
@@ -167,7 +167,7 @@ online and loaded on `/customplugin reload`. For anything else a new copy gets (
 Behavior that lives in a listener reads the item in hand each time, so it already applies to every copy. A data
 component (like the Axe Blade's cobweb mining rule) is set in `finish` and added to old copies with an upgrade version.
 
-If you change a weapon's default tier, price or points in code or in the plugin's `config.yml`, `WeaponDefaultsSync`
+If you change a weapon's default tier, price or points in code or in the plugin's `weapons.yml`, `WeaponDefaultsSync`
 moves a server's value along with it, unless the server owner set a different value.
 
 ## 6. Check before you ship: the leak checklist

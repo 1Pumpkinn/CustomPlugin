@@ -13,7 +13,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Carries a changed default into the server's config.yml. The plugin's default tier, price and points for every
+ * Carries a changed default into the server's weapons.yml. The plugin's default tier, price and points for every
  * weapon are remembered in weapon-defaults.yml. When an update changes one of them, the server's value follows it
  * only if it still equals the old default, so a value the server owner chose is never overwritten. Run once at
  * startup, after the weapons are registered. The first start after this was added has nothing to compare with, so it
@@ -29,7 +29,7 @@ public final class WeaponDefaultsSync {
     public static void run(JavaPlugin plugin, WeaponManager weapons) {
         File file = new File(plugin.getDataFolder(), "weapon-defaults.yml");
         YamlConfiguration recorded = YamlConfiguration.loadConfiguration(file);
-        YamlConfiguration jar = jarConfig(plugin);
+        YamlConfiguration jar = ConfigFiles.jarDefaults(plugin);
         FileConfiguration config = plugin.getConfig();
 
         boolean configChanged = false;
@@ -45,7 +45,7 @@ public final class WeaponDefaultsSync {
                         config.set(path, current);
                         configChanged = true;
                         plugin.getLogger().info("Default " + field + " of " + weapon.id() + " changed from " + before
-                                + " to " + current + ": config.yml follows it.");
+                                + " to " + current + ": weapons.yml follows it.");
                     }
                 }
                 recorded.set(path, current);
@@ -67,11 +67,5 @@ public final class WeaponDefaultsSync {
             case "price" -> weapon.defaultPrice();
             default -> null;
         };
-    }
-
-    private static YamlConfiguration jarConfig(JavaPlugin plugin) {
-        InputStream stream = plugin.getResource("config.yml");
-        if (stream == null) return new YamlConfiguration();
-        return YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
     }
 }

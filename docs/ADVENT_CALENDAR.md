@@ -1,7 +1,7 @@
 # Advent calendar
 
 The calendar is a 6 row chest with 24 doors. Day 1 opens on `advent.start-month` / `advent.start-day` (December 1st),
-day 2 the next day, and so on (`config.yml`, section `advent`). A door that has opened can be claimed any time later that
+day 2 the next day, and so on (`advent.yml`). A door that has opened can be claimed any time later that
 year. What a player has opened is saved in `plugins/CustomPlugin/advent-claims.yml` (and on the player), one number per year, written as soon as a door is opened and again on shutdown, so a restart keeps it and a new year starts a new calendar.
 
 ## Opening it: the gingerbread house NPC
@@ -12,7 +12,7 @@ Players open the calendar by right-clicking the gingerbread house NPC. `/advent`
 chunk.
 
 - `/adventnpc spawn` places it where you stand, facing you. `/adventnpc remove` removes the one within 6 blocks.
-- `advent.npc.scale`, `advent.npc.height-scale`, `advent.npc.label` and `advent.npc.label-gap` in `config.yml` set its size, extra height, floating name and how far the name floats above it (remove and place it again to apply).
+- `advent.npc.scale`, `advent.npc.height-scale`, `advent.npc.label` and `advent.npc.label-gap` in `advent.yml` set its size, extra height, floating name and how far the name floats above it (remove and place it again to apply).
 - Model: `models/item/ginger.json`, texture `textures/item/ginger.png`, item definition `items/ginger.json`.
 
 `/adventnpc reset <player> [day]` (`customplugin.advent.admin`) closes doors again, and `advent.unlock-all: true` opens every

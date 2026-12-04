@@ -62,7 +62,8 @@ import java.util.function.Consumer;
  * of everybody add up, and whoever lands the last one breaks it open: the loot drops on the ground for anyone to take.
  * An unopened crate vanishes after {@code despawn-minutes} (30), even if nobody was ever near it: its chunk is kept loaded.
  * The crate descends for {@code fall-seconds} (60), rests on the highest ground under its whole footprint (so it never
- * sinks into a slope or a ledge), and the loot is scattered up to {@code scatter-radius} (10) blocks around it.
+ * sinks into a slope or a ledge), lands early on any block that is in its way (so building up to it gains nothing: it
+ * stops on the pillar), and the loot is scattered up to {@code scatter-radius} (10) blocks around it.
  * Several crates can be dropped at once by hand with /event supplydrop start (the automatic timer only starts a new
  * drop while none is running).
  *
@@ -345,6 +346,17 @@ public final class SupplyDrop implements ServerEvent, Listener {
                     return;
                 }
                 double next = fromY - (fromY - restY) * ((double) elapsed / fallTicks);
+                // Blocks under the crate (a pillar somebody built up to it, a tree trunk it came down on, a ledge) stop
+                // it where they are: it lands on them instead of sinking through to the original ground.
+                double blocked = obstruction(world, ground.getX(), ground.getZ(), scale, next - centerOffset);
+                if (blocked != Double.NEGATIVE_INFINITY) {
+                    Location rest = settle(new Location(world, ground.getX(), blocked, ground.getZ()));
+                    made.ground.setY(rest.getY());
+                    made.display.teleport(new Location(world, ground.getX(), rest.getY() + centerOffset, ground.getZ()));
+                    cancel();
+                    land(made);
+                    return;
+                }
                 Location now = new Location(world, ground.getX(), next, ground.getZ());
                 if (elapsed % 2 == 0) world.spawnParticle(Particle.CLOUD, now, 3, 0.25, 0.1, 0.25, 0.01);
                 made.display.teleport(now);
@@ -377,6 +389,33 @@ public final class SupplyDrop implements ServerEvent, Listener {
         Location settled = at.clone();
         settled.setY(best);
         return settled;
+    }
+
+    /**
+     * The top of a block the falling crate's bottom ({@code bottom}) has just reached, or negative infinity if the
+     * way is clear. The nine points over the crate's footprint are checked in the block cell the bottom is in; leaves,
+     * liquids and anything passable are skipped, and so are logs at the edges of the footprint (the trunk of a tree
+     * next to the spot should not catch the crate up in its branches; a log right under its middle still does).
+     */
+    private static double obstruction(World world, double x, double z, double scale, double bottom) {
+        double half = 1.0 * scale;
+        int y = (int) Math.floor(bottom);
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()) return Double.NEGATIVE_INFINITY;
+        double best = Double.NEGATIVE_INFINITY;
+        for (int ix = -1; ix <= 1; ix++) {
+            for (int iz = -1; iz <= 1; iz++) {
+                Block block = world.getBlockAt((int) Math.floor(x + ix * half), y, (int) Math.floor(z + iz * half));
+                if (block.isLiquid() || block.isPassable() || Tag.LEAVES.isTagged(block.getType())) continue;
+                if ((ix != 0 || iz != 0) && Tag.LOGS.isTagged(block.getType())) continue;
+                double max = 0;
+                for (org.bukkit.util.BoundingBox box : block.getCollisionShape().getBoundingBoxes()) {
+                    max = Math.max(max, box.getMaxY());
+                }
+                double top = y + max;
+                if (max > 0 && top > bottom && top > best) best = top;
+            }
+        }
+        return best;
     }
 
     /** The top of the first solid block at or below {@code fromY} in the column of x, z (no leaves, no liquids). */

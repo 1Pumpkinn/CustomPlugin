@@ -24,7 +24,8 @@ import java.util.Map;
 
 /**
  * /advent: a 6 row chest with one door per day. The doors sit in rows 2 to 5, three on each side of the middle
- * column, which is left free for the artwork (a tree, a star). The background is a picture the resource pack draws
+ * column, which is left free for the artwork (a tree, a star). Days 1 to 12 are the left block, 13 to 24 the right
+ * block, as numbered in the background picture. The background is a picture the resource pack draws
  * behind the slots (see docs/ADVENT_CALENDAR.md): the title is one special character in the pack's own font, and
  * that character is the whole picture.
  *
@@ -34,7 +35,6 @@ import java.util.Map;
 public final class AdventMenu implements Listener {
 
     private static final int ROWS = 6;
-    private static final int DOORS_PER_ROW = 6;
 
     private static final Key FONT = Key.key("customplugin", "advent_calendar");
 
@@ -72,12 +72,17 @@ public final class AdventMenu implements Listener {
         player.openInventory(holder.inventory);
     }
 
-    /** The slot of a day's door: rows 2 to 5, columns 2 to 4 and 6 to 8 (the middle column is left free). */
+    /**
+     * The slot of a day's door, in the order the background art numbers them: the left block holds days 1 to 12 (three
+     * doors a row, four rows), the right block days 13 to 24 the same way, and the middle column is left free.
+     */
     static int slotOf(int day) {
         int index = day - 1;
-        int row = 1 + index / DOORS_PER_ROW;
-        int column = index % DOORS_PER_ROW;
-        return row * 9 + (column < 3 ? 1 + column : 2 + column);
+        boolean right = index >= 12;
+        int inBlock = index % 12;
+        int row = 1 + inBlock / 3;
+        int column = inBlock % 3;
+        return row * 9 + (right ? 5 : 1) + column;
     }
 
     private void populate(Holder holder, Player player) {
