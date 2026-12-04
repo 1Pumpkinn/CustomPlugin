@@ -174,12 +174,18 @@ public final class WeaponLimit {
         Set<Integer> disabledSlots = new HashSet<>();
         Set<Integer> duplicateSlots = new HashSet<>();
         Map<String, Integer> active = new HashMap<>(); // weapon id -> what it really costs (set discount applied)
+        Map<String, Integer> activeSlots = new HashMap<>(); // weapon id -> the slot it is counted in
         Map<Integer, Integer> costs = new LinkedHashMap<>(); // slot -> what the weapon really costs (set discount applied)
         int used = 0;
         for (int i : counted) {
             Carried carried = slotOrder.get(i);
-            int cost = Math.max(0, carried.cost() - setDiscount(sets, carried.weapon().id(), carried.cost(), active));
-            if (noDuplicates && active.containsKey(carried.weapon().id())) {
+            String id = carried.weapon().id();
+            int discount = setDiscount(sets, id, carried.cost(), active);
+            int cost = Math.max(0, carried.cost() - discount);
+            // The completing piece can only absorb its own cost. Whatever is left of the discount comes off the
+            // set's other pieces, or the whole set would cost more than its points (4 pieces at 1 point = 3, not 2).
+            int leftover = discount - carried.cost();
+            if (noDuplicates && active.containsKey(id)) {
                 disabledSlots.add(carried.slot());
                 duplicateSlots.add(carried.slot());
             } else if (limited && used + cost > maxPoints) {
@@ -187,7 +193,9 @@ public final class WeaponLimit {
             } else {
                 used += cost;
                 costs.put(carried.slot(), cost);
-                active.put(carried.weapon().id(), cost);
+                active.put(id, cost);
+                activeSlots.put(id, carried.slot());
+                if (leftover > 0) used -= spreadDiscount(sets, id, leftover, active, activeSlots, costs);
             }
         }
 
@@ -264,6 +272,32 @@ public final class WeaponLimit {
             if (completes) return Math.max(0, counted - set.points());
         }
         return 0;
+    }
+
+    /**
+     * Takes {@code leftover} points off the other counted pieces of the set the weapon completes (their costs in
+     * {@code active} and {@code costs}). Returns how many points were actually taken off.
+     */
+    private int spreadDiscount(List<WeaponSet> sets, String id, int leftover, Map<String, Integer> active,
+                               Map<String, Integer> activeSlots, Map<Integer, Integer> costs) {
+        int removed = 0;
+        for (WeaponSet set : sets) {
+            if (!set.weapons().contains(id)) continue;
+            for (String other : set.weapons()) {
+                if (leftover <= 0) break;
+                if (other.equals(id)) continue;
+                Integer cost = active.get(other);
+                Integer slot = activeSlots.get(other);
+                if (cost == null || slot == null || cost <= 0) continue;
+                int take = Math.min(cost, leftover);
+                active.put(other, cost - take);
+                costs.put(slot, cost - take);
+                leftover -= take;
+                removed += take;
+            }
+            break;
+        }
+        return removed;
     }
 
     /** Inventory slot -> weapon, for every weapon the player carries that is disabled. */
