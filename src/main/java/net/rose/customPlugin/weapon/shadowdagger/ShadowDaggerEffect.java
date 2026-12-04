@@ -3,10 +3,8 @@ package net.rose.customPlugin.weapon.shadowdagger;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
-import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
@@ -24,6 +22,7 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -44,9 +43,10 @@ public final class ShadowDaggerEffect {
     private static final double AIM_RANGE = 40.0;
     private static final double AIM_RAY_SIZE = 0.5;
     private static final double HIT_MARGIN = 0.3;
-    private static final double MODEL_CENTER = 0.35;
-
-    private static final Particle.DustOptions SHADOW_DUST = new Particle.DustOptions(Color.fromRGB(45, 10, 70), 1.2f);
+    // The item model is only ~0.67 blocks long and 2px wide, so the flying copy is drawn larger than the held one.
+    private static final float MODEL_SCALE = 2.0f;
+    // Distance from the display's origin to the middle of the blade along its length (model centre sits 5.38px up).
+    private static final double MODEL_CENTER = 0.336 * MODEL_SCALE;
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
@@ -61,6 +61,10 @@ public final class ShadowDaggerEffect {
         Location eye = owner.getEyeLocation();
         Vector look = eye.getDirection();
         Location start = eye.clone().add(look.clone().multiply(0.6)).subtract(0, 0.25, 0);
+        // A display entity applies its own yaw/pitch before its transformation. Keep it at zero so the owner's look
+        // direction never rotates the model.
+        start.setYaw(0f);
+        start.setPitch(0f);
 
         Vector velocity = aimPoint(owner, eye, look).subtract(start.toVector());
         if (velocity.lengthSquared() < 1.0) velocity = look.clone();
@@ -91,12 +95,37 @@ public final class ShadowDaggerEffect {
         flying.clear();
     }
 
+    /**
+     * Points the blade tip (model +Y) along the flight direction like a thrown knife. The roll is pinned: the flat
+     * of the blade (model X axis) always faces sideways, so the edge stays up/down and the model never twists
+     * as the owner looks around.
+     */
+
+
     private static void point(ItemDisplay display, Vector direction) {
-        Vector3f dir = new Vector3f((float) direction.getX(), (float) direction.getY(), (float) direction.getZ()).normalize();
-        Quaternionf rotation = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), dir);
+        Vector3f tip = new Vector3f(
+                (float) direction.getX(),
+                (float) direction.getY(),
+                (float) direction.getZ()
+        ).normalize();
+
+        Vector3f side = new Vector3f(tip).cross(0f, 1f, 0f);
+        if (side.lengthSquared() < 1.0e-6f) side.set(1f, 0f, 0f);
+        side.normalize();
+
+        Vector3f edge = new Vector3f(side).cross(tip).normalize();
+
+        Quaternionf rotation = new Quaternionf().rotationXYZ(
+                (float) Math.toRadians(-180),
+                0f,
+                (float) Math.toRadians(-180));
         display.setTransformation(new Transformation(
-                new Vector3f(), rotation, new Vector3f(1f), new Quaternionf()));
+                new Vector3f(),
+                rotation,
+                new Vector3f(MODEL_SCALE),
+                new Quaternionf()));
     }
+
 
     private static Location modelPosition(Location tip, Vector direction) {
         return tip.clone().subtract(direction.clone().normalize().multiply(MODEL_CENTER));
@@ -155,10 +184,6 @@ public final class ShadowDaggerEffect {
 
                 tip = tip.clone().add(velocity);
                 display.teleport(modelPosition(tip, direction));
-                world.spawnParticle(Particle.DUST, tip, 2, 0.04, 0.04, 0.04, 0.0, SHADOW_DUST);
-                if (ticks % 2 == 0) {
-                    world.spawnParticle(Particle.SMOKE, tip, 1, 0.05, 0.05, 0.05, 0.0);
-                }
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -198,14 +223,8 @@ public final class ShadowDaggerEffect {
 
     private void end(ItemDisplay display, Location burst) {
         flying.remove(display);
-        Location at = burst != null ? burst : display.isValid() ? display.getLocation() : null;
-        if (at != null) {
-            World world = at.getWorld();
-            world.spawnParticle(Particle.SMOKE, at, burst != null ? 14 : 5, 0.2, 0.2, 0.2, 0.03);
-            if (burst != null) {
-                world.spawnParticle(Particle.DUST, at, 10, 0.25, 0.25, 0.25, 0.0, SHADOW_DUST);
-                world.playSound(at, Sound.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 0.7f, 1.4f);
-            }
+        if (burst != null) {
+            burst.getWorld().playSound(burst, Sound.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 0.7f, 1.4f);
         }
         if (display.isValid()) display.remove();
     }
