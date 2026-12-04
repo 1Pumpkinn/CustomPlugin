@@ -9,7 +9,7 @@ Two events run on their own timer or by hand: the **supply drop** and **capture 
 |-------------------------------------------|---------------------------------------------------------------------|
 | `/event list`                             | Shows what is running                                               |
 | `/event supplydrop start [low\|mid\|high] [here\|x z]` | Starts a drop (tier optional, random if left out) at a random spot, where you stand, or at x z |
-| `/event capture start [here\|x z]`        | Same for the capture point                                          |
+| `/event capture start [here\|x z]`        | Same for the capture point (each use adds one more, up to `max-active`) |
 | `/event <supplydrop\|capture> stop`       | Ends it and removes everything it put in the world                  |
 | `/event <supplydrop\|capture> status`     | One line about it                                                   |
 
@@ -49,9 +49,11 @@ Breaking the crate open plays the zombie breaking a door sound. The crate is an 
 
 ## Capture the point
 
-A ring appears at a random spot within `max-spawn-distance` (500) blocks of the world spawn, with its prize (a random
-`reward.tier-weapon` weapon) floating above it. Every second a player spends in the ring adds one second to their own time,
-nobody has to be alone and nothing drains. The first player to reach `capture-seconds` (300 = 5 minutes) wins the weapon, into
+`points-per-event` rings appear together, each at a random spot within `max-spawn-distance` blocks of the world spawn (at
+least `min-point-distance` apart), each with its own prize (a random `reward.tier-weapon` weapon) floating above it.
+`/event capture start` adds one more until `max-active` are up; `stop` removes all. Every second a player spends alone in a
+ring adds one second to their own time and nothing drains. Players wearing no armor (`min-armor-pieces`) are ignored, and with
+two or more armored players in the same ring it is contested (red) and paused for everyone. The first player to reach `capture-seconds` (300 = 5 minutes) wins the weapon, into
 their inventory or, if it is full, their crafting grid (then the floor). `reward.kill-tokens` can add tokens on top. With no
 winner the event ends after `duration-minutes`. Players within 64 blocks see the bar, which shows who leads.
 

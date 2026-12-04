@@ -320,8 +320,9 @@ events:
           - {type: tier-weapon, tier: 2, count: 1}
           - {type: tier-weapon, tier: 3, count: 2}
 
-  # A circle appears with a weapon floating above it. Every second a player spends in the circle is a second added to
-  # their own time (nobody has to be alone, nothing drains). The first player to reach `capture-seconds` wins the weapon:
+  # Circles appear with a weapon floating above each. Every second a player spends alone in a circle is a second added
+  # to their own time (nothing drains). Players with no armor don't count; with two or more armored players in a circle
+  # it is contested and paused. The first player to reach `capture-seconds` wins the weapon:
   # into their inventory, or their crafting grid if it is full. Nobody can break, place or pour blocks inside the circle
   # while it is up, and only players standing between the lowest and the highest ring particle count.
   capture-point:
@@ -332,9 +333,21 @@ events:
     # It appears between these distances (in blocks) from the world spawn: a random spot within 250 blocks of it.
     min-spawn-distance: 80
     max-spawn-distance: 250
+    # How many points appear together when the event starts (on its timer, with a ticket, or /event capture start
+    # without coordinates). Each one has its own prize, bar and winner.
+    points-per-event: 2
+    # Most points that can be up at the same time. /event capture start (or "here") adds one more each time until
+    # this many are running; /event capture stop removes all of them.
+    max-active: 5
+    # Points are placed at least this many blocks from each other (never less than twice the radius plus 10).
+    min-point-distance: 60
     # Radius of the circle in blocks.
     radius: 6
-    # Seconds in the circle it takes to win (180 = 3 minutes of time added up).
+    # Armor pieces (helmet, chestplate, leggings, boots) a player must wear to count in the circle. A player with
+    # less is ignored: they can't capture and they don't pause anybody else. 0 = everybody counts.
+    min-armor-pieces: 1
+    # Seconds in the circle it takes to win (180 = 3 minutes of time added up). The timer only runs while exactly one
+    # player that counts is in the circle; with two or more it is contested and paused for everyone.
     capture-seconds: 180
     # The event ends with no winner after this long.
     duration-minutes: 20

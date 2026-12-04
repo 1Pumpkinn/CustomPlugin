@@ -45,12 +45,19 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Capture the point: a circle appears at a spot announced in chat, with its prize (a tier {@code reward.tier-weapon}
- * weapon, picked when the point appears) floating above it. Every second a player is in the circle adds one second to
- * their own time, nobody has to be alone and nothing drains or resets: the first player whose time reaches
- * {@code capture-seconds} wins the prize (into their inventory, then their crafting grid, then the floor). The point
- * appears between {@code min-spawn-distance} and {@code max-spawn-distance} blocks from the world spawn. If nobody gets
- * there within {@code duration-minutes} the event ends.
+ * Capture the point: circles appear at spots announced in chat, each with its own prize (a tier
+ * {@code reward.tier-weapon} weapon, picked when the point appears) floating above it. Several points can be up at
+ * once ({@code points-per-event} appear together, {@code /event capture start} adds one more, up to
+ * {@code max-active}), each with its own timer, bar and winner.
+ *
+ * <p>Every second a player is alone in a circle adds one second to their own time; nothing drains or resets. Only
+ * players wearing armor count (see {@code min-armor-pieces}): a player with no armor is ignored, neither capturing
+ * nor blocking. When two or more armored players are in the same circle it is contested and the capture is paused for
+ * everybody until only one of them is left. The first player whose time reaches {@code capture-seconds} wins the prize
+ * (into their inventory, then their crafting grid, then the floor). A point appears between
+ * {@code min-spawn-distance} and {@code max-spawn-distance} blocks from the world spawn, and at least
+ * {@code min-point-distance} blocks from the other points. If nobody captures one within {@code duration-minutes}
+ * it ends.
  *
  * <p>Cheating by height: the ring follows the ground, so it has a highest and a lowest particle. Only a player whose
  * feet are between those two (give or take a little headroom) counts, and while the point is up nobody can break,
@@ -80,17 +87,23 @@ public final class CapturePoint implements ServerEvent, Listener {
     private static final int PRIZE_TURN_TICKS = 5;
     /** How far from the point's height a ring particle may be lifted or dropped to follow the ground. */
     private static final int RING_REACH = 6;
+    /** How many times a random spot is re-rolled when it is too close to another point. */
+    private static final int SPOT_TRIES = 8;
 
     private final JavaPlugin plugin;
     private final EventLocations locations;
     private final WeaponRewards rewards;
     private final KillToken killToken;
 
-    private boolean starting;
-    private Point point;
+    /** Points that are being placed (a spot is still being looked for). */
+    private int starting;
+    /** Bumped by {@link #stop()} so a spot that was still being looked for is dropped instead of launched. */
+    private int epoch;
+    private final List<Point> points = new ArrayList<>();
 
     /** Everything one running point is made of. */
     private static final class Point {
+        private final int number;
         private final World world;
         private final Location center;
         private final double radius;
@@ -101,8 +114,8 @@ public final class CapturePoint implements ServerEvent, Listener {
         private ItemDisplay prizeDisplay;
         private ItemStack prizeWeapon;
         private float spin;
-        /** Where the weapon model's visual center is, so it turns on its own axis (see {@link ModelPivot}). */
-        private Vector3f pivot = new Vector3f();
+        /** How the prize is drawn: display context, scale and the model's visual center (see {@link ModelPivot}). */
+        private ModelPivot.Fit fit;
         private BukkitTask logic;
         private BukkitTask visuals;
         private BukkitTask timeout;
@@ -111,13 +124,17 @@ public final class CapturePoint implements ServerEvent, Listener {
         private UUID leader;
         private String leaderName = "";
         private int leaderSeconds;
+        /** Exactly one armored player is in the circle and gaining time. */
         private boolean occupied;
+        /** Two or more armored players are in the circle: nobody gains time. */
+        private boolean contested;
         /** Height of the lowest and the highest ring particle, refreshed every time the ring is drawn. */
         private double bottomY;
         private double topY;
         private final Set<UUID> viewers = new HashSet<>();
 
-        private Point(World world, Location center, double radius, int captureSeconds) {
+        private Point(int number, World world, Location center, double radius, int captureSeconds) {
+            this.number = number;
             this.world = world;
             this.center = center;
             this.radius = radius;
@@ -151,64 +168,142 @@ public final class CapturePoint implements ServerEvent, Listener {
 
     @Override
     public boolean isActive() {
-        return point != null || starting;
+        return !points.isEmpty() || starting > 0;
     }
 
     @Override
     public String status() {
-        if (point == null) return starting ? "finding a spot" : "not running";
-        Location at = point.center;
-        return "at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()
-                + (point.leader == null ? ", nobody has any time yet" : ", " + point.leaderName + " leads with "
-                + format(point.leaderSeconds) + " / " + format(point.captureSeconds));
+        if (points.isEmpty()) return starting > 0 ? "finding a spot" : "not running";
+        List<String> parts = new ArrayList<>();
+        for (Point made : points) {
+            Location at = made.center;
+            parts.add("#" + made.number + " at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ()
+                    + (made.contested ? " (contested)" : "")
+                    + (made.leader == null ? ", nobody has any time yet" : ", " + made.leaderName + " leads with "
+                    + format(made.leaderSeconds) + " / " + format(made.captureSeconds)));
+        }
+        return String.join("  |  ", parts);
     }
 
     @Override
     public void start(Location at, Consumer<String> reply) {
-        if (isActive()) {
-            reply.accept("A capture point is already running (" + status() + ").");
+        int max = maxActive();
+        int room = max - points.size() - starting;
+        if (room <= 0) {
+            reply.accept("There are already " + max + " capture points running (" + status() + ").");
             return;
         }
         if (at != null) {
-            launch(at);
-            reply.accept("Capture point started at " + at.getBlockX() + ", " + at.getBlockZ() + ".");
+            Point made = launch(at);
+            reply.accept("Capture point #" + made.number + " started at " + at.getBlockX() + ", " + at.getBlockZ() + ".");
             return;
         }
-        starting = true;
-        // Within this many blocks of the world spawn (not all the way out like the supply drop).
-        double min = plugin.getConfig().getDouble(PATH + "min-spawn-distance", 80);
-        double max = plugin.getConfig().getDouble(PATH + "max-spawn-distance", 250);
-        locations.pick(min, max, spot -> {
-            starting = false;
-            if (spot == null) {
-                reply.accept("Could not find a good spot for the capture point, try again.");
-                return;
-            }
-            if (point != null) {
-                reply.accept("A capture point is already running (" + status() + ").");
-                return;
-            }
-            launch(spot);
-            reply.accept("Capture point started at " + spot.getBlockX() + ", " + spot.getBlockZ() + ".");
-        });
+        // A random start spawns points-per-event points at once (fewer if that would go over max-active).
+        int wanted = Math.min(room, Math.max(1, plugin.getConfig().getInt(PATH + "points-per-event", 1)));
+        starting += wanted;
+        placeNext(wanted, epoch, new ArrayList<>(), reply);
     }
 
     @Override
     public void stop() {
-        if (point != null) clear(point);
-        starting = false;
+        epoch++;
+        starting = 0;
+        for (Point made : new ArrayList<>(points)) clear(made);
+    }
+
+    private int maxActive() {
+        return Math.max(1, plugin.getConfig().getInt(PATH + "max-active", 5));
+    }
+
+    /** Finds a spot and launches one point, then goes on with the rest. Answers once, when the last one is placed. */
+    private void placeNext(int remaining, int myEpoch, List<String> placed, Consumer<String> reply) {
+        if (remaining <= 0) {
+            reply.accept(placed.size() == 1 ? "Capture point started at " + placed.get(0) + "."
+                    : placed.size() + " capture points started at " + String.join("; ", placed) + ".");
+            return;
+        }
+        findSpot(SPOT_TRIES, myEpoch, spot -> {
+            if (myEpoch != epoch) return; // stopped while looking: stop() already reset the counter
+            starting--;
+            if (spot == null || points.size() >= maxActive()) {
+                starting -= remaining - 1; // give up on the rest
+                if (placed.isEmpty()) {
+                    reply.accept(spot == null ? "Could not find a good spot for the capture point, try again."
+                            : "There are already " + maxActive() + " capture points running.");
+                } else {
+                    reply.accept(placed.size() + " capture point(s) started at " + String.join("; ", placed)
+                            + ", could not find a spot for the rest.");
+                }
+                return;
+            }
+            Point made = launch(spot);
+            placed.add("#" + made.number + " " + spot.getBlockX() + ", " + spot.getBlockZ());
+            placeNext(remaining - 1, myEpoch, placed, reply);
+        });
+    }
+
+    /** A random spot that is not too close to a point that is already up, or null after a few tries. */
+    private void findSpot(int triesLeft, int myEpoch, Consumer<Location> done) {
+        double min = plugin.getConfig().getDouble(PATH + "min-spawn-distance", 80);
+        double max = plugin.getConfig().getDouble(PATH + "max-spawn-distance", 250);
+        locations.pick(min, max, spot -> {
+            if (myEpoch != epoch) {
+                done.accept(null);
+                return;
+            }
+            if (spot == null) {
+                done.accept(null);
+            } else if (farFromOthers(spot)) {
+                done.accept(spot);
+            } else if (triesLeft > 1) {
+                findSpot(triesLeft - 1, myEpoch, done);
+            } else {
+                done.accept(null);
+            }
+        });
+    }
+
+    private boolean farFromOthers(Location spot) {
+        double radius = Math.max(2, plugin.getConfig().getDouble(PATH + "radius", 6));
+        double apart = Math.max(plugin.getConfig().getDouble(PATH + "min-point-distance", 60), radius * 2 + 10);
+        for (Point other : points) {
+            if (!other.world.equals(spot.getWorld())) continue;
+            if (other.center.distanceSquared(spot) < apart * apart) return false;
+        }
+        return true;
+    }
+
+    /** The lowest number not used by a point that is up, so the points are #1, #2, #3... */
+    private int freeNumber() {
+        int number = 1;
+        while (true) {
+            boolean taken = false;
+            for (Point other : points) {
+                if (other.number == number) {
+                    taken = true;
+                    break;
+                }
+            }
+            if (!taken) return number;
+            number++;
+        }
     }
 
     // ------------------------------------------------------------------ Running
 
-    private void launch(Location center) {
+    private Point launch(Location spot) {
+        // No yaw or pitch: a point started with "here" would carry the admin's look direction, and the prize display
+        // (which is not a billboard) would be tilted by it, so its spin would wobble instead of turning on its axis.
+        Location center = spot.clone();
+        center.setYaw(0f);
+        center.setPitch(0f);
         World world = center.getWorld();
         double radius = Math.max(2, plugin.getConfig().getDouble(PATH + "radius", 6));
         int seconds = Math.max(5, plugin.getConfig().getInt(PATH + "capture-seconds", 180));
-        Point made = new Point(world, center.clone(), radius, seconds);
-        this.point = made;
+        Point made = new Point(freeNumber(), world, center.clone(), radius, seconds);
+        points.add(made);
 
-        made.bar = BossBar.bossBar(Component.text("Capture Point", NamedTextColor.WHITE), 0f,
+        made.bar = BossBar.bossBar(Component.text("Capture Point #" + made.number, NamedTextColor.WHITE), 0f,
                 BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
 
         // What the winner gets is picked now, so it can float above the point for everyone to see.
@@ -225,7 +320,7 @@ public final class CapturePoint implements ServerEvent, Listener {
             reward = reward.append(Component.text(made.prizeWeapon != null ? " + " : "", NamedTextColor.GRAY))
                     .append(Component.text(tokens + " Kill Tokens", NamedTextColor.RED));
         }
-        Component labelText = LegacyComponentSerializer.legacyAmpersand().deserialize("&b&lCapture Point");
+        Component labelText = LegacyComponentSerializer.legacyAmpersand().deserialize("&b&lCapture Point #" + made.number);
         if (made.prizeWeapon != null || tokens > 0) {
             labelText = labelText.append(Component.newline()).append(Component.text("Reward: ", NamedTextColor.GRAY)).append(reward);
         }
@@ -242,13 +337,15 @@ public final class CapturePoint implements ServerEvent, Listener {
         });
         if (made.prizeWeapon != null) {
             ItemStack shown = made.prizeWeapon.clone();
-            made.pivot = ModelPivot.find(plugin, shown.getItemMeta().getItemModel());
+            made.fit = ModelPivot.fit(plugin, shown.getItemMeta().getItemModel(), PRIZE_SCALE);
+            final ModelPivot.Fit fit = made.fit;
             made.prizeDisplay = world.spawn(center.clone().add(0, PRIZE_HEIGHT, 0), ItemDisplay.class, display -> {
                 display.setItemStack(shown);
-                display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                display.setRotation(0f, 0f);
+                display.setItemDisplayTransform(fit.context());
                 display.setBillboard(Display.Billboard.FIXED);
                 display.setTeleportDuration(0);
-                display.setTransformation(prizeTransformation(made.pivot, 0f));
+                display.setTransformation(prizeTransformation(fit, 0f));
                 display.setInterpolationDuration(PRIZE_TURN_TICKS);
                 display.setInterpolationDelay(0);
                 display.setPersistent(false);
@@ -257,13 +354,13 @@ public final class CapturePoint implements ServerEvent, Listener {
             });
         }
 
-        announce("A capture point has appeared" + where(center));
+        announce("Capture point #" + made.number + " has appeared" + where(center));
         for (Player player : world.getPlayers()) player.playSound(player.getLocation(), Sound.EVENT_RAID_HORN, 1f, 1f);
 
         made.logic = new BukkitRunnable() {
             @Override
             public void run() {
-                if (point != made) {
+                if (!points.contains(made)) {
                     cancel();
                     return;
                 }
@@ -274,7 +371,7 @@ public final class CapturePoint implements ServerEvent, Listener {
         made.visuals = new BukkitRunnable() {
             @Override
             public void run() {
-                if (point != made) {
+                if (!points.contains(made)) {
                     cancel();
                     return;
                 }
@@ -284,15 +381,20 @@ public final class CapturePoint implements ServerEvent, Listener {
 
         long timeoutTicks = (long) (Math.max(1, plugin.getConfig().getDouble(PATH + "duration-minutes", 15)) * 60 * 20);
         made.timeout = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (point != made) return;
-            announce("Nobody captured the point in time. It is gone.");
+            if (!points.contains(made)) return;
+            announce("Nobody captured point #" + made.number + " in time. It is gone.");
             clear(made);
         }, timeoutTicks);
+        return made;
     }
 
-    /** Once a second: everyone who is really in the circle gets one more second, then the bar and the winner. */
+    /**
+     * Once a second: the players really in the circle are collected, then one armored player alone gets one more
+     * second. Two or more armored players pause it (contested). A player with no armor is ignored altogether.
+     */
     private void tick(Point made) {
         List<Player> counting = new ArrayList<>();
+        int minArmor = Math.max(0, plugin.getConfig().getInt(PATH + "min-armor-pieces", 1));
         for (Player player : made.world.getPlayers()) {
             GameMode mode = player.getGameMode();
             if (player.isDead() || mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) continue;
@@ -309,12 +411,24 @@ public final class CapturePoint implements ServerEvent, Listener {
                         NamedTextColor.RED));
                 continue;
             }
+            if (armorPieces(player) < minArmor) {
+                // Not wearing armor: does not count and does not stop anybody else.
+                player.sendActionBar(Component.text("You need to wear armor to capture", NamedTextColor.RED));
+                continue;
+            }
             counting.add(player);
         }
 
-        made.occupied = !counting.isEmpty();
+        made.contested = counting.size() > 1;
+        made.occupied = counting.size() == 1;
         Player winner = null;
-        for (Player player : counting) {
+        if (made.contested) {
+            for (Player player : counting) {
+                player.sendActionBar(Component.text("Contested! Capture paused while others are in the circle",
+                        NamedTextColor.RED));
+            }
+        } else if (made.occupied) {
+            Player player = counting.get(0);
             int time = made.seconds.merge(player.getUniqueId(), 1, Integer::sum);
             if (time > made.leaderSeconds) {
                 made.leader = player.getUniqueId();
@@ -323,19 +437,34 @@ public final class CapturePoint implements ServerEvent, Listener {
             }
             player.sendActionBar(Component.text("Capture time " + format(time) + " / " + format(made.captureSeconds),
                     NamedTextColor.GREEN));
-            if (winner == null && time >= made.captureSeconds) winner = player;
+            if (time >= made.captureSeconds) winner = player;
         }
 
         updateBar(made);
         if (winner != null) captured(made, winner);
     }
 
+    /** How many of the four armor slots hold a real armor piece (a pumpkin or a skull on the head is not armor). */
+    private static int armorPieces(Player player) {
+        int pieces = 0;
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            if (piece == null || piece.isEmpty()) continue;
+            String name = piece.getType().name();
+            if (name.endsWith("_HELMET") || name.endsWith("_CHESTPLATE") || name.endsWith("_LEGGINGS") || name.endsWith("_BOOTS")) {
+                pieces++;
+            }
+        }
+        return pieces;
+    }
+
     private void updateBar(Point made) {
+        String prefix = "Capture Point #" + made.number;
         String name = made.leader == null
-                ? "Capture Point"
-                : made.leaderName + " leads - " + format(made.leaderSeconds) + " / " + format(made.captureSeconds);
-        made.bar.name(Component.text(name, NamedTextColor.WHITE));
-        made.bar.color(made.occupied ? BossBar.Color.GREEN : BossBar.Color.WHITE);
+                ? prefix
+                : prefix + " - " + made.leaderName + " leads " + format(made.leaderSeconds) + " / " + format(made.captureSeconds);
+        if (made.contested) name = prefix + " - CONTESTED, paused";
+        made.bar.name(Component.text(name, made.contested ? NamedTextColor.RED : NamedTextColor.WHITE));
+        made.bar.color(made.contested ? BossBar.Color.RED : made.occupied ? BossBar.Color.GREEN : BossBar.Color.WHITE);
         made.bar.progress(Math.max(0f, Math.min(1f, (float) made.leaderSeconds / made.captureSeconds)));
 
         // Only players near the point see the bar.
@@ -371,17 +500,17 @@ public final class CapturePoint implements ServerEvent, Listener {
         return highest > at.getBlockY() + 1; // something solid sits above their head
     }
 
-    /** The ring on the ground (white when nobody is in it, green when someone is) and a beam in the middle. */
+    /** The ring on the ground (white when nobody is in it, green when one player is capturing, red when contested) and a beam in the middle. */
     private void draw(Point made) {
         // Spin with interpolation: a new target every draw, the client slides to it. Re-teleporting the display (what
         // this used to do) is what made it jitter.
         if (made.prizeDisplay != null && made.prizeDisplay.isValid()) {
             made.spin += PRIZE_SPIN; // never wrapped: a bigger angle is the same turn and keeps the spin going one way
-            made.prizeDisplay.setTransformation(prizeTransformation(made.pivot, made.spin));
+            made.prizeDisplay.setTransformation(prizeTransformation(made.fit, made.spin));
             made.prizeDisplay.setInterpolationDelay(0);
             made.prizeDisplay.setInterpolationDuration(PRIZE_TURN_TICKS);
         }
-        Color color = made.occupied ? Color.LIME : Color.WHITE;
+        Color color = made.contested ? Color.RED : made.occupied ? Color.LIME : Color.WHITE;
         Particle.DustOptions dust = new Particle.DustOptions(color, 1.6f);
         int points = (int) Math.max(24, made.radius * 6);
         double lowest = Double.POSITIVE_INFINITY;
@@ -439,19 +568,19 @@ public final class CapturePoint implements ServerEvent, Listener {
     }
 
     /**
-     * The prize turned {@code degrees} around the up axis, moved so that the model's own center ({@code pivot}) stays
-     * on the axis instead of the model swinging around the display's origin like a moon.
+     * The prize turned {@code degrees} around the up axis, scaled, and moved so that the model's own center stays on
+     * the axis instead of the model swinging around the display's origin like a moon.
      */
-    private static Transformation prizeTransformation(Vector3f pivot, float degrees) {
+    private static Transformation prizeTransformation(ModelPivot.Fit fit, float degrees) {
         AxisAngle4f turn = new AxisAngle4f((float) Math.toRadians(degrees), 0f, 1f, 0f);
-        Vector3f offset = new Vector3f(pivot).mul(PRIZE_SCALE);
+        Vector3f offset = new Vector3f(fit.pivot()).mul(fit.scale());
         new Quaternionf(turn).transform(offset);
         offset.negate();
-        return new Transformation(offset, turn, new Vector3f(PRIZE_SCALE, PRIZE_SCALE, PRIZE_SCALE), new AxisAngle4f());
+        return new Transformation(offset, turn, new Vector3f(fit.scale(), fit.scale(), fit.scale()), new AxisAngle4f());
     }
 
     private void captured(Point made, Player winner) {
-        announce(winner.getName() + " captured the point!");
+        announce(winner.getName() + " captured point #" + made.number + "!");
         // Quiet on purpose: a volume above 1 only widens how far it carries, and the old 2f was far too loud.
         float volume = (float) Math.max(0, Math.min(1, plugin.getConfig().getDouble(PATH + "finish-sound-volume", 0.3)));
         if (volume > 0) made.world.playSound(made.center, Sound.UI_TOAST_CHALLENGE_COMPLETE, volume, 1f);
@@ -466,7 +595,7 @@ public final class CapturePoint implements ServerEvent, Listener {
         WeaponRewards.give(winner, tokenStacks);
         // The weapon never ends up lost: inventory, then the crafting grid, then the floor.
         if (made.prizeWeapon != null) WeaponRewards.giveOrCraftingGrid(winner, made.prizeWeapon.clone());
-        winner.sendMessage(Component.text("You captured the point and got your reward!", NamedTextColor.GREEN));
+        winner.sendMessage(Component.text("You captured point #" + made.number + " and got your reward!", NamedTextColor.GREEN));
         clear(made);
     }
 
@@ -499,13 +628,15 @@ public final class CapturePoint implements ServerEvent, Listener {
     }
 
     private boolean frozen(Player player, Block block) {
-        Point made = point;
-        if (made == null || !block.getWorld().equals(made.world)) return false;
-        if (player.getGameMode() == GameMode.CREATIVE) return false; // admins can still work on it
-        double dx = block.getX() + 0.5 - made.center.getX();
-        double dz = block.getZ() + 0.5 - made.center.getZ();
-        double reach = made.radius + 0.5; // the blocks the ring is drawn over count too
-        return dx * dx + dz * dz <= reach * reach;
+        if (points.isEmpty() || player.getGameMode() == GameMode.CREATIVE) return false; // admins can still work on it
+        for (Point made : points) {
+            if (!block.getWorld().equals(made.world)) continue;
+            double dx = block.getX() + 0.5 - made.center.getX();
+            double dz = block.getZ() + 0.5 - made.center.getZ();
+            double reach = made.radius + 0.5; // the blocks the ring is drawn over count too
+            if (dx * dx + dz * dz <= reach * reach) return true;
+        }
+        return false;
     }
 
     private static void warn(Player player) {
@@ -540,6 +671,6 @@ public final class CapturePoint implements ServerEvent, Listener {
         made.viewers.clear();
         if (made.label != null) made.label.remove();
         if (made.prizeDisplay != null) made.prizeDisplay.remove();
-        if (point == made) point = null;
+        points.remove(made);
     }
 }

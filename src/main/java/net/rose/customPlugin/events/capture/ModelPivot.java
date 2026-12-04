@@ -5,8 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.io.InputStream;
@@ -14,53 +14,71 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Finds the visual center of a weapon's model, as an item display in the {@code fixed} context draws it.
+ * Works out how a weapon should be shown floating above a capture point: which display context to draw it in, how big
+ * it is and where its visual center is, so it turns on its own axis.
  *
- * <p>Most weapon models are built far from the middle of their 16x16x16 cube (a sword that is 30 units tall, a
- * display transform that shifts it sideways...). An item display turns around its own origin, so such a model
- * swings around it in an orbit. The spin moves the display by the opposite of this center, so the model turns on
- * its own axis. The models come from the plugin's bundled resource pack (customplugin/assets/...). Anything that
- * can't be read (a flat item, a missing file, a model with no elements) gives 0, 0, 0: those are centered already.
+ * <p>Weapon models fall in two groups:
+ * <ul>
+ *   <li><b>Flat</b> items (an icon, no {@code elements}: the trident's icon, bows, discs...). They look right in the
+ *       {@code fixed} context with the default scale, so they are left alone.</li>
+ *   <li><b>3D</b> items (Blockbench models with {@code elements}: shield, scythe, mace...). Their {@code display}
+ *       transforms are made for being held in a hand (the shield is shifted and shrunk for the off hand, swords are
+ *       tilted), so in the {@code fixed} context they came out off center, tilted or tiny. They are drawn with the
+ *       {@code none} context instead, which applies no display transform at all: the model as it was built, upright,
+ *       scaled to a common size and centered from its own geometry.</li>
+ * </ul>
+ * The models come from the plugin's bundled resource pack (customplugin/assets/...). Anything that can't be read (a
+ * missing file, an odd item definition) gives the flat fit, which is the old behaviour.
  */
 final class ModelPivot {
 
-    private static final int MAX_PARENTS = 5;
+    private static final int MAX_PARENTS = 6;
+    /** A 3D model is scaled so that its longest side is this many blocks, whatever size it was built at. */
+    private static final float TARGET_BLOCKS = 1.5f;
+    private static final float MIN_SCALE = 0.5f;
+    private static final float MAX_SCALE = 4f;
 
     private ModelPivot() {
     }
 
     /**
-     * The center of the model, in blocks, in the display's space (after the model's own fixed transform), for an
-     * item whose model is {@code modelKey} ({@code customplugin:<name>}).
+     * How to draw one prize.
+     *
+     * @param context the item display context to use
+     * @param pivot   the model's visual center in blocks (before scaling), 0, 0, 0 when it is centered already
+     * @param scale   the uniform scale to draw it at
      */
-    static Vector3f find(JavaPlugin plugin, NamespacedKey modelKey) {
-        Vector3f none = new Vector3f();
-        if (modelKey == null) return none;
-        try {
-            JsonObject items = read(plugin, "customplugin/assets/" + modelKey.getNamespace() + "/items/" + modelKey.getKey() + ".json");
-            if (items == null) return none;
-            String model = modelOf(items);
-            if (model == null) return none;
+    record Fit(ItemDisplay.ItemDisplayTransform context, Vector3f pivot, float scale) {
+    }
 
-            JsonObject elementsOwner = null;
-            JsonObject fixed = null;
+    /** The fit for an item whose model is {@code modelKey} ({@code customplugin:<name>}). */
+    static Fit fit(JavaPlugin plugin, NamespacedKey modelKey, float flatScale) {
+        Fit flat = new Fit(ItemDisplay.ItemDisplayTransform.FIXED, new Vector3f(), flatScale);
+        if (modelKey == null) return flat;
+        try {
+            JsonObject definition = read(plugin, "customplugin/assets/" + modelKey.getNamespace() + "/items/" + modelKey.getKey() + ".json");
+            if (definition == null || !definition.has("model")) return flat;
+            String model = resolve(definition.get("model"));
+            if (model == null) return flat;
+
+            // Walk up the parents to the first model that has elements of its own.
+            JsonObject owner = null;
             String next = model;
             for (int depth = 0; depth < MAX_PARENTS && next != null; depth++) {
                 JsonObject json = readModel(plugin, next);
                 if (json == null) break;
-                if (elementsOwner == null && json.has("elements")) elementsOwner = json;
-                if (fixed == null && json.has("display") && json.getAsJsonObject("display").has("fixed")) {
-                    fixed = json.getAsJsonObject("display").getAsJsonObject("fixed");
+                if (json.has("elements") && !json.getAsJsonArray("elements").isEmpty()) {
+                    owner = json;
+                    break;
                 }
                 next = json.has("parent") ? json.get("parent").getAsString() : null;
             }
-            if (elementsOwner == null) return none;
+            if (owner == null) return flat; // flat item: fine in the fixed context
 
-            // The middle of the box around every element, in blocks (the elements are in sixteenths).
+            // The box around every element, in sixteenths.
             float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
             float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-            JsonArray elements = elementsOwner.getAsJsonArray("elements");
-            for (JsonElement element : elements) {
+            for (JsonElement element : owner.getAsJsonArray("elements")) {
                 JsonArray from = element.getAsJsonObject().getAsJsonArray("from");
                 JsonArray to = element.getAsJsonObject().getAsJsonArray("to");
                 for (int i = 0; i < 3; i++) {
@@ -68,45 +86,70 @@ final class ModelPivot {
                     max[i] = Math.max(max[i], Math.max(from.get(i).getAsFloat(), to.get(i).getAsFloat()));
                 }
             }
-            Vector3f center = new Vector3f((min[0] + max[0]) / 32f, (min[1] + max[1]) / 32f, (min[2] + max[2]) / 32f);
+            float longest = Math.max(max[0] - min[0], Math.max(max[1] - min[1], max[2] - min[2])) / 16f;
+            if (longest <= 0f) return flat;
 
-            // What the game does for the fixed context: translate, rotate, scale, then move the model's middle to 0.
-            Vector3f translation = vector(fixed, "translation", 0f).div(16f);
-            Vector3f rotation = vector(fixed, "rotation", 0f);
-            Vector3f scale = vector(fixed, "scale", 1f);
-            Quaternionf turn = new Quaternionf().rotationXYZ((float) Math.toRadians(rotation.x),
-                    (float) Math.toRadians(rotation.y), (float) Math.toRadians(rotation.z));
-            return center.sub(0.5f, 0.5f, 0.5f).mul(scale).rotate(turn).add(translation);
+            // Model space is a 16-unit cube whose middle is drawn at the display's origin.
+            Vector3f center = new Vector3f((min[0] + max[0]) / 32f - 0.5f, (min[1] + max[1]) / 32f - 0.5f,
+                    (min[2] + max[2]) / 32f - 0.5f);
+            float scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, TARGET_BLOCKS / longest));
+            return new Fit(ItemDisplay.ItemDisplayTransform.NONE, center, scale);
         } catch (RuntimeException e) {
-            return none; // a model this can't make sense of is simply not corrected
+            return flat; // a model this can't make sense of is simply not corrected
         }
     }
 
-    private static Vector3f vector(JsonObject owner, String name, float fallback) {
-        if (owner == null || !owner.has(name)) return new Vector3f(fallback, fallback, fallback);
-        JsonArray array = owner.getAsJsonArray(name);
-        return new Vector3f(array.get(0).getAsFloat(), array.get(1).getAsFloat(), array.get(2).getAsFloat());
+    /**
+     * The model an item shows in the {@code fixed} context while idle (not in use, not drawn, not cast), following
+     * the item definition the way the game does: a {@code display_context} select picks its fixed case or its
+     * fallback, a condition takes its {@code on_false}, a range dispatch its fallback.
+     */
+    private static String resolve(JsonElement node) {
+        if (node == null || !node.isJsonObject()) return null;
+        JsonObject object = node.getAsJsonObject();
+        String type = object.has("type") ? object.get("type").getAsString() : "";
+        switch (type) {
+            case "minecraft:model":
+                return object.has("model") && object.get("model").isJsonPrimitive() ? object.get("model").getAsString() : null;
+            case "minecraft:condition":
+                return resolve(object.get("on_false"));
+            case "minecraft:select": {
+                boolean contextSelect = object.has("property")
+                        && "minecraft:display_context".equals(object.get("property").getAsString());
+                if (contextSelect && object.has("cases")) {
+                    for (JsonElement entry : object.getAsJsonArray("cases")) {
+                        JsonObject option = entry.getAsJsonObject();
+                        if (option.has("when") && matches(option.get("when"), "fixed")) return resolve(option.get("model"));
+                    }
+                }
+                return resolve(object.get("fallback"));
+            }
+            case "minecraft:range_dispatch": {
+                String fallback = resolve(object.get("fallback"));
+                if (fallback != null) return fallback;
+                if (object.has("entries") && !object.getAsJsonArray("entries").isEmpty()) {
+                    return resolve(object.getAsJsonArray("entries").get(0).getAsJsonObject().get("model"));
+                }
+                return null;
+            }
+            case "minecraft:composite":
+                if (object.has("models") && !object.getAsJsonArray("models").isEmpty()) {
+                    return resolve(object.getAsJsonArray("models").get(0));
+                }
+                return null;
+            default:
+                return null;
+        }
     }
 
-    /** The first {@code minecraft:model} an items definition points to (bows and the like have several). */
-    private static String modelOf(JsonElement node) {
-        if (node.isJsonObject()) {
-            JsonObject object = node.getAsJsonObject();
-            if (object.has("type") && object.has("model") && object.get("model").isJsonPrimitive()
-                    && "minecraft:model".equals(object.get("type").getAsString())) {
-                return object.get("model").getAsString();
+    private static boolean matches(JsonElement when, String value) {
+        if (when.isJsonArray()) {
+            for (JsonElement entry : when.getAsJsonArray()) {
+                if (value.equals(entry.getAsString())) return true;
             }
-            for (String key : object.keySet()) {
-                String found = modelOf(object.get(key));
-                if (found != null) return found;
-            }
-        } else if (node.isJsonArray()) {
-            for (JsonElement child : node.getAsJsonArray()) {
-                String found = modelOf(child);
-                if (found != null) return found;
-            }
+            return false;
         }
-        return null;
+        return when.isJsonPrimitive() && value.equals(when.getAsString());
     }
 
     /** {@code customplugin:item/name}; models of other namespaces (vanilla parents) are not in the plugin. */
