@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "customplugin:santa"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "customplugin:santa"
+      }
+    ]
+  }
+}

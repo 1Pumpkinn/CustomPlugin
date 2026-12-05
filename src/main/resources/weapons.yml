@@ -17,76 +17,100 @@ weapons:
   tideblade:
     tier: 3
     price: 8
+    points: 1
   petalblade:
     tier: 3
     price: 16
+    points: 1
   shadowdagger:
-    tier: 1
-    price: 16
+    tier: 3
+    price: 12
+    points: 1
   tempesttrident:
     tier: 2
     price: 24
+    points: 2
   hat:
     tier: 2
     price: 32
+    points: 2
   tricksterbow:
     tier: 2
     price: 32
+    points: 2
   huntersbow:
     tier: 3
     price: 16
+    points: 1
   queenbeecrossbow:
-    tier: 2
-    price: 32
+    tier: 3
+    price: 24
+    points: 1
   plaguescythe:
     tier: 2
     price: 48
+    points: 2
   zeusdisc:
     tier: 2
     price: 48
+    points: 2
   frostspear:
     tier: 1
     price: 48
+    points: 3
   volcanicaxe:
     tier: 2
     price: 48
+    points: 2
   titanaxe:
     tier: 2
     price: 32
+    points: 2
   bloodthirstscythe:
     tier: 1
     price: 72
+    points: 3
   metalicmace:
     tier: 1
     price: 80
+    points: 3
   skullbash:
     tier: 2
     price: 40
+    points: 2
   soultotem:
     tier: 1
     price: 64
+    points: 3
   molerminer:
     tier: 2
     price: 32
+    points: 2
   magneticdisc:
     tier: 2
     price: 48
+    points: 2
   axeblade:
     tier: 3
     price: 16
+    points: 1
   firewhip:
     tier: 3
     price: 24
+    points: 1
   enderrod:
     tier: 3
     price: 24
+    points: 1
   # Christmas weapon: not sold in /shop (see CustomWeapon#soldInShop), only found in events and rewards.
   peppermintcutlass:
     tier: 3
     price: 16
+    points: 1
   mimic:
     tier: 1
     price: 64
+    points: 3
   # Turtle Shell armor: 1 weapon point per piece, but only 2 for the full set (see weapon-limit.sets).
   turtlehelmet:
     tier: 2
@@ -103,6 +127,12 @@ weapons:
   turtleboots:
     tier: 2
     price: 48
+    points: 1
+
+  # Santa armor: 1 weapon point per piece, but only 2 for the full set (see weapon-limit.sets). Not sold in the armor shop.
+  santahat:
+    tier: 2
+    price: 32
     points: 1
 
 # Weapon points. Every custom weapon in a player's inventory costs points, depending on its tier (see weapons above).
@@ -131,6 +161,11 @@ weapon-limit:
     turtlearmor:
       name: Turtle Shell armor
       weapons: [turtlehelmet, turtlechestplate, turtleleggings, turtleboots]
+      points: 2
+    # The other pieces don't exist yet: until they do nobody can carry the whole set, so only the hat counts (1 point).
+    santaarmor:
+      name: Santa armor
+      weapons: [santahat, santachestplate, santaleggings, santaboots]
       points: 2
   # Tier for any weapon with no tier under weapons (new weapons stay expensive until you place them).
   default-tier: 1

@@ -91,6 +91,8 @@ import net.rose.customPlugin.weapon.firewhip.FireWhip;
 import net.rose.customPlugin.weapon.tideblade.TideBlade;
 import net.rose.customPlugin.weapon.tricksterbow.TricksterBow;
 import net.rose.customPlugin.weapon.titanaxe.TitanAxe;
+import net.rose.customPlugin.weapon.santahat.SantaHat;
+import net.rose.customPlugin.weapon.santahat.SantaHatListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customPlugin.weapon.volcanicaxe.VolcanicAxe;
@@ -112,6 +114,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SpawnZoneListener spawnZoneListener;
     private WeaponReturns weaponReturns;
     private TurtleArmorListener turtleListener;
+    private SantaHatListener santaListener;
     private AdventCalendar adventCalendar;
     private ContractManager contractManager;
     private EventManager eventManager;
@@ -187,6 +190,7 @@ public final class CustomPlugin extends JavaPlugin {
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
+        SantaHat santaHat = weaponManager.register(new SantaHat(this));
         // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken, id -> {
@@ -199,6 +203,8 @@ public final class CustomPlugin extends JavaPlugin {
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
         this.turtleListener = new TurtleArmorListener(this, turtleArmor, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(turtleListener, this);
+        this.santaListener = new SantaHatListener(this, santaHat, weaponLimit);
+        getServer().getPluginManager().registerEvents(santaListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         weaponManager.offhandRouter().disableHandWhen(
@@ -267,7 +273,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         // The armor shop: the same menu, for armor only. Opened by its own NPC, never typed.
         ShopMenu armorShopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Armor Shop", "armor piece",
-                id -> shopCategoryOf(id) == ShopCategory.ARMOR);
+                id -> shopCategoryOf(id) == ShopCategory.ARMOR && soldInShop(id));
         getServer().getPluginManager().registerEvents(armorShopMenu, this);
         PluginCommand armorShopCommand = getCommand("armorshop");
         if (armorShopCommand != null) {
@@ -442,6 +448,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (spawnZoneListener != null) spawnZoneListener.shutdown();
         if (weaponLimit != null) weaponLimit.shutdown();
         if (turtleListener != null) turtleListener.shutdown();
+        if (santaListener != null) santaListener.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.
