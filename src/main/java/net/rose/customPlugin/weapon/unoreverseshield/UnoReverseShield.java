@@ -22,8 +22,8 @@ public final class UnoReverseShield extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Set the health of the enemy you are looking at to however much health you have, needs 5+ hearts ("
-                        + UnoReverseShieldListener.COOLDOWN_MS / 1000 + "s cooldown)"),
-                Ability.passive("While blocking, enemies who hit the shield take half the damage they would deal"));
+                        + UnoReverseShieldListener.COOLDOWN_MS / 1000 + "s cooldown; double tap F to move the shield between your main hand and offhand)"),
+                Ability.passive("While blocking, enemies who hit the shield take half the damage that hit would do to them, counting their own armor"));
     }
 
     @Override
