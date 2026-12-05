@@ -103,11 +103,11 @@ public final class AxeBlade extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 3;
+        return 2;
     }
 
     @Override
     public int defaultPrice() {
-        return 16;
+        return 24;
     }
 }

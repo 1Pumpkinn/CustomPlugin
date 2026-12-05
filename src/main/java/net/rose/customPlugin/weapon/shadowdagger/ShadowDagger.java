@@ -49,11 +49,11 @@ public final class ShadowDagger extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 1;
+        return 3;
     }
 
     @Override
     public int defaultPrice() {
-        return 16;
+        return 8;
     }
 }

@@ -46,6 +46,6 @@ public final class UnoReverseShield extends CustomWeapon {
 
     @Override
     public int defaultPrice() {
-        return 48;
+        return 32;
     }
 }

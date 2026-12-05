@@ -51,11 +51,11 @@ public final class QueenBeeCrossbow extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 2;
+        return 3;
     }
 
     @Override
     public int defaultPrice() {
-        return 32;
+        return 16;
     }
 }

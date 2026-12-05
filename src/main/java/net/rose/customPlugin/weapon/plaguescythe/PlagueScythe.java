@@ -43,11 +43,11 @@ public final class PlagueScythe extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 2;
+        return 3;
     }
 
     @Override
     public int defaultPrice() {
-        return 48;
+        return 16;
     }
 }

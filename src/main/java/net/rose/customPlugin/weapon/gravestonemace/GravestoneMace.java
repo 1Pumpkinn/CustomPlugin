@@ -32,7 +32,7 @@ public final class GravestoneMace extends CustomWeapon {
                 Ability.passive("Hitting something with the mace gives it Slowness for "
                         + GravestoneMaceListener.SLOW_TICKS / 20 + "s"),
                 Ability.offhand("Summon a gravestone in front of you: it deals " + (int) (Gravestones.DAMAGE / 2)
-                        + " hearts and knocks enemies back, then stands for " + Gravestones.STAND_TICKS / 20
+                        + " hearts and knocks enemies back, stays there for " + Gravestones.STAND_TICKS / 20
                         + "s and blocks movement (" + GravestoneMaceListener.GRAVESTONE_COOLDOWN_MS / 1000
                         + "s cooldown)"),
                 Ability.use("Leap into the air and slam down, rooting the players you hit for "
@@ -80,6 +80,6 @@ public final class GravestoneMace extends CustomWeapon {
 
     @Override
     public int defaultPrice() {
-        return 80;
+        return 128;
     }
 }
