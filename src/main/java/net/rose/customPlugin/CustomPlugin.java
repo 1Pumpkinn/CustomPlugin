@@ -18,6 +18,9 @@ import net.rose.customPlugin.killeffect.SoulEffect;
 import net.rose.customPlugin.events.capture.CapturePoint;
 import net.rose.customPlugin.events.supplydrop.SupplyDrop;
 import net.rose.customPlugin.util.WeaponRewards;
+import net.rose.customPlugin.warp.WarpCommand;
+import net.rose.customPlugin.warp.WarpListener;
+import net.rose.customPlugin.warp.WarpManager;
 import net.rose.customPlugin.weapon.peppermintcutlass.PeppermintCutlass;
 import net.rose.customPlugin.events.advent.AdventCalendar;
 import net.rose.customPlugin.events.advent.AdventCommand;
@@ -122,6 +125,7 @@ public final class CustomPlugin extends JavaPlugin {
     private ContractManager contractManager;
     private EventManager eventManager;
     private KillEffects killEffects;
+    private WarpManager warpManager;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -429,6 +433,16 @@ public final class CustomPlugin extends JavaPlugin {
             killEffectCommand.setExecutor(killEffectExecutor);
             killEffectCommand.setTabCompleter(killEffectExecutor);
         }
+
+        // Warps: /warp <name> teleports after a countdown (warp.delay-seconds in config.yml) during which you can't move.
+        this.warpManager = new WarpManager(this);
+        getServer().getPluginManager().registerEvents(new WarpListener(warpManager), this);
+        PluginCommand warpCommand = getCommand("warp");
+        if (warpCommand != null) {
+            WarpCommand warpExecutor = new WarpCommand(warpManager);
+            warpCommand.setExecutor(warpExecutor);
+            warpCommand.setTabCompleter(warpExecutor);
+        }
     }
 
     /** Whether the shop may list this id (seasonal weapons such as the Peppermint Cutlass are not sold). */
@@ -451,6 +465,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
+        if (warpManager != null) warpManager.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();

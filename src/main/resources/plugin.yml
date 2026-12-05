@@ -105,6 +105,11 @@ commands:
     aliases: [ killeffects ]
     permission: customplugin.killeffect
 
+  warp:
+    description: Warp to a saved location after a countdown (you can't move while warping)
+    usage: /warp <name|list|set <name>|delete <name>>
+    permission: customplugin.warp
+
 permissions:
   customplugin.spawnzone:
     description: Allows /spawnzone
@@ -153,6 +158,12 @@ permissions:
     default: op
   customplugin.eventticket.admin:
     description: Allows /eventticket (hand out Event Tickets)
+    default: op
+  customplugin.warp:
+    description: Allows /warp <name> and /warp list
+    default: true
+  customplugin.warp.admin:
+    description: Allows /warp set and /warp delete
     default: op
   customplugin.killeffect:
     description: Allows /killeffect (you still need the permission of an effect to have it)

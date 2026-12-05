@@ -54,3 +54,10 @@ config-version: 4
 # with /killeffect preview <name>.
 kill-effects:
   enabled: true
+
+# Warps: /warp <name> teleports you to a saved warp after a countdown, during which you can't move. Admins save warps
+# with /warp set <name> (where they stand) and remove them with /warp delete <name>; they are kept in warps.yml.
+# Taking damage, being teleported by something else, dying or leaving cancels the warp in progress.
+warp:
+  # Seconds the countdown lasts (0 warps instantly).
+  delay-seconds: 10
