@@ -38,6 +38,9 @@ weapons:
   queenbeecrossbow:
     tier: 2
     price: 32
+  plaguescythe:
+    tier: 2
+    price: 48
   zeusdisc:
     tier: 2
     price: 48

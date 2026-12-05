@@ -69,6 +69,7 @@ import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
 import net.rose.customPlugin.weapon.hat.Hat;
 import net.rose.customPlugin.weapon.huntersbow.HuntersBow;
+import net.rose.customPlugin.weapon.plaguescythe.PlagueScythe;
 import net.rose.customPlugin.weapon.queenbeecrossbow.QueenBeeCrossbow;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.rose.customPlugin.weapon.killtoken.KillTokenListener;
@@ -172,6 +173,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new Hat(this));
         weaponManager.register(new HuntersBow(this));
         weaponManager.register(new QueenBeeCrossbow(this));
+        weaponManager.register(new PlagueScythe(this));
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));

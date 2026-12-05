@@ -1,0 +1,161 @@
+package net.rose.customPlugin.weapon.plaguescythe;
+
+import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.target.Targets;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Plague Scythe's tether: the nearest player or mob to the owner is bound to them for {@link #DURATION_TICKS}.
+ * They are pulled back whenever they get further than {@link #LEASH} blocks from the owner (an ender pearl or anything
+ * else that throws them far away snaps them back next to the owner) and are poisoned for the whole time. Mobs that
+ * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
+ * poison would. It ends early when the owner dies or leaves, or the tethered one dies, leaves, changes world, enters
+ * the spawn zone or is no longer a valid target.
+ */
+public final class PlagueTether {
+
+    public static final int DURATION_TICKS = 10 * 20;
+    public static final double LEASH = 6.0;
+    private static final double FIND_RANGE = 15.0;
+    private static final double SNAP_DISTANCE = 12.0;        // further than this and a pull is not enough
+    private static final double MAX_PULL = 1.0;              // blocks per tick
+    private static final int LINE_EVERY_TICKS = 5;
+    private static final double LINE_SPACING = 1.0;
+    private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health every 25 ticks
+    private static final double POISON_DAMAGE = 1.0;
+
+    private final JavaPlugin plugin;
+    private final Map<UUID, Tether> tethers = new HashMap<>(); // owner -> tether
+
+    public PlagueTether(JavaPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    /** Tethers the nearest valid player or mob. False (nothing happens) if there is none in range. */
+    public boolean start(Player owner) {
+        LivingEntity victim = owner.getWorld().getNearbyLivingEntities(owner.getLocation(), FIND_RANGE).stream()
+                .filter(e -> Targets.isValidTarget(owner, e))
+                .min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(owner.getLocation())))
+                .orElse(null);
+        if (victim == null) return false;
+
+        Tether old = tethers.get(owner.getUniqueId());
+        if (old != null) old.end();
+        Tether tether = new Tether(owner, victim);
+        tethers.put(owner.getUniqueId(), tether);
+        tether.runTaskTimer(plugin, 1L, 1L);
+
+        // false when the victim can't be poisoned: the tether then deals the damage itself.
+        tether.poisoned = victim.addPotionEffect(new PotionEffect(PotionEffectType.POISON, DURATION_TICKS, 0));
+        victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_WITCH_THROW, SoundCategory.PLAYERS, 1f, 0.7f);
+        return true;
+    }
+
+    /** Ends every tether the player is part of (as owner or as the tethered one). */
+    public void endFor(Player player) {
+        for (Tether tether : new ArrayList<>(tethers.values())) {
+            if (tether.owner.getUniqueId().equals(player.getUniqueId())
+                    || tether.victim.getUniqueId().equals(player.getUniqueId())) {
+                tether.end();
+            }
+        }
+    }
+
+    public void endAll() {
+        for (Tether tether : new ArrayList<>(tethers.values())) tether.end();
+        tethers.clear();
+    }
+
+    private static Location centre(LivingEntity entity) {
+        return entity.getLocation().add(0, entity.getHeight() * 0.5, 0);
+    }
+
+    private final class Tether extends BukkitRunnable {
+        private final Player owner;
+        private final LivingEntity victim;
+        private boolean poisoned = true;
+        private int ticks = 0;
+        private boolean ended = false;
+
+        private Tether(Player owner, LivingEntity victim) {
+            this.owner = owner;
+            this.victim = victim;
+        }
+
+        @Override
+        public void run() {
+            if (ticks++ >= DURATION_TICKS
+                    || !owner.isOnline() || owner.isDead()
+                    || Targets.isGone(victim) || !Targets.isValidTarget(owner, victim)
+                    || !owner.getWorld().equals(victim.getWorld())) {
+                end();
+                return;
+            }
+
+            Location from = centre(owner);
+            Location to = centre(victim);
+            double distance = from.distance(to);
+            if (distance > LEASH) {
+                if (distance > SNAP_DISTANCE) {
+                    snapBack(from, to);
+                } else {
+                    Vector pull = from.toVector().subtract(to.toVector()).normalize()
+                            .multiply(Math.min(MAX_PULL, 0.25 + (distance - LEASH) * 0.35));
+                    victim.setVelocity(pull);
+                }
+            }
+            if (!poisoned && ticks % POISON_INTERVAL_TICKS == 0 && victim.getHealth() > POISON_DAMAGE) {
+                TrueDamage.apply(victim, POISON_DAMAGE, owner);
+            }
+            if (ticks % LINE_EVERY_TICKS == 0) drawLine(from, centre(victim));
+        }
+
+        /** Thrown far away (ender pearl, a big knockback...): back next to the owner, on the line they were on if that is free. */
+        private void snapBack(Location from, Location to) {
+            Vector dir = to.toVector().subtract(from.toVector()).normalize();
+            Location spot = owner.getLocation().add(dir.multiply(LEASH * 0.8));
+            spot.setYaw(victim.getLocation().getYaw());
+            spot.setPitch(victim.getLocation().getPitch());
+            boolean free = spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable();
+            victim.teleport(free ? spot : owner.getLocation());
+            victim.setFallDistance(0f);
+        }
+
+        private void drawLine(Location from, Location to) {
+            World world = from.getWorld();
+            Vector delta = to.toVector().subtract(from.toVector());
+            double length = delta.length();
+            if (length < 0.1) return;
+            Vector step = delta.clone().normalize().multiply(LINE_SPACING);
+            Location point = from.clone();
+            for (double travelled = 0; travelled < length; travelled += LINE_SPACING) {
+                world.spawnParticle(Particle.COPPER_FIRE_FLAME, point, 1, 0, 0, 0, 0);
+                point.add(step);
+            }
+        }
+
+        private void end() {
+            if (ended) return;
+            ended = true;
+            tethers.remove(owner.getUniqueId(), this);
+            if (!isCancelled()) cancel();
+        }
+    }
+}
