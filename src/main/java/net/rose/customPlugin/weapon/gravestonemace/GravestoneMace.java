@@ -35,7 +35,7 @@ public final class GravestoneMace extends CustomWeapon {
                         + " hearts and knocks enemies back, stays there for " + Gravestones.STAND_TICKS / 20
                         + "s and blocks movement (" + GravestoneMaceListener.GRAVESTONE_COOLDOWN_MS / 1000
                         + "s cooldown)"),
-                Ability.use("Leap into the air and slam down, rooting the players you hit for "
+                Ability.of("Sneak + Offhand", "Leap into the air and slam down, rooting the players you hit for "
                         + LeapSlam.ROOT_TICKS / 20 + "s (" + GravestoneMaceListener.SLAM_COOLDOWN_MS / 1000
                         + "s cooldown)"));
     }

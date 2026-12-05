@@ -2,11 +2,8 @@ package net.rose.customPlugin.weapon.gravestonemace;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -14,14 +11,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /**
- * Gravestone Mace: a mace hit slows the target, F summons a gravestone ({@link Gravestones}) and right-click leaps and
+ * Gravestone Mace: a mace hit slows the target, F summons a gravestone ({@link Gravestones}) and sneaking + F leaps and
  * slams ({@link LeapSlam}), which roots the players it hits ({@link RootEffect}).
  */
 public final class GravestoneMaceListener extends AbilityListener<GravestoneMace> {
@@ -46,30 +42,21 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         this.roots = roots;
     }
 
+    /** F summons the gravestone; sneaking + F leaps and slams. The swap itself is always cancelled. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
+        if (sneaking) {
+            if (limitDisabled(player, EquipmentSlot.HAND)) return; // the right-click it replaces had this check
+            if (slam.isActive(player) || !ready(player, SLAM_ID)) return;
+
+            slam.start(player);
+            startCooldown(player, SLAM_ID, "Grave Slam", BossBar.Color.PURPLE, SLAM_COOLDOWN_MS);
+            return;
+        }
         if (!ready(player, GRAVESTONE_ID)) return;
 
         gravestones.summon(player);
         startCooldown(player, GRAVESTONE_ID, "Gravestone", BossBar.Color.WHITE, GRAVESTONE_COOLDOWN_MS);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEvent event) {
-        if (!RightClick.isUse(event) || event.getHand() != EquipmentSlot.HAND) return;
-        if (!weapon.isWeapon(event.getItem())) return;
-
-        Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR) return;
-        if (limitDisabled(player, EquipmentSlot.HAND)) return;
-        if (AbilityZone.contains(player)) return;
-        if (RightClick.yieldsToBlock(event)) return;
-
-        event.setCancelled(true);
-        if (slam.isActive(player) || !ready(player, SLAM_ID)) return;
-
-        slam.start(player);
-        startCooldown(player, SLAM_ID, "Grave Slam", BossBar.Color.PURPLE, SLAM_COOLDOWN_MS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
