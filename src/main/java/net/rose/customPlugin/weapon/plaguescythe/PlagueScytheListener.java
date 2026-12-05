@@ -25,8 +25,6 @@ public final class PlagueScytheListener extends AbilityListener<PlagueScythe> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, TETHER_ID)) return; // the boss bar already shows the time left
         if (!tether.start(player)) {
-            // Nobody to tether, so the cooldown is not spent.
-            player.sendActionBar(Component.text("No player nearby", NamedTextColor.GRAY));
             return;
         }
         startCooldown(player, TETHER_ID, "Plague Tether", BossBar.Color.GREEN, COOLDOWN_MS);

@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.plaguescythe;
 
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -16,13 +17,12 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Plague Scythe's tether: the nearest player or mob to the owner is bound to them for {@link #DURATION_TICKS}.
+ * The Plague Scythe's tether: the player or mob the owner is looking at is bound to them for {@link #DURATION_TICKS}.
  * They are pulled back whenever they get further than {@link #LEASH} blocks from the owner (an ender pearl or anything
  * else that throws them far away snaps them back next to the owner) and are poisoned for the whole time. Mobs that
  * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
@@ -33,7 +33,8 @@ public final class PlagueTether {
 
     public static final int DURATION_TICKS = 10 * 20;
     public static final double LEASH = 6.0;
-    private static final double FIND_RANGE = 15.0;
+    private static final double AIM_RANGE = 20.0;            // how far away the target can be
+    private static final double AIM_RAY_SIZE = 0.5;          // the crosshair has to be on the target, the first one it touches is tethered
     private static final double SNAP_DISTANCE = 12.0;        // further than this and a pull is not enough
     private static final double MAX_PULL = 1.0;              // blocks per tick
     private static final int LINE_EVERY_TICKS = 5;
@@ -48,12 +49,9 @@ public final class PlagueTether {
         this.plugin = plugin;
     }
 
-    /** Tethers the nearest valid player or mob. False (nothing happens) if there is none in range. */
+    /** Tethers the valid player or mob under the owner's crosshair. False (nothing happens) if there is none. */
     public boolean start(Player owner) {
-        LivingEntity victim = owner.getWorld().getNearbyLivingEntities(owner.getLocation(), FIND_RANGE).stream()
-                .filter(e -> Targets.isValidTarget(owner, e))
-                .min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(owner.getLocation())))
-                .orElse(null);
+        LivingEntity victim = Aim.lookedAt(owner, AIM_RANGE, AIM_RAY_SIZE);
         if (victim == null) return false;
 
         Tether old = tethers.get(owner.getUniqueId());
