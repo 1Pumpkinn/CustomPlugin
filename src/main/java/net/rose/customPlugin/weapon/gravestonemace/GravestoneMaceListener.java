@@ -27,8 +27,8 @@ import org.bukkit.potion.PotionEffectType;
 public final class GravestoneMaceListener extends AbilityListener<GravestoneMace> {
 
     public static final int SLOW_TICKS = 5 * 20;
-    public static final long GRAVESTONE_COOLDOWN_MS = 20_000;
-    public static final long SLAM_COOLDOWN_MS = 25_000;
+    public static final long GRAVESTONE_COOLDOWN_MS = 60_000;
+    public static final long SLAM_COOLDOWN_MS = 30_000;
 
     private static final int SLOW_AMPLIFIER = 0;
     private static final String GRAVESTONE_ID = "gravestone";
