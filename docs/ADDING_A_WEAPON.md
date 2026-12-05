@@ -59,7 +59,7 @@ public final class MyBow extends CustomWeapon {
 |--------------------------------|-------------------------------------------------------------------------------|
 | `abilities()`                  | The lore lines. `Ability.offhand / passive / use / of(trigger, text)`.        |
 | `createListener(ctx)`          | Your abilities. Return `null` if the weapon has none.                         |
-| `defaultTier()` / `defaultPrice()` | Written to `weapons.yml` the first time (defaults: tier 2, price 32). The server owner edits them there afterwards. |
+| `defaultTier()` / `defaultPrice()` / `defaultPoints()` | The weapon's defaults live here, not in the jar's `weapons.yml`. They are copied into the server's `weapons.yml` wherever it has no value (defaults: tier 2, price 32, points -1 = what the tier costs), and the server owner edits them there afterwards; their value always wins. |
 | `meleeDamage()` / `attackSpeed()` | The weapon's hit and swing speed, replacing whatever the base item had (a netherite axe is 10 damage, a sword 1.6 attacks/s). Leave both out to keep the base item's. `applyMelee(meta, damage, speed)` does the same on a meta you build yourself. |
 | `customize(ItemMeta)`          | Attributes, flags, unbreakable, etc.                                          |
 | `finish(ItemStack)`            | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
@@ -167,8 +167,9 @@ online and loaded on `/customplugin reload`. For anything else a new copy gets (
 Behavior that lives in a listener reads the item in hand each time, so it already applies to every copy. A data
 component (like the Axe Blade's cobweb mining rule) is set in `finish` and added to old copies with an upgrade version.
 
-If you change a weapon's default tier, price or points in code or in the plugin's `weapons.yml`, `WeaponDefaultsSync`
-moves a server's value along with it, unless the server owner set a different value.
+If you change a weapon's `defaultTier()`, `defaultPrice()` or `defaultPoints()`, `WeaponDefaultsSync` moves a server's
+value along with it, unless the server owner set a different value. There is nothing to change in the jar's
+`weapons.yml`: it holds no per-weapon entries.
 
 ## 6. Check before you ship: the leak checklist
 

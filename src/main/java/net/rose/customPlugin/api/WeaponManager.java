@@ -18,7 +18,7 @@ import java.util.Locale;
  * <ol>
  *   <li>/weapon command, shop and lore refresher ({@link WeaponRegistry});</li>
  *   <li>weapon limit, legendary death notice, dropped-item beacon ({@link Legendaries});</li>
- *   <li>a {@code weapons.<id>} entry (tier, price) in config.yml if the server does not have one yet;</li>
+ *   <li>the weapon's {@code weapons.<id>} defaults (tier, price, points) in weapons.yml for whatever the server does not set;</li>
  *   <li>the weapon's listener, if it has one.</li>
  * </ol>
  * Register weapons in onEnable before anything that scans for them (the dropped-item beacon, the shop).
@@ -32,6 +32,7 @@ public final class WeaponManager {
     private final OffhandRouter offhandRouter = new OffhandRouter();
     private final LastUsedWeapons lastUsed = new LastUsedWeapons();
     private final List<CustomWeapon> weapons = new ArrayList<>();
+    private boolean configDirty;
 
     public WeaponManager(JavaPlugin plugin, Legendaries legendaries, WeaponRegistry registry,
                          CooldownBars cooldowns, DeathMessages deaths) {
@@ -55,7 +56,7 @@ public final class WeaponManager {
         legendaries.register(weapon.key(), id, weapon.displayName(), weapon.color());
         context.deaths().register(weapon.key().getKey(), weapon.displayName(), weapon.color(), weapon.deathMessages());
         registry.register(id, weapon::create);
-        addConfigDefaults(weapon);
+        fillConfigDefaults(weapon);
 
         Listener listener = weapon.createListener(context);
         if (listener != null) {
@@ -99,19 +100,33 @@ public final class WeaponManager {
         }
     }
 
-    /** Writes the weapon's tier and price into config.yml when the server has no entry for it yet. */
-    private void addConfigDefaults(CustomWeapon weapon) {
+    /**
+     * Makes weapons.yml a copy of the weapons' own defaults, for every value it does not have yet: values already in the
+     * file (the server owner's, or an earlier copy of the defaults) are never touched. Saves once if anything was added.
+     */
+    public void installConfigDefaults() {
+        for (CustomWeapon weapon : weapons) fillConfigDefaults(weapon);
+        if (configDirty) {
+            plugin.saveConfig();
+            configDirty = false;
+        }
+    }
+
+    /** Sets the weapon's missing tier, price and points in memory (the caller saves). */
+    private void fillConfigDefaults(CustomWeapon weapon) {
         FileConfiguration config = plugin.getConfig();
         String base = "weapons." + weapon.id();
-        boolean changed = false;
         if (!config.isSet(base + ".tier")) {
             config.set(base + ".tier", weapon.defaultTier());
-            changed = true;
+            configDirty = true;
         }
         if (!config.isSet(base + ".price")) {
             config.set(base + ".price", weapon.defaultPrice());
-            changed = true;
+            configDirty = true;
         }
-        if (changed) plugin.saveConfig();
+        if (weapon.defaultPoints() >= 0 && !config.isSet(base + ".points")) {
+            config.set(base + ".points", weapon.defaultPoints());
+            configDirty = true;
+        }
     }
 }

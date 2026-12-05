@@ -80,9 +80,21 @@ public abstract class CustomWeapon {
         return null;
     }
 
-    /** Tier written to config.yml the first time the weapon is registered (the server owner can change it afterwards). */
+    /**
+     * Tier written to weapons.yml when it has no tier for this weapon. The code is where a weapon's defaults live: weapons.yml
+     * starts as a copy of them, and whatever the server owner changes there wins from then on.
+     */
     public int defaultTier() {
         return 2;
+    }
+
+    /**
+     * Weapon points written to weapons.yml when it has none for this weapon. -1 (the default) writes nothing, so the weapon
+     * costs what its tier costs ({@code weapon-limit.tier-points}); return a number for a weapon that costs something else
+     * (armor pieces).
+     */
+    public int defaultPoints() {
+        return -1;
     }
 
     /** Which shop sells this: the weapon shop (default) or the armor shop. Armor is never in the weapon shop. */
@@ -107,7 +119,7 @@ public abstract class CustomWeapon {
         return false;
     }
 
-    /** Shop price in kill tokens written to config.yml the first time the weapon is registered. */
+    /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */
     public int defaultPrice() {
         return 32;
     }

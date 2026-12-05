@@ -195,7 +195,9 @@ public final class CustomPlugin extends JavaPlugin {
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         SantaHat santaHat = weaponManager.register(new SantaHat(this));
-        // A default tier, price or points that an update changed is carried into config.yml (unless the server set its own).
+        // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
+        weaponManager.installConfigDefaults();
+        // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken, id -> {
             CustomWeapon weapon = weaponManager.byId(id);
@@ -249,7 +251,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         PluginCommand reloadCommand = getCommand("customplugin");
         if (reloadCommand != null) {
-            ReloadCommand reload = new ReloadCommand(this, loreRefresher::refreshAll);
+            ReloadCommand reload = new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll);
             reloadCommand.setExecutor(reload);
             reloadCommand.setTabCompleter(reload);
         }

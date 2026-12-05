@@ -51,11 +51,15 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
     private static final String KEPT_SECTION = "resource-pack";
 
     private final JavaPlugin plugin;
+    private final Runnable installWeaponDefaults;
     private final IntSupplier refreshWeapons;
 
-    /** @param refreshWeapons brings every existing weapon up to date and returns how many stacks it changed */
-    public ReloadCommand(JavaPlugin plugin, IntSupplier refreshWeapons) {
+    /**
+     * @param installWeaponDefaults writes the weapons' own tier, price and points into weapons.yml wherever it has none
+     * @param refreshWeapons brings every existing weapon up to date and returns how many stacks it changed */
+    public ReloadCommand(JavaPlugin plugin, Runnable installWeaponDefaults, IntSupplier refreshWeapons) {
         this.plugin = plugin;
+        this.installWeaponDefaults = installWeaponDefaults;
         this.refreshWeapons = refreshWeapons;
     }
 
@@ -64,6 +68,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         String action = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
         if (action.equals("reload")) {
             plugin.reloadConfig();
+            installWeaponDefaults.run();
             int updated = applyToServer();
             send(sender, "Config files reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
                     NamedTextColor.GREEN);
@@ -115,6 +120,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             send(sender, "Could not read the default config from the plugin jar, nothing was changed.", NamedTextColor.RED);
             return;
         }
+        installWeaponDefaults.run();
         int updated = applyToServer();
         send(sender, (target.equals("all") ? "The config files are" : "'" + target + "' is") + " back to the defaults (old one saved as "
                 + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN);
@@ -151,6 +157,9 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
     private boolean resetSection(String section) {
         YamlConfiguration defaults = ConfigFiles.jarDefaults(plugin);
         ConfigurationSection defaultSection = defaults.getConfigurationSection(section);
+        // The weapons' own defaults live in code, so weapons.yml in the jar has no weapons section (they are written back
+        // right after the reset).
+        if (defaultSection == null && section.equals("weapons")) defaultSection = new YamlConfiguration();
         if (defaultSection == null) return false;
 
         FileConfiguration config = plugin.getConfig();

@@ -30,4 +30,14 @@ public final class HuntersBow extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new HuntersBowListener(context, this);
     }
+
+    @Override
+    public int defaultTier() {
+        return 3;
+    }
+
+    @Override
+    public int defaultPrice() {
+        return 16;
+    }
 }

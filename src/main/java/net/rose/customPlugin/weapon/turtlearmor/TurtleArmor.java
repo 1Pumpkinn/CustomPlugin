@@ -192,12 +192,18 @@ public final class TurtleArmor {
 
         @Override
         public int defaultTier() {
-            return 3;
+            return 2;
         }
 
         @Override
         public int defaultPrice() {
             return 48;
+        }
+
+        /** One point per piece (the full set is cheaper, see weapon-limit.sets). */
+        @Override
+        public int defaultPoints() {
+            return 1;
         }
     }
 }
