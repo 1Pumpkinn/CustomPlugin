@@ -78,6 +78,10 @@ weapons:
     tier: 2
     price: 40
     points: 2
+  unoreverseshield:
+    tier: 2
+    price: 48
+    points: 2
   soultotem:
     tier: 1
     price: 64

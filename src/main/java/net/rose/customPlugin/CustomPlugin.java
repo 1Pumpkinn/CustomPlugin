@@ -86,6 +86,7 @@ import net.rose.customPlugin.weapon.shadowdagger.ShadowDagger;
 import net.rose.customPlugin.weapon.skullbash.SkullBash;
 import net.rose.customPlugin.weapon.soultotem.SoulTotem;
 import net.rose.customPlugin.weapon.tempesttrident.TempestTrident;
+import net.rose.customPlugin.weapon.unoreverseshield.UnoReverseShield;
 import net.rose.customPlugin.weapon.enderrod.EnderRod;
 import net.rose.customPlugin.weapon.firewhip.FireWhip;
 import net.rose.customPlugin.weapon.tideblade.TideBlade;
@@ -178,6 +179,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new QueenBeeCrossbow(this));
         weaponManager.register(new PlagueScythe(this));
         weaponManager.register(new SkullBash(this));
+        weaponManager.register(new UnoReverseShield(this));
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
