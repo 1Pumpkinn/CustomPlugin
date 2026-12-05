@@ -74,6 +74,7 @@ import net.rose.customPlugin.weapon.queenbeecrossbow.QueenBeeCrossbow;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.rose.customPlugin.weapon.killtoken.KillTokenListener;
 import net.rose.customPlugin.weapon.magneticdisc.MagneticDisc;
+import net.rose.customPlugin.weapon.gravestonemace.GravestoneMace;
 import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
 import net.rose.customPlugin.weapon.mimic.MimicWand;
@@ -168,6 +169,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new TitanAxe(this));
         weaponManager.register(new FrostSpear(this, frostEffects));
         weaponManager.register(new MetalicMace(this));
+        weaponManager.register(new GravestoneMace(this));
         weaponManager.register(new TricksterBow(this));
         weaponManager.register(new ZeusDisc(this));
         weaponManager.register(new PetalBlade(this));

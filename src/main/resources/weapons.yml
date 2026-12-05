@@ -74,6 +74,10 @@ weapons:
     tier: 1
     price: 80
     points: 3
+  gravestonemace:
+    tier: 1
+    price: 80
+    points: 3
   skullbash:
     tier: 2
     price: 40
