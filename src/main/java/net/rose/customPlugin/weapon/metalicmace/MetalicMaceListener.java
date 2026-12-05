@@ -16,8 +16,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.WindCharge;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -41,7 +39,6 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     private static final int GRAPPLE_STUCK_TICKS = 4;       // no progress for this long (blocked) ends the pull
     private static final double GRAPPLE_EXIT_SPEED = 0.3;   // fraction of the pull's speed kept when it ends
 
-    private static final long HIT_COOLDOWN_MS = 15_000;   // the mace is on cooldown after it hits anything
     private static final String PULL_ID = "chain_pull";
 
     private final ChainEffects chains;
@@ -75,29 +72,6 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
         if (!(event.getEntity() instanceof WindCharge charge)) return;
         if (!(charge.getShooter() instanceof Player shooter)) return;
         if (chains.isChained(shooter)) event.setCancelled(true);
-    }
-
-    /** While the mace is on its hit cooldown it can't hurt anything. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onMaceAttack(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (!attacker.hasCooldown(Material.MACE)) return;
-
-        event.setCancelled(true);
-    }
-
-    /** Hitting any player, mob or entity with the mace puts it on a 15s cooldown (hotbar overlay only, no boss bar). */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onMaceHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (event.getEntity().equals(attacker)) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (attacker.hasCooldown(Material.MACE)) return;
-
-        attacker.setCooldown(Material.MACE, (int) (HIT_COOLDOWN_MS / 50));
     }
 
     @Override

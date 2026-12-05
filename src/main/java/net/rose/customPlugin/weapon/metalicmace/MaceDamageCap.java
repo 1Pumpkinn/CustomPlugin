@@ -21,7 +21,8 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 @SuppressWarnings("deprecation")
 public final class MaceDamageCap implements Listener {
 
-    private static final double DAMAGE_CAP = 12.0; // 6 hearts
+    /** Most a single mace hit can deal, in health points (6 hearts). Shared with the Uno Reverse Shield reflect. */
+    public static final double DAMAGE_CAP = 12.0;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMaceHit(EntityDamageByEntityEvent event) {

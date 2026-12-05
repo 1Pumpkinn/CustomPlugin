@@ -76,6 +76,7 @@ import net.rose.customPlugin.weapon.killtoken.KillTokenListener;
 import net.rose.customPlugin.weapon.magneticdisc.MagneticDisc;
 import net.rose.customPlugin.weapon.gravestonemace.GravestoneMace;
 import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
+import net.rose.customPlugin.weapon.metalicmace.MaceHitCooldown;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
 import net.rose.customPlugin.weapon.mimic.MimicWand;
 import net.rose.customPlugin.listener.EgapListener;
@@ -232,6 +233,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new EgapListener(), this);
         getServer().getPluginManager().registerEvents(new StunListener(frostEffects), this);
         getServer().getPluginManager().registerEvents(new MaceDamageCap(), this);
+        getServer().getPluginManager().registerEvents(new MaceHitCooldown(), this);
         getServer().getPluginManager().registerEvents(new DroppedItemGlowListener(this, killToken, legendaries), this);
 
         // The pack is bundled in this jar and served by a built-in HTTP server (see resource-pack in config.yml).

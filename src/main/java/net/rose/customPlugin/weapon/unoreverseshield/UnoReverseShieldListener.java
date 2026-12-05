@@ -1,6 +1,8 @@
 package net.rose.customPlugin.weapon.unoreverseshield;
 
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
@@ -8,7 +10,9 @@ import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.spawn.AbilityZone;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -19,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -47,6 +52,8 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
     private static final double AIM_CONE_DEGREES = 6.0;
     /** Share of a blocked hit's damage the attacker takes. */
     private static final double REFLECT_SHARE = 0.5;
+    /** The health swap does nothing at or below this much health (5 hearts), so it can't be used to one-shot. */
+    private static final double MIN_HEALTH_TO_SWAP = 10.0;
     /**
      * Whether the health swap also works on a target that has LESS health than you (it then heals them up to yours).
      * The ability is "set their health to yours", so that is the default; set false to make it only ever lower health.
@@ -75,6 +82,10 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (target == null) return; // nobody in sight: nothing spent
 
         double mine = player.getHealth();
+        if (mine < MIN_HEALTH_TO_SWAP) {
+            player.sendActionBar(Component.text("Need at least 5 hearts to use Uno Reverse", NamedTextColor.RED));
+            return; // nothing spent
+        }
         AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
         double cap = maxHealth == null ? mine : maxHealth.getValue();
         double newHealth = Math.min(mine, cap);
@@ -146,7 +157,13 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (attacker == null || attacker.equals(defender)) return;
         if (!Targets.isValidTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
 
-        double reflected = event.getDamage(DamageModifier.BASE) * REFLECT_SHARE;
+        double hit = event.getDamage(DamageModifier.BASE);
+        // A mace hit is capped (MaceDamageCap), but the cap skips blocked hits, so apply it here before halving.
+        if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK && event.getDamager() instanceof Player maceUser
+                && maceUser.getInventory().getItemInMainHand().getType() == Material.MACE) {
+            hit = Math.min(hit, MaceDamageCap.DAMAGE_CAP);
+        }
+        double reflected = hit * REFLECT_SHARE;
         if (reflected <= 0) return;
 
         reflecting.add(attacker.getUniqueId());
