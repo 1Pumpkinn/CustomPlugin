@@ -24,7 +24,8 @@ import java.util.UUID;
  * /trust &lt;player&gt; asks a player to trust you: they get a chat message with clickable [Accept] and [Deny] buttons
  * (/trust accept|deny &lt;player&gt;). When they accept, you trust each other and your weapon abilities and passives
  * can't hurt each other (see {@link TrustManager}). /trust &lt;player&gt; on someone you already trust stops trusting
- * them, and /trust list shows who you trust. A request runs out after {@link #REQUEST_SECONDS} seconds.
+ * them <em>for both of you</em> (trusting again needs a new request they accept or deny), and /trust list shows who
+ * you trust. A request runs out after {@link #REQUEST_SECONDS} seconds.
  */
 public final class TrustCommand implements CommandExecutor, TabCompleter {
 
@@ -59,7 +60,16 @@ public final class TrustCommand implements CommandExecutor, TabCompleter {
 
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null) {
-            player.sendMessage(Component.text("Player not found: " + args[0], NamedTextColor.RED));
+            // Not online: they can still be untrusted by name if you trust them.
+            UUID offline = trustedByName(player, args[0]);
+            if (offline == null) {
+                player.sendMessage(Component.text("Player not found: " + args[0], NamedTextColor.RED));
+                return true;
+            }
+            trust.removeBoth(player.getUniqueId(), offline);
+            clearRequests(player.getUniqueId(), offline);
+            player.sendMessage(Component.text("You no longer trust " + args[0], NamedTextColor.YELLOW));
+
             return true;
         }
         if (target.equals(player)) {
@@ -69,16 +79,13 @@ public final class TrustCommand implements CommandExecutor, TabCompleter {
 
         UUID me = player.getUniqueId();
         UUID them = target.getUniqueId();
-        if (trust.trusts(me, them)) {
-            trust.remove(me, them);
-            player.sendMessage(Component.text("You no longer trust " + target.getName() + ".", NamedTextColor.YELLOW));
-            return true;
-        }
-
-        if (trust.trusts(them, me)) {
-            // They already trust you (an old one-way trust): nothing to ask, it is mutual now.
-            trust.add(me, them);
-            bothTrust(player, target);
+        if (trust.trusts(me, them) || trust.trusts(them, me)) {
+            // Untrusting ends it for both players; trusting again means asking again.
+            trust.removeBoth(me, them);
+            clearRequests(me, them);
+            player.sendMessage(Component.text("You no longer trust " + target.getName(), NamedTextColor.YELLOW));
+            target.sendMessage(Component.text(player.getName() + " untrusted you.",
+                    NamedTextColor.YELLOW));
             return true;
         }
 
@@ -123,6 +130,23 @@ public final class TrustCommand implements CommandExecutor, TabCompleter {
         trust.add(player.getUniqueId(), requester.getUniqueId());
         trust.add(requester.getUniqueId(), player.getUniqueId());
         bothTrust(player, requester);
+    }
+
+    /** Drops any pending trust request between the two players, in either direction. */
+    private void clearRequests(UUID a, UUID b) {
+        Map<UUID, Long> toA = requests.get(a);
+        if (toA != null) toA.remove(b);
+        Map<UUID, Long> toB = requests.get(b);
+        if (toB != null) toB.remove(a);
+    }
+
+    /** The id of the player this player trusts with this name (online or not), or null. */
+    private UUID trustedByName(Player player, String name) {
+        for (UUID id : trust.trustedBy(player.getUniqueId())) {
+            String known = Bukkit.getOfflinePlayer(id).getName();
+            if (known != null && known.equalsIgnoreCase(name)) return id;
+        }
+        return null;
     }
 
     private static void bothTrust(Player a, Player b) {

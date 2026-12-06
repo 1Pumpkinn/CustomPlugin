@@ -76,10 +76,27 @@ public final class TrustManager {
     }
 
     public void remove(UUID player, UUID other) {
+        if (removeOne(player, other)) save();
+    }
+
+    /**
+     * Ends trust in both directions: when either player untrusts the other, neither trusts the other any more, so
+     * trusting again needs a new request that the other player accepts or denies.
+     *
+     * @return whether there was any trust to remove
+     */
+    public boolean removeBoth(UUID a, UUID b) {
+        boolean first = removeOne(a, b);
+        boolean second = removeOne(b, a);
+        if (first || second) save();
+        return first || second;
+    }
+
+    private boolean removeOne(UUID player, UUID other) {
         Set<UUID> set = trusted.get(player);
-        if (set == null || !set.remove(other)) return;
+        if (set == null || !set.remove(other)) return false;
         if (set.isEmpty()) trusted.remove(player);
-        save();
+        return true;
     }
 
     // ---- storage ----------------------------------------------------------------------------------------------------
@@ -100,6 +117,17 @@ public final class TrustManager {
             }
             if (!set.isEmpty()) trusted.put(owner, set);
         }
+        pruneOneWay();
+    }
+
+    /** Trust is only ever mutual now; drops one-way entries left over from before (an untrust used to leave one). */
+    private void pruneOneWay() {
+        boolean changed = false;
+        for (var entry : trusted.entrySet()) {
+            changed |= entry.getValue().removeIf(other -> !trusts(other, entry.getKey()));
+        }
+        changed |= trusted.values().removeIf(Set::isEmpty);
+        if (changed) save();
     }
 
     private void save() {
