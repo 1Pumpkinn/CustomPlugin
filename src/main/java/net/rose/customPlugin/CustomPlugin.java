@@ -42,6 +42,7 @@ import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.combat.CombatTagCommand;
 import net.rose.customPlugin.combat.EnderChestCombatListener;
 import net.rose.customPlugin.command.ReloadCommand;
+import net.rose.customPlugin.command.RemoveWeaponCommand;
 import net.rose.customPlugin.limit.WeaponLimit;
 import net.rose.customPlugin.limit.WeaponLimitListener;
 import net.rose.customPlugin.limit.WeaponLimitNotifier;
@@ -331,6 +332,17 @@ public final class CustomPlugin extends JavaPlugin {
 
         PeppermintCandy peppermintCandy = new PeppermintCandy(this);
         getServer().getPluginManager().registerEvents(new PeppermintCandyListener(peppermintCandy), this);
+
+        // /removeweapon <item> <player|all>: every weapon and armor piece, plus the candy.
+        RemoveWeaponCommand removeWeapon = new RemoveWeaponCommand(this);
+        for (CustomWeapon weapon : weaponManager.all()) removeWeapon.addMatcher(weapon.id(), weapon::isWeapon);
+        removeWeapon.addMatcher("peppermintcandy", peppermintCandy::isCandy);
+        getServer().getPluginManager().registerEvents(removeWeapon, this);
+        PluginCommand removeWeaponCommand = getCommand("removeweapon");
+        if (removeWeaponCommand != null) {
+            removeWeaponCommand.setExecutor(removeWeapon);
+            removeWeaponCommand.setTabCompleter(removeWeapon);
+        }
 
         // One line per day, from 1 to 24. A day with no line shows a closed door that says it is empty.
         AdventCalendar advent = new AdventCalendar(this);

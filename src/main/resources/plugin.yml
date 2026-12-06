@@ -27,6 +27,12 @@ commands:
     aliases: [ weapons ]
     permission: customplugin.weapon
 
+  removeweapon:
+    description: Clear a weapon (or the Peppermint Candy) out of players' inventories and ender chests
+    usage: /removeweapon <weapon> <player|all>
+    aliases: [ removeweapons ]
+    permission: customplugin.weapon.remove
+
   weaponpack:
     description: Get the weapon texture pack (status shows the pack server, reload rebuilds it)
     usage: /weaponpack [status|reload]
@@ -124,6 +130,9 @@ permissions:
     default: op
   customplugin.weapon:
     description: Allows use of /weapon
+    default: op
+  customplugin.weapon.remove:
+    description: Allows /removeweapon
     default: op
   customplugin.weaponpack:
     description: Allows /weaponpack

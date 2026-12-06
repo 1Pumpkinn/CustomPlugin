@@ -63,6 +63,12 @@ public final class SantaHat extends CustomWeapon {
         return false;
     }
 
+    /** Only the advent calendar gives it out: no random reward (events, contracts, fishing) can pick it. */
+    @Override
+    public boolean limited() {
+        return true;
+    }
+
     @Override
     public int defaultTier() {
         return 2;
