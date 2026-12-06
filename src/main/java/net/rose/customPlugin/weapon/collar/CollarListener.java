@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.collar;
 
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -11,6 +12,7 @@ import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -22,37 +24,46 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Silverfish;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityUnleashEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Collar's abilities.
+ * The Leash's abilities. You hold the leash; whoever you leash wears the collar.
  *
  * <ul>
- *   <li><b>Right-click</b> a player (or mob) with the collar: they are leashed to you. Players can't be leashed the
+ *   <li><b>Right-click</b> a player (or mob) with the leash: they get a collar and are leashed to you. Players can't be leashed the
  *       vanilla way, so an invisible, silent, invulnerable helper mob follows the victim and is leashed to the owner:
  *       that is what draws the lead. The victim can't unleash it, can't be freed by anyone else and can't get further
- *       than {@link #LEASH_LENGTH} blocks from the owner: the leash drags them back every tick, and if they teleport
- *       far away they are snapped back to the owner. Right-click the leashed one again to let go.</li>
+ *       than {@link #LEASH_LENGTH} blocks from the owner: walking past the end of the leash just stops them in place,
+ *       and an owner who walks away leads them along (they are moved, never pushed, so they don't slide). If they
+ *       teleport far away they are snapped back to the owner. Right-click the leashed one again to let go.</li>
  *   <li>While leashed, the victim wears the collar on their head for everyone else (a visual only: their helmet is untouched).</li>
  *   <li><b>Shift + right-click</b> (on the victim or in the air): tug the leash, pulling the victim hard towards you.</li>
  * </ul>
  *
- * The leash ends when the owner drops the collar, dies or leaves, when the victim dies or leaves, or when either of
+ * The leash ends when the owner drops the leash, dies or leaves, when the victim dies or leaves, or when either of
  * them enters the spawn zone (abilities are off there) or becomes untargetable (trust).
  */
 public final class CollarListener extends AbilityListener<Collar> {
@@ -63,6 +74,10 @@ public final class CollarListener extends AbilityListener<Collar> {
     private static final double LEASH_LENGTH = 6.0;
     /** Past this far (a dash, a pearl, a launch) the victim is snapped back to the owner at once. */
     private static final double SNAP_LENGTH = 12.0;
+    /** A leashed mob is only pulled once the leash is stretched this far past its length. */
+    private static final double SLACK = 0.25;
+    /** The most a stretched leash pulls a victim along each tick. */
+    private static final double MAX_PULL = 1.0;
     /** A tug does nothing to someone already this close. */
     private static final double MIN_TUG_DISTANCE = 2.0;
     private static final double MAX_TUG_SPEED = 2.4;
@@ -85,17 +100,34 @@ public final class CollarListener extends AbilityListener<Collar> {
     private final Map<UUID, Leash> byTarget = new HashMap<>();
     private final Map<UUID, Leash> byAnchor = new HashMap<>();
     private final BukkitTask task;
-    /** What everyone sees on a leashed head: the collar item, drawn with its model's "head" display transform. */
+    /** What everyone sees on a leashed head: the collar model, drawn with its "head" display transform. */
     private final ItemStack collarOnHead;
     private int ticks;
 
+    /** DEBUG (temporary, remove with the debug methods below once the sliding is fixed): who is watching the readout. */
+    private final Set<UUID> debugViewers = new HashSet<>();
+    private final Map<UUID, Location> debugLastAt = new HashMap<>();
+    private int debugLed;
+    private int debugHeldVictim;
+    private int debugHeldOwner;
+    private int debugSnap;
+
     public CollarListener(WeaponContext context, Collar weapon) {
         super(context, weapon);
-        this.collarOnHead = weapon.create();
+        this.collarOnHead = createCollarItem();
         this.task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, TICK_PERIOD, TICK_PERIOD);
     }
 
-    /** F is left alone: the collar uses right-click only. */
+    /** The collar worn by the victim: a plain item with the collar model, it is never given to anyone. */
+    private ItemStack createCollarItem() {
+        ItemStack item = new ItemStack(Material.STICK);
+        ItemMeta meta = item.getItemMeta();
+        meta.setItemModel(new NamespacedKey(plugin, Collar.COLLAR_MODEL));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /** F is left alone: the leash uses right-click only. */
     @Override
     protected boolean usesOffhand() {
         return false;
@@ -103,7 +135,7 @@ public final class CollarListener extends AbilityListener<Collar> {
 
     // ------------------------------------------------------------------ Right-click
 
-    /** Right-click on a player or mob: leash them, let go of them, or (sneaking) tug. */
+    /** Right-click on a player or mob with the leash: collar and leash them, let go of them, or (sneaking) tug. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onClickEntity(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
@@ -133,6 +165,9 @@ public final class CollarListener extends AbilityListener<Collar> {
     public void onClick(PlayerInteractEvent event) {
         if (!RightClick.isUse(event) || !weapon.isWeapon(event.getItem())) return;
         Player player = event.getPlayer();
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            event.setUseItemInHand(Event.Result.DENY); // a lead would tie a knot on a fence and be used up
+        }
         if (!player.isSneaking() || RightClick.yieldsToBlock(event)) return;
 
         event.setCancelled(true);
@@ -155,6 +190,12 @@ public final class CollarListener extends AbilityListener<Collar> {
             if (anchor != null) anchor.remove();
             owner.sendActionBar(Component.text("The leash won't hold here", NamedTextColor.RED));
             return;
+        }
+
+        if (target instanceof Player victim) {
+            // The helper sits inside the victim's hitbox. The victim's own client does not know it is not solid and
+            // pushes itself away from it, which glides them along like ice. They never receive it, so nothing pushes.
+            victim.hideEntity(plugin, anchor);
         }
 
         Leash leash = new Leash(owner.getUniqueId(), target, anchor);
@@ -261,6 +302,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         world.playSound(target.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 1.0f, 0.7f);
         drawLine(owner, target);
         startCooldown(owner, TUG_ID, "Leash Tug", BossBar.Color.RED, TUG_COOLDOWN_MS);
+        debugLog("tug " + nameOf(target) + " velocity " + debugXyz(velocity.toLocation(target.getWorld())));
     }
 
     private static void drawLine(Player owner, LivingEntity target) {
@@ -284,7 +326,7 @@ public final class CollarListener extends AbilityListener<Collar> {
     // ------------------------------------------------------------------ Keeping the leash tight
 
     private void tick() {
-        boolean refresh = ++ticks % 20 == 0;
+        boolean refresh = ++ticks % 10 == 0; // equipment packets are overwritten whenever the victim's gear is resent
         for (Leash leash : new ArrayList<>(byOwner.values())) {
             Player owner = plugin.getServer().getPlayer(leash.ownerId);
             LivingEntity target = leash.target;
@@ -295,7 +337,7 @@ public final class CollarListener extends AbilityListener<Collar> {
                 continue;
             }
 
-            if (refresh) showCollar(leash); // equipment packets are overwritten whenever the victim's gear is resent
+            if (refresh) showCollar(leash);
             leash.anchor.teleport(anchorSpot(target)); // the lead is drawn to wherever the victim is
             if (!leash.anchor.isLeashed()) { // something cut it: tie it back, and give up if that fails
                 if (!leash.anchor.setLeashHolder(owner)) release(leash, true);
@@ -307,21 +349,93 @@ public final class CollarListener extends AbilityListener<Collar> {
             double distance = ownerAt.distance(targetAt);
             if (distance > SNAP_LENGTH) {
                 snapBack(target, ownerAt);
-            } else if (distance > LEASH_LENGTH) {
-                dragBack(target, ownerAt, targetAt, distance);
+                debugSnap++;
+                debugLog("snap " + nameOf(target) + " to owner " + debugXyz(ownerAt));
             }
+            debugTick(leash, owner, distance);
+        }
+        debugLed = 0;
+        debugHeldVictim = 0;
+        debugHeldOwner = 0;
+        debugSnap = 0;
+    }
+
+    /**
+     * The owner walks away and the leash leads the leashed player along: they are moved straight to the end of the
+     * leash, in place, with no push, so there is no momentum to slide on. If something solid is in the way of that
+     * spot the owner is held back instead. A leashed mob is pulled along with a gentle push.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOwnerMove(PlayerMoveEvent event) {
+        Leash leash = byOwner.get(event.getPlayer().getUniqueId());
+        if (leash == null || Targets.isGone(leash.target)) return;
+        LivingEntity target = leash.target;
+        Location to = event.getTo();
+        if (!to.getWorld().equals(target.getWorld())) return;
+
+        Location targetAt = target.getLocation();
+        double newDistance = to.distance(targetAt);
+        if (newDistance <= LEASH_LENGTH || newDistance >= SNAP_LENGTH) return; // slack, or far enough for snapBack
+        if (newDistance <= event.getFrom().distance(targetAt)) return; // walking closer
+
+        Vector toOwner = to.toVector().subtract(targetAt.toVector()).normalize();
+        if (!(target instanceof Player)) {
+            if (newDistance > LEASH_LENGTH + SLACK) {
+                target.setVelocity(target.getVelocity().add(toOwner.multiply(Math.min(MAX_PULL, (newDistance - LEASH_LENGTH) * 0.3))));
+            }
+            return;
+        }
+
+        Location led = to.clone().subtract(toOwner.multiply(LEASH_LENGTH)); // the end of the leash, towards the victim
+        led.setYaw(targetAt.getYaw());
+        led.setPitch(targetAt.getPitch());
+        if (!led.getBlock().isPassable() || !led.clone().add(0, 1, 0).getBlock().isPassable()) {
+            holdBack(event); // a wall behind them: they can't be led through it
+            debugHeldOwner++;
+            debugLog("held owner " + event.getPlayer().getName() + " at " + debugXyz(event.getFrom()));
+            return;
+        }
+        CombatTeleportGuard.allow(() -> target.teleport(led)); // leading them is an ability, not an escape
+        debugLed++;
+        debugLog("led " + target.getName() + " from " + debugXyz(targetAt) + " to " + debugXyz(led)
+                + " (owner moved to " + debugXyz(to) + ")");
+    }
+
+    /**
+     * The end of the leash is a wall: a leashed player who walks (or falls, or is knocked) further from the owner than
+     * the leash is long is stopped where they stand. Moving closer is always allowed. Nothing pulls them back, they
+     * just stop in place.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onVictimMove(PlayerMoveEvent event) {
+        Leash leash = byTarget.get(event.getPlayer().getUniqueId());
+        if (leash == null) return;
+        Player owner = plugin.getServer().getPlayer(leash.ownerId);
+        if (owner == null || !owner.isOnline() || !owner.getWorld().equals(event.getTo().getWorld())) return;
+        if (stopOutward(event, owner.getLocation())) {
+            debugHeldVictim++;
+            debugLog("held victim " + event.getPlayer().getName() + " at " + debugXyz(event.getFrom())
+                    + " (tried " + debugXyz(event.getTo()) + ")");
         }
     }
 
-    /** Past the leash's length: cancel the way out and pull them back, harder the further they are. */
-    private static void dragBack(LivingEntity target, Location ownerAt, Location targetAt, double distance) {
-        Vector toOwner = ownerAt.toVector().subtract(targetAt.toVector()).normalize();
-        Vector velocity = target.getVelocity();
-        double outward = -velocity.dot(toOwner); // how fast they are still moving away
-        if (outward > 0) velocity.add(toOwner.clone().multiply(outward));
-        velocity.add(toOwner.multiply(Math.min(1.4, 0.15 + (distance - LEASH_LENGTH) * 0.35)));
-        if (target.isOnGround() && velocity.getY() < 0.1) velocity.setY(0.1);
-        target.setVelocity(velocity);
+    /** Puts the mover back where they stood if this move takes them further than the leash allows from {@code other}. */
+    private static boolean stopOutward(PlayerMoveEvent event, Location other) {
+        Location to = event.getTo();
+        double newDistance = other.distance(to);
+        if (newDistance <= LEASH_LENGTH || newDistance >= SNAP_LENGTH) return false; // slack, or far enough for snapBack
+        if (newDistance <= other.distance(event.getFrom())) return false; // moving closer is always allowed
+
+        holdBack(event);
+        return true;
+    }
+
+    /** Puts the mover back where they stood: the last spot inside the leash, always a safe place to stand. */
+    private static void holdBack(PlayerMoveEvent event) {
+        Location stopped = event.getFrom().clone();
+        stopped.setYaw(event.getTo().getYaw());
+        stopped.setPitch(event.getTo().getPitch());
+        event.setTo(stopped);
     }
 
     /** Far past the leash (they teleported or dashed): put them back at the owner. */
@@ -382,6 +496,74 @@ public final class CollarListener extends AbilityListener<Collar> {
     @EventHandler(ignoreCancelled = true)
     public void onAnchorTarget(EntityTargetEvent event) {
         if (byAnchor.containsKey(event.getEntity().getUniqueId())) event.setCancelled(true);
+    }
+
+    /** Someone who walks into range of a leashed player (or logs in near them) is shown the collar too. */
+    @EventHandler
+    public void onTrack(PlayerTrackEntityEvent event) {
+        Leash leash = byTarget.get(event.getEntity().getUniqueId());
+        if (leash == null) return;
+        Player viewer = event.getPlayer();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (viewer.isOnline() && leash.target.isValid() && byTarget.get(leash.target.getUniqueId()) == leash) {
+                viewer.sendEquipmentChange(leash.target, EquipmentSlot.HEAD, collarOnHead);
+            }
+        }, 2L);
+    }
+
+    /** DEBUG: an op types /leashdebug to turn the console log on or off (it logs while anyone has it on). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDebugCommand(PlayerCommandPreprocessEvent event) {
+        if (!event.getMessage().trim().equalsIgnoreCase("/leashdebug")) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (!player.isOp()) return;
+        boolean on = debugViewers.add(player.getUniqueId());
+        if (!on) debugViewers.remove(player.getUniqueId());
+        player.sendMessage(Component.text("Leash debug " + (on ? "on (logging to the console)" : "off"),
+                NamedTextColor.YELLOW));
+    }
+
+    /**
+     * DEBUG: while anyone has /leashdebug on, every tick that anything moved or was done, for every leash, one console line: the leash distance,
+     * how far the owner and the victim each moved this tick, the victim's server velocity and whether they are on
+     * the ground, how far the invisible helper mob is from where it should be, and what the leash did to them since
+     * the last tick. "victim" moving while "owner" is 0.000 and everything else is 0 is the sliding.
+     */
+    private void debugTick(Leash leash, Player owner, double distance) {
+        if (debugViewers.isEmpty()) {
+            debugLastAt.clear();
+            return;
+        }
+        LivingEntity target = leash.target;
+        Vector velocity = target.getVelocity();
+        double ownerStep = debugStep(owner);
+        double victimStep = debugStep(target);
+        boolean quiet = ownerStep == 0 && victimStep == 0 && debugLed == 0 && debugHeldVictim == 0
+                && debugHeldOwner == 0 && debugSnap == 0 && Math.hypot(velocity.getX(), velocity.getZ()) < 0.001;
+        if (quiet) return; // nothing moved and nothing was done: not worth a line
+        double anchorOff = leash.anchor.getLocation().distance(anchorSpot(target));
+        debugLog(String.format(Locale.ROOT,
+                "tick %d | dist %.2f | owner %.3f | victim %.3f | vel (%.3f, %.3f, %.3f) | ground %b | anchor off %.2f"
+                        + " | led %d | held victim %d | held owner %d | snap %d",
+                ticks, distance, ownerStep, victimStep, velocity.getX(), velocity.getY(), velocity.getZ(),
+                target.isOnGround(), anchorOff, debugLed, debugHeldVictim, debugHeldOwner, debugSnap));
+    }
+
+    private void debugLog(String message) {
+        if (!debugViewers.isEmpty()) plugin.getLogger().info("[leashdebug] " + message);
+    }
+
+    private static String debugXyz(Location at) {
+        return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", at.getX(), at.getY(), at.getZ());
+    }
+
+    /** DEBUG: how far (horizontally) the entity moved since the last tick. */
+    private double debugStep(Entity entity) {
+        Location now = entity.getLocation();
+        Location last = debugLastAt.put(entity.getUniqueId(), now);
+        if (last == null || !last.getWorld().equals(now.getWorld())) return 0;
+        return Math.hypot(now.getX() - last.getX(), now.getZ() - last.getZ());
     }
 
     // ------------------------------------------------------------------ Lifecycle

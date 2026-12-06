@@ -12,25 +12,29 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * The Collar: an admin weapon. Right-click a player (or mob) to leash them, shift + right-click to tug them towards
- * you (see {@link CollarListener}). It is only ever given out by {@code /weapon collar}: it is not in any shop, can't
- * be fished up, and is not a random event or contract reward ({@link #soldInShop()} and {@link #limited()}).
+ * The Leash: an admin weapon. You hold a leash; right-click a player (or mob) to put a collar on them and leash them,
+ * shift + right-click to tug them towards you (see {@link CollarListener}). The victim is the one who wears the
+ * collar. It is only ever given out by {@code /weapon leash}: it is not in any shop, can't be fished up, and is not a
+ * random event or contract reward ({@link #soldInShop()} and {@link #limited()}).
  */
 public final class Collar extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xC9A24B);
 
+    /** The item model of the collar the victim wears (customplugin:collar). The held item uses customplugin:leash. */
+    public static final String COLLAR_MODEL = "collar";
+
     private CollarListener listener;
 
     public Collar(JavaPlugin plugin) {
-        super(plugin, "collar", "collar", "Collar", COLOR, Material.STICK);
+        super(plugin, "leash", "leash", "Leash", COLOR, Material.LEAD);
     }
 
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.use("Right-click a player to leash them. The leash can't be broken and they can't get " +
-                        "far from you. Right-click them again to let go"),
+                Ability.use("Right-click a player to put a collar on them and leash them. The leash can't be broken " +
+                        "and they can't get far from you. Right-click them again to let go"),
                 Ability.use("Shift + right-click to tug the leash and yank them towards you"));
     }
 
@@ -40,7 +44,7 @@ public final class Collar extends CustomWeapon {
         return listener;
     }
 
-    /** A stick would stack; the collar never does. */
+    /** A lead would stack; the leash never does. */
     @Override
     protected void customize(ItemMeta meta) {
         meta.setMaxStackSize(1);
