@@ -18,6 +18,8 @@ import net.rose.customPlugin.killeffect.SoulEffect;
 import net.rose.customPlugin.events.capture.CapturePoint;
 import net.rose.customPlugin.events.supplydrop.SupplyDrop;
 import net.rose.customPlugin.util.WeaponRewards;
+import net.rose.customPlugin.trust.TrustCommand;
+import net.rose.customPlugin.trust.TrustManager;
 import net.rose.customPlugin.warp.WarpCommand;
 import net.rose.customPlugin.warp.WarpListener;
 import net.rose.customPlugin.warp.WarpManager;
@@ -36,6 +38,7 @@ import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.registry.Legendaries;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.combat.CombatTagCommand;
 import net.rose.customPlugin.combat.EnderChestCombatListener;
 import net.rose.customPlugin.command.ReloadCommand;
@@ -223,7 +226,16 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new WeaponLimitListener(weaponLimit, limitNotifier), this);
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);
+        getServer().getPluginManager().registerEvents(new CombatTeleportGuard(combat), this); // no teleporting in combat
         getServer().getPluginManager().registerEvents(new EnderChestCombatListener(combat, legendaries), this);
+        TrustManager trustManager = new TrustManager(this);
+        TrustManager.init(trustManager); // players who trust each other can't hurt each other with abilities and passives
+        PluginCommand trustCommand = getCommand("trust");
+        if (trustCommand != null) {
+            TrustCommand trust = new TrustCommand(trustManager);
+            trustCommand.setExecutor(trust);
+            trustCommand.setTabCompleter(trust);
+        }
         SpawnZone spawnZone = new SpawnZone(this);
         AbilityZone.init(this, spawnZone); // abilities and passives are off in the spawn zone
         this.spawnZoneListener = new SpawnZoneListener(this, spawnZone, combat);
@@ -435,7 +447,7 @@ public final class CustomPlugin extends JavaPlugin {
         }
 
         // Warps: /warp <name> teleports after a countdown (warp.delay-seconds in config.yml) during which you can't move.
-        this.warpManager = new WarpManager(this);
+        this.warpManager = new WarpManager(this, combat);
         getServer().getPluginManager().registerEvents(new WarpListener(warpManager), this);
         PluginCommand warpCommand = getCommand("warp");
         if (warpCommand != null) {
@@ -468,6 +480,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (warpManager != null) warpManager.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
+        TrustManager.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();
         if (weaponLimit != null) weaponLimit.shutdown();
         if (turtleListener != null) turtleListener.shutdown();

@@ -1,6 +1,7 @@
 package net.rose.customPlugin.api.damage;
 
 import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customPlugin.trust.TrustManager;
 import org.bukkit.GameMode;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
@@ -117,6 +118,7 @@ public final class TrueDamage implements Listener {
             }
             if (target.isInvulnerable()) return false;
             if (attacker != null && AbilityZone.blocks(attacker, target)) return false; // no ability damage in or into spawn
+            if (attacker != null && TrustManager.protects(attacker, target)) return false; // trusted players are never hurt
 
             UUID id = target.getUniqueId();
             if (PENDING.containsKey(id)) return false; // no re-entrancy

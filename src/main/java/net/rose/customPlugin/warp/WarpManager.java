@@ -1,6 +1,7 @@
 package net.rose.customPlugin.warp;
 
 import net.kyori.adventure.text.Component;
+import net.rose.customPlugin.combat.CombatListener;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -43,6 +44,7 @@ public final class WarpManager {
     }
 
     private final JavaPlugin plugin;
+    private final CombatListener combat;
     private final File file;
     /** Lower-case name -> warp, sorted so /warp list is alphabetical. */
     private final Map<String, SavedWarp> warps = new TreeMap<>();
@@ -50,8 +52,9 @@ public final class WarpManager {
     /** Players our own teleport is moving right now, so the listener doesn't cancel it. */
     private final Set<UUID> arriving = new HashSet<>();
 
-    public WarpManager(JavaPlugin plugin) {
+    public WarpManager(JavaPlugin plugin, CombatListener combat) {
         this.plugin = plugin;
+        this.combat = combat;
         this.file = new File(plugin.getDataFolder(), "warps.yml");
         load();
     }
@@ -164,6 +167,10 @@ public final class WarpManager {
             player.sendMessage(Component.text("You are already warping.", NamedTextColor.RED));
             return;
         }
+        if (inCombat(player)) {
+            player.sendMessage(Component.text("You can't warp while in combat.", NamedTextColor.RED));
+            return;
+        }
 
         UUID id = player.getUniqueId();
         int delay = delaySeconds();
@@ -181,6 +188,11 @@ public final class WarpManager {
                 stop(id);
                 return;
             }
+            // Getting into combat during the countdown cancels it: nobody warps out of a fight.
+            if (inCombat(online)) {
+                cancel(online, "you are in combat");
+                return;
+            }
             if (left[0] <= 0) {
                 stop(id);
                 teleport(online, warp);
@@ -192,6 +204,10 @@ public final class WarpManager {
             left[0]--;
         }, 0L, 20L);
         warping.put(id, new Countdown(task, warp.name()));
+    }
+
+    private boolean inCombat(Player player) {
+        return combat != null && combat.isInCombat(player) && !player.hasPermission(CombatListener.BYPASS_PERMISSION);
     }
 
     /** Ends a countdown without teleporting. */
@@ -218,6 +234,10 @@ public final class WarpManager {
         Location target = locationOf(warp);
         if (target == null) {
             player.sendMessage(Component.text("The world of warp '" + warp.name() + "' isn't loaded.", NamedTextColor.RED));
+            return;
+        }
+        if (inCombat(player)) {
+            player.sendMessage(Component.text("You can't warp while in combat.", NamedTextColor.RED));
             return;
         }
         UUID id = player.getUniqueId();

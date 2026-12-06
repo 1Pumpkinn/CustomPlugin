@@ -10,7 +10,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 
 /**
- * Caps what a single mace hit (smash bonus included) can deal to any target, players and mobs, at 6 hearts.
+ * Caps what a single mace hit (smash bonus included) can deal to any target, players and mobs, at 5 hearts.
  * Method from peroxide-dev/macedamagecap: when the hit is over the cap, the reduction modifiers (armor, blocking,
  * magic, resistance...) are zeroed and the base damage is set to the cap, so the target loses exactly the cap.
  *
@@ -21,13 +21,17 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 @SuppressWarnings("deprecation")
 public final class MaceDamageCap implements Listener {
 
-    /** Most a single mace hit can deal, in health points (6 hearts). Optionally applied to the Uno Reverse Shield reflect (see MACE_REFLECT_CAPPED there). */
-    public static final double DAMAGE_CAP = 12.0;
+    /** Most a single mace hit can deal, in health points (5 hearts). Optionally applied to the Uno Reverse Shield reflect (see MACE_REFLECT_CAPPED there). */
+    public static final double DAMAGE_CAP = 10.0;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMaceHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (attacker.getInventory().getItemInMainHand().getType() != Material.MACE) return;
+
+        // A hit a shield has blocked stays blocked: zeroing the blocking modifier below would send it through the
+        // shield (and stop the Uno Reverse Shield from seeing it).
+        if (event.isApplicable(DamageModifier.BLOCKING) && event.getDamage(DamageModifier.BLOCKING) < 0) return;
 
         boolean hasAbsorption = event.isApplicable(DamageModifier.ABSORPTION);
 

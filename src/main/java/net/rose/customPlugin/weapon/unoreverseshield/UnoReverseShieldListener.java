@@ -59,11 +59,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
     private static final double AIM_CONE_DEGREES = 6.0;
     /** Share of the damage a blocked hit would have done to the attacker (after their own armor) that they take. */
     private static final double REFLECT_SHARE = 0.5;
-    /**
-     * Whether a mace hit reflected by the shield is limited to the mace damage cap (6 hearts). Off: a slam is
-     * reflected with its full smash damage, so the fall bonus counts instead of being cut down to a plain hit.
-     */
-    private static final boolean MACE_REFLECT_CAPPED = false;
     /** The health swap does nothing at or below this much health (5 hearts), so it can't be used to one-shot. */
     private static final double MIN_HEALTH_TO_SWAP = 10.0;
     /**
@@ -228,16 +223,17 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (!Targets.isValidTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
 
         double hit = event.getDamage(DamageModifier.BASE);
-        // A slam keeps its full smash damage (fall bonus included): the hit's base damage already carries it.
-        // Only cap it when MACE_REFLECT_CAPPED is on, like a mace hit on anyone else is capped by MaceDamageCap.
-        if (MACE_REFLECT_CAPPED && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
-                && event.getDamager() instanceof Player maceUser
-                && maceUser.getInventory().getItemInMainHand().getType() == Material.MACE) {
-            hit = Math.min(hit, MaceDamageCap.DAMAGE_CAP);
-        }
         // What the same hit would do to the attacker wearing what they are wearing: naked they take all of it,
         // in full netherite and protection they take far less.
-        double reflected = ArmorMitigation.reduce(attacker, hit, event.getCause()) * REFLECT_SHARE;
+        double reflected = ArmorMitigation.reduce(attacker, hit, event.getCause());
+        // A mace hit (a slam's huge fall bonus included) can never deal more than the mace cap to anyone, so what
+        // comes back is limited the same way: the hit that would have landed on the attacker, never more than the cap.
+        if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                && event.getDamager() instanceof Player maceUser
+                && maceUser.getInventory().getItemInMainHand().getType() == Material.MACE) {
+            reflected = Math.min(reflected, MaceDamageCap.DAMAGE_CAP);
+        }
+        reflected *= REFLECT_SHARE;
         if (reflected <= 0) return;
 
         reflecting.add(attacker.getUniqueId());

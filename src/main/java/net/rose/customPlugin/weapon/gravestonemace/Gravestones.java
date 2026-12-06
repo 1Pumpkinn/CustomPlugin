@@ -10,6 +10,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Entity;
@@ -32,8 +33,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Gravestone Mace's first ability. A gravestone drops in front of the caster: where it lands it deals true damage
- * and knocks every valid target back. A moment later the stone itself rises and stays for {@link #STAND_TICKS}.
+ * The Gravestone Mace's first ability. The caster throws a gravestone: it flies in an arc and does nothing until it
+ * touches the ground (players and mobs in its way don't stop it, and a wall just makes it drop). Where it lands it
+ * deals true damage and knocks every valid target back; a moment later the stone itself rises and stays for
+ * {@link #STAND_TICKS}. A stone that is still in the air after {@link #MAX_FLIGHT_TICKS} is removed and does nothing.
  *
  * <p>The stone is drawn with an item display (the gravestone model) and made solid with invisible, inert shulkers (a shulker's hitbox stops
  * players the way a boat does), so no block in the world is ever changed. Every entity is non persistent and is
@@ -44,7 +47,13 @@ public final class Gravestones {
     public static final int STAND_TICKS = 5 * 20;
     public static final double DAMAGE = 6.0;
 
-    private static final double SUMMON_DISTANCE = 3.0;
+    private static final double THROW_SPEED = 1.1;
+    private static final double THROW_GRAVITY = 0.04;
+    /** Longest a thrown stone may stay in the air (20 seconds) before it is removed without doing anything. */
+    public static final int MAX_FLIGHT_TICKS = 20 * 20;
+    private static final double TERMINAL_FALL_SPEED = 3.0;
+    private static final double WALL_FRICTION = 0.5;
+    private static final float THROWN_SCALE = 1.0f;
     private static final double IMPACT_RADIUS = 3.0;
     private static final double KNOCKBACK = 1.3;
     private static final double KNOCKBACK_LIFT = 0.45;
@@ -59,6 +68,7 @@ public final class Gravestones {
     private final DeathMessages deaths;
     private final String deathKey;
     private final Set<Stone> stones = new HashSet<>();
+    private final Set<Flight> flights = new HashSet<>();
     private final ItemStack model;
 
     public Gravestones(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
@@ -71,10 +81,32 @@ public final class Gravestones {
         this.deathKey = deathKey;
     }
 
-    public void summon(Player owner) {
-        Location spot = findSpot(owner);
-        World world = spot.getWorld();
+    /** Throws a gravestone from the caster's eyes along their look direction. */
+    public void throwStone(Player owner) {
+        Location eye = owner.getEyeLocation();
+        owner.getWorld().playSound(eye, Sound.ENTITY_SNOWBALL_THROW, 1f, 0.5f);
+        Flight flight = new Flight(owner, eye.clone().add(eye.getDirection().multiply(0.8)),
+                eye.getDirection().multiply(THROW_SPEED));
+        flights.add(flight);
+        flight.start();
+    }
 
+    public void removeAll() {
+        for (Flight flight : new ArrayList<>(flights)) flight.stop();
+        for (Stone stone : new ArrayList<>(stones)) stone.remove();
+    }
+
+    /** The stone has landed at {@code impact}: settle it on the ground there, strike, and raise it shortly after. */
+    private void land(Player owner, Location impact, Vector facingHint) {
+        Location spot = groundBelow(impact);
+        Vector facing = facingHint.clone().setY(0);
+        if (facing.lengthSquared() < 1.0E-4) facing = owner.getLocation().getDirection().setY(0);
+        if (facing.lengthSquared() < 1.0E-4) facing = new Vector(0, 0, 1);
+        facing.normalize();
+        spot.setYaw((float) Math.toDegrees(Math.atan2(-facing.getX(), facing.getZ())));
+        spot.setPitch(0f);
+
+        World world = spot.getWorld();
         world.playSound(spot, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.6f);
         world.spawnParticle(Particle.BLOCK, spot.clone().add(0, 0.3, 0), 50, 1.2, 0.2, 1.2, 0.1, RUBBLE);
         strike(owner, spot);
@@ -82,34 +114,13 @@ public final class Gravestones {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> raise(spot), RISE_DELAY_TICKS);
     }
 
-    public void removeAll() {
-        for (Stone stone : new ArrayList<>(stones)) stone.remove();
-    }
-
-    private Location findSpot(Player owner) {
-        World world = owner.getWorld();
-        Location feet = owner.getLocation();
-        Vector facing = feet.getDirection().setY(0);
-        if (facing.lengthSquared() < 1.0E-4) facing = new Vector(0, 0, 1);
-        facing.normalize();
-
-        Location chest = feet.clone().add(0, 1.0, 0);
-        double distance = SUMMON_DISTANCE;
-        RayTraceResult wall = world.rayTraceBlocks(chest, facing, SUMMON_DISTANCE + 1.0, FluidCollisionMode.NEVER, true);
-        if (wall != null) {
-            double toWall = wall.getHitPosition().distance(chest.toVector());
-            distance = Math.min(distance, Math.max(1.5, toWall - 1.0));
-        }
-
-        Location above = chest.clone().add(facing.clone().multiply(distance)).add(0, 1.0, 0);
-        RayTraceResult ground = world.rayTraceBlocks(above, new Vector(0, -1, 0), 5.0, FluidCollisionMode.NEVER, true);
-        double y = ground == null ? feet.getY() : ground.getHitPosition().getY();
-        if (y > feet.getY() + 1.5) y = feet.getY();
-
-        Location spot = above.clone();
-        spot.setY(y);
-        spot.setYaw(feet.getYaw());
-        spot.setPitch(0f);
+    /** The first solid floor at or below {@code from} (within a few blocks), or {@code from} itself if there is none. */
+    private Location groundBelow(Location from) {
+        World world = from.getWorld();
+        Location above = from.clone().add(0, 0.5, 0);
+        RayTraceResult ground = world.rayTraceBlocks(above, new Vector(0, -1, 0), 6.0, FluidCollisionMode.NEVER, true);
+        Location spot = from.clone();
+        if (ground != null) spot.setY(ground.getHitPosition().getY());
         return spot;
     }
 
@@ -175,6 +186,89 @@ public final class Gravestones {
                     new AxisAngle4f(), new Vector3f(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE), new AxisAngle4f()));
             d.setPersistent(false);
         });
+    }
+
+    /** A gravestone in the air: moves a display along an arc until it hits a block or a valid target. */
+    private final class Flight {
+        private final Player owner;
+        private final Vector velocity;
+        private Location position;
+        private ItemDisplay display;
+        private BukkitTask task;
+        private int ticks;
+
+        private Flight(Player owner, Location start, Vector velocity) {
+            this.owner = owner;
+            this.position = start;
+            this.velocity = velocity;
+        }
+
+        private void start() {
+            display = position.getWorld().spawn(position, ItemDisplay.class, d -> {
+                d.setItemStack(model);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f(THROWN_SCALE, THROWN_SCALE, THROWN_SCALE), new AxisAngle4f()));
+                d.setTeleportDuration(1);
+                d.setPersistent(false);
+            });
+            task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+        }
+
+        private void tick() {
+            if (!owner.isOnline() || !display.isValid()) {
+                stop();
+                return;
+            }
+            World world = position.getWorld();
+            // Out of time, or fell out of the world: it is simply gone, nothing happens.
+            if (++ticks > MAX_FLIGHT_TICKS || position.getY() < world.getMinHeight() - 16) {
+                world.spawnParticle(Particle.BLOCK, position, 20, 0.3, 0.3, 0.3, 0.1, RUBBLE);
+                stop();
+                return;
+            }
+
+            double length = velocity.length();
+            Vector direction = velocity.clone().normalize();
+            RayTraceResult hit = world.rayTraceBlocks(position, direction, length, FluidCollisionMode.NEVER, true);
+            if (hit != null) {
+                BlockFace face = hit.getHitBlockFace();
+                Location at = hit.getHitPosition().toLocation(world);
+                if (face == BlockFace.UP) {
+                    finish(at); // touched the ground: now it activates
+                    return;
+                }
+                // A wall or a ceiling only stops the stone going that way; it keeps falling.
+                position = at;
+                if (face != null) {
+                    Vector normal = face.getDirection();
+                    position.add(normal.clone().multiply(0.1));
+                    if (normal.getX() != 0) velocity.setX(0);
+                    if (normal.getZ() != 0) velocity.setZ(0);
+                    if (normal.getY() != 0) velocity.setY(Math.min(0, velocity.getY()));
+                    velocity.setX(velocity.getX() * WALL_FRICTION);
+                    velocity.setZ(velocity.getZ() * WALL_FRICTION);
+                }
+            } else {
+                position = position.clone().add(velocity);
+            }
+
+            velocity.setY(Math.max(-TERMINAL_FALL_SPEED, velocity.getY() - THROW_GRAVITY));
+            display.teleport(position);
+            world.spawnParticle(Particle.BLOCK, position, 3, 0.15, 0.15, 0.15, 0.0, RUBBLE);
+        }
+
+        private void finish(Location at) {
+            Vector heading = velocity.clone();
+            stop();
+            land(owner, at, heading);
+        }
+
+        private void stop() {
+            if (task != null) task.cancel();
+            if (display != null && display.isValid()) display.remove();
+            flights.remove(this);
+        }
     }
 
     private final class Stone {

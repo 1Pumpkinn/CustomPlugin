@@ -3,6 +3,7 @@ package net.rose.customPlugin.weapon.plaguescythe;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.combat.CombatTeleportGuard;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -132,7 +133,7 @@ public final class PlagueTether {
             spot.setYaw(victim.getLocation().getYaw());
             spot.setPitch(victim.getLocation().getPitch());
             boolean free = spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable();
-            victim.teleport(free ? spot : owner.getLocation());
+            CombatTeleportGuard.allow(() -> victim.teleport(free ? spot : owner.getLocation()));
             victim.setFallDistance(0f);
         }
 

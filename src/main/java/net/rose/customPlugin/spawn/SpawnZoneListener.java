@@ -1,6 +1,7 @@
 package net.rose.customPlugin.spawn;
 
 import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customPlugin.combat.CombatTeleportGuard;
 import io.papermc.paper.entity.TeleportFlag;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -178,8 +179,10 @@ public final class SpawnZoneListener implements Listener {
                 continue;
             }
 
-            mount.setVelocity(new Vector(0, 0, 0));
-            mount.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            Entity moving = mount; // (mount is reassigned above, so a lambda can't capture it)
+            moving.setVelocity(new Vector(0, 0, 0));
+            CombatTeleportGuard.allow(() -> moving.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN,
+                    TeleportFlag.EntityState.RETAIN_PASSENGERS));
             warn(player);
         }
     }
@@ -199,7 +202,7 @@ public final class SpawnZoneListener implements Listener {
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || !blocked(player)) return;
             if (zone.contains(player.getLocation()) && !zone.contains(safe)) {
-                player.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN);
+                CombatTeleportGuard.allow(() -> player.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN));
                 warn(player);
             }
         });

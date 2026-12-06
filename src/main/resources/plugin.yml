@@ -105,6 +105,11 @@ commands:
     aliases: [ killeffects ]
     permission: customplugin.killeffect
 
+  trust:
+    description: Ask a player to trust you (they accept or deny) so your abilities and passives can't hurt each other
+    usage: /trust <player|list|accept <player>|deny <player>>
+    permission: customplugin.trust
+
   warp:
     description: Warp to a saved location after a countdown (you can't move while warping)
     usage: /warp <name|list|set <name>|delete <name>>
@@ -159,6 +164,9 @@ permissions:
   customplugin.eventticket.admin:
     description: Allows /eventticket (hand out Event Tickets)
     default: op
+  customplugin.trust:
+    description: Allows /trust
+    default: true
   customplugin.warp:
     description: Allows /warp <name> and /warp list
     default: true

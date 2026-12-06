@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.enderrod;
 
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -87,8 +88,11 @@ public final class EnderHooks {
 
         effects(mine);
         effects(theirs);
-        player.teleport(toPlayer);
-        victim.teleport(toVictim);
+        // The swap is the rod's ability, so it works in combat (the combat teleport guard lets it through).
+        CombatTeleportGuard.allow(() -> {
+            player.teleport(toPlayer);
+            victim.teleport(toVictim);
+        });
         player.setFallDistance(0f);
         victim.setFallDistance(0f);
     }

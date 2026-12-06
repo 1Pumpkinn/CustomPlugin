@@ -54,6 +54,8 @@ public final class TurtleArmorListener implements Listener {
     private static final String TURTLE_ID = "turtle_shell";
     /** How often every player's effects are checked (1 second). */
     private static final int SWEEP_TICKS = 20;
+    /** How often the full set's wearers are checked for Slowness that slipped in anyway (every other tick). */
+    private static final int SLOWNESS_SWEEP_TICKS = 2;
     private static final int TURTLE_AMPLIFIER = 3;
 
     private final JavaPlugin plugin;
@@ -61,6 +63,9 @@ public final class TurtleArmorListener implements Listener {
     private final WeaponLimit limit;
     private final CooldownBars cooldowns;
     private final BukkitTask sweep;
+    private final BukkitTask slownessSweep;
+    /** Players seen wearing the working full set at the last check: the only ones the fast Slowness sweep looks at. */
+    private final Set<UUID> fullSetWearers = new HashSet<>();
     /** Players with a check already queued for the next tick, so a burst of clicks queues just one. */
     private final Set<UUID> queued = new HashSet<>();
 
@@ -70,12 +75,16 @@ public final class TurtleArmorListener implements Listener {
         this.limit = limit;
         this.cooldowns = cooldowns;
         this.sweep = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
+        this.slownessSweep = plugin.getServer().getScheduler().runTaskTimer(plugin, this::clearSlowness,
+                SLOWNESS_SWEEP_TICKS, SLOWNESS_SWEEP_TICKS);
     }
 
     /** Stops the checks and takes the chestplate's effects off everyone (their effects are saved with them otherwise). */
     public void shutdown() {
         sweep.cancel();
+        slownessSweep.cancel();
         queued.clear();
+        fullSetWearers.clear();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             removeShellEffects(player);
         }
@@ -106,6 +115,19 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
+    /**
+     * Strips every Slowness off the full set's wearers, whatever gave it (the Turtle Master ability, a potion, a
+     * weapon, another plugin). The event handler refuses it first; this catches anything that gets past it.
+     */
+    private void clearSlowness() {
+        for (UUID id : fullSetWearers) {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null && player.hasPotionEffect(PotionEffectType.SLOWNESS)) {
+                player.removePotionEffect(PotionEffectType.SLOWNESS);
+            }
+        }
+    }
+
     /** Checks the player once, on the next tick (the armor has been moved by then). */
     private void checkSoon(Player player) {
         if (!queued.add(player.getUniqueId())) return;
@@ -120,14 +142,17 @@ public final class TurtleArmorListener implements Listener {
         boolean on = player.isValid() && !player.isDead()
                 && active(player, Piece.CHESTPLATE) && !AbilityZone.contains(player);
         if (!on) {
+            fullSetWearers.remove(player.getUniqueId());
             removeShellEffects(player);
             return;
         }
         grant(player, PotionEffectType.RESISTANCE);
         if (activeSet(player)) {
+            fullSetWearers.add(player.getUniqueId());
             // The full set has no Slowness, from any source.
             if (player.hasPotionEffect(PotionEffectType.SLOWNESS)) player.removePotionEffect(PotionEffectType.SLOWNESS);
         } else {
+            fullSetWearers.remove(player.getUniqueId());
             grant(player, PotionEffectType.SLOWNESS);
         }
     }
@@ -197,6 +222,7 @@ public final class TurtleArmorListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         queued.remove(event.getPlayer().getUniqueId());
+        fullSetWearers.remove(event.getPlayer().getUniqueId());
         removeShellEffects(event.getPlayer());
     }
 

@@ -14,6 +14,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -96,6 +97,8 @@ public final class CombatListener implements Listener {
     /** Puts the player in combat (or restarts the timer). */
     public void tag(Player player) {
         if (!isEnabled() || player.hasPermission(BYPASS_PERMISSION)) return;
+        // A player who just died (killed by a reflected hit, say, before this hit's own tagging ran) stays out of combat.
+        if (player.isDead() || player.getHealth() <= 0) return;
         GameMode mode = player.getGameMode();
         if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) return;
 
@@ -152,6 +155,8 @@ public final class CombatListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) return;
         Player attacker = attackerOf(event);
         if (attacker == null || attacker.equals(victim)) return;
+        // The attacker already died (the Uno Reverse Shield's reflect can kill them before this runs): that fight is over.
+        if (attacker.isDead()) return;
 
         tag(victim);
         tag(attacker);
@@ -192,6 +197,15 @@ public final class CombatListener implements Listener {
             lastAttacker.remove(id);
             lastTarget.remove(id);
         }
+    }
+
+    /** Whatever tagged the player around the moment they died, they come back out of combat. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        combatEnds.remove(id);
+        lastAttacker.remove(id);
+        lastTarget.remove(id);
     }
 
     /** Combat logging: leaving in combat kills the player and drops all their items (no ban). */

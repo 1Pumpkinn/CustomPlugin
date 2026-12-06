@@ -1,0 +1,126 @@
+package net.rose.customPlugin.trust;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Who trusts whom (trust.yml). Two players who trust each other can't hurt each other with weapon abilities or
+ * passives: every ability asks {@link net.rose.customPlugin.api.target.Targets} whether a player is a valid target,
+ * and true damage asks again, and both refuse a mutually trusted player. It has to be mutual (both players run
+ * /trust on the other), so nobody can be stopped from defending themselves by a trust they never agreed to.
+ * Normal melee and arrow hits are not abilities and are not affected.
+ *
+ * <p>Static, like {@code AbilityZone}, because the target checks are static.
+ */
+public final class TrustManager {
+
+    private static TrustManager instance;
+
+    private final JavaPlugin plugin;
+    private final File file;
+    /** Player -> the players they trust. */
+    private final Map<UUID, Set<UUID>> trusted = new HashMap<>();
+
+    public TrustManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "trust.yml");
+        load();
+    }
+
+    /** Makes this the manager the static checks use. Call once from onEnable. */
+    public static void init(TrustManager manager) {
+        instance = manager;
+    }
+
+    public static void shutdown() {
+        instance = null;
+    }
+
+    /** Whether the two entities are players who trust each other (so abilities and passives must leave them alone). */
+    public static boolean protects(Entity caster, Entity victim) {
+        return instance != null
+                && caster instanceof Player a
+                && victim instanceof Player b
+                && instance.mutual(a.getUniqueId(), b.getUniqueId());
+    }
+
+    // ---- state ------------------------------------------------------------------------------------------------------
+
+    public boolean trusts(UUID player, UUID other) {
+        Set<UUID> set = trusted.get(player);
+        return set != null && set.contains(other);
+    }
+
+    public boolean mutual(UUID a, UUID b) {
+        return !a.equals(b) && trusts(a, b) && trusts(b, a);
+    }
+
+    public Set<UUID> trustedBy(UUID player) {
+        return Set.copyOf(trusted.getOrDefault(player, Set.of()));
+    }
+
+    public void add(UUID player, UUID other) {
+        trusted.computeIfAbsent(player, id -> new HashSet<>()).add(other);
+        save();
+    }
+
+    public void remove(UUID player, UUID other) {
+        Set<UUID> set = trusted.get(player);
+        if (set == null || !set.remove(other)) return;
+        if (set.isEmpty()) trusted.remove(player);
+        save();
+    }
+
+    // ---- storage ----------------------------------------------------------------------------------------------------
+
+    private void load() {
+        trusted.clear();
+        if (!file.exists()) return;
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        var section = yaml.getConfigurationSection("trust");
+        if (section == null) return;
+        for (String key : section.getKeys(false)) {
+            UUID owner = parse(key);
+            if (owner == null) continue;
+            Set<UUID> set = new HashSet<>();
+            for (String other : section.getStringList(key)) {
+                UUID id = parse(other);
+                if (id != null) set.add(id);
+            }
+            if (!set.isEmpty()) trusted.put(owner, set);
+        }
+    }
+
+    private void save() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        for (Map.Entry<UUID, Set<UUID>> entry : trusted.entrySet()) {
+            List<String> ids = entry.getValue().stream().map(UUID::toString).sorted().toList();
+            yaml.set("trust." + entry.getKey(), ids);
+        }
+        try {
+            plugin.getDataFolder().mkdirs();
+            yaml.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not save trust.yml: " + e.getMessage());
+        }
+    }
+
+    private static UUID parse(String text) {
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}
