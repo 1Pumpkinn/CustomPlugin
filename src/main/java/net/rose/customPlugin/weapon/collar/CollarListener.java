@@ -259,8 +259,9 @@ public final class CollarListener extends AbilityListener<Collar> {
     // ------------------------------------------------------------------ The collar on their head
 
     /**
-     * Shows the collar on the victim's head to everyone nearby. It is only sent as an equipment packet: the victim's
-     * real helmet is never touched, so nothing can be lost, and it is put back on screen when the leash ends.
+     * Shows the collar on the victim's head to everyone nearby, the victim included (they see it on themselves in
+     * third person). It is only sent as an equipment packet: the victim's real helmet is never touched, so nothing
+     * can be lost, and it is put back on screen when the leash ends.
      */
     private void showCollar(Leash leash) {
         sendHead(leash.target, collarOnHead);
@@ -276,7 +277,6 @@ public final class CollarListener extends AbilityListener<Collar> {
     private static void sendHead(LivingEntity target, ItemStack shown) {
         if (!target.isValid()) return;
         for (Player viewer : target.getWorld().getNearbyPlayers(target.getLocation(), 64)) {
-            if (viewer.equals(target)) continue; // their own screen needs no update
             viewer.sendEquipmentChange(target, EquipmentSlot.HEAD, shown);
         }
     }
