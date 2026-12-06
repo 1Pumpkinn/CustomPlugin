@@ -85,6 +85,7 @@ import net.rose.customPlugin.weapon.gravestonemace.GravestoneMace;
 import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.weapon.metalicmace.MaceHitCooldown;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
+import net.rose.customPlugin.weapon.collar.Collar;
 import net.rose.customPlugin.weapon.mimic.MimicWand;
 import net.rose.customPlugin.listener.EgapListener;
 import net.rose.customPlugin.listener.FishingWeaponListener;
@@ -201,6 +202,8 @@ public final class CustomPlugin extends JavaPlugin {
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
+        // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
+        weaponManager.register(new Collar(this));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         SantaHat santaHat = weaponManager.register(new SantaHat(this));

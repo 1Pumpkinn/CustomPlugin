@@ -11,6 +11,12 @@ import org.bukkit.entity.Tameable;
 
 public final class Targets {
 
+    /**
+     * Scoreboard tag of a helper entity a weapon spawns for its own use (the Collar's invisible leash anchor). It is
+     * never a valid target, so abilities, aim and area hits pass straight through it.
+     */
+    public static final String HELPER_TAG = "customplugin_helper";
+
     private Targets() {
     }
 
@@ -34,6 +40,7 @@ public final class Targets {
     public static boolean isValidTarget(Player caster, Entity entity) {
         if (entity instanceof Player player) return isValidPlayer(caster, player);
         if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand) return false;
+        if (living.getScoreboardTags().contains(HELPER_TAG)) return false; // a weapon's own helper entity
         if (AbilityZone.blocks(caster, entity)) return false; // abilities are off in the spawn zone
         return !(entity instanceof Tameable pet && caster.getUniqueId().equals(pet.getOwnerUniqueId()));
     }
