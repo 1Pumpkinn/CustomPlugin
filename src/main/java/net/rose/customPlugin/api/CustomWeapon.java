@@ -18,6 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -154,11 +155,12 @@ public abstract class CustomWeapon {
 
     /**
      * Removes the enchantments {@link #skippedEnchants()} leaves off from a weapon that was made before they were
-     * skipped (e.g. fire aspect on a mace). Returns true if anything was removed.
+     * skipped (e.g. fire aspect on a mace), and Lunge, which no weapon has. Returns true if anything was removed.
      */
     public final boolean stripSkippedEnchants(ItemStack stack) {
-        Set<String> skipped = skippedEnchants();
-        if (skipped.isEmpty() || stack == null || stack.isEmpty()) return false;
+        if (stack == null || stack.isEmpty()) return false;
+        Set<String> skipped = new HashSet<>(skippedEnchants());
+        skipped.add("lunge");
 
         boolean changed = false;
         for (Enchantment enchantment : new ArrayList<>(stack.getEnchantments().keySet())) {

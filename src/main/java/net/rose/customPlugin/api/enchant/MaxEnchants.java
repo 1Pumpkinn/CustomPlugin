@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * Puts every enchantment the item can take on it at its maximum level, and hides the enchantment glint.
  *
- * <p>Curses and Knockback are skipped, and when two enchantments conflict (Sharpness/Smite, Infinity/Mending,
+ * <p>Curses, Knockback and Lunge are skipped, and when two enchantments conflict (Sharpness/Smite, Infinity/Mending,
  * Loyalty/Riptide, Density/Breach...) the one listed first in {@link #PRIORITY} wins.
  */
 public final class MaxEnchants {
@@ -31,8 +31,8 @@ public final class MaxEnchants {
             // armor: Protection IV beats the other protections, Depth Strider beats Frost Walker
             "protection", "depth_strider");
 
-    /** Never added, even though the item could take them. */
-    private static final Set<String> SKIPPED = Set.of("knockback");
+    /** Never added, even though the item could take them. Lunge would let every spear and weapon dash. */
+    private static final Set<String> SKIPPED = Set.of("knockback", "lunge");
 
     private MaxEnchants() {
     }
