@@ -58,7 +58,9 @@ import java.util.UUID;
  *       that is what draws the lead. The victim can't unleash it, can't be freed by anyone else and can't get further
  *       than {@link #LEASH_LENGTH} blocks from the owner: walking past the end of the leash just stops them in place,
  *       and an owner who walks away leads them along (they are moved, never pushed, so they don't slide). If they
- *       teleport far away they are snapped back to the owner. Right-click the leashed one again to let go.</li>
+ *       teleport far away they are snapped back to the owner. Press F (swap hands) with the leash in hand to let go.</li>
+ *   <li>Right-clicking the leashed one pets them: hearts and a purr.</li>
+ *   <li>While leashed, a leashed player jingles like a bell whenever they move or are led along.</li>
  *   <li>While leashed, the victim wears the collar on their head for everyone else (a visual only: their helmet is untouched).</li>
  *   <li><b>Shift + right-click</b> (on the victim or in the air): tug the leash, pulling the victim hard towards you.</li>
  * </ul>
@@ -81,7 +83,17 @@ public final class CollarListener extends AbilityListener<Collar> {
     /** A tug does nothing to someone already this close. */
     private static final double MIN_TUG_DISTANCE = 2.0;
     private static final double MAX_TUG_SPEED = 2.4;
+    /** A tug always lifts the victim at least this much, so it never presses them into the ground (owner below them). */
+    private static final double TUG_MIN_LIFT = 0.4;
+    /** The lift when a solid block is right in their way (a step), enough to clear one block. */
+    private static final double TUG_STEP_LIFT = 0.55;
     private static final long TICK_PERIOD = 1L;
+    /** The least time between two jingles of the same collar, so walking sounds like a bell and not a buzz. */
+    private static final long JINGLE_INTERVAL_MS = 450;
+    /** The least time between two pats from the same owner. */
+    private static final long PET_INTERVAL_MS = 700;
+    /** How far a leashed player must move in one step to jingle (turning the head alone is silent). */
+    private static final double JINGLE_MIN_STEP_SQUARED = 0.0004;
 
     /** One live leash. */
     private static final class Leash {
@@ -99,6 +111,9 @@ public final class CollarListener extends AbilityListener<Collar> {
     private final Map<UUID, Leash> byOwner = new HashMap<>();
     private final Map<UUID, Leash> byTarget = new HashMap<>();
     private final Map<UUID, Leash> byAnchor = new HashMap<>();
+    private final Map<UUID, Long> lastJingle = new HashMap<>();
+    private final Set<UUID> mutedCollars = new HashSet<>();
+    private final Map<UUID, Long> lastPet = new HashMap<>();
     private final BukkitTask task;
     /** What everyone sees on a leashed head: the collar model, drawn with its "head" display transform. */
     private final ItemStack collarOnHead;
@@ -127,15 +142,18 @@ public final class CollarListener extends AbilityListener<Collar> {
         return item;
     }
 
-    /** F is left alone: the leash uses right-click only. */
+    /** F with the leash in hand lets go of whoever is leashed. With nobody leashed it is left to the offhand weapon. */
     @Override
-    protected boolean usesOffhand() {
-        return false;
+    protected void onOffhand(Player player, boolean sneaking) {
+        Leash own = byOwner.get(player.getUniqueId());
+        if (own == null) return;
+        consumedOffhand(player);
+        release(own, true);
     }
 
     // ------------------------------------------------------------------ Right-click
 
-    /** Right-click on a player or mob with the leash: collar and leash them, let go of them, or (sneaking) tug. */
+    /** Right-click on a player or mob with the leash: collar and leash them, pet them if already leashed, or (sneaking) tug. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onClickEntity(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
@@ -154,7 +172,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         if (player.isSneaking()) {
             if (own != null) tug(player, own);
         } else if (own != null && own.target.equals(target)) {
-            release(own, true);
+            pet(player, hand, target);
         } else {
             leash(player, target);
         }
@@ -177,6 +195,50 @@ public final class CollarListener extends AbilityListener<Collar> {
     }
 
     // ------------------------------------------------------------------ Leashing
+
+    /**
+     * /mutecollar: turns the collar's jingle off (or back on) for everyone. Only someone wearing a collar can; the
+     * mute ends with the leash. Returns the new muted state, or null if they aren't leashed.
+     */
+    public Boolean toggleMute(Player victim) {
+        if (!byTarget.containsKey(victim.getUniqueId())) return null;
+        if (mutedCollars.remove(victim.getUniqueId())) return false;
+        mutedCollars.add(victim.getUniqueId());
+        return true;
+    }
+
+    /** Pats the leashed one on the head: hearts and a purr, no more than once every {@link #PET_INTERVAL_MS}. */
+    private void pet(Player owner, EquipmentSlot hand, LivingEntity target) {
+        long now = System.currentTimeMillis();
+        Long last = lastPet.get(owner.getUniqueId());
+        if (last != null && now - last < PET_INTERVAL_MS) return;
+        lastPet.put(owner.getUniqueId(), now);
+
+        owner.swingHand(hand);
+        Location head = target.getEyeLocation().add(0, 0.4, 0);
+        World world = target.getWorld();
+        world.spawnParticle(Particle.HEART, head, 3, 0.25, 0.15, 0.25, 0.0);
+        world.playSound(head, Sound.ENTITY_CAT_PURR, SoundCategory.PLAYERS, 0.8f, 1.3f);
+    }
+
+    /** A little two-note bell for a leashed player on the move, at most once every {@link #JINGLE_INTERVAL_MS}. */
+    private void jingle(Player victim) {
+        if (mutedCollars.contains(victim.getUniqueId())) return;
+        long now = System.currentTimeMillis();
+        Long last = lastJingle.get(victim.getUniqueId());
+        if (last != null && now - last < JINGLE_INTERVAL_MS) return;
+        lastJingle.put(victim.getUniqueId(), now);
+
+        Location at = victim.getLocation().add(0, 1.0, 0);
+        World world = victim.getWorld();
+        world.playSound(at, Sound.BLOCK_NOTE_BLOCK_BELL, SoundCategory.PLAYERS, 0.5f, 1.6f);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (victim.isOnline()) {
+                world.playSound(victim.getLocation().add(0, 1.0, 0), Sound.BLOCK_NOTE_BLOCK_BELL,
+                        SoundCategory.PLAYERS, 0.5f, 2.0f);
+            }
+        }, 2L);
+    }
 
     private void leash(Player owner, LivingEntity target) {
         if (!Targets.isValidTarget(owner, target)) return;
@@ -239,6 +301,8 @@ public final class CollarListener extends AbilityListener<Collar> {
         byOwner.remove(leash.ownerId, leash);
         byTarget.remove(leash.target.getUniqueId(), leash);
         byAnchor.remove(leash.anchor.getUniqueId(), leash);
+        lastJingle.remove(leash.target.getUniqueId());
+        mutedCollars.remove(leash.target.getUniqueId());
         Location anchorAt = leash.anchor.getLocation();
         if (leash.anchor.isValid()) leash.anchor.remove();
         sweepLeads(anchorAt);
@@ -295,7 +359,9 @@ public final class CollarListener extends AbilityListener<Collar> {
         if (target.isInsideVehicle()) target.leaveVehicle(); // a boat or a horse is no way out
         double speed = Math.min(MAX_TUG_SPEED, 0.9 + distance * 0.12);
         Vector velocity = toOwner.normalize().multiply(speed);
-        velocity.setY(velocity.getY() + 0.25); // lift them off the ground so friction doesn't eat the pull
+        double lift = Math.max(TUG_MIN_LIFT, velocity.getY() + 0.25); // off the ground so friction doesn't eat the pull
+        if (blockAhead(target, velocity)) lift = Math.max(lift, TUG_STEP_LIFT);
+        velocity.setY(lift);
         target.setVelocity(velocity);
 
         World world = target.getWorld();
@@ -303,6 +369,14 @@ public final class CollarListener extends AbilityListener<Collar> {
         drawLine(owner, target);
         startCooldown(owner, TUG_ID, "Leash Tug", BossBar.Color.RED, TUG_COOLDOWN_MS);
         debugLog("tug " + nameOf(target) + " velocity " + debugXyz(velocity.toLocation(target.getWorld())));
+    }
+
+    /** Whether something solid is right in front of the victim in the direction they are being pulled. */
+    private static boolean blockAhead(LivingEntity target, Vector velocity) {
+        Vector flat = new Vector(velocity.getX(), 0, velocity.getZ());
+        if (flat.lengthSquared() < 1.0E-4) return false;
+        Location ahead = target.getLocation().add(flat.normalize().multiply(0.8));
+        return !ahead.getBlock().isPassable();
     }
 
     private static void drawLine(Player owner, LivingEntity target) {
@@ -386,19 +460,40 @@ public final class CollarListener extends AbilityListener<Collar> {
             return;
         }
 
-        Location led = to.clone().subtract(toOwner.multiply(LEASH_LENGTH)); // the end of the leash, towards the victim
-        led.setYaw(targetAt.getYaw());
-        led.setPitch(targetAt.getPitch());
-        if (!led.getBlock().isPassable() || !led.clone().add(0, 1, 0).getBlock().isPassable()) {
+        Location led = ledSpot(to, targetAt);
+        if (led == null) {
             holdBack(event); // a wall behind them: they can't be led through it
             debugHeldOwner++;
             debugLog("held owner " + event.getPlayer().getName() + " at " + debugXyz(event.getFrom()));
             return;
         }
         CombatTeleportGuard.allow(() -> target.teleport(led)); // leading them is an ability, not an escape
+        if (target instanceof Player victim) jingle(victim);
         debugLed++;
         debugLog("led " + target.getName() + " from " + debugXyz(targetAt) + " to " + debugXyz(led)
                 + " (owner moved to " + debugXyz(to) + ")");
+    }
+
+    /**
+     * Where the victim is led to: the end of the leash straight behind the owner, measured sideways so a step up or
+     * down between them doesn't put the spot inside the ground. The victim keeps their height where there is room to
+     * stand, and otherwise steps up or down a block or two. Null if there is no room anywhere (a real wall).
+     */
+    private static Location ledSpot(Location ownerTo, Location targetAt) {
+        double dx = ownerTo.getX() - targetAt.getX();
+        double dz = ownerTo.getZ() - targetAt.getZ();
+        double sideways = Math.hypot(dx, dz);
+        if (sideways < 1.0E-4) return null;
+        double dy = ownerTo.getY() - targetAt.getY();
+        double reach = Math.sqrt(Math.max(1.0, LEASH_LENGTH * LEASH_LENGTH - dy * dy));
+        double x = ownerTo.getX() - dx / sideways * reach;
+        double z = ownerTo.getZ() - dz / sideways * reach;
+        for (int step : new int[]{0, 1, -1, 2, -2}) {
+            Location spot = new Location(targetAt.getWorld(), x, targetAt.getY() + step, z,
+                    targetAt.getYaw(), targetAt.getPitch());
+            if (spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable()) return spot;
+        }
+        return null;
     }
 
     /**
@@ -417,6 +512,19 @@ public final class CollarListener extends AbilityListener<Collar> {
             debugLog("held victim " + event.getPlayer().getName() + " at " + debugXyz(event.getFrom())
                     + " (tried " + debugXyz(event.getTo()) + ")");
         }
+    }
+
+    /** A leashed player who actually moves (not just turns, and not when the end of the leash stopped them) jingles. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVictimJingle(PlayerMoveEvent event) {
+        Player victim = event.getPlayer();
+        if (!byTarget.containsKey(victim.getUniqueId())) return;
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        if (dx * dx + dz * dz < JINGLE_MIN_STEP_SQUARED) return;
+        jingle(victim);
     }
 
     /** Puts the mover back where they stood if this move takes them further than the leash allows from {@code other}. */
@@ -592,6 +700,9 @@ public final class CollarListener extends AbilityListener<Collar> {
         byOwner.clear();
         byTarget.clear();
         byAnchor.clear();
+        lastJingle.clear();
+        lastPet.clear();
+        mutedCollars.clear();
     }
 
     private static String nameOf(LivingEntity entity) {

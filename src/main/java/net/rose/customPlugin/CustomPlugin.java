@@ -86,6 +86,7 @@ import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
 import net.rose.customPlugin.weapon.metalicmace.MaceHitCooldown;
 import net.rose.customPlugin.weapon.metalicmace.MetalicMace;
 import net.rose.customPlugin.weapon.collar.Collar;
+import net.rose.customPlugin.weapon.collar.MuteCollarCommand;
 import net.rose.customPlugin.weapon.mimic.MimicWand;
 import net.rose.customPlugin.listener.EgapListener;
 import net.rose.customPlugin.listener.FishingWeaponListener;
@@ -203,7 +204,9 @@ public final class CustomPlugin extends JavaPlugin {
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
         // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
-        weaponManager.register(new Collar(this));
+        Collar collar = weaponManager.register(new Collar(this));
+        PluginCommand muteCollarCommand = getCommand("mutecollar");
+        if (muteCollarCommand != null) muteCollarCommand.setExecutor(new MuteCollarCommand(collar));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         SantaHat santaHat = weaponManager.register(new SantaHat(this));

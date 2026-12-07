@@ -84,6 +84,11 @@ commands:
     aliases: [ events ]
     permission: customplugin.events.admin
 
+  mutecollar:
+    description: Mute (or unmute) the jingle of the collar you are wearing, for everyone
+    usage: /mutecollar
+    permission: customplugin.mutecollar
+
   toggle:
     description: Turn a weapon passive on or off (/toggle mole for the Moler Miner's 1x2 mining)
     usage: /toggle mole
@@ -151,6 +156,9 @@ permissions:
     default: true
   customplugin.toggle:
     description: Allows /toggle
+    default: true
+  customplugin.mutecollar:
+    description: Allows /mutecollar (only works while wearing a collar)
     default: true
   customplugin.advent:
     description: "Allows /advent. Typing it in chat is always blocked, but the NPC can still run it for the player"

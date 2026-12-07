@@ -5,6 +5,7 @@ import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -13,7 +14,7 @@ import java.util.List;
 
 /**
  * The Leash: an admin weapon. You hold a leash; right-click a player (or mob) to put a collar on them and leash them,
- * shift + right-click to tug them towards you (see {@link CollarListener}). The victim is the one who wears the
+ * shift + right-click to tug them towards you, right-click again to pet them and F to let go (see {@link CollarListener}). The victim is the one who wears the
  * collar. It is only ever given out by {@code /weapon leash}: it is not in any shop, can't be fished up, and is not a
  * random event or contract reward ({@link #soldInShop()} and {@link #limited()}).
  */
@@ -34,8 +35,9 @@ public final class Collar extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.use("Right-click a player to put a collar on them and leash them. The leash can't be broken " +
-                        "and they can't get far from you. Right-click them again to let go"),
-                Ability.use("Shift + right-click to tug the leash and yank them towards you"));
+                        "and they can't get far from you. They jingle when they move (the wearer can silence it with /mutecollar). Right-click them again to pet them"),
+                Ability.use("Shift + right-click to tug the leash and yank them towards you"),
+                Ability.offhand("Press F to let go of them"));
     }
 
     @Override
@@ -48,6 +50,11 @@ public final class Collar extends CustomWeapon {
     @Override
     protected void customize(ItemMeta meta) {
         meta.setMaxStackSize(1);
+    }
+
+    /** The wearer's /mutecollar: true if the jingle is now muted, false if back on, null if they aren't leashed. */
+    public Boolean toggleMute(Player player) {
+        return listener == null ? null : listener.toggleMute(player);
     }
 
     @Override
