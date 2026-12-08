@@ -75,6 +75,7 @@ import net.rose.customPlugin.weapon.disc.WeaponReturns;
 import net.rose.customPlugin.weapon.frostspear.FrostEffects;
 import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
+import net.rose.customPlugin.weapon.siftspear.SiftSpear;
 import net.rose.customPlugin.weapon.harpoon.Harpoon;
 import net.rose.customPlugin.weapon.hat.Hat;
 import net.rose.customPlugin.weapon.huntersbow.HuntersBow;
@@ -205,6 +206,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new FireWhip(this));
         weaponManager.register(new EnderRod(this));
         weaponManager.register(new PeppermintCutlass(this));
+        weaponManager.register(new SiftSpear(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
