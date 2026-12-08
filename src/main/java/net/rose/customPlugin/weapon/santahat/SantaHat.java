@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Santa Hat, a helmet. While it is worn, every player or mannequin that crouches within {@value #RADIUS} blocks glows red
+ * The Santa Hat, a diamond helmet (diamond armor stats). While it is worn, every player or mannequin that crouches within {@value #RADIUS} blocks glows red
  * (see {@link SantaHatListener}). It wears the pack's {@code customplugin:santa} equipment model, whose layers also
  * hold the rest of the Santa outfit for later.
  */
@@ -28,7 +28,7 @@ public final class SantaHat extends CustomWeapon {
     public static final int RADIUS = 20;
 
     public SantaHat(JavaPlugin plugin) {
-        super(plugin, "santahat", "santa_hat", "Santa Hat", COLOR, Material.CHAINMAIL_HELMET);
+        super(plugin, "santahat", "santa_hat", "Santa Hat", COLOR, Material.DIAMOND_HELMET);
     }
 
     @Override
