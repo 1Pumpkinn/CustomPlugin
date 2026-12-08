@@ -130,7 +130,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
                     takeBack(player, thrown, thrown.getLocation());
                     return;
                 }
-                flight.link.update(handOf(player), thrown.getLocation());
+                flight.link.update(handOf(player), visual.tail(thrown));
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }

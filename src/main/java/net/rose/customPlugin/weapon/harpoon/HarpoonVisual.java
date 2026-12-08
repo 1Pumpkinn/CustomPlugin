@@ -50,7 +50,18 @@ public final class HarpoonVisual {
 
     private static final float SCALE = 1.0f;
 
-    private record Active(BukkitTask task, ItemDisplay display) {
+    /** Length of the harpoon from its tip to the back of the shaft, in blocks (z -12.3 to 29.25 pixels in harpoon.json). */
+    private static final double LENGTH = 2.6;
+
+    private static final class Active {
+        private final ItemDisplay display;
+        private Vector facing;
+        private BukkitTask task;
+
+        private Active(ItemDisplay display, Vector facing) {
+            this.display = display;
+            this.facing = facing;
+        }
     }
 
     private final JavaPlugin plugin;
@@ -85,9 +96,8 @@ public final class HarpoonVisual {
             spawned.setInvulnerable(true);
         });
 
-        BukkitTask task = new BukkitRunnable() {
-            private Vector facing = direction;
-
+        Active entry = new Active(display, direction);
+        entry.task = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!trident.isValid() || !display.isValid() || !display.getWorld().equals(trident.getWorld())) {
@@ -97,30 +107,38 @@ public final class HarpoonVisual {
 
                 // A harpoon stuck in the ground has no velocity: it keeps pointing the way it went in.
                 Vector velocity = trident.getVelocity();
-                if (velocity.lengthSquared() > 1.0e-4) facing = velocity.clone().normalize();
+                if (velocity.lengthSquared() > 1.0e-4) entry.facing = velocity.clone().normalize();
 
                 Location at = trident.getLocation();
-                at.setDirection(facing);
+                at.setDirection(entry.facing);
                 display.teleport(at);
             }
         }.runTaskTimer(plugin, 1L, 1L);
 
-        active.put(trident.getUniqueId(), new Active(task, display));
+        active.put(trident.getUniqueId(), entry);
     }
 
     /** Removes the model that follows this trident, if it has one. */
     public void detach(Trident trident) {
         Active entry = active.remove(trident.getUniqueId());
         if (entry == null) return;
-        entry.task().cancel();
-        if (entry.display().isValid()) entry.display().remove();
+        entry.task.cancel();
+        if (entry.display.isValid()) entry.display.remove();
+    }
+
+    /** The back end of the shaft, where the chain attaches; the trident's own position if it has no model. */
+    public Location tail(Trident trident) {
+        Location at = trident.getLocation();
+        Active entry = active.get(trident.getUniqueId());
+        if (entry == null) return at;
+        return at.subtract(entry.facing.clone().multiply(LENGTH));
     }
 
     /** Removes every harpoon model; call from onDisable. */
     public void removeAll() {
         for (Active entry : new ArrayList<>(active.values())) {
-            entry.task().cancel();
-            if (entry.display().isValid()) entry.display().remove();
+            entry.task.cancel();
+            if (entry.display.isValid()) entry.display.remove();
         }
         active.clear();
     }
