@@ -16,15 +16,15 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * While a player is in combat they can't put custom weapons into their ender chest (so a weapon can't be stashed
- * to dodge dropping it on death). Taking things out, and moving any other item, still works.
+ * While a player is in combat they can't put custom weapons into an ender chest, a shulker box or a bundle (so a weapon
+ * can't be stashed to dodge dropping it on death). Taking things out, and moving any other item, still works.
  */
-public final class EnderChestCombatListener implements Listener {
+public final class ContainerCombatListener implements Listener {
 
     private final CombatListener combat;
     private final Legendaries legendaries;
 
-    public EnderChestCombatListener(CombatListener combat, Legendaries legendaries) {
+    public ContainerCombatListener(CombatListener combat, Legendaries legendaries) {
         this.combat = combat;
         this.legendaries = legendaries;
     }
@@ -33,16 +33,35 @@ public final class EnderChestCombatListener implements Listener {
         return legendaries.identify(stack) != null;
     }
 
+    /** Ender chests and shulker boxes are the inventories weapons can't be placed in (bundles are handled apart). */
+    private static boolean isGuarded(InventoryType type) {
+        return type == InventoryType.ENDER_CHEST || type == InventoryType.SHULKER_BOX;
+    }
+
+    /** A bundle, plain or dyed (BUNDLE, RED_BUNDLE...). */
+    private static boolean isBundle(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.getType().name().endsWith("BUNDLE");
+    }
+
     private void deny(Player player) {
-        player.sendActionBar(Component.text("You can't put weapons in your ender chest while in combat",
+        player.sendActionBar(Component.text("You can't store weapons in combat",
                 NamedTextColor.RED));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (event.getView().getTopInventory().getType() != InventoryType.ENDER_CHEST) return;
         if (!combat.isInCombat(player)) return;
+
+        // Bundles: a weapon on the cursor clicked onto a bundle, or a bundle on the cursor clicked onto a weapon.
+        if ((isBundle(event.getCurrentItem()) && isWeapon(event.getCursor()))
+                || (isBundle(event.getCursor()) && isWeapon(event.getCurrentItem()))) {
+            event.setCancelled(true);
+            deny(player);
+            return;
+        }
+
+        if (!isGuarded(event.getView().getTopInventory().getType())) return;
 
         Inventory top = event.getView().getTopInventory();
         boolean clickedTop = event.getClickedInventory() != null && event.getClickedInventory().equals(top);
@@ -71,7 +90,7 @@ public final class EnderChestCombatListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (event.getView().getTopInventory().getType() != InventoryType.ENDER_CHEST) return;
+        if (!isGuarded(event.getView().getTopInventory().getType())) return;
         if (!combat.isInCombat(player)) return;
         if (!isWeapon(event.getOldCursor())) return;
 

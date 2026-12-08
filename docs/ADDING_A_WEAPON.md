@@ -26,7 +26,7 @@ listeners).
 | `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`                                  |
 | `weapon`               | Plugin-wide weapon systems: `/weapon`, lore refresh, dropped-item glow, `/enchant` |
 | `limit`                | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
-| `combat`               | Combat tag, `/combattag`, ender chest lock                                         |
+| `combat`               | Combat tag, `/combattag`, container lock                                          |
 | `spawn`                | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
 | `shop`                 | The shop menu and the Shopkeepers hook                                             |
 | `pack`                 | The bundled resource pack and its server                                           |

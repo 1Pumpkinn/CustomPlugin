@@ -41,7 +41,7 @@ import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.combat.CombatListener;
 import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.combat.CombatTagCommand;
-import net.rose.customPlugin.combat.EnderChestCombatListener;
+import net.rose.customPlugin.combat.ContainerCombatListener;
 import net.rose.customPlugin.command.ReloadCommand;
 import net.rose.customPlugin.command.RemoveWeaponCommand;
 import net.rose.customPlugin.limit.WeaponLimit;
@@ -241,7 +241,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new CombatTeleportGuard(combat), this); // no teleporting in combat
-        getServer().getPluginManager().registerEvents(new EnderChestCombatListener(combat, legendaries), this);
+        getServer().getPluginManager().registerEvents(new ContainerCombatListener(combat, legendaries), this);
         TrustManager trustManager = new TrustManager(this);
         TrustManager.init(trustManager); // players who trust each other can't hurt each other with abilities and passives
         PluginCommand trustCommand = getCommand("trust");
