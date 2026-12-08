@@ -16,6 +16,7 @@ import net.rose.customPlugin.killeffect.KillEffects;
 import net.rose.customPlugin.killeffect.SnowmanEffect;
 import net.rose.customPlugin.killeffect.SoulEffect;
 import net.rose.customPlugin.events.capture.CapturePoint;
+import net.rose.customPlugin.events.killtokenrain.KillTokenRain;
 import net.rose.customPlugin.events.supplydrop.SupplyDrop;
 import net.rose.customPlugin.util.WeaponRewards;
 import net.rose.customPlugin.trust.TrustCommand;
@@ -130,6 +131,7 @@ public final class CustomPlugin extends JavaPlugin {
     private AdventCalendar adventCalendar;
     private ContractManager contractManager;
     private EventManager eventManager;
+    private KillTokenRain killTokenRain;
     private KillEffects killEffects;
     private WarpManager warpManager;
 
@@ -165,7 +167,8 @@ public final class CustomPlugin extends JavaPlugin {
         this.frostEffects = new FrostEffects(this, deathMessages); // shared by the Frost Spear and the stun listener
         this.cooldownBars = new CooldownBars(this);
 
-        getServer().getPluginManager().registerEvents(new KillTokenListener(killToken), this);
+        getServer().getPluginManager().registerEvents(new KillTokenListener(killToken,
+                () -> killTokenRain == null ? 1 : killTokenRain.tokensPerKill()), this);
         getServer().getPluginManager().registerEvents(deathMessages, this);
         Legendaries legendaries = new Legendaries();
         WeaponRegistry weaponRegistry = new WeaponRegistry();
@@ -434,6 +437,9 @@ public final class CustomPlugin extends JavaPlugin {
         CapturePoint capturePoint = new CapturePoint(this, eventLocations, weaponRewards, killToken);
         getServer().getPluginManager().registerEvents(capturePoint, this);
         eventManager.register(capturePoint);
+        this.killTokenRain = new KillTokenRain(this, killToken, spawnZone);
+        getServer().getPluginManager().registerEvents(killTokenRain, this);
+        eventManager.register(killTokenRain);
         eventManager.start();
         PluginCommand eventCommand = getCommand("event");
         if (eventCommand != null) {

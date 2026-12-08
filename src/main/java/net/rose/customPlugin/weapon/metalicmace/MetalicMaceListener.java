@@ -25,6 +25,8 @@ import org.bukkit.util.Vector;
 public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
 
     private static final int PULL_RANGE = 20;               // how far away an entity can be to pull it to u
+    private static final double CHAIN_HAND_DROP = 0.65;      // the chain leaves this far below the eyes (was 0.4)
+    private static final double CHAIN_TARGET_HEIGHT = 0.85;  // and ends this far above the target's feet (was 1.0)
     private static final double AIM_RAY_SIZE = 0.5;         // the crosshair has to be on the target, the first one it touches is chained
     private static final double PULL_SPEED = 1.8;           // blocks per tick
     private static final double PULL_LIFT = 0.2;            // keeps the target off the floor while dragged
@@ -147,7 +149,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                     return;
                 }
 
-                Location hand = player.getEyeLocation().subtract(0, 0.4, 0);
+                Location hand = player.getEyeLocation().subtract(0, CHAIN_HAND_DROP, 0);
                 link.update(hand, point);
 
                 Vector toward = point.toVector().subtract(middle.toVector()).normalize();
@@ -191,8 +193,8 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                     return;
                 }
 
-                Location hand = player.getEyeLocation().subtract(0, 0.4, 0);
-                Location chest = target.getLocation().add(0, 1.0, 0);
+                Location hand = player.getEyeLocation().subtract(0, CHAIN_HAND_DROP, 0);
+                Location chest = target.getLocation().add(0, CHAIN_TARGET_HEIGHT, 0);
                 link.update(hand, chest);
 
                 Vector toward = player.getLocation().toVector().subtract(target.getLocation().toVector());

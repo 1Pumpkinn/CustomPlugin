@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /event list | /event &lt;supplydrop|capture&gt; start [tier] [here|x z] | stop | status. The tier (low, mid, high)
+ * /event list | /event &lt;supplydrop|capture|killtokenrain&gt; start [tier] [here|x z] | stop | status. The tier (low, mid, high)
  * is only for the supply drop; without it the tier is random like the automatic ones. Starts and stops the server events
  * by hand (they also run on their own, see {@link EventManager}). Needs customplugin.events.admin.
  */
@@ -121,7 +121,7 @@ public final class EventCommand implements CommandExecutor, TabCompleter {
 
     private void usage(CommandSender sender, String label) {
         sender.sendMessage(Component.text("Usage: /" + label + " list  |  /" + label
-                + " <supplydrop|capture> <start [low|mid|high] [here|x z]|stop|status>", NamedTextColor.YELLOW));
+                + " <supplydrop|capture|killtokenrain> <start [low|mid|high] [here|x z]|stop|status>", NamedTextColor.YELLOW));
     }
 
     @Override

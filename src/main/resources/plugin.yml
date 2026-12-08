@@ -79,8 +79,8 @@ commands:
     permission: customplugin.contracts.admin
 
   event:
-    description: Start or stop the supply drop and capture the point events
-    usage: /event <list|supplydrop|capture> <start [here|x z]|stop|status>
+    description: Start or stop the supply drop, capture the point and kill token rain events
+    usage: /event <list|supplydrop|capture|killtokenrain> <start [here|x z]|stop|status>
     aliases: [ events ]
     permission: customplugin.events.admin
 

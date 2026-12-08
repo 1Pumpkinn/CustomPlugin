@@ -1,4 +1,4 @@
-# Server events: the supply drop and capture the point.
+# Server events: the supply drop, capture the point and the kill token rain.
 # Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
 
 # Server events: a supply drop and a capture the point. Both start on their own (auto) once enough players are online,
@@ -71,6 +71,22 @@ events:
         loot:
           - {type: tier-weapon, tier: 2, count: 1}
           - {type: tier-weapon, tier: 3, count: 2}
+
+  # Kill Token Rain: for `duration-minutes` every player kill drops `kill-tokens` kill tokens (instead of 1) and kill
+  # tokens fall from the sky around every player. Every `drop-every-seconds` each player gets `tokens-per-drop` tokens
+  # falling at a random spot within `radius` blocks of them, from `height` blocks up (players under a roof or
+  # underground get them right next to them). No rain for spectators or in the spawn zone. A victim wearing no armor
+  # drops no kill tokens at all, rain or not. /event killtokenrain start | stop | status.
+  kill-token-rain:
+    auto: true
+    interval-minutes: 120
+    jitter-minutes: 20
+    duration-minutes: 5
+    kill-tokens: 2
+    drop-every-seconds: 3
+    tokens-per-drop: 1
+    radius: 12
+    height: 25
 
   # Circles appear with a weapon floating above each. Every second a player spends alone in a circle is a second added
   # to their own time (nothing drains). Players with no armor don't count; with two or more armored players in a circle

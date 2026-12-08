@@ -1,6 +1,6 @@
 # Server events
 
-Two events run on their own timer or by hand: the **supply drop** and **capture the point**. All settings are under
+Three events run on their own timer or by hand: the **supply drop**, **capture the point** and the **kill token rain**. All settings are under
 `events:` in `events.yml` (`/customplugin reload` applies them; `/customplugin reset events confirm` puts the defaults back).
 
 ## Running them
@@ -10,7 +10,7 @@ Two events run on their own timer or by hand: the **supply drop** and **capture 
 | `/event list`                             | Shows what is running                                               |
 | `/event supplydrop start [low\|mid\|high] [here\|x z]` | Starts a drop (tier optional, random if left out) at a random spot, where you stand, or at x z |
 | `/event capture start [here\|x z]`        | Same for the capture point (each use adds one more, up to `max-active`) |
-| `/event <supplydrop\|capture> stop`       | Ends it and removes everything it put in the world                  |
+| `/event <supplydrop\|capture\|killtokenrain> stop` | Ends it and removes everything it put in the world                  |
 | `/event <supplydrop\|capture> status`     | One line about it                                                   |
 
 Needs `customplugin.events.admin` (op by default). With `auto: true` an event starts by itself every `interval-minutes`
@@ -60,3 +60,14 @@ winner the event ends after `duration-minutes`. Players within 64 blocks see the
 The ring follows the ground, so it has a lowest and a highest particle. Only a player whose feet are between those two (a
 little headroom included) counts, and a player with blocks overhead doesn't either. While the point is up nobody (except
 creative players) can break, place or pour blocks inside the circle, so nobody can dig down into it or build up over it.
+
+## Kill Token Rain
+
+For `duration-minutes` (5) every player kill drops `kill-tokens` (2) kill tokens instead of 1, and kill tokens fall from the
+sky around every player: every `drop-every-seconds` (3) each player gets `tokens-per-drop` (1) tokens falling at a random
+spot within `radius` (12) blocks of them, from `height` (25) blocks up. Players under a roof or underground get them
+falling right next to them. Spectators and players in the spawn zone get no rain. A red boss bar shows the time left.
+`/event killtokenrain start` runs it (it ignores `here` and coordinates), `stop` ends it.
+
+Always, rain or not: a player wearing no armor at all (no helmet, chestplate, leggings or boots) drops no kill tokens when
+they are killed.
