@@ -75,6 +75,7 @@ import net.rose.customPlugin.weapon.disc.WeaponReturns;
 import net.rose.customPlugin.weapon.frostspear.FrostEffects;
 import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
+import net.rose.customPlugin.weapon.harpoon.Harpoon;
 import net.rose.customPlugin.weapon.hat.Hat;
 import net.rose.customPlugin.weapon.huntersbow.HuntersBow;
 import net.rose.customPlugin.weapon.plaguescythe.PlagueScythe;
@@ -190,6 +191,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new ShadowDagger(this));
         weaponManager.register(new BloodthirstScythe(this));
         weaponManager.register(new TempestTrident(this));
+        weaponManager.register(new Harpoon(this));
         weaponManager.register(new Hat(this));
         weaponManager.register(new HuntersBow(this));
         weaponManager.register(new QueenBeeCrossbow(this));
