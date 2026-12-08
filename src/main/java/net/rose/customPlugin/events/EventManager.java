@@ -64,7 +64,7 @@ public final class EventManager {
         int minimum = config.getInt("events.min-players", 2);
 
         for (ServerEvent event : events) {
-            if (!config.getBoolean("events." + event.configKey() + ".auto", true)) continue;
+            if (!config.getBoolean("events." + event.configKey() + ".auto", false)) continue;
             if (event.isActive() || now < nextRun.getOrDefault(event, 0L)) continue;
             if (Bukkit.getOnlinePlayers().size() < minimum) continue; // try again at the next check
 

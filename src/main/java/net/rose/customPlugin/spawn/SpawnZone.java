@@ -142,6 +142,23 @@ public final class SpawnZone {
     }
 
     /**
+     * The middle of the zone (the WorldGuard region's bounding box, or the fallback cuboid) in the given world, at the
+     * world spawn's height, or null if the zone is not in that world.
+     */
+    public Location center(World w) {
+        if (w == null) return null;
+        double y = w.getSpawnLocation().getY();
+
+        ProtectedRegion region = region(w);
+        if (region != null) {
+            double[] middle = WorldGuardRegion.center(region);
+            return new Location(w, middle[0], y, middle[1]);
+        }
+        if (!cuboidDefined() || !w.getName().equals(world)) return null;
+        return new Location(w, (pos1[0] + pos2[0] + 1) / 2.0, y, (pos1[2] + pos2[2] + 1) / 2.0);
+    }
+
+    /**
      * True if a move from one place to another gets into the zone from outside it. The path is sampled, so a fast
      * move (wind charge, boat on ice, knockback) can't jump over the border between two ticks.
      */

@@ -3,11 +3,11 @@ package net.rose.customPlugin.events.killtokenrain;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customPlugin.events.EventLocations;
 import net.rose.customPlugin.events.ServerEvent;
 import net.rose.customPlugin.spawn.SpawnZone;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -28,30 +28,42 @@ import java.util.function.Consumer;
  * instead of one, and kill tokens fall from the sky around every player. A victim wearing no armor still drops
  * nothing (see {@link net.rose.customPlugin.weapon.killtoken.KillTokenListener}).
  *
- * <p>Every {@code drop-every-seconds} each player gets {@code tokens-per-drop} tokens falling at a random spot within
- * {@code radius} blocks of them, from {@code height} blocks above the ground. Players standing under a roof or
- * underground get them falling right next to them instead, so they can still be picked up. Spectators and players in
- * the spawn zone get no rain.
+ * <p>It looks like rain: every {@code drop-every-ticks} (10 ticks) {@code tokens-per-drop} (1) token falls at a
+ * random spot within {@code radius} (100) blocks of the middle of the spawn zone (the WorldGuard region, not the
+ * world spawn; the world spawn is used only if there is no spawn zone in the world), from {@code height} blocks up. It
+ * rains around the zone, not on players, and never inside it or within {@code region-margin} blocks of it, so
+ * nobody can sit in spawn and collect tokens. A token that is not picked up vanishes after
+ * {@code token-lifetime-seconds} (60) so the rain does not pile up. Spots in chunks that are not loaded are skipped.
  *
  * <p>Everything is read from {@code events.kill-token-rain} in config.yml. Nothing is saved: a restart ends the rain.
  */
 public final class KillTokenRain implements ServerEvent, Listener {
 
     private static final String PATH = "events.kill-token-rain.";
+    private static final int ITEM_DESPAWN_TICKS = 6000; // vanilla: a dropped item vanishes after 5 minutes
 
     private final JavaPlugin plugin;
     private final KillToken killToken;
     private final SpawnZone spawnZone;
+    private final EventLocations locations;
 
     private BukkitTask task;
     private BossBar bar;
     private int totalSeconds;
     private int secondsLeft;
 
-    public KillTokenRain(JavaPlugin plugin, KillToken killToken, SpawnZone spawnZone) {
+    // Read once when the rain starts, because it drops something every few ticks.
+    private int perDrop;
+    private double radius;
+    private double height;
+    private double margin;
+    private int lifetimeTicks;
+
+    public KillTokenRain(JavaPlugin plugin, KillToken killToken, SpawnZone spawnZone, EventLocations locations) {
         this.plugin = plugin;
         this.killToken = killToken;
         this.spawnZone = spawnZone;
+        this.locations = locations;
     }
 
     @Override
@@ -100,27 +112,33 @@ public final class KillTokenRain implements ServerEvent, Listener {
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 0.8f);
         }
 
+        int dropEveryTicks = Math.max(1, plugin.getConfig().getInt(PATH + "drop-every-ticks", 10));
+        perDrop = Math.max(1, plugin.getConfig().getInt(PATH + "tokens-per-drop", 1));
+        radius = Math.max(5, plugin.getConfig().getDouble(PATH + "radius", 100));
+        height = Math.max(3, plugin.getConfig().getDouble(PATH + "height", 25));
+        margin = Math.max(0, plugin.getConfig().getDouble(PATH + "region-margin", 3));
+        lifetimeTicks = Math.max(20, plugin.getConfig().getInt(PATH + "token-lifetime-seconds", 60) * 20);
+
         task = new BukkitRunnable() {
-            private int elapsed = 0;
+            private int ticks = 0;
 
             @Override
             public void run() {
-                elapsed++;
-                secondsLeft = Math.max(0, totalSeconds - elapsed);
+                ticks++;
+                if (ticks % dropEveryTicks == 0) rain();
+
+                if (ticks % 20 != 0) return;
+                secondsLeft = Math.max(0, totalSeconds - ticks / 20);
                 updateBar();
-
-                int every = Math.max(1, plugin.getConfig().getInt(PATH + "drop-every-seconds", 3));
-                if (elapsed % every == 0) rain();
-
                 if (secondsLeft <= 0) {
                     plugin.getServer().broadcast(Component.text("The Kill Token Rain has ended.", NamedTextColor.RED));
                     stop();
                 }
             }
-        }.runTaskTimer(plugin, 20L, 20L);
+        }.runTaskTimer(plugin, 1L, 1L);
 
         plugin.getServer().broadcast(Component.text("Kill Token Rain! For the next " + describe(totalSeconds)
-                + " every kill gives " + tokensPerKill() + " Kill Tokens and Kill Tokens fall from the sky!", NamedTextColor.RED));
+                + " every kill gives " + tokensPerKill() + " Kill Tokens and Kill Tokens rain from the sky around spawn!", NamedTextColor.RED));
         reply.accept("Kill Token Rain started for " + describe(totalSeconds) + ".");
     }
 
@@ -144,48 +162,45 @@ public final class KillTokenRain implements ServerEvent, Listener {
     // ------------------------------------------------------------------ Rain
 
     private void rain() {
-        int perDrop = Math.max(1, plugin.getConfig().getInt(PATH + "tokens-per-drop", 1));
-        double radius = Math.max(1, plugin.getConfig().getDouble(PATH + "radius", 12));
-        double height = Math.max(3, plugin.getConfig().getDouble(PATH + "height", 25));
+        World world = locations.world();
+        if (world == null) return;
+        Location center = spawnZone == null ? null : spawnZone.center(world);
+        if (center == null) center = world.getSpawnLocation(); // no spawn zone in this world
 
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getGameMode() == GameMode.SPECTATOR || player.isDead()) continue;
-            if (spawnZone != null && spawnZone.contains(player.getLocation())) continue;
+        for (int i = 0; i < perDrop; i++) {
+            Location spot = spotAround(center);
+            if (spot == null) continue;
 
-            for (int i = 0; i < perDrop; i++) {
-                Location spot = spotAround(player, radius, height);
-                if (spot == null) continue;
-                if (spawnZone != null && spawnZone.contains(spot)) continue;
-
-                spot.getWorld().dropItem(spot, killToken.create(), item -> item.setVelocity(new Vector(0, -0.05, 0)));
-            }
+            spot.getWorld().dropItem(spot, killToken.create(), item -> {
+                item.setVelocity(new Vector(0, -0.05, 0));
+                item.setTicksLived(Math.max(1, ITEM_DESPAWN_TICKS - lifetimeTicks)); // vanishes after lifetimeTicks
+            });
         }
     }
 
     /**
-     * A random spot for a token to start falling from: high above the ground near the player when they are in the
-     * open, or right next to them when they are under a roof or underground. Null if the spot is not loaded.
+     * A random spot for a token to start falling from: within the radius of the center, high above the ground, and
+     * with the ground under it outside the spawn zone (and its margin). Null if no such spot was found or its chunk
+     * is not loaded.
      */
-    private Location spotAround(Player player, double radius, double height) {
-        World world = player.getWorld();
-        Location at = player.getLocation();
+    private Location spotAround(Location center) {
+        World world = center.getWorld();
 
-        double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
-        double distance = Math.sqrt(ThreadLocalRandom.current().nextDouble()) * radius;
-        int x = at.getBlockX() + (int) Math.round(Math.cos(angle) * distance);
-        int z = at.getBlockZ() + (int) Math.round(Math.sin(angle) * distance);
-        if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
+            double distance = Math.sqrt(ThreadLocalRandom.current().nextDouble()) * radius;
+            int x = center.getBlockX() + (int) Math.round(Math.cos(angle) * distance);
+            int z = center.getBlockZ() + (int) Math.round(Math.sin(angle) * distance);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
 
-        int top = world.getHighestBlockYAt(x, z);
-        boolean open = world.getEnvironment() == World.Environment.NORMAL && top <= at.getBlockY() + 2;
+            int top = world.getHighestBlockYAt(x, z);
+            Location ground = new Location(world, x + 0.5, top, z + 0.5);
+            Location sky = new Location(world, x + 0.5, Math.min(world.getMaxHeight() - 1, top + 1 + height), z + 0.5);
+            if (spawnZone != null && (spawnZone.isNear(ground, margin) || spawnZone.isNear(sky, margin))) continue;
 
-        if (open) {
-            double y = Math.min(world.getMaxHeight() - 1, Math.max(top + 1, at.getY()) + height);
-            return new Location(world, x + 0.5, y, z + 0.5);
+            return sky;
         }
-
-        Location near = new Location(world, x + 0.5, at.getY() + 3, z + 0.5);
-        return near.getBlock().isPassable() ? near : player.getEyeLocation();
+        return null;
     }
 
     // ------------------------------------------------------------------ Bar

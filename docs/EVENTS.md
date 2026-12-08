@@ -13,7 +13,7 @@ Three events run on their own timer or by hand: the **supply drop**, **capture t
 | `/event <supplydrop\|capture\|killtokenrain> stop` | Ends it and removes everything it put in the world                  |
 | `/event <supplydrop\|capture> status`     | One line about it                                                   |
 
-Needs `customplugin.events.admin` (op by default). With `auto: true` an event starts by itself every `interval-minutes`
+Needs `customplugin.events.admin` (op by default). Events are off by default; with `auto: true` an event starts by itself every `interval-minutes`
 (plus or minus `jitter-minutes`) while at least `events.min-players` are online. The first automatic run is one interval after
 the server starts. Only one of each runs at a time. Nothing is saved, a restart removes a running event.
 
@@ -64,10 +64,12 @@ creative players) can break, place or pour blocks inside the circle, so nobody c
 ## Kill Token Rain
 
 For `duration-minutes` (5) every player kill drops `kill-tokens` (2) kill tokens instead of 1, and kill tokens fall from the
-sky around every player: every `drop-every-seconds` (3) each player gets `tokens-per-drop` (1) tokens falling at a random
-spot within `radius` (12) blocks of them, from `height` (25) blocks up. Players under a roof or underground get them
-falling right next to them. Spectators and players in the spawn zone get no rain. A red boss bar shows the time left.
-`/event killtokenrain start` runs it (it ignores `here` and coordinates), `stop` ends it.
+sky like rain around the spawn zone (the WorldGuard region from `combat.spawn-zone.region`, not the world spawn; the world
+spawn is used only if the world has no spawn zone): every `drop-every-ticks` (10, so 2 a second) `tokens-per-drop` (1) token
+falls at a random spot within `radius` (100) blocks of the middle of the zone, from `height` (25) blocks up. It does not
+rain on players and never inside the zone or within `region-margin` (3) blocks of it, so nobody can sit in spawn and
+collect tokens. A token nobody picks up vanishes after `token-lifetime-seconds` (60). Spots in unloaded chunks are skipped.
+A red boss bar shows the time left. `/event killtokenrain start` runs it (it ignores `here` and coordinates), `stop` ends it.
 
 Always, rain or not: a player wearing no armor at all (no helmet, chestplate, leggings or boots) drops no kill tokens when
 they are killed.

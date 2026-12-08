@@ -437,7 +437,7 @@ public final class CustomPlugin extends JavaPlugin {
         CapturePoint capturePoint = new CapturePoint(this, eventLocations, weaponRewards, killToken);
         getServer().getPluginManager().registerEvents(capturePoint, this);
         eventManager.register(capturePoint);
-        this.killTokenRain = new KillTokenRain(this, killToken, spawnZone);
+        this.killTokenRain = new KillTokenRain(this, killToken, spawnZone, eventLocations);
         getServer().getPluginManager().registerEvents(killTokenRain, this);
         eventManager.register(killTokenRain);
         eventManager.start();

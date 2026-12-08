@@ -1,7 +1,8 @@
 # Server events: the supply drop, capture the point and the kill token rain.
 # Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
 
-# Server events: a supply drop and a capture the point. Both start on their own (auto) once enough players are online,
+# Server events: a supply drop, a capture the point and a kill token rain. They are off by default: set `auto: true` to make one
+# start on its own once enough players are online,
 # or by hand with /event <supplydrop|capture> start [here|x z] and stop with /event <id> stop. Needs customplugin.events.admin.
 # Places are random dry spots inside the circle below, outside the spawn zone. The first automatic run is one interval
 # after the server starts.
@@ -24,7 +25,7 @@ events:
   # /event supplydrop start can be used again while a crate is out to drop several at once.
   # Model: models/item/supply_crate.json.
   supply-drop:
-    auto: true
+    auto: false
     interval-minutes: 60
     jitter-minutes: 15
     # Put the coordinates in the chat announcements.
@@ -73,19 +74,23 @@ events:
           - {type: tier-weapon, tier: 3, count: 2}
 
   # Kill Token Rain: for `duration-minutes` every player kill drops `kill-tokens` kill tokens (instead of 1) and kill
-  # tokens fall from the sky around every player. Every `drop-every-seconds` each player gets `tokens-per-drop` tokens
-  # falling at a random spot within `radius` blocks of them, from `height` blocks up (players under a roof or
-  # underground get them right next to them). No rain for spectators or in the spawn zone. A victim wearing no armor
-  # drops no kill tokens at all, rain or not. /event killtokenrain start | stop | status.
+  # tokens fall from the sky like rain around the spawn zone (the WorldGuard region, not the world spawn; the world
+  # spawn only if the world has no spawn zone). Every `drop-every-ticks` (20 ticks = 1 second) `tokens-per-drop` token
+  # falls at a random spot within `radius` blocks of the middle of the zone, from `height` blocks up. It never rains
+  # inside the zone or within `region-margin` blocks of it, so nobody can sit in spawn and collect tokens. A token
+  # nobody picks up vanishes after `token-lifetime-seconds`. Spots in unloaded chunks are skipped. A victim wearing no
+  # armor drops no kill tokens at all, rain or not. /event killtokenrain start | stop | status.
   kill-token-rain:
-    auto: true
+    auto: false
     interval-minutes: 120
     jitter-minutes: 20
     duration-minutes: 5
     kill-tokens: 2
-    drop-every-seconds: 3
+    drop-every-ticks: 10
     tokens-per-drop: 1
-    radius: 12
+    token-lifetime-seconds: 60
+    radius: 100
+    region-margin: 3
     height: 25
 
   # Circles appear with a weapon floating above each. Every second a player spends alone in a circle is a second added
@@ -94,7 +99,7 @@ events:
   # into their inventory, or their crafting grid if it is full. Nobody can break, place or pour blocks inside the circle
   # while it is up, and only players standing between the lowest and the highest ring particle count.
   capture-point:
-    auto: true
+    auto: false
     interval-minutes: 90
     jitter-minutes: 20
     announce-coordinates: true

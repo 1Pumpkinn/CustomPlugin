@@ -28,4 +28,11 @@ final class WorldGuardRegion {
                 && y >= region.getMinimumPoint().y() - distance && y < region.getMaximumPoint().y() + 1 + distance
                 && z >= region.getMinimumPoint().z() - distance && z < region.getMaximumPoint().z() + 1 + distance;
     }
+
+    /** The middle of the region's bounding box as {x, z}. */
+    static double[] center(ProtectedRegion region) {
+        return new double[]{
+                (region.getMinimumPoint().x() + region.getMaximumPoint().x() + 1) / 2.0,
+                (region.getMinimumPoint().z() + region.getMaximumPoint().z() + 1) / 2.0};
+    }
 }
