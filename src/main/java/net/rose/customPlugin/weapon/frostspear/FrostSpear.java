@@ -48,7 +48,7 @@ public final class FrostSpear extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 1;
+        return 2;
     }
 
     @Override
