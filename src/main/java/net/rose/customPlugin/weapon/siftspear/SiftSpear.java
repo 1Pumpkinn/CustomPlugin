@@ -24,8 +24,8 @@ public final class SiftSpear extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Set an anchor; use again within 10s to return, heal 1 heart, knock enemies back and pull marked players"),
-                Ability.passive("Every 3rd hit marks the enemy with a light blue glow for 10s"));
+                Ability.offhand("Set an anchor use again within 10s to return, heal 1 heart, knock enemies back and pull marked players"),
+                Ability.passive("Every 3rd hit marks an entity with a glow for 10s"));
     }
 
     @Override
