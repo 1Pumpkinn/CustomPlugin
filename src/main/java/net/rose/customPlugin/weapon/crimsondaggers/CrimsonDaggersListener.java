@@ -2,10 +2,12 @@ package net.rose.customPlugin.weapon.crimsondaggers;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
+import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
+import org.bukkit.Sound;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -17,18 +19,21 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Crimson Daggers.
  * <ul>
- *   <li>Passive: fast, light hits. The target's hit cooldown is shortened so the quick swings all land.</li>
- *   <li>Offhand (F): the target in front bleeds, see {@link BleedEffect}.</li>
+ *   <li>Passive: slow, light hits.</li>
+ *   <li>Offhand (F): readies a bleed that the next hit applies, see {@link BleedEffect}.</li>
  *   <li>Sneak + offhand: a barrage of slashes, see {@link FlurryEffect}.</li>
  *   <li>Visual: a second dagger is shown in the offhand, see {@link OffhandBlade}.</li>
  * </ul>
@@ -36,30 +41,22 @@ import org.bukkit.inventory.EquipmentSlot;
 public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers> {
 
     /**
-     * Total melee damage with the player's base 1 included. Also read by {@link CrimsonDaggers}. Every weapon comes with
-     * Sharpness V (+3), so a hit is about 6: against a netherite sword's 11 at 1.6 swings a second, the daggers'
-     * 3 a second come out about even, with the hits spread thinner.
+     * Total melee damage with the player's base 1 included, before enchantments. Also read by {@link CrimsonDaggers}.
+     * Every weapon comes with Sharpness V (+3), so this is kept just above 0 (0 would mean "keep the sword's damage")
+     * and a hit does about 3.
      */
-    static final double MELEE_DAMAGE = 3.0;
+    static final double MELEE_DAMAGE = 0.001;
 
     private static final String BLEED_ID = "crimson_daggers_bleed";
     private static final long BLEED_COOLDOWN_MS = 15_000;
-    private static final double BLEED_RANGE = 4.0;
-    private static final double BLEED_RAY_SIZE = 0.6;
-    private static final double BLEED_CONE_DEGREES = 45.0;
 
     private static final String FLURRY_ID = "crimson_daggers_flurry";
     private static final long FLURRY_COOLDOWN_MS = 30_000;
 
-    /**
-     * Vanilla ignores most of a second hit that lands inside the target's 10 tick hit cooldown. With 3 attacks per
-     * second some swings would be wasted, so after a dagger hit the cooldown is cut to this many ticks.
-     */
-    private static final int TARGET_NO_DAMAGE_TICKS = 6;
-
     private final BleedEffect bleed;
     private final FlurryEffect flurry;
     private final OffhandBlade blade;
+    private final PrimedAbility lacerate;
 
     public CrimsonDaggersListener(WeaponContext context, CrimsonDaggers weapon, BleedEffect bleed, FlurryEffect flurry,
                                   OffhandBlade blade) {
@@ -67,28 +64,18 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         this.bleed = bleed;
         this.flurry = flurry;
         this.blade = blade;
+        this.lacerate = primedAbility(BLEED_ID, "Lacerate", BossBar.Color.RED, BLEED_COOLDOWN_MS);
     }
 
-    /** F with the daggers in hand: bleed. Sneaking: flurry. The swap itself is already cancelled. */
+    /** F with the daggers in hand: ready the bleed. Sneaking: flurry. The swap itself is already cancelled. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (limitDisabled(player, EquipmentSlot.HAND)) return;
         if (sneaking) {
             flurry(player);
-        } else {
-            lacerate(player);
+        } else if (lacerate.prime(player)) {
+            player.playSound(player.getLocation(), Sound.ITEM_TRIDENT_RETURN, 0.8f, 1.6f);
         }
-    }
-
-    private void lacerate(Player player) {
-        if (!ready(player, BLEED_ID)) return;
-
-        LivingEntity target = Aim.lookedAtOrNear(player, BLEED_RANGE, BLEED_RAY_SIZE, BLEED_CONE_DEGREES);
-        if (target == null) return; // nobody to cut, so no cooldown is spent
-
-        player.swingMainHand();
-        bleed.start(player, target);
-        startCooldown(player, BLEED_ID, "Lacerate", BossBar.Color.RED, BLEED_COOLDOWN_MS);
     }
 
     private void flurry(Player player) {
@@ -100,25 +87,25 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
     }
 
     /**
-     * Passive: MONITOR, so only a hit that really landed counts. Ability damage (the bleed, the flurry) is true damage
-     * dealt with the player as attacker and shows up as a melee hit too: it must not touch the hit cooldown.
+     * A readied bleed is spent by the next melee hit that lands. MONITOR, so cancelled hits don't count. Ability damage
+     * (the flurry) is true damage that shows up as a melee hit too, so it is skipped.
      */
+    @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!lacerate.isPrimed(attacker)) return;
         if (TrueDamage.isTrueDamage(event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
         if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        // A hit stopped by a shield doesn't cut anyone: the bleed stays ready.
+        if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
+                && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0) return;
 
-        LivingEntity victim = (LivingEntity) event.getEntity();
-        // The event fires before the vanilla hit cooldown is started, so shorten it one tick later.
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (victim.isValid() && victim.getNoDamageTicks() > TARGET_NO_DAMAGE_TICKS) {
-                victim.setNoDamageTicks(TARGET_NO_DAMAGE_TICKS);
-            }
-        });
+        lacerate.spend(attacker);
+        bleed.start(attacker, (LivingEntity) event.getEntity());
     }
 
     @Override
@@ -136,8 +123,6 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         flurry.forget(player);
         bleed.forget(player);
     }
-
-    // ------------------------------------------------------------ Offhand blade
 
     /** Whether the player should have the second dagger in the offhand: daggers in the main hand and not disabled. */
     public boolean wantsBlade(Player player) {
@@ -166,11 +151,37 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         blade.clear(event.getPlayer());
     }
 
-    /** The blade is never dropped and never kept on respawn (keepInventory included). */
-    @EventHandler(priority = EventPriority.LOWEST)
+    /**
+     * The blade is never dropped or kept, and whatever it was hiding dies with the player like the rest of their items
+     * (or stays in the offhand with keepInventory). HIGHEST, so a death another plugin cancelled is left alone.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBladeDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
         event.getDrops().removeIf(blade::isBlade);
-        blade.clear(event.getEntity());
+        if (blade.isBlade(player.getInventory().getItemInOffHand())) player.getInventory().setItemInOffHand(null);
+
+        ItemStack hidden = blade.takeHidden(player);
+        if (hidden == null) return;
+        if (event.getKeepInventory()) {
+            player.getInventory().setItemInOffHand(hidden);
+        } else if (!hidden.containsEnchantment(Enchantment.VANISHING_CURSE)) {
+            event.getDrops().add(hidden);
+        }
+    }
+
+    /** The blade can't be put in an item frame or given to a mob. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBladeUseOnEntity(PlayerInteractEntityEvent event) {
+        if (event.getHand() == EquipmentSlot.OFF_HAND
+                && blade.isBlade(event.getPlayer().getInventory().getItemInOffHand())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBladeArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (blade.isBlade(event.getPlayerItem())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

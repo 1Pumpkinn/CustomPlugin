@@ -27,7 +27,7 @@ public final class FlurryEffect {
 
     private static final int SLASHES = 10;
     private static final int TICKS_BETWEEN = 2;
-    private static final double DAMAGE = 1.0;      // half a heart per slash, 5 hearts if all ten land
+    private static final double DAMAGE = 0.5;      // a quarter heart per slash, 2.5 hearts if all ten land
     private static final double RANGE = 3.5;
     private static final double RAY_SIZE = 0.6;
     private static final double CONE_DEGREES = 50.0;

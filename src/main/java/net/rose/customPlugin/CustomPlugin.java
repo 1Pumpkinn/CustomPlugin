@@ -193,7 +193,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new ZeusDisc(this));
         weaponManager.register(new PetalBlade(this));
         weaponManager.register(new ShadowDagger(this));
-        weaponManager.register(new CrimsonDaggers(this));
+        weaponManager.register(new CrimsonDaggers(this, legendaries));
         weaponManager.register(new RoseGlaive(this));
         weaponManager.register(new BloodthirstScythe(this));
         weaponManager.register(new TempestTrident(this));

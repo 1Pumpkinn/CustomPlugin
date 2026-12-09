@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.gingerbreadshield;
 
 import net.kyori.adventure.text.format.TextColor;
+import net.minecraft.world.item.Item;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
@@ -18,6 +19,7 @@ public final class GingerbreadShield extends CustomWeapon {
 
     public GingerbreadShield(JavaPlugin plugin) {
         super(plugin, "gingerbreadshield", "gingerbread_shield", "Gingerbread Shield", COLOR, Material.SHIELD);
+
     }
 
     @Override

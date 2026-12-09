@@ -4,6 +4,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customPlugin.api.registry.Legendaries;
 import org.bukkit.Material;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -11,8 +12,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * The Crimson Daggers: a pair of blades that swing much faster than a sword but hit for less. Offhand (F) makes the
- * target bleed, sneaking + offhand unleashes a barrage of slashes. The abilities are in {@link CrimsonDaggersListener}.
+ * The Crimson Daggers: a pair of blades that swing slowly and hit lightly. Offhand (F) readies a bleed for the next
+ * hit, sneaking + offhand unleashes a barrage of slashes. The abilities are in {@link CrimsonDaggersListener}.
  */
 public final class CrimsonDaggers extends CustomWeapon {
 
@@ -21,28 +22,29 @@ public final class CrimsonDaggers extends CustomWeapon {
     private BleedEffect bleed;
     private FlurryEffect flurry;
     private OffhandBlade offhandBlade;
+    private final Legendaries legendaries;
 
-    public CrimsonDaggers(JavaPlugin plugin) {
+    public CrimsonDaggers(JavaPlugin plugin, Legendaries legendaries) {
         super(plugin, "crimsondaggers", "crimson_daggers", "Crimson Daggers", BLOOD, Material.NETHERITE_SWORD);
+        this.legendaries = legendaries;
     }
 
-    /** 3 in total with the player's base 1 (a netherite sword is 8), before Sharpness. */
+    /** Next to nothing before Sharpness, so a fully enchanted hit does about 3. */
     @Override
     protected double meleeDamage() {
         return CrimsonDaggersListener.MELEE_DAMAGE;
     }
 
-    /** Almost twice a sword's 1.6 attacks per second. */
     @Override
     protected double attackSpeed() {
-        return 3.0;
+        return 2.0;
     }
 
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.passive("Two blades: much faster swings, lower damage per hit"),
-                Ability.offhand("Apply bleeding to a player they bleed for 6s"),
+                Ability.passive("Two blades: light hits, 1.2s attack cooldown"),
+                Ability.offhand("Your next hit makes the target bleed for 6s"),
                 Ability.of("Sneak + Offhand", "A barrage of 10 rapid slashes"));
     }
 
@@ -60,7 +62,7 @@ public final class CrimsonDaggers extends CustomWeapon {
         this.flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
         this.offhandBlade = new OffhandBlade(context.plugin());
         CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandBlade);
-        offhandBlade.start(listener::wantsBlade);
+        offhandBlade.start(listener::wantsBlade, stack -> legendaries.identifyCounted(stack) != null);
         return listener;
     }
 
