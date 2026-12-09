@@ -109,6 +109,7 @@ import net.rose.customPlugin.weapon.titanaxe.TitanAxe;
 import net.rose.customPlugin.weapon.santahat.SantaHat;
 import net.rose.customPlugin.weapon.santahat.SantaHatListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
+import net.rose.customPlugin.weapon.crimsondaggers.CrimsonDaggers;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customPlugin.weapon.volcanicaxe.VolcanicAxe;
 import net.rose.customPlugin.weapon.zeusdisc.ZeusDisc;
@@ -190,6 +191,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new ZeusDisc(this));
         weaponManager.register(new PetalBlade(this));
         weaponManager.register(new ShadowDagger(this));
+        weaponManager.register(new CrimsonDaggers(this));
         weaponManager.register(new BloodthirstScythe(this));
         weaponManager.register(new TempestTrident(this));
         weaponManager.register(new Harpoon(this));
