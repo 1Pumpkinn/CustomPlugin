@@ -74,6 +74,7 @@ import net.rose.customPlugin.weapon.bloodthirstscythe.BloodthirstScythe;
 import net.rose.customPlugin.weapon.disc.WeaponReturns;
 import net.rose.customPlugin.weapon.frostspear.FrostEffects;
 import net.rose.customPlugin.weapon.frostspear.FrostSpear;
+import net.rose.customPlugin.weapon.gingerbreadshield.GingerbreadShield;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
 import net.rose.customPlugin.weapon.siftspear.SiftSpear;
 import net.rose.customPlugin.weapon.harpoon.Harpoon;
@@ -203,6 +204,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new PlagueScythe(this));
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new UnoReverseShield(this));
+        weaponManager.register(new GingerbreadShield(this));
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
