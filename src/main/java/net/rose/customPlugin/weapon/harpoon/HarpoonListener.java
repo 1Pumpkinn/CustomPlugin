@@ -42,8 +42,8 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
 
     private static final double MAX_RANGE = 30.0;           // a harpoon that flies this far from the thrower is recalled
     private static final int MAX_FLIGHT_TICKS = 100;
-    private static final double CHAIN_HAND_DROP = 0.65;      // the chain leaves this far below the eyes
-    private static final double CHAIN_TARGET_HEIGHT = 0.85;  // and ends this far above the target's feet
+    private static final double LEAD_HAND_DROP = 0.65;      // the lead leaves this far below the eyes
+    private static final double LEAD_TARGET_HEIGHT = 0.85;  // and ends this far above the target's feet
 
     private static final double PULL_SPEED = 1.8;            // blocks per tick
     private static final double PULL_LIFT = 0.2;             // keeps the target off the floor while dragged
@@ -92,7 +92,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         startCooldown(player, NET_ID, "Net", BossBar.Color.GREEN, NET_COOLDOWN_MS);
     }
 
-    /** A Harpoon thrown while the ability is ready becomes the chained harpoon; on cooldown it is a plain trident throw. */
+    /** A Harpoon thrown while the ability is ready becomes the leashing harpoon; on cooldown it is a plain trident throw. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -107,7 +107,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         startCooldown(player, HARPOON_ID, "Harpoon", BossBar.Color.BLUE, HARPOON_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.8f);
 
-        Flight flight = new Flight(player, thrown, chains.createLink());
+        Flight flight = new Flight(player, thrown, chains.createLink(ChainEffects.LinkStyle.LEAD));
         flights.put(thrown.getUniqueId(), flight);
 
         flight.task = new BukkitRunnable() {
@@ -192,7 +192,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     }
 
     private static Location handOf(Player player) {
-        return player.getEyeLocation().subtract(0, CHAIN_HAND_DROP, 0);
+        return player.getEyeLocation().subtract(0, LEAD_HAND_DROP, 0);
     }
 
     /** Takes a harpoon out of the world and hands it back to the thrower (dropped at {@code at} if they are gone). */
@@ -242,7 +242,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
                     return;
                 }
 
-                link.update(handOf(thrower), target.getLocation().add(0, CHAIN_TARGET_HEIGHT, 0));
+                link.update(handOf(thrower), target.getLocation().add(0, LEAD_TARGET_HEIGHT, 0));
 
                 Vector toward = thrower.getLocation().toVector().subtract(target.getLocation().toVector());
                 Vector velocity = toward.normalize().multiply(PULL_SPEED);

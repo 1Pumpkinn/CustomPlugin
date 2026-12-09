@@ -25,6 +25,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,16 +42,42 @@ public final class ChainEffects {
 
     private static final int BIND_TICKS = 60;               // 3s no jumping or wind charges
 
-    private static final float CHAIN_THICKNESS = 1.5f;      // scales the chain's width so it reads from a distance
-    private static final int SMOOTHING_TICKS = 2;
-    private static final float SPIN_PER_TICK = 0.35f;      // radians the chain twists around its own length each tick (~1 turn a second)
+    /** What a {@link Link} is drawn with: the item model, how thick it is drawn and how fast it twists. */
+    public enum LinkStyle {
+        /** The Metalic Mace's iron chain (customplugin:item/chain). Width is scaled so it reads from a distance; it twists ~1 turn a second. */
+        CHAIN("chain", 1.5f, 0.35f, 2, 0.0),
+        /** The Harpoon's lead (customplugin:item/lead_rope): a thin brown rope that does not twist. */
+        LEAD("lead_rope", 1.0f, 0f, 1, 1.0);
+
+        private final String model;
+        private final float thickness;
+        private final float spinPerTick; // radians the link twists around its own length each tick
+        /**
+         * Ticks a segment glides to its new place over (position and pose use the same time, so segments stay in line).
+         * Without it the rope only moves 20 times a second and visibly stutters against a moving player.
+         */
+        private final int smoothingTicks;
+        /**
+         * 0 spreads the segments evenly over the whole length (so they all move when one is added or removed). Above 0 every
+         * segment is this long, counted from the start, and only the last one stretches: nothing already placed ever moves.
+         */
+        private final double segmentLength;
+
+        LinkStyle(String model, float thickness, float spinPerTick, int smoothingTicks, double segmentLength) {
+            this.model = model;
+            this.thickness = thickness;
+            this.spinPerTick = spinPerTick;
+            this.smoothingTicks = smoothingTicks;
+            this.segmentLength = segmentLength;
+        }
+    }
 
     /** The long axis of customplugin:item/chain as modelled (it lies along X). Change this if the model is turned. */
     private static final Vector3f MODEL_AXIS = new Vector3f(1f, 0f, 0f);
 
     private final JavaPlugin plugin;
     private final NamespacedKey jumpLockKey;
-    private final ItemStack chainItem;
+    private final Map<LinkStyle, ItemStack> linkItems = new EnumMap<>(LinkStyle.class);
     private final Map<UUID, Bind> binds = new HashMap<>();
     private final Set<Link> links = new HashSet<>();
 
@@ -58,12 +85,14 @@ public final class ChainEffects {
         this.plugin = plugin;
         this.jumpLockKey = new NamespacedKey(plugin, "chain_jump_lock");
 
-        // The chain model from the resource pack (customplugin:item/chain); the base item is never seen.
-        ItemStack stack = new ItemStack(Material.STICK);
-        ItemMeta meta = stack.getItemMeta();
-        meta.setItemModel(new NamespacedKey(plugin, "chain"));
-        stack.setItemMeta(meta);
-        this.chainItem = stack;
+        // The link models from the resource pack (customplugin:item/chain, customplugin:item/lead_rope); the base item is never seen.
+        for (LinkStyle style : LinkStyle.values()) {
+            ItemStack stack = new ItemStack(Material.STICK);
+            ItemMeta meta = stack.getItemMeta();
+            meta.setItemModel(new NamespacedKey(plugin, style.model));
+            stack.setItemMeta(meta);
+            linkItems.put(style, stack);
+        }
     }
 
     /** Whether the player is currently bound by somebody's chain. */
@@ -73,7 +102,12 @@ public final class ChainEffects {
 
     /** A chain stretched between two moving points (used for the pull). Call {@link Link#remove()} when done. */
     public Link createLink() {
-        Link link = new Link();
+        return createLink(LinkStyle.CHAIN);
+    }
+
+    /** Like {@link #createLink()}, drawn with the given style (e.g. the Harpoon's lead). */
+    public Link createLink(LinkStyle style) {
+        Link link = new Link(style);
         links.add(link);
         return link;
     }
@@ -150,47 +184,51 @@ public final class ChainEffects {
      * Spawns a chain segment already pointing the right way. The transformation is set before the entity is
      * added and without an interpolation start, so it never shows (or swings in from) the default upright pose.
      */
-    private ItemDisplay spawnSegment(Location at, Vector direction, double length, float roll) {
+    private ItemDisplay spawnSegment(LinkStyle style, Location at, Vector direction, double length, float roll) {
         ItemDisplay display = at.getWorld().spawn(flat(at), ItemDisplay.class, spawned -> {
-            spawned.setItemStack(chainItem.clone());
+            spawned.setItemStack(linkItems.get(style).clone());
             spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             spawned.setBrightness(new Display.Brightness(15, 15));
             spawned.setPersistent(false);
             spawned.setTeleportDuration(0);
             spawned.setInterpolationDuration(0);
-            spawned.setTransformation(transformation(direction, length, roll));
+            spawned.setTransformation(transformation(style, direction, length, roll));
         });
         // Smoothing is turned on a tick later, once the client has the first pose.
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!display.isValid()) return;
-            display.setTeleportDuration(SMOOTHING_TICKS);
-            display.setInterpolationDuration(SMOOTHING_TICKS);
-        });
+        if (style.smoothingTicks > 0) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!display.isValid()) return;
+                display.setTeleportDuration(style.smoothingTicks);
+                display.setInterpolationDuration(style.smoothingTicks);
+            });
+        }
         return display;
     }
 
     /** Points the chain model's long axis along direction and stretches it to length. Item displays centre the model on the entity. */
-    private static Transformation transformation(Vector direction, double length, float roll) {
+    private static Transformation transformation(LinkStyle style, Vector direction, double length, float roll) {
         Quaternionf rotation = new Quaternionf().rotationTo(
                 MODEL_AXIS,
                 new Vector3f((float) direction.getX(), (float) direction.getY(), (float) direction.getZ()));
         // Twist around the chain's own length first, then point it along direction.
         rotation.rotateAxis(roll, MODEL_AXIS);
-        Vector3f scale = new Vector3f((float) length, CHAIN_THICKNESS, CHAIN_THICKNESS);
+        Vector3f scale = new Vector3f((float) length, style.thickness, style.thickness);
         return new Transformation(new Vector3f(), rotation, scale, new Quaternionf());
     }
 
-    private static void orient(ItemDisplay display, Vector direction, double length, float roll) {
+    private static void orient(ItemDisplay display, LinkStyle style, Vector direction, double length, float roll) {
         display.setInterpolationDelay(0);
-        display.setTransformation(transformation(direction, length, roll));
+        display.setTransformation(transformation(style, direction, length, roll));
     }
 
-    /** Chain models laid end to end between two points, reused and restretched on every update. */
+    /** Link models laid end to end between two points, reused and restretched on every update. */
     public final class Link {
+        private final LinkStyle style;
         private final List<ItemDisplay> segments = new ArrayList<>();
         private float roll = 0f;
 
-        private Link() {
+        private Link(LinkStyle style) {
+            this.style = style;
         }
 
         public void update(Location from, Location to) {
@@ -198,23 +236,27 @@ public final class ChainEffects {
             double length = delta.length();
             if (length < 0.05) return;
 
-            int count = Math.max(1, (int) Math.ceil(length));
+            boolean fixed = style.segmentLength > 0;
+            int count = Math.max(1, (int) Math.ceil(length / (fixed ? style.segmentLength : 1.0)));
             while (segments.size() > count) {
                 segments.remove(segments.size() - 1).remove();
             }
 
-            roll += SPIN_PER_TICK;
+            roll += style.spinPerTick;
             Vector direction = delta.multiply(1.0 / length);
-            double segmentLength = length / count;
             for (int i = 0; i < count; i++) {
-                Location middle = flat(from).add(direction.clone().multiply(segmentLength * (i + 0.5)));
+                // Fixed segments start every segmentLength from the hand, the last one taking whatever is left;
+                // otherwise they share the length evenly.
+                double start = fixed ? i * style.segmentLength : length / count * i;
+                double segmentLength = fixed ? Math.min(style.segmentLength, length - start) : length / count;
+                Location middle = flat(from).add(direction.clone().multiply(start + segmentLength / 2));
                 if (i >= segments.size()) {
-                    segments.add(spawnSegment(middle, direction, segmentLength, roll)); // born in the right pose
+                    segments.add(spawnSegment(style, middle, direction, segmentLength, roll)); // born in the right pose
                     continue;
                 }
 
                 ItemDisplay display = segments.get(i);
-                orient(display, direction, segmentLength, roll);
+                orient(display, style, direction, segmentLength, roll);
                 display.teleport(middle);
             }
         }

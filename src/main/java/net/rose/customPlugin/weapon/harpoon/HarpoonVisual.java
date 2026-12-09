@@ -126,7 +126,7 @@ public final class HarpoonVisual {
         if (entry.display.isValid()) entry.display.remove();
     }
 
-    /** The back end of the shaft, where the chain attaches; the trident's own position if it has no model. */
+    /** The back end of the shaft, where the lead attaches; the trident's own position if it has no model. */
     public Location tail(Trident trident) {
         Location at = trident.getLocation();
         Active entry = active.get(trident.getUniqueId());
