@@ -33,11 +33,9 @@ public final class GravestoneMace extends CustomWeapon {
                         + GravestoneMaceListener.SLOW_TICKS / 20 + "s"),
                 Ability.offhand("Throw a gravestone: once it hits the ground it deals " + (int) (Gravestones.DAMAGE / 2)
                         + " hearts and knocks enemies back, stays there for " + Gravestones.STAND_TICKS / 20
-                        + "s and blocks movement (" + GravestoneMaceListener.GRAVESTONE_COOLDOWN_MS / 1000
-                        + "s cooldown)"),
+                        + "s and blocks movement"),
                 Ability.of("Sneak + Offhand", "Leap into the air and slam down, rooting the players you hit for "
-                        + LeapSlam.ROOT_TICKS / 20 + "s (" + GravestoneMaceListener.SLAM_COOLDOWN_MS / 1000
-                        + "s cooldown)"));
+                        + LeapSlam.ROOT_TICKS / 20 + "s"));
     }
 
     @Override

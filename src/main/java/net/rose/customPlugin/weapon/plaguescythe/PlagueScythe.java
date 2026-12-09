@@ -25,8 +25,7 @@ public final class PlagueScythe extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand("Tether the nearest player for " + PlagueTether.DURATION_TICKS / 20
-                + "s: they can't get more than " + (int) PlagueTether.LEASH + " blocks away from you and are poisoned ("
-                + PlagueScytheListener.COOLDOWN_MS / 1000 + "s cooldown)"));
+                + "s: they can't get more than " + (int) PlagueTether.LEASH + " blocks away from you and are poisoned"));
     }
 
     @Override

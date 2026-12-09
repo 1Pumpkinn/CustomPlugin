@@ -25,7 +25,7 @@ public final class ShadowDagger extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.offhand(
-                "Throw the dagger for 1 heart of true damage and 2s of blindness (25s cooldown)"));
+                "Throw the dagger for 1 heart of true damage and 2s of blindness"));
     }
 
     @Override

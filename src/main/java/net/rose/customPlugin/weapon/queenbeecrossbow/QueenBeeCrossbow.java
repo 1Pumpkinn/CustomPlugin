@@ -25,7 +25,7 @@ public final class QueenBeeCrossbow extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Shoot 5 homing stingers that deal half a heart each (" + QueenBeeCrossbowListener.SWARM_COOLDOWN_MS / 1000 + "s cooldown)"),
+                Ability.offhand("Shoot 5 homing stingers that deal half a heart each"),
                 Ability.passive("Arrows have a 5% chance to inflict Poison I for 5 seconds"));
     }
 

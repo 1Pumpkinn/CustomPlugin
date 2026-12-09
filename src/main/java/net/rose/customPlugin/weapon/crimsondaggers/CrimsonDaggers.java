@@ -42,8 +42,8 @@ public final class CrimsonDaggers extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.passive("Two blades: much faster swings, lower damage per hit"),
-                Ability.offhand("Apply bleeding to a player they bleed for 6s (15s cooldown)"),
-                Ability.of("Sneak + Offhand", "A barrage of 10 rapid slashes (30s cooldown)"));
+                Ability.offhand("Apply bleeding to a player they bleed for 6s"),
+                Ability.of("Sneak + Offhand", "A barrage of 10 rapid slashes"));
     }
 
     @Override

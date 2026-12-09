@@ -8,6 +8,9 @@ import net.kyori.adventure.text.format.TextDecoration;
 /** One line of a weapon's lore: a colored trigger ("Offhand", "Passive"...) followed by a grey description. */
 public record Ability(String trigger, String description) {
 
+    /** The trigger text of {@link #passive}; lore lists these below every other ability. */
+    public static final String PASSIVE = "Passive";
+
     public static Ability of(String trigger, String description) {
         return new Ability(trigger, description);
     }
@@ -19,7 +22,7 @@ public record Ability(String trigger, String description) {
 
     /** Always on, no input needed. */
     public static Ability passive(String description) {
-        return new Ability("Passive", description);
+        return new Ability(PASSIVE, description);
     }
 
     /** Right-click. */

@@ -18,6 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -289,7 +290,10 @@ public abstract class CustomWeapon {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text(displayName, color).decoration(TextDecoration.ITALIC, false));
-        meta.lore(abilities().stream().map(ability -> ability.toLore(color)).toList());
+        // Passives always go below the abilities (stable: everything else keeps the order the weapon listed it in).
+        meta.lore(abilities().stream()
+                .sorted(Comparator.comparing(ability -> Ability.PASSIVE.equals(ability.trigger())))
+                .map(ability -> ability.toLore(color)).toList());
         meta.setItemModel(key); // resource pack model: customplugin:<keyName>
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
