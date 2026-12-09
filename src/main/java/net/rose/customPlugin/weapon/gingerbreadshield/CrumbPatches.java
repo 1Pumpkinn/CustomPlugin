@@ -27,6 +27,11 @@ final class CrumbPatches {
     static final int LAST_TICKS = 8 * 20;
 
     private static final double RADIUS = 2.2;
+    /** For this long after the shield breaks, crumbs keep falling from the owner as they move. */
+    private static final int TRAIL_TICKS = 70;
+    private static final double TRAIL_RADIUS = 1.5;
+    /** A new trail patch is dropped once the owner is this far from the last one. */
+    private static final double TRAIL_SPACING = 1.5;
     private static final double BELOW = 0.6;
     private static final double ABOVE = 1.0;
     private static final int SLOW_TICKS = 25;
@@ -45,14 +50,17 @@ final class CrumbPatches {
         this.plugin = plugin;
     }
 
-    /** Crumbs fall around {@code owner}. Their earlier patch, if any, is replaced. */
+    /** Crumbs fall around {@code owner} and then keep following them for 3.5s. Their earlier crumbs are replaced. */
     void spill(Player owner) {
         removeOwned(owner);
         Location spot = owner.getLocation();
         spot.setY(Ground.y(spot, spot.getY()));
         World world = spot.getWorld();
         world.spawnParticle(Particle.BLOCK, spot.clone().add(0, 1.6, 0), 40, 1.0, 0.3, 1.0, 0.0, CRUMB);
-        patches.add(new Patch(owner, spot));
+        Patch origin = new Patch(owner, spot, RADIUS);
+        origin.trailLeft = TRAIL_TICKS;
+        origin.lastDrop = spot;
+        patches.add(origin);
         if (task == null) task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
@@ -85,7 +93,7 @@ final class CrumbPatches {
         if (!at.getWorld().equals(patch.center.getWorld())) return false;
         double dx = at.getX() - patch.center.getX();
         double dz = at.getZ() - patch.center.getZ();
-        if (dx * dx + dz * dz > RADIUS * RADIUS) return false;
+        if (dx * dx + dz * dz > patch.radius * patch.radius) return false;
         double dy = at.getY() - patch.center.getY();
         return dy >= -BELOW && dy <= ABOVE;
     }
@@ -97,11 +105,13 @@ final class CrumbPatches {
                 continue;
             }
             World world = patch.center.getWorld();
+            if (patch.trailLeft > 0) dropTrail(patch);
             if (patch.age % PARTICLE_EVERY == 0) {
-                world.spawnParticle(Particle.DUST, patch.center.clone().add(0, 0.1, 0), 10,
-                        RADIUS * 0.5, 0.02, RADIUS * 0.5, 0.0, DUST);
+                int count = Math.max(4, (int) Math.round(10 * patch.radius * patch.radius / (RADIUS * RADIUS)));
+                world.spawnParticle(Particle.DUST, patch.center.clone().add(0, 0.1, 0), count,
+                        patch.radius * 0.5, 0.02, patch.radius * 0.5, 0.0, DUST);
             }
-            for (Entity entity : world.getNearbyEntities(patch.center, RADIUS, ABOVE + 1, RADIUS)) {
+            for (Entity entity : world.getNearbyEntities(patch.center, patch.radius, ABOVE + 1, patch.radius)) {
                 if (!(entity instanceof Player player) || !covers(patch, player)) continue;
                 if (!Targets.isValidPlayer(patch.owner, player)) continue;
                 slow(player);
@@ -109,6 +119,23 @@ final class CrumbPatches {
             }
         }
         stopIfIdle();
+    }
+
+    /** While the trail lasts, a new small patch is left wherever the owner has walked far enough from the last one. */
+    private void dropTrail(Patch origin) {
+        origin.trailLeft--;
+        Player owner = origin.owner;
+        if (owner.isDead() || !owner.getWorld().equals(origin.lastDrop.getWorld())) return;
+        Location at = owner.getLocation();
+        double dx = at.getX() - origin.lastDrop.getX();
+        double dz = at.getZ() - origin.lastDrop.getZ();
+        if (dx * dx + dz * dz < TRAIL_SPACING * TRAIL_SPACING) return;
+
+        Location spot = at.clone();
+        spot.setY(Ground.y(spot, spot.getY()));
+        origin.lastDrop = spot;
+        patches.add(new Patch(owner, spot, TRAIL_RADIUS));
+        spot.getWorld().spawnParticle(Particle.BLOCK, spot.clone().add(0, 1.2, 0), 10, 0.5, 0.2, 0.5, 0.0, CRUMB);
     }
 
     private void slow(Player player) {
@@ -123,11 +150,16 @@ final class CrumbPatches {
     private static final class Patch {
         private final Player owner;
         private final Location center;
+        private final double radius;
         private int age;
+        /** Only on the patch left where the shield broke: how long it keeps dropping trail patches. */
+        private int trailLeft;
+        private Location lastDrop;
 
-        private Patch(Player owner, Location center) {
+        private Patch(Player owner, Location center, double radius) {
             this.owner = owner;
             this.center = center;
+            this.radius = radius;
         }
     }
 }

@@ -33,12 +33,16 @@ final class GingerbreadWalls {
     static final int WIDTH = 5;
     static final int HEIGHT = 3;
     static final int STAND_TICKS = 6 * 20;
+    /** Ticks the wall takes to rise out of the ground. */
+    static final int RISE_TICKS = 8;
 
     private static final double DISTANCE = 2.5;
     private static final float DEPTH = 0.5f;
     private static final float TRIM = 0.18f;
     private static final float TRIM_DEPTH = 0.62f;
     private static final float GUMDROP = 0.3f;
+    /** The top icing sticks up this much above the body so the two top faces are never in the same plane. */
+    private static final float TRIM_LIFT = 0.02f;
 
     private static final BlockData BODY = Material.ORANGE_TERRACOTTA.createBlockData();
     private static final BlockData ICING = Material.WHITE_CONCRETE.createBlockData();
@@ -73,21 +77,23 @@ final class GingerbreadWalls {
 
             for (int h = 0; h < HEIGHT; h++) {
                 Location cell = column.clone().add(0, h, 0);
-                wall.parts.add(solid(cell));
-                wall.parts.add(box(cell, BODY, 1f, 1f, DEPTH, 0f));
+                wall.add(solid(buried(cell)), cell);
+                wall.add(box(buried(cell), BODY, 1f, 1f, DEPTH), cell);
             }
-            wall.parts.add(box(column.clone().add(0, HEIGHT - TRIM, 0), ICING, 1f, TRIM, TRIM_DEPTH, 0f));
-            wall.parts.add(box(column, ICING, 1f, TRIM, TRIM_DEPTH, 0f));
-            wall.parts.add(box(column.clone().add(0, HEIGHT / 2.0 - GUMDROP / 2, 0),
-                    (i + half) % 2 == 0 ? RED_DROP : GREEN_DROP, GUMDROP, GUMDROP, DEPTH + 0.2f, 0f));
+            Location top = column.clone().add(0, HEIGHT - TRIM, 0);
+            wall.add(box(buried(top), ICING, 1f, TRIM + TRIM_LIFT, TRIM_DEPTH), top);
+            wall.add(box(buried(column), ICING, 1f, TRIM, TRIM_DEPTH), column);
+            Location drop = column.clone().add(0, HEIGHT / 2.0 - GUMDROP / 2, 0);
+            wall.add(box(buried(drop), (i + half) % 2 == 0 ? RED_DROP : GREEN_DROP, GUMDROP, GUMDROP, DEPTH + 0.2f), drop);
 
-            world.spawnParticle(Particle.BLOCK, column.clone().add(0, HEIGHT / 2.0, 0), 8, 0.4, 1.0, 0.3, 0.05, BODY);
+            wall.dust.add(column);
         }
 
         world.playSound(center, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 0.8f);
         world.playSound(center, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 1.2f);
 
         walls.add(wall);
+        wall.rise(world);
         wall.expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             world.playSound(center, Sound.BLOCK_BONE_BLOCK_BREAK, 1f, 0.8f);
             for (int i = -half; i <= half; i++) {
@@ -115,27 +121,70 @@ final class GingerbreadWalls {
         });
     }
 
-    /** A box centered on the entity's X and Z, {@code lift} above its feet, sized in blocks. */
-    private BlockDisplay box(Location at, BlockData block, float width, float height, float depth, float lift) {
+    /** A box centered on the entity's X and Z, standing on its feet, sized in blocks. */
+    private BlockDisplay box(Location at, BlockData block, float width, float height, float depth) {
         return at.getWorld().spawn(at, BlockDisplay.class, display -> {
             display.setBlock(block);
             display.setTransformation(new Transformation(
-                    new Vector3f(-width / 2f, lift, -depth / 2f), new AxisAngle4f(),
+                    new Vector3f(-width / 2f, 0f, -depth / 2f), new AxisAngle4f(),
                     new Vector3f(width, height, depth), new AxisAngle4f()));
+            display.setTeleportDuration(1);
             display.setPersistent(false);
         });
     }
 
+    /** Where a part starts: a full wall height under its final spot, so the wall climbs out of the ground. */
+    private static Location buried(Location rest) {
+        return rest.clone().subtract(0, HEIGHT, 0);
+    }
+
     private final class Wall {
         private final List<Entity> parts = new ArrayList<>();
+        private final List<Location> rests = new ArrayList<>();
+        private final List<Location> dust = new ArrayList<>();
         private BukkitTask expiry;
+        private BukkitTask rising;
+
+        private void add(Entity part, Location rest) {
+            parts.add(part);
+            rests.add(rest);
+        }
+
+        /** Moves every part up from under the ground to its place over {@link #RISE_TICKS}, easing out. */
+        private void rise(World world) {
+            rising = plugin.getServer().getScheduler().runTaskTimer(plugin, new Runnable() {
+                private int tick = 0;
+
+                @Override
+                public void run() {
+                    tick++;
+                    double progress = Math.min(1.0, tick / (double) RISE_TICKS);
+                    double eased = 1.0 - (1.0 - progress) * (1.0 - progress);
+                    double below = (1.0 - eased) * HEIGHT;
+                    for (int n = 0; n < parts.size(); n++) {
+                        Entity part = parts.get(n);
+                        if (part.isValid()) part.teleport(rests.get(n).clone().subtract(0, below, 0));
+                    }
+                    for (Location column : dust) {
+                        world.spawnParticle(Particle.BLOCK, column.clone().add(0, 0.2, 0), 4, 0.4, 0.1, 0.3, 0.05, BODY);
+                    }
+                    if (tick >= RISE_TICKS) {
+                        rising.cancel();
+                        rising = null;
+                    }
+                }
+            }, 1L, 1L);
+        }
 
         private void remove() {
             if (expiry != null) expiry.cancel();
+            if (rising != null) rising.cancel();
             for (Entity part : parts) {
                 if (part.isValid()) part.remove();
             }
             parts.clear();
+            rests.clear();
+            dust.clear();
             walls.remove(this);
         }
     }
