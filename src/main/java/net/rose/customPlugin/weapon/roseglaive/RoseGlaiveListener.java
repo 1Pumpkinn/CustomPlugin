@@ -179,10 +179,6 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
                 }
             }
         }
-        if (to <= 0 && from > 0) {
-            // Halfway round: one sweep slash straight ahead.
-            world.spawnParticle(Particle.SWEEP_ATTACK, origin.clone().add(forward.clone().multiply(REACH * 0.7)), 1, 0, 0, 0, 0);
-        }
     }
 
     /** Damages everything the blade has swept past (angle at or beyond {@code angle}) that has not been hit yet. */

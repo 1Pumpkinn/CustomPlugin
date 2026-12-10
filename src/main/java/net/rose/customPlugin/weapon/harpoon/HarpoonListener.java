@@ -45,8 +45,8 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     private static final double LEAD_HAND_DROP = 0.65;      // the lead leaves this far below the eyes
     private static final double LEAD_TARGET_HEIGHT = 0.85;  // and ends this far above the target's feet
 
-    private static final double PULL_SPEED = 1.8;            // blocks per tick
-    private static final double PULL_LIFT = 0.2;             // keeps the target off the floor while dragged
+    private static final double PULL_SPEED = 1.6;            // blocks per tick
+    private static final double PULL_LIFT = 0.1;             // keeps the target off the floor while dragged
     private static final double PULL_STOP_DISTANCE = 2.0;
     private static final int PULL_MAX_TICKS = 16;
 
