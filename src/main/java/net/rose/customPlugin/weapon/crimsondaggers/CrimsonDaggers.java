@@ -43,7 +43,6 @@ public final class CrimsonDaggers extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.passive("Two blades: light hits, 1.2s attack cooldown"),
                 Ability.offhand("Your next hit makes the target bleed for 6s"),
                 Ability.of("Sneak + Offhand", "A barrage of 10 rapid slashes"));
     }
