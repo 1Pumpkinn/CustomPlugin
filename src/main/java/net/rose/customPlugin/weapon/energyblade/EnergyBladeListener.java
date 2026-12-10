@@ -30,9 +30,10 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * The Energy Blade.
  * <ul>
- *   <li>Passive: a hit has a {@value #ZAP_PERCENT}% chance to zap from the tip of the blade, adding extra damage to
- *       that hit.</li>
- *   <li>Offhand (F): a small light beam shoots out of the tip and hurts the first target it meets.</li>
+ *   <li>Passive: a hit has a {@value #ZAP_PERCENT}% chance to zap from the tip of the blade, dealing
+ *       {@value #ZAP_HEARTS} heart of true damage on top of that hit.</li>
+ *   <li>Offhand (F): a small light beam shoots out of the tip and deals {@value #BEAM_HEARTS} hearts of true damage
+ *       to the first target it meets.</li>
  * </ul>
  */
 public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
@@ -47,10 +48,10 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final double BEAM_STEP = 0.3;                   // distance between particles
 
     // --- Passive: Zap ---
-    static final int ZAP_PERCENT = 10;
+    static final int ZAP_PERCENT = 15;
     private static final double ZAP_CHANCE = ZAP_PERCENT / 100.0;
-    static final double ZAP_HEARTS = 1.0;
-    private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // added to the hit, so armor still applies
+    static final int ZAP_HEARTS = 1;
+    private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // true damage, dealt on top of the hit
     private static final double ZAP_JITTER = 0.12;                 // how far the bolt wobbles off a straight line
 
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
@@ -66,10 +67,10 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     // ----------------------------------------------------------------- Passive
 
     /**
-     * HIGH, so the extra damage is part of the hit itself. Only a plain melee hit rolls: not a sweep, and not the
-     * beam's own true damage.
+     * MONITOR, so only a hit that really landed can zap. Only a plain melee hit rolls: not a sweep, and not the
+     * beam's or the zap's own true damage.
      */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
@@ -80,8 +81,10 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         if (ThreadLocalRandom.current().nextDouble() >= ZAP_CHANCE) return;
 
         LivingEntity victim = (LivingEntity) event.getEntity();
-        event.setDamage(event.getDamage() + ZAP_DAMAGE);
-        zapEffect(attacker, victim);
+        deaths.mark(victim, attacker, DeathMessages.ENERGY_BLADE);
+        if (TrueDamage.of(ZAP_DAMAGE).attacker(attacker).type(DamageType.MAGIC).apply(victim)) {
+            zapEffect(attacker, victim);
+        }
     }
 
     /** A bolt that jumps from the tip of the blade to the victim, with a crackle at both ends. */
