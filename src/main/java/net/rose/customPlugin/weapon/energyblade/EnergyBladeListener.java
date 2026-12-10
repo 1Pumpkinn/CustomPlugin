@@ -47,10 +47,11 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final double BEAM_STEP = 0.3;                   // distance between particles
 
     // --- Passive: Zap ---
-    static final int ZAP_PERCENT = 25;
+    static final int ZAP_PERCENT = 10;
     private static final double ZAP_CHANCE = ZAP_PERCENT / 100.0;
-    static final double ZAP_HEARTS = 1.5;
+    static final double ZAP_HEARTS = 1.0;
     private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // added to the hit, so armor still applies
+    private static final double ZAP_JITTER = 0.12;                 // how far the bolt wobbles off a straight line
 
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
     private static final Particle.DustOptions BEAM_EDGE = new Particle.DustOptions(Color.fromRGB(0x5C, 0xC8, 0xFF), 1.0f);
@@ -97,11 +98,12 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         int points = Math.max(3, (int) (length / 0.25));
         for (int i = 0; i <= points; i++) {
             double along = length * i / points;
-            double jitter = (i == 0 || i == points) ? 0 : 0.12;
+            // The two ends stay put; the points between them wobble. nextDouble(-0, 0) throws, so skip it.
+            boolean end = i == 0 || i == points;
             world.spawnParticle(Particle.ELECTRIC_SPARK,
-                    tip.getX() + step.getX() * along + random.nextDouble(-jitter, jitter),
-                    tip.getY() + step.getY() * along + random.nextDouble(-jitter, jitter),
-                    tip.getZ() + step.getZ() * along + random.nextDouble(-jitter, jitter),
+                    tip.getX() + step.getX() * along + (end ? 0 : random.nextDouble(-ZAP_JITTER, ZAP_JITTER)),
+                    tip.getY() + step.getY() * along + (end ? 0 : random.nextDouble(-ZAP_JITTER, ZAP_JITTER)),
+                    tip.getZ() + step.getZ() * along + (end ? 0 : random.nextDouble(-ZAP_JITTER, ZAP_JITTER)),
                     1, 0, 0, 0, 0);
         }
         world.spawnParticle(Particle.ELECTRIC_SPARK, tip, 10, 0.12, 0.12, 0.12, 0.25);
