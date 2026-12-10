@@ -21,7 +21,7 @@ import java.util.Set;
  * counting down) is refused when it finally happens if the player is in combat by then, because the check is made
  * on the teleport itself, not on the command that started it.
  *
- * <p>Teleports that are part of this plugin's own fighting (the Ender Rod swap, the Plague Scythe tether, the spawn
+ * <p>Teleports that are part of this plugin's own fighting (the Ender Rod swap, the spawn
  * zone pushing a player back out) are wrapped in {@link #allow(Runnable)} and let through. Players with
  * {@link CombatListener#BYPASS_PERMISSION} are never stopped.
  */

@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.plaguescythe;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.combat.CombatTeleportGuard;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -24,8 +23,9 @@ import java.util.UUID;
 
 /**
  * The Plague Scythe's tether: the player or mob the owner is looking at is bound to them for {@link #DURATION_TICKS}.
- * They are pulled back whenever they get further than {@link #LEASH} blocks from the owner (an ender pearl or anything
- * else that throws them far away snaps them back next to the owner) and are poisoned for the whole time. Mobs that
+ * They are pulled back (by velocity only, never teleported) whenever they get further than {@link #LEASH} blocks from
+ * the owner, however far away they end up (an ender pearl, a big knockback...), and are poisoned for the whole time.
+ * Nothing teleports them, so the owner can't abuse it by standing in a hole or trap. Mobs that
  * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
  * poison would. It ends early when the owner dies or leaves, or the tethered one dies, leaves, changes world, enters
  * the spawn zone or is no longer a valid target.
@@ -36,7 +36,6 @@ public final class PlagueTether {
     public static final double LEASH = 6.0;
     private static final double AIM_RANGE = 20.0;            // how far away the target can be
     private static final double AIM_RAY_SIZE = 0.5;          // the crosshair has to be on the target, the first one it touches is tethered
-    private static final double SNAP_DISTANCE = 12.0;        // further than this and a pull is not enough
     private static final double MAX_PULL = 1.0;              // blocks per tick
     private static final int LINE_EVERY_TICKS = 5;
     private static final double LINE_SPACING = 1.0;
@@ -112,29 +111,14 @@ public final class PlagueTether {
             Location to = centre(victim);
             double distance = from.distance(to);
             if (distance > LEASH) {
-                if (distance > SNAP_DISTANCE) {
-                    snapBack(from, to);
-                } else {
-                    Vector pull = from.toVector().subtract(to.toVector()).normalize()
-                            .multiply(Math.min(MAX_PULL, 0.25 + (distance - LEASH) * 0.35));
-                    victim.setVelocity(pull);
-                }
+                Vector pull = from.toVector().subtract(to.toVector()).normalize()
+                        .multiply(Math.min(MAX_PULL, 0.25 + (distance - LEASH) * 0.35));
+                victim.setVelocity(pull);
             }
             if (!poisoned && ticks % POISON_INTERVAL_TICKS == 0 && victim.getHealth() > POISON_DAMAGE) {
                 TrueDamage.apply(victim, POISON_DAMAGE, owner);
             }
             if (ticks % LINE_EVERY_TICKS == 0) drawLine(from, centre(victim));
-        }
-
-        /** Thrown far away (ender pearl, a big knockback...): back next to the owner, on the line they were on if that is free. */
-        private void snapBack(Location from, Location to) {
-            Vector dir = to.toVector().subtract(from.toVector()).normalize();
-            Location spot = owner.getLocation().add(dir.multiply(LEASH * 0.8));
-            spot.setYaw(victim.getLocation().getYaw());
-            spot.setPitch(victim.getLocation().getPitch());
-            boolean free = spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable();
-            CombatTeleportGuard.allow(() -> victim.teleport(free ? spot : owner.getLocation()));
-            victim.setFallDistance(0f);
         }
 
         private void drawLine(Location from, Location to) {
