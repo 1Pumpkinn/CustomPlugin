@@ -42,10 +42,9 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
 
     /**
      * Total melee damage with the player's base 1 included, before enchantments. Also read by {@link CrimsonDaggers}.
-     * Every weapon comes with Sharpness V (+3), so this is kept just above 0 (0 would mean "keep the sword's damage")
-     * and a hit does about 3.
+     * With Sharpness V (+3) a hit is 5.5, half of a Sharpness V netherite sword's 11.
      */
-    static final double MELEE_DAMAGE = 0.001;
+    static final double MELEE_DAMAGE = 2.5;
 
     private static final String BLEED_ID = "crimson_daggers_bleed";
     private static final long BLEED_COOLDOWN_MS = 15_000;

@@ -29,7 +29,7 @@ public final class CrimsonDaggers extends CustomWeapon {
         this.legendaries = legendaries;
     }
 
-    /** Next to nothing before Sharpness, so a fully enchanted hit does about 3. */
+    /** Half of a netherite sword once both have Sharpness V. */
     @Override
     protected double meleeDamage() {
         return CrimsonDaggersListener.MELEE_DAMAGE;
