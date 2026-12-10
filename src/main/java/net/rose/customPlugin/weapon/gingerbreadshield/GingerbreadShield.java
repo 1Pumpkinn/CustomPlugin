@@ -42,6 +42,18 @@ public final class GingerbreadShield extends CustomWeapon {
         if (listener != null) listener.shutdown();
     }
 
+    /** A Christmas weapon: never sold. */
+    @Override
+    public boolean soldInShop() {
+        return false;
+    }
+
+    /** Only the advent calendar gives it out: no random reward (events, contracts, fishing) can pick it. */
+    @Override
+    public boolean limited() {
+        return true;
+    }
+
     @Override
     public int defaultTier() {
         return 2;

@@ -43,11 +43,11 @@ public final class SiftSpear extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 1;
+        return 3;
     }
 
     @Override
     public int defaultPrice() {
-        return 48;
+        return 16;
     }
 }

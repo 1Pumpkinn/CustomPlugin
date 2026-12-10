@@ -376,6 +376,7 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(8, "Santa Hat", () -> weaponRegistry.create("santahat"));
 
         advent.addReward(9, "Tempest Trident", () -> weaponRegistry.create("tempesttrident"));
+        advent.addReward(10, "Gingerbread Shield", () -> weaponRegistry.create("gingerbreadshield"));
 
 
         advent.addReward(12, "32 Kill Tokens", () -> killToken.create(32));

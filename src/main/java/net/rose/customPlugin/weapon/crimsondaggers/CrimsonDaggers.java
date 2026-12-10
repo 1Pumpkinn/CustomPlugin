@@ -75,11 +75,11 @@ public final class CrimsonDaggers extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 3;
+        return 2;
     }
 
     @Override
     public int defaultPrice() {
-        return 8;
+        return 30;
     }
 }
