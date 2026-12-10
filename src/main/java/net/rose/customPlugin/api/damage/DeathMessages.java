@@ -43,6 +43,7 @@ public final class DeathMessages implements Listener {
     public static final String TEMPEST_TRIDENT = "tempest_trident";
     public static final String HAT = "hat";
     public static final String BLOODTHIRST_SCYTHE = "bloodthirst_scythe";
+    public static final String ENERGY_BLADE = "energy_blade";
 
     private static final long MARK_WINDOW_MS = 1_000;
     /** Above this many pending marks, the ones whose victim survived are swept out. */

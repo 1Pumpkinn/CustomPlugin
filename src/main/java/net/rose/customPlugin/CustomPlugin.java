@@ -72,6 +72,7 @@ import net.rose.customPlugin.listener.WeaponLoreRefresher;
 import net.rose.customPlugin.weapon.axeblade.AxeBlade;
 import net.rose.customPlugin.weapon.bloodthirstscythe.BloodthirstScythe;
 import net.rose.customPlugin.weapon.disc.WeaponReturns;
+import net.rose.customPlugin.weapon.energyblade.EnergyBlade;
 import net.rose.customPlugin.weapon.frostspear.FrostEffects;
 import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.gingerbreadshield.GingerbreadShield;
@@ -213,6 +214,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new EnderRod(this));
         weaponManager.register(new PeppermintCutlass(this));
         weaponManager.register(new SiftSpear(this));
+        weaponManager.register(new EnergyBlade(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
