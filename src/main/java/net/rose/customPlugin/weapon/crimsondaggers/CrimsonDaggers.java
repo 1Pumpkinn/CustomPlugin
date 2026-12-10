@@ -80,6 +80,6 @@ public final class CrimsonDaggers extends CustomWeapon {
 
     @Override
     public int defaultPrice() {
-        return 30;
+        return 32;
     }
 }

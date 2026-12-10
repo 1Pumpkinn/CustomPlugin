@@ -5,7 +5,6 @@
     "cases": [
       {
         "when": [
-          "gui",
           "ground",
           "fixed"
         ],
