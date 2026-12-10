@@ -27,6 +27,11 @@ commands:
     aliases: [ weapons ]
     permission: customplugin.weapon
 
+  customweapon:
+    description: Disable or enable a weapon in the shop, fishing and rewards
+    usage: /customweapon <disable|enable> <weapon> | list
+    permission: customplugin.weapon.disable
+
   removeweapon:
     description: Clear a weapon (or the Peppermint Candy) out of players' inventories and ender chests
     usage: /removeweapon <weapon> <player|all>
@@ -135,6 +140,9 @@ permissions:
     default: op
   customplugin.weapon:
     description: Allows use of /weapon
+    default: op
+  customplugin.weapon.disable:
+    description: Allows /customweapon
     default: op
   customplugin.weapon.remove:
     description: Allows /removeweapon

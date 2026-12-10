@@ -198,6 +198,12 @@ public final class ShopMenu implements Listener {
     }
 
     private void buy(Player player, Holder holder, String id) {
+        // The menu may have been opened before the weapon was disabled.
+        if (!include.test(id)) {
+            player.sendActionBar(Component.text("That item is no longer sold", NamedTextColor.RED));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
         ItemStack weapon = weapons.create(id);
         Legendaries.Weapon info = limit.identify(weapon);
         if (weapon == null || info == null) return;

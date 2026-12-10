@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.api.WeaponManager;
+import net.rose.customPlugin.api.registry.DisabledWeapons;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.limit.WeaponLimit;
 import org.bukkit.Location;
@@ -31,8 +32,10 @@ public final class WeaponRewards {
     private final WeaponManager weapons;
     private final WeaponRegistry registry;
     private final WeaponLimit limit;
+    private final DisabledWeapons disabled;
 
-    public WeaponRewards(WeaponManager weapons, WeaponRegistry registry, WeaponLimit limit) {
+    public WeaponRewards(WeaponManager weapons, WeaponRegistry registry, WeaponLimit limit, DisabledWeapons disabled) {
+        this.disabled = disabled;
         this.weapons = weapons;
         this.registry = registry;
         this.limit = limit;
@@ -42,7 +45,7 @@ public final class WeaponRewards {
     public List<String> idsOfTier(int tier) {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.shopCategory() != ShopCategory.WEAPON || weapon.limited()) continue;
+            if (weapon.shopCategory() != ShopCategory.WEAPON || weapon.limited() || disabled.isDisabled(weapon.id())) continue;
             if (limit.settings().tier(weapon.id()) == tier) ids.add(weapon.id());
         }
         return ids;
@@ -88,6 +91,7 @@ public final class WeaponRewards {
 
     /** A fresh copy of the weapon by id, or null if no weapon has that id. */
     public ItemStack weapon(String id) {
+        if (disabled.isDisabled(id)) return null; // switched off with /customweapon disable
         return registry.create(id);
     }
 

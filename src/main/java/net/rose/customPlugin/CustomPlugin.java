@@ -36,12 +36,14 @@ import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.registry.DisabledWeapons;
 import net.rose.customPlugin.api.registry.Legendaries;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.combat.CombatListener;
 import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.combat.CombatTagCommand;
 import net.rose.customPlugin.combat.ContainerCombatListener;
+import net.rose.customPlugin.command.CustomWeaponCommand;
 import net.rose.customPlugin.command.ReloadCommand;
 import net.rose.customPlugin.command.RemoveWeaponCommand;
 import net.rose.customPlugin.limit.WeaponLimit;
@@ -141,6 +143,7 @@ public final class CustomPlugin extends JavaPlugin {
     private KillTokenRain killTokenRain;
     private KillEffects killEffects;
     private WarpManager warpManager;
+    private DisabledWeapons disabledWeapons;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -179,6 +182,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(deathMessages, this);
         Legendaries legendaries = new Legendaries();
         WeaponRegistry weaponRegistry = new WeaponRegistry();
+        this.disabledWeapons = new DisabledWeapons(this); // /customweapon disable: out of the shop, fishing and rewards
 
         // Every weapon is built on the API (see docs/ADDING_A_WEAPON.md) and registered here, in one line each: the
         // /weapon command, shop, weapon limit, beacon, lore, config entry and listener are all wired by register().
@@ -233,7 +237,7 @@ public final class CustomPlugin extends JavaPlugin {
         WeaponDefaultsSync.run(this, weaponManager);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken, id -> {
             CustomWeapon weapon = weaponManager.byId(id);
-            return weapon == null || !weapon.limited();
+            return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.limited());
         }), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
@@ -305,10 +309,17 @@ public final class CustomPlugin extends JavaPlugin {
             command.setTabCompleter(weaponCommand);
         }
 
+        CustomWeaponCommand customWeaponCommand = new CustomWeaponCommand(weaponRegistry, disabledWeapons);
+        PluginCommand customWeapon = getCommand("customweapon");
+        if (customWeapon != null) {
+            customWeapon.setExecutor(customWeaponCommand);
+            customWeapon.setTabCompleter(customWeaponCommand);
+        }
+
         getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Weapon Shop", "weapon",
-                id -> shopCategoryOf(id) == ShopCategory.WEAPON && soldInShop(id));
+                id -> shopCategoryOf(id) == ShopCategory.WEAPON && soldInShop(id) && !disabledWeapons.isDisabled(id));
         getServer().getPluginManager().registerEvents(shopMenu, this);
         PluginCommand shopCommand = getCommand("shop");
         if (shopCommand != null) {
@@ -321,7 +332,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         // The armor shop: the same menu, for armor only. Opened by its own NPC, never typed.
         ShopMenu armorShopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Armor Shop", "armor piece",
-                id -> shopCategoryOf(id) == ShopCategory.ARMOR && soldInShop(id));
+                id -> shopCategoryOf(id) == ShopCategory.ARMOR && soldInShop(id) && !disabledWeapons.isDisabled(id));
         getServer().getPluginManager().registerEvents(armorShopMenu, this);
         PluginCommand armorShopCommand = getCommand("armorshop");
         if (armorShopCommand != null) {
@@ -423,7 +434,7 @@ public final class CustomPlugin extends JavaPlugin {
         }
 
         // Shared by the contracts and the events: "a random tier 2 weapon" and so on.
-        WeaponRewards weaponRewards = new WeaponRewards(weaponManager, weaponRegistry, weaponLimit);
+        WeaponRewards weaponRewards = new WeaponRewards(weaponManager, weaponRegistry, weaponLimit, disabledWeapons);
 
         // Daily contracts. Opened by the Contracts NPC: /contracts can't be typed, same as /shop and /advent.
         this.contractManager = new ContractManager(this, weaponRewards, killToken, turtleArmor);
