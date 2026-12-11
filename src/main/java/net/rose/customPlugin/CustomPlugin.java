@@ -111,6 +111,7 @@ import net.rose.customPlugin.weapon.enderrod.EnderRod;
 import net.rose.customPlugin.weapon.firewhip.FireWhip;
 import net.rose.customPlugin.weapon.tideblade.TideBlade;
 import net.rose.customPlugin.weapon.tricksterbow.TricksterBow;
+import net.rose.customPlugin.weapon.rapier.Rapier;
 import net.rose.customPlugin.weapon.titanaxe.TitanAxe;
 import net.rose.customPlugin.weapon.santahat.SantaHat;
 import net.rose.customPlugin.weapon.santahat.SantaHatListener;
@@ -196,6 +197,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new TideBlade(this));
         weaponManager.register(new VolcanicAxe(this));
         weaponManager.register(new TitanAxe(this));
+        weaponManager.register(new Rapier(this));
         weaponManager.register(new FrostSpear(this, frostEffects));
         weaponManager.register(new MetalicMace(this));
         weaponManager.register(new GravestoneMace(this));
