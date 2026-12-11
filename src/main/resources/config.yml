@@ -61,3 +61,52 @@ kill-effects:
 warp:
   # Seconds the countdown lasts (0 warps instantly).
   delay-seconds: 10
+
+# Anti-slur: a player who types a word from the lists below is tempbanned at once and the message is never shown.
+# A server can't screenshot a player's screen, so the proof is a text file in plugins/CustomPlugin/slur-evidence/:
+# the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
+# Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
+# Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, and letters
+# spread over single-letter words (n i g g e r).
+anti-slur:
+  enabled: true
+  # Log matches instead of banning (nothing is blocked). Handy for testing the lists on a live server.
+  dry-run: false
+  # Run by the console. {player}, {duration} and {reason} are filled in. The part before the colon has to be your ban
+  # plugin's name; if the ban does not happen, the server log says so.
+  command: "advancedbanz:tempban {player} {duration} {reason}"
+  duration: 14d
+  reason: "Using a slur in chat"
+  # Also check what is typed after these commands (private messages, /me...). Leave empty to check public chat only.
+  check-commands: []
+  # Written like this, with plain letters: the plugin handles the disguises itself, so never list 'n1gg3r' variants.
+  # words: flagged when they appear anywhere inside a word.
+  words:
+    - nigger
+    - nigga
+    - faggot
+    - tranny
+    - wetback
+  # whole-words: flagged only when the whole word is exactly this (short words that sit inside normal words).
+  whole-words:
+    - kike
+    - spic
+    - retard
+    - retards
+    - retarded
+  # Innocent words that contain a listed one, so they are never flagged (compared exactly, as typed).
+  allowed-words:
+    - snigger
+    - sniggers
+    - sniggered
+    - sniggering
+    - niger
+    - nigeria
+    - nigerian
+    - nigerians
+  # What is saved with each ban.
+  evidence:
+    # Chat lines kept in memory and saved before the slur.
+    chat-lines: 15
+    # Lines of logs/latest.log to copy (0 = none).
+    log-lines: 20

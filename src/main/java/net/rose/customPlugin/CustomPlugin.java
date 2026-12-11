@@ -1,5 +1,6 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.chat.SlurFilter;
 import net.rose.customPlugin.contracts.ContractAdminCommand;
 import net.rose.customPlugin.contracts.ContractCommand;
 import net.rose.customPlugin.contracts.ContractListener;
@@ -496,6 +497,9 @@ public final class CustomPlugin extends JavaPlugin {
             killEffectCommand.setExecutor(killEffectExecutor);
             killEffectCommand.setTabCompleter(killEffectExecutor);
         }
+
+        // Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/.
+        getServer().getPluginManager().registerEvents(new SlurFilter(this), this);
 
         // Warps: /warp <name> teleports after a countdown (warp.delay-seconds in config.yml) during which you can't move.
         this.warpManager = new WarpManager(this, combat);

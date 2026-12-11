@@ -222,3 +222,9 @@ permissions:
   customplugin.combat.bypass:
     description: Never put in combat, and can always run commands (combat in config.yml)
     default: false
+  customplugin.antislur.bypass:
+    description: Never checked by the anti-slur filter (anti-slur in config.yml)
+    default: false
+  customplugin.antislur.notify:
+    description: Is told in chat when the anti-slur filter bans someone
+    default: op
