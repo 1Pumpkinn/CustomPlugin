@@ -29,7 +29,8 @@ import java.util.UUID;
  *
  * <p>A set of weapons (see {@code weapon-limit.sets} in config.yml, e.g. the Turtle Shell armor) costs less than its
  * pieces added up: the piece that completes the set is discounted so the whole set costs the set's points. Pieces of
- * a set count wherever they are, worn armor slots included.
+ * a set count wherever they are, worn armor slots included. Every weapon in an armor slot costs points like any other,
+ * and a worn weapon that the limit disables is taken off (see {@link #removeDisabledArmor}).
  *
  * <p>A player also can't use two of the same weapon: the first copy they picked up works, every later copy is
  * disabled (and costs no points). {@code weapon-limit.allow-duplicates: true} switches that off.
@@ -52,6 +53,8 @@ public final class WeaponLimit {
     private final Legendaries legendaries;
     private final WeaponSettings settings;
     private final PickupOrder pickupOrder;
+    /** Players with a worn-armor check already queued for the next tick. */
+    private final Set<UUID> queuedArmorChecks = new HashSet<>();
 
     public WeaponLimit(JavaPlugin plugin, Legendaries legendaries) {
         this.plugin = plugin;
@@ -149,18 +152,15 @@ public final class WeaponLimit {
         boolean noDuplicates = blocksDuplicates(player);
         int maxPoints = maxPoints();
 
-        // Every weapon in slot order: hotbar, the rest of the inventory, then the offhand. The armor slots only count
-        // for the weapons that belong to a set (worn Turtle Shell armor); nothing else worn is limited.
+        // Every weapon in slot order: hotbar, the rest of the inventory, the armor slots, then the offhand. Armor
+        // slots count like any other slot: whatever custom weapon is worn costs its points and can be disabled.
         List<WeaponSet> sets = sets();
-        Set<String> setWeapons = new HashSet<>();
-        for (WeaponSet set : sets) setWeapons.addAll(set.weapons());
         PlayerInventory inventory = player.getInventory();
         List<Carried> slotOrder = new ArrayList<>();
         for (int slot = 0; slot <= OFFHAND_SLOT; slot++) {
-            boolean armorSlot = slot >= STORAGE_SLOTS && slot < OFFHAND_SLOT;
             ItemStack stack = inventory.getItem(slot);
             Legendaries.Weapon weapon = legendaries.identifyCounted(stack); // a Mimic's copy counts as the Mimic Wand
-            if (weapon == null || (armorSlot && !setWeapons.contains(weapon.id()))) continue;
+            if (weapon == null) continue;
             slotOrder.add(new Carried(weapon, slot, pointsOf(weapon) * Math.max(1, stack.getAmount()), false, false));
         }
 
@@ -336,6 +336,56 @@ public final class WeaponLimit {
         return disabledCarried(player).get(slot);
     }
 
+    // ---- worn armor ---------------------------------------------------------------------------------------------------
+
+    /**
+     * A worn weapon that the limit has disabled would still give its vanilla armor and toughness, so it is taken off:
+     * it goes into the inventory (or drops at the player's feet when that is full) and stays disabled there until
+     * the player is back under the limit. Returns the weapons that were taken off.
+     */
+    public List<Legendaries.Weapon> removeDisabledArmor(Player player) {
+        List<Legendaries.Weapon> removed = new ArrayList<>();
+        if (!isLimited(player)) return removed;
+        Map<Integer, Carried> disabled = disabledCarried(player);
+        if (disabled.isEmpty()) return removed;
+
+        PlayerInventory inventory = player.getInventory();
+        for (int slot = STORAGE_SLOTS; slot < OFFHAND_SLOT; slot++) {
+            Carried carried = disabled.get(slot);
+            if (carried == null) continue;
+            ItemStack worn = inventory.getItem(slot);
+            if (worn == null || worn.isEmpty()) continue;
+
+            inventory.setItem(slot, null);
+            int free = inventory.firstEmpty();
+            if (free >= 0 && free < STORAGE_SLOTS) {
+                inventory.setItem(free, worn);
+            } else {
+                var dropped = player.getWorld().dropItem(player.getLocation(), worn);
+                dropped.setPickupDelay(60);
+            }
+            removed.add(carried.weapon());
+        }
+        if (!removed.isEmpty()) player.updateInventory();
+        return removed;
+    }
+
+    /**
+     * Checks the player's worn armor on the next tick (the equip has gone through by then) and takes off anything
+     * the limit has disabled. A burst of equip events queues just one check.
+     */
+    public void checkArmorSoon(Player player) {
+        if (!queuedArmorChecks.add(player.getUniqueId())) return;
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            queuedArmorChecks.remove(player.getUniqueId());
+            if (!player.isOnline()) return;
+            for (Legendaries.Weapon weapon : removeDisabledArmor(player)) {
+                player.sendActionBar(net.kyori.adventure.text.Component.text(weapon.name()
+                        + " can't be worn: weapon limit reached", net.kyori.adventure.text.format.NamedTextColor.RED));
+            }
+        });
+    }
+
     // ---- lifecycle ----------------------------------------------------------------------------------------------------
 
     /** The player left: their pickup order is remembered for a while, then dropped. */
@@ -345,5 +395,6 @@ public final class WeaponLimit {
 
     public void shutdown() {
         pickupOrder.clear();
+        queuedArmorChecks.clear();
     }
 }

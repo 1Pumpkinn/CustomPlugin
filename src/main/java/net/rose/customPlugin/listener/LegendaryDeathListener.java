@@ -32,13 +32,10 @@ public final class LegendaryDeathListener implements Listener {
         if (carried.isEmpty()) return;
 
         Component message = Component.text()
-                .append(Component.text("LEGENDARY ", NamedTextColor.GOLD, TextDecoration.BOLD))
                 .append(victim.name().color(NamedTextColor.WHITE))
                 .append(Component.text(" died with the ", NamedTextColor.GRAY))
                 .append(Component.join(JoinConfiguration.separators(
-                        Component.text(", ", NamedTextColor.GRAY), Component.text(" and ", NamedTextColor.GRAY)), carried))
-                .append(Component.text("!", NamedTextColor.GRAY))
-                .build();
+                        Component.text(", ", NamedTextColor.GRAY), Component.text(" and ", NamedTextColor.GRAY)), carried)) .build();
 
         // One tick later, so it lands under the vanilla death message instead of above it.
         plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().broadcast(message));

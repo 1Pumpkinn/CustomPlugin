@@ -53,6 +53,8 @@ public final class WeaponLimitNotifier {
         }
         int maxPoints = limit.maxPoints();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
+            // Picking up another weapon can push a worn piece over the limit, so worn armor is checked every sweep.
+            limit.removeDisabledArmor(player);
             List<String> ids = new ArrayList<>();
             List<Component> overNames = new ArrayList<>();
             List<Component> duplicateNames = new ArrayList<>();

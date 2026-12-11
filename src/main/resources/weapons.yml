@@ -30,7 +30,7 @@ weapon-limit:
     2: 2
     3: 1
   # Sets cost less together: a player carrying every weapon of a set pays `points` for the whole set instead of the
-  # pieces added up. Worn armor only counts for the limit when it belongs to a set.
+  # pieces added up. Worn armor counts like any other weapon; a worn piece the limit disables is taken off.
   sets:
     turtlearmor:
       name: Turtle Shell armor

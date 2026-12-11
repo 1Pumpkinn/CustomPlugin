@@ -2,6 +2,7 @@ package net.rose.customPlugin.limit;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import com.destroystokyo.paper.event.player.PlayerArmorChangeEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
 import org.bukkit.event.Event;
@@ -106,6 +107,12 @@ public final class WeaponLimitListener implements Listener {
 
         event.setCancelled(true);
         tell(player, weapon);
+    }
+
+    /** Anything put on (click, shift-click, right-click, dispenser) is checked next tick; a disabled piece comes off. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onArmorChange(PlayerArmorChangeEvent event) {
+        limit.checkArmorSoon(event.getPlayer());
     }
 
     @EventHandler
