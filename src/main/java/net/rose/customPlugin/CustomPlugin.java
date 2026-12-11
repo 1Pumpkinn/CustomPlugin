@@ -114,6 +114,8 @@ import net.rose.customPlugin.weapon.tricksterbow.TricksterBow;
 import net.rose.customPlugin.weapon.titanaxe.TitanAxe;
 import net.rose.customPlugin.weapon.santahat.SantaHat;
 import net.rose.customPlugin.weapon.santahat.SantaHatListener;
+import net.rose.customPlugin.weapon.santaboots.SantaBoots;
+import net.rose.customPlugin.weapon.santaboots.SantaBootsListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customPlugin.weapon.crimsondaggers.CrimsonDaggers;
 import net.rose.customPlugin.weapon.roseglaive.RoseGlaive;
@@ -138,6 +140,7 @@ public final class CustomPlugin extends JavaPlugin {
     private WeaponReturns weaponReturns;
     private TurtleArmorListener turtleListener;
     private SantaHatListener santaListener;
+    private SantaBootsListener santaBootsListener;
     private AdventCalendar adventCalendar;
     private ContractManager contractManager;
     private EventManager eventManager;
@@ -232,6 +235,7 @@ public final class CustomPlugin extends JavaPlugin {
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
         SantaHat santaHat = weaponManager.register(new SantaHat(this));
+        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this));
         // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
@@ -248,6 +252,8 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(turtleListener, this);
         this.santaListener = new SantaHatListener(this, santaHat, weaponLimit);
         getServer().getPluginManager().registerEvents(santaListener, this);
+        this.santaBootsListener = new SantaBootsListener(this, santaBoots, weaponLimit);
+        getServer().getPluginManager().registerEvents(santaBootsListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         weaponManager.offhandRouter().disableHandWhen(
@@ -393,9 +399,18 @@ public final class CustomPlugin extends JavaPlugin {
 
         advent.addReward(9, "Tempest Trident", () -> weaponRegistry.create("tempesttrident"));
         advent.addReward(10, "Gingerbread Shield", () -> weaponRegistry.create("gingerbreadshield"));
+        advent.addReward(11, "Coal", () -> {
+            org.bukkit.inventory.ItemStack coal = new org.bukkit.inventory.ItemStack(org.bukkit.Material.COAL, 1);
+            org.bukkit.inventory.meta.ItemMeta coalMeta = coal.getItemMeta();
+            coalMeta.displayName(net.kyori.adventure.text.Component.text("You were naughty this year")
+                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            coal.setItemMeta(coalMeta);
+            return coal;
+        });
 
 
         advent.addReward(12, "32 Kill Tokens", () -> killToken.create(32));
+        advent.addReward(13, "Santa Boots", () -> weaponRegistry.create("santaboots"));
 
         advent.addReward(14, "Frost Spear", () -> weaponRegistry.create("frostspear"));
 
@@ -540,6 +555,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (weaponLimit != null) weaponLimit.shutdown();
         if (turtleListener != null) turtleListener.shutdown();
         if (santaListener != null) santaListener.shutdown();
+        if (santaBootsListener != null) santaBootsListener.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.

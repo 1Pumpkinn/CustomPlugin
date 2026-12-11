@@ -29,7 +29,7 @@ public final class FishingWeaponListener implements Listener {
      * Christmas items that must never be fished up, whatever else says about them. (The Peppermint Candy is not a
      * registry weapon, so the weapon roll can never produce it; the two weapons below are also {@code limited()}.)
      */
-    private static final java.util.Set<String> NEVER_FISHED = java.util.Set.of("peppermintcutlass", "santahat");
+    private static final java.util.Set<String> NEVER_FISHED = java.util.Set.of("peppermintcutlass", "santahat", "santaboots");
 
     private final JavaPlugin plugin;
     private final WeaponRegistry registry;
