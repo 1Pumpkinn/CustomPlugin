@@ -100,12 +100,15 @@ public final class SlurFilter implements Listener {
     /** Returns true when the message holds a slur and must be blocked (in dry-run mode it never blocks). */
     private boolean check(Player player, String text, String source) {
         if (player.hasPermission(BYPASS)) return false;
-        String term = detector().find(text);
-        if (term == null) return false;
+        SlurDetector.Match match = detector().find(text);
+        if (match == null) return false;
+        String term = match.term();
+        String used = match.used();
 
         boolean dryRun = plugin.getConfig().getBoolean(PATH + "dry-run", false);
         if (dryRun) {
-            plugin.getLogger().info("[anti-slur dry-run] " + player.getName() + " matched \"" + term + "\" in " + source + ": " + text);
+            plugin.getLogger().info("[anti-slur dry-run] " + player.getName() + " used the slur \"" + used + "\" (listed word: "
+                    + term + ") in " + source + ": " + text);
             return false;
         }
         // A second message sent before the ban lands only gets blocked, not punished twice.
@@ -128,22 +131,23 @@ public final class SlurFilter implements Listener {
 
         try {
             // Commands have to run on the main thread (the chat event is async).
-            Bukkit.getScheduler().runTask(plugin, () -> punish(uuid, name, term, source, banCommand, duration));
+            Bukkit.getScheduler().runTask(plugin, () -> punish(uuid, name, term, used, source, banCommand, duration));
             Bukkit.getScheduler().runTaskAsynchronously(plugin,
-                    () -> writeEvidence(name, uuid, time, source, term, banCommand, chatBefore, offending));
+                    () -> writeEvidence(name, uuid, time, source, term, used, banCommand, chatBefore, offending));
         } catch (RuntimeException e) { // the plugin is shutting down and can no longer schedule tasks
             handling.remove(uuid);
         }
         return true;
     }
 
-    private void punish(UUID uuid, String name, String term, String source, String command, String duration) {
+    private void punish(UUID uuid, String name, String term, String used, String source, String command, String duration) {
+        String what = "slur used: \"" + used + "\" (listed word: " + term + ")";
         boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
         if (!ok) {
-            plugin.getLogger().warning("Anti-slur: the ban command did not run (\"" + command + "\"). Check anti-slur.command in "
-                    + "config.yml: the name before the colon has to match your ban plugin.");
+            plugin.getLogger().warning("Anti-slur: " + name + " used a slur but the ban command did not run (\"" + command + "\"); "
+                    + what + ". Check anti-slur.command in config.yml: the name before the colon has to match your ban plugin.");
         } else {
-            plugin.getLogger().info("Anti-slur: " + name + " was tempbanned for " + duration + " (" + source + ").");
+            plugin.getLogger().info("Anti-slur: " + name + " was tempbanned for " + duration + " (" + source + "), " + what + ".");
         }
         Component notice = Component.text("[Anti-slur] ", NamedTextColor.RED)
                 .append(Component.text(name + (ok ? " was tempbanned for " + duration : " used a slur but the ban command failed")
@@ -172,15 +176,16 @@ public final class SlurFilter implements Listener {
         }
     }
 
-    private void writeEvidence(String name, UUID uuid, String time, String source, String term, String command,
+    private void writeEvidence(String name, UUID uuid, String time, String source, String term, String used, String command,
                                List<String> chatBefore, String offending) {
         StringBuilder out = new StringBuilder();
         out.append("Anti-slur evidence\n");
-        out.append("Player:  ").append(name).append(" (").append(uuid).append(")\n");
-        out.append("Time:    ").append(time).append('\n');
-        out.append("Source:  ").append(source).append('\n');
-        out.append("Matched: ").append(term).append(" (cleaned form of the listed term)\n");
-        out.append("Action:  ").append(command).append("\n\n");
+        out.append("Player:      ").append(name).append(" (").append(uuid).append(")\n");
+        out.append("Time:        ").append(time).append('\n');
+        out.append("Source:      ").append(source).append('\n');
+        out.append("Slur used:   ").append(used).append("   <- exactly as the player typed it\n");
+        out.append("Listed word: ").append(term).append('\n');
+        out.append("Action:      ").append(command).append("\n\n");
 
         out.append("--- Chat leading up to it (oldest first) ---\n");
         for (String line : chatBefore) out.append(line).append('\n');

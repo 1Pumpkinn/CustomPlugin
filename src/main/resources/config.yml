@@ -66,8 +66,9 @@ warp:
 # A server can't screenshot a player's screen, so the proof is a text file in plugins/CustomPlugin/slur-evidence/:
 # the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
 # Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
-# Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, and letters
-# spread over single-letter words (n i g g e r).
+# Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, letters
+# spread over single-letter words (n i g g e r), and a symbol, number or foreign letter standing in for one letter
+# (f*ggot, f#ggot, f%ggot, f$ggot, f**got). The word they really typed is written to the server log and the evidence file.
 anti-slur:
   enabled: true
   # Log matches instead of banning (nothing is blocked). Handy for testing the lists on a live server.
