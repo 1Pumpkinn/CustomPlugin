@@ -54,6 +54,12 @@ public final class GingerbreadShield extends CustomWeapon {
         return true;
     }
 
+    /** Contracts and event loot can't give it out even when their config names it. */
+    @Override
+    public boolean namedRewardAllowed() {
+        return false;
+    }
+
     @Override
     public int defaultTier() {
         return 2;

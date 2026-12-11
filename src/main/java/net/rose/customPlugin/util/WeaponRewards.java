@@ -89,9 +89,11 @@ public final class WeaponRewards {
         return picked;
     }
 
-    /** A fresh copy of the weapon by id, or null if no weapon has that id. */
+    /** A fresh copy of the weapon by id, or null if no weapon has that id or it can't be a reward. */
     public ItemStack weapon(String id) {
         if (disabled.isDisabled(id)) return null; // switched off with /customweapon disable
+        CustomWeapon weapon = weapons.byId(id);
+        if (weapon != null && !weapon.namedRewardAllowed()) return null;
         return registry.create(id);
     }
 

@@ -121,6 +121,15 @@ public abstract class CustomWeapon {
         return false;
     }
 
+    /**
+     * Whether a reward that names this weapon ({@code weapon:<id>} in a contract, a {@code weapon} entry in event loot)
+     * may hand it out. A weapon that returns false and is also {@link #limited()} and not {@link #soldInShop()} can only
+     * come from /weapon or the advent calendar.
+     */
+    public boolean namedRewardAllowed() {
+        return true;
+    }
+
     /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */
     public int defaultPrice() {
         return 32;
