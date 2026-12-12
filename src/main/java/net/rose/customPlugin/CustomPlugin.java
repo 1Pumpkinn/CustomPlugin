@@ -35,6 +35,7 @@ import net.rose.customPlugin.events.advent.PeppermintCandy;
 import net.rose.customPlugin.events.advent.PeppermintCandyListener;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.registry.DisabledWeapons;
@@ -562,6 +563,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.
         if (weaponManager != null) weaponManager.shutdown();
+        GlowTeams.shutdownAll(); // after the weapons, which may still clear their glows
         // After the weapons: discs that just came home to a full inventory are saved on their owners.
         if (weaponReturns != null) weaponReturns.shutdown();
         AbilityZone.shutdown();

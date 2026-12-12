@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.huntersbow;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -17,8 +18,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.List;
 
@@ -91,11 +90,8 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         player.getWorld().spawnParticle(Particle.CRIT, player.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.2);
     }
 
-    /** Glowing: an outline everyone can see, even through walls. Never cuts a longer glow short. */
+    /** Glowing in yellow: an outline everyone can see, even through walls. Never cuts a longer glow short. */
     private void highlight(LivingEntity target, int ticks) {
-        PotionEffect current = target.getPotionEffect(PotionEffectType.GLOWING);
-        if (current != null && !current.isInfinite() && current.getDuration() >= ticks) return;
-        // Particles off, icon on: a highlighted player can see why they are lit up.
-        target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, ticks, 0, false, false, true));
+        GlowTeams.get(plugin).glow(target, NamedTextColor.YELLOW, GlowTeams.PRIORITY_HUNTER, ticks);
     }
 }
