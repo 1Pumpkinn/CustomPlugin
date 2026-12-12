@@ -36,13 +36,14 @@ public final class ShieldBlocking {
         return true;
     }
 
-    /** Vanilla: a blocked hit of 3 or more damage costs the shield 1 + floor(damage) durability. */
+    /** Vanilla: a blocked hit of 3 or more damage costs the shield 1 + floor(damage) durability. Unbreakable shields take none. */
     private static void wear(Player victim, double damage) {
         if (damage < 3.0) return;
         EquipmentSlot hand = victim.getActiveItemHand();
         PlayerInventory inventory = victim.getInventory();
         ItemStack shield = inventory.getItem(hand);
         if (shield == null || !(shield.getItemMeta() instanceof Damageable meta)) return;
+        if (meta.isUnbreakable()) return; // custom shields (Skull Bash, Uno Reverse...) never wear down
 
         int worn = meta.getDamage() + 1 + (int) Math.floor(damage);
         int max = meta.hasMaxDamage() ? meta.getMaxDamage() : shield.getType().getMaxDurability();
