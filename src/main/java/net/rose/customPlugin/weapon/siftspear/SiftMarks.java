@@ -36,13 +36,12 @@ final class SiftMarks {
         glow.glow(target, NamedTextColor.AQUA, GlowTeams.PRIORITY_SIFT, MARK_TICKS);
     }
 
-    /** The online players this owner currently has marked. */
-    List<Player> markedPlayers(UUID owner) {
-        List<Player> players = new ArrayList<>();
+    /** The players, mobs and mannequins this owner currently has marked. */
+    List<LivingEntity> markedTargets(UUID owner) {
+        List<LivingEntity> players = new ArrayList<>();
         int now = Bukkit.getCurrentTick();
         marked.forEach((id, owners) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player != null && owners.getOrDefault(owner, 0) > now) players.add(player);
+            if (Bukkit.getEntity(id) instanceof LivingEntity target && owners.getOrDefault(owner, 0) > now) players.add(target);
         });
         return players;
     }

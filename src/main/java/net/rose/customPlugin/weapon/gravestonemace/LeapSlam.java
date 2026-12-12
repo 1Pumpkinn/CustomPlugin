@@ -143,7 +143,7 @@ public final class LeapSlam {
             deaths.mark(target, owner, deathKey);
             TrueDamage.apply(target, DAMAGE, owner);
             if (Targets.isGone(target)) continue;
-            if (target instanceof Player victim) roots.root(victim, ROOT_TICKS);
+            roots.root(target, ROOT_TICKS);
         }
     }
 }

@@ -17,7 +17,9 @@ import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -108,15 +110,19 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         long until = System.currentTimeMillis() + DRAIN_DURATION_MS;
         int drained = 0;
         for (Entity entity : player.getNearbyEntities(DRAIN_RADIUS, DRAIN_RADIUS, DRAIN_RADIUS)) {
-            if (!Targets.isValidPlayer(player, entity)) continue;
-            Player victim = (Player) entity;
+            if (!Targets.isValidTarget(player, entity)) continue; // players, mobs and mannequins
+            LivingEntity victim = (LivingEntity) entity;
             AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
             if (health == null || health.getValue() < MIN_VICTIM_HEALTH) continue;
 
             drains.put(victim.getUniqueId(), new Timed(HEART, until));
             victim.getWorld().spawnParticle(Particle.SOUL, victim.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0.05);
-            victim.sendActionBar(Component.text("Your soul is being drained", NamedTextColor.AQUA));
-            sync(victim);
+            if (victim instanceof Player victimPlayer) {
+                victimPlayer.sendActionBar(Component.text("Your soul is being drained", NamedTextColor.AQUA));
+                sync(victimPlayer);
+            } else {
+                syncDrain(victim);
+            }
             drained++;
         }
 
@@ -154,8 +160,23 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     private void syncAll() {
         long now = System.currentTimeMillis();
         gains.values().removeIf(timed -> timed.until() <= now);
+        // Mobs and mannequins are not synced with the players: apply or lift their drain here.
+        for (Map.Entry<UUID, Timed> entry : new java.util.ArrayList<>(drains.entrySet())) {
+            if (!(Bukkit.getEntity(entry.getKey()) instanceof LivingEntity living) || living instanceof Player) continue;
+            syncDrain(living);
+        }
         drains.values().removeIf(timed -> timed.until() <= now);
         for (Player player : plugin.getServer().getOnlinePlayers()) sync(player);
+    }
+
+    /** Sets the drain modifier on a mob or mannequin from the state kept here (0 once it has run out). */
+    private void syncDrain(LivingEntity victim) {
+        AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
+        if (health == null) return;
+        Timed drain = drains.get(victim.getUniqueId());
+        boolean active = drain != null && drain.until() > System.currentTimeMillis();
+        set(health, drainKey, active ? -drain.amount() : 0.0);
+        if (victim.getHealth() > health.getValue()) victim.setHealth(health.getValue());
     }
 
     /** Sets the player's three modifiers (kill hearts while holding, drain gain, drain loss) from the state kept here. */
@@ -209,6 +230,11 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     public void shutdown() {
         syncTask.cancel();
         gains.clear();
+        for (UUID id : drains.keySet()) {
+            if (!(Bukkit.getEntity(id) instanceof LivingEntity living) || living instanceof Player) continue;
+            AttributeInstance health = living.getAttribute(Attribute.MAX_HEALTH);
+            if (health != null) set(health, drainKey, 0.0);
+        }
         drains.clear();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);

@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.huntersbow;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.bossbar.BossBar;
@@ -22,17 +23,20 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 
 /**
- * Hunter's Bow. Highlighting is the glowing effect: the target gets an outline that everyone can see, through walls.
+ * Hunter's Bow. Highlighting is the glowing effect: the target gets a yellow outline that everyone can see, through walls.
  * <ul>
- *   <li>Passive: a player or mob hit by an arrow from this bow is highlighted.</li>
- *   <li>Offhand (F): highlights every player and mob near the shooter.</li>
+ *   <li>Passive: a player or mob hit by an arrow from this bow is highlighted for 10s.</li>
+ *   <li>Offhand (F): every player and mob within {@value #PULSE_RANGE} blocks glows for 5s, and the ones within
+ *       {@value #CLOSE_RANGE} blocks also take 1 heart of damage.</li>
  * </ul>
  */
 public final class HuntersBowListener extends AbilityListener<HuntersBow> {
 
     private static final int HIT_HIGHLIGHT_TICKS = 200;       // 10s on whatever the bow hit
-    private static final double PULSE_RANGE = 15.0;           // blocks around the shooter
-    private static final int PULSE_HIGHLIGHT_TICKS = 160;     // 8s on everything the offhand reveals
+    private static final double PULSE_RANGE = 15.0;           // blocks around the shooter that get highlighted
+    private static final double CLOSE_RANGE = 5.0;            // blocks: targets this close also take damage
+    private static final int PULSE_HIGHLIGHT_TICKS = 100;     // 5s on everything the offhand reveals
+    private static final double PULSE_DAMAGE = 2.0;           // 1 heart
 
     private static final long PULSE_COOLDOWN_MS = 30_000;
     private static final String PULSE_ID = "hunters_pulse";
@@ -43,7 +47,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         super(context, weapon);
     }
 
-    /** F with the bow in hand: highlight everything nearby. The swap is already cancelled by the base class. */
+    /** F with the bow in hand: highlight everything nearby, and hurt what is close. The swap is already cancelled by the base class. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         pulse(player);
@@ -78,12 +82,15 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
                 .filter(other -> Targets.isValidTarget(player, other))
                 .toList();
         if (nearby.isEmpty()) {
-            // Nothing to reveal, so the cooldown is not spent.
-            player.sendActionBar(Component.text("Nothing nearby", NamedTextColor.GRAY));
             return;
         }
 
-        for (LivingEntity other : nearby) highlight(other, PULSE_HIGHLIGHT_TICKS);
+        for (LivingEntity other : nearby) {
+            highlight(other, PULSE_HIGHLIGHT_TICKS);
+            if (other.getLocation().distanceSquared(player.getLocation()) <= CLOSE_RANGE * CLOSE_RANGE) {
+                TrueDamage.apply(other, PULSE_DAMAGE, player);
+            }
+        }
 
         cooldowns.start(player, PULSE_ID, "Hunter's Sight", BossBar.Color.YELLOW, PULSE_COOLDOWN_MS);
         player.playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);

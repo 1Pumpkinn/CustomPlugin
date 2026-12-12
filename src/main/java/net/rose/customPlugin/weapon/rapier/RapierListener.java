@@ -157,7 +157,6 @@ public final class RapierListener extends AbilityListener<Rapier> {
             world.spawnParticle(Particle.SWEEP_ATTACK, chest, 1, 0, 0, 0, 0);
             world.playSound(chest, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.0f, 1.6f);
             world.playSound(chest, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 1.9f);
-            attacker.sendActionBar(Component.text("Double Hit!", Rapier.COLOR));
         }, DOUBLE_HIT_DELAY_TICKS);
     }
 

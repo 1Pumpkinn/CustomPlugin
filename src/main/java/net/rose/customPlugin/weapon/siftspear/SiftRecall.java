@@ -79,8 +79,8 @@ final class SiftRecall {
         Anchor anchor = anchors.get(player.getUniqueId());
         if (anchor == null) return false;
         Location target = anchor.location();
-        List<Player> pulled = marks.markedPlayers(player.getUniqueId()).stream()
-                .filter(marked -> Targets.isValidPlayer(player, marked))
+        List<LivingEntity> pulled = marks.markedTargets(player.getUniqueId()).stream()
+                .filter(marked -> Targets.isValidTarget(player, marked))
                 .toList();
 
         // This is an ability, not an escape command, so it works in combat.
@@ -91,7 +91,7 @@ final class SiftRecall {
 
         // Knockback first, so the marked players pulled in afterwards stay next to you.
         knockback(player, target, pulled);
-        for (Player marked : pulled) {
+        for (LivingEntity marked : pulled) {
             Location to = target.clone();
             to.setYaw(marked.getLocation().getYaw());
             to.setPitch(marked.getLocation().getPitch());
@@ -113,7 +113,7 @@ final class SiftRecall {
         anchors.clear();
     }
 
-    private static boolean teleport(Player player, Location to) {
+    private static boolean teleport(LivingEntity player, Location to) {
         player.leaveVehicle();
         boolean[] moved = new boolean[1];
         CombatTeleportGuard.allow(() -> moved[0] = player.teleport(to));
@@ -121,7 +121,7 @@ final class SiftRecall {
         return moved[0];
     }
 
-    private static void knockback(Player caster, Location center, List<Player> excluded) {
+    private static void knockback(Player caster, Location center, List<LivingEntity> excluded) {
         if (AbilityZone.contains(center)) return;
         for (Entity entity : center.getWorld().getNearbyEntities(center, KNOCKBACK_RADIUS, KNOCKBACK_RADIUS, KNOCKBACK_RADIUS)) {
             if (excluded.contains(entity) || !Targets.isValidTarget(caster, entity)) continue;

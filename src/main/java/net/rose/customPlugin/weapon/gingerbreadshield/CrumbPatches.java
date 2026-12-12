@@ -8,6 +8,7 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -88,8 +89,8 @@ final class CrumbPatches {
         }
     }
 
-    private boolean covers(Patch patch, Player player) {
-        Location at = player.getLocation();
+    private boolean covers(Patch patch, LivingEntity entity) {
+        Location at = entity.getLocation();
         if (!at.getWorld().equals(patch.center.getWorld())) return false;
         double dx = at.getX() - patch.center.getX();
         double dz = at.getZ() - patch.center.getZ();
@@ -112,10 +113,10 @@ final class CrumbPatches {
                         patch.radius * 0.5, 0.02, patch.radius * 0.5, 0.0, DUST);
             }
             for (Entity entity : world.getNearbyEntities(patch.center, patch.radius, ABOVE + 1, patch.radius)) {
-                if (!(entity instanceof Player player) || !covers(patch, player)) continue;
-                if (!Targets.isValidPlayer(patch.owner, player)) continue;
-                slow(player);
-                if (player.isSprinting()) player.setSprinting(false);
+                if (!(entity instanceof LivingEntity living) || !covers(patch, living)) continue;
+                if (!Targets.isValidTarget(patch.owner, living)) continue; // players, mobs and mannequins
+                slow(living);
+                if (living instanceof Player player && player.isSprinting()) player.setSprinting(false);
             }
         }
         stopIfIdle();
@@ -138,7 +139,7 @@ final class CrumbPatches {
         spot.getWorld().spawnParticle(Particle.BLOCK, spot.clone().add(0, 1.2, 0), 10, 0.5, 0.2, 0.5, 0.0, CRUMB);
     }
 
-    private void slow(Player player) {
+    private void slow(LivingEntity player) {
         PotionEffect existing = player.getPotionEffect(PotionEffectType.SLOWNESS);
         if (existing != null) {
             if (existing.getAmplifier() > SLOW_AMPLIFIER) return;
