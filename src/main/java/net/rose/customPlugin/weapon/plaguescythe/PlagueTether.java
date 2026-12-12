@@ -3,6 +3,7 @@ package net.rose.customPlugin.weapon.plaguescythe;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.combat.CombatTeleportGuard;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -10,7 +11,6 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,18 +22,19 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * The Plague Scythe's tether: the player or mob the owner is looking at is bound to them for {@link #DURATION_TICKS}.
  * They are pulled back (by velocity only, never teleported) whenever they get further than {@link #LEASH} blocks from
  * the owner, however far away they end up (an ender pearl, a big knockback...), and are poisoned for the whole time.
- * Nothing teleports them, so the owner can't abuse it by standing in a hole or trap. A tethered player isn't slowed
- * by cobwebs while being pulled: the webs around them and along the pull are shown to them alone as air (the world
- * keeps them, everyone else still sees them), because players move client-side and their own client applies the
- * cobweb slowdown. The webs are shown again once they are clear of them or the tether ends. Mobs that
+ * The owner can't abuse it by standing in a hole or trap: the pull never moves them through solid blocks. A
+ * tethered one doesn't get stuck in cobwebs (or sweet berry bushes, powder snow) while being pulled: those blocks
+ * slow and zero the velocity of whatever is inside them, on the server and on the player's own client, so
+ * while the victim is in or about to enter one, the pull moves them in small, collision-checked steps instead of by
+ * velocity, which they ignore. No block is ever changed. Mobs that
  * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
  * poison would. It ends early when the owner dies or leaves, or the tethered one dies, leaves, changes world, enters
  * the spawn zone or is no longer a valid target.
@@ -49,9 +50,9 @@ public final class PlagueTether {
     private static final double LINE_SPACING = 1.0;
     private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health every 25 ticks
     private static final double POISON_DAMAGE = 1.0;
-    private static final double WEB_LOOKAHEAD = 3.0;         // how many ticks of pull ahead webs are hidden for
-    private static final int WEB_RESTORE_TICKS = 10;         // a hidden web comes back after this long unneeded
-    private static final BlockData AIR = Material.AIR.createBlockData();
+    private static final double STICKY_LOOKAHEAD = 4.0;      // how many ticks of pull ahead a sticky block is looked for (covers ping)
+    /** Blocks that slow whatever is inside them and zero its velocity, so a velocity pull can't get through them. */
+    private static final Set<Material> STICKY = Set.of(Material.COBWEB, Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW);
 
     private final JavaPlugin plugin;
     private final Map<UUID, Tether> tethers = new HashMap<>(); // owner -> tether
@@ -102,7 +103,6 @@ public final class PlagueTether {
         private boolean poisoned = true;
         private int ticks = 0;
         private boolean ended = false;
-        private final Map<Block, Integer> hiddenWebs = new HashMap<>(); // web -> last tick it was needed
 
         private Tether(Player owner, LivingEntity victim) {
             this.owner = owner;
@@ -125,54 +125,62 @@ public final class PlagueTether {
             if (distance > LEASH) {
                 Vector pull = from.toVector().subtract(to.toVector()).normalize()
                         .multiply(Math.min(MAX_PULL, 0.25 + (distance - LEASH) * 0.35));
-                victim.setVelocity(pull);
-                if (victim instanceof Player player) hideWebs(player, pull);
+                // Velocity gets zeroed inside a web, so there the victim is stepped along instead.
+                if (!(nearSticky(pull) && stepAlong(pull))) victim.setVelocity(pull);
             }
-            if (victim instanceof Player player) restoreWebs(player, false);
             if (!poisoned && ticks % POISON_INTERVAL_TICKS == 0 && victim.getHealth() > POISON_DAMAGE) {
                 TrueDamage.apply(victim, POISON_DAMAGE, owner);
             }
             if (ticks % LINE_EVERY_TICKS == 0) drawLine(from, centre(victim));
         }
 
-        /** Shows the webs in the player's path as air to them alone, so their client doesn't slow the pull down. */
-        private void hideWebs(Player player, Vector pull) {
-            BoundingBox box = player.getBoundingBox()
-                    .expandDirectional(pull.clone().multiply(WEB_LOOKAHEAD))
+        /** True if a web-like block is in the victim or in the way of this pull. */
+        private boolean nearSticky(Vector pull) {
+            BoundingBox box = victim.getBoundingBox()
+                    .expandDirectional(pull.clone().multiply(STICKY_LOOKAHEAD))
                     .expand(0.1);
-            World world = player.getWorld();
+            World world = victim.getWorld();
+            for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
+                for (int y = (int) Math.floor(box.getMinY()); y <= (int) Math.floor(box.getMaxY()); y++) {
+                    for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
+                        if (STICKY.contains(world.getBlockAt(x, y, z).getType())) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Moves the victim one step of the pull by teleport, shortened until it doesn't end inside a solid block, so
+         * sticky blocks can't zero it. False (nothing moved) if even a short step is blocked or the teleport was
+         * refused, and the caller pulls by velocity as usual.
+         */
+        private boolean stepAlong(Vector pull) {
+            Vector step = pull.clone();
+            for (int i = 0; i < 3 && blockedAt(step); i++) step.multiply(0.5);
+            if (blockedAt(step)) return false;
+
+            Location to = victim.getLocation().add(step);
+            boolean[] moved = new boolean[1];
+            CombatTeleportGuard.allow(() -> moved[0] = victim.teleport(to));
+            if (moved[0]) victim.setVelocity(pull); // keeps them going once they are out of the web
+            return moved[0];
+        }
+
+        /** True if the victim, moved by {@code step}, would overlap a solid block. */
+        private boolean blockedAt(Vector step) {
+            BoundingBox box = victim.getBoundingBox().shift(step).expand(-0.001);
+            World world = victim.getWorld();
             for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
                 for (int y = (int) Math.floor(box.getMinY()); y <= (int) Math.floor(box.getMaxY()); y++) {
                     for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
                         Block block = world.getBlockAt(x, y, z);
-                        if (block.getType() != Material.COBWEB) continue;
-                        if (hiddenWebs.put(block, ticks) == null) player.sendBlockChange(block.getLocation(), AIR);
+                        if (block.isPassable()) continue;
+                        if (block.getCollisionShape().overlaps(box.clone().shift(-x, -y, -z))) return true;
                     }
                 }
             }
-        }
-
-        /**
-         * Shows hidden webs to the player again (as whatever the block really is now): once they're not needed and the
-         * player isn't inside them, after {@link #WEB_RESTORE_TICKS} unneeded either way, or all of them when forced.
-         */
-        private void restoreWebs(Player player, boolean all) {
-            if (hiddenWebs.isEmpty()) return;
-            BoundingBox box = player.getBoundingBox();
-            Iterator<Map.Entry<Block, Integer>> it = hiddenWebs.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<Block, Integer> entry = it.next();
-                Block block = entry.getKey();
-                int unneeded = ticks - entry.getValue();
-                boolean inside = block.getWorld().equals(player.getWorld())
-                        && box.overlaps(BoundingBox.of(block));
-                if (all || unneeded >= WEB_RESTORE_TICKS || (unneeded > 0 && !inside)) {
-                    if (player.isOnline() && block.getWorld().equals(player.getWorld())) {
-                        player.sendBlockChange(block.getLocation(), block.getBlockData());
-                    }
-                    it.remove();
-                }
-            }
+            return false;
         }
 
         private void drawLine(Location from, Location to) {
@@ -192,7 +200,6 @@ public final class PlagueTether {
             if (ended) return;
             ended = true;
             tethers.remove(owner.getUniqueId(), this);
-            if (victim instanceof Player player) restoreWebs(player, true);
             if (!isCancelled()) cancel();
         }
     }
