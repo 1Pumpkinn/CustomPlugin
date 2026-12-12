@@ -40,7 +40,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
 
     // --- Light Beam ---
     private static final String BEAM_ID = "light_beam";
-    private static final long BEAM_COOLDOWN_MS = 8_000;
+    private static final long BEAM_COOLDOWN_MS = 15_000;
     static final int BEAM_HEARTS = 2;
     private static final double BEAM_DAMAGE = BEAM_HEARTS * 2.0;   // true damage
     private static final double BEAM_RANGE = 24;
