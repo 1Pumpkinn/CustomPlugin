@@ -49,11 +49,11 @@ public final class DarkMatterBlade extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 2;
+        return 3;
     }
 
     @Override
     public int defaultPrice() {
-        return 16;
+        return 20;
     }
 }
