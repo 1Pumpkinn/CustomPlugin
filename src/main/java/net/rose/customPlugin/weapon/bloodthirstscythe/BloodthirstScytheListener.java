@@ -32,7 +32,7 @@ import java.util.UUID;
 
 /**
  * Bloodthirst Scythe: every melee hit stores a little health, offhand is a vampire sweep that steals health, and
- * crouch + offhand spends everything stored to heal the wielder. Stored health is kept in HP (2 HP = 1 heart).
+ * crouch + offhand spends everything stored to heal the wielder, with a cooldown of 1s per 0.1 hearts actually healed. Stored health is kept in HP (2 HP = 1 heart).
  */
 public final class BloodthirstScytheListener extends AbilityListener<BloodthirstScythe> {
 
@@ -44,7 +44,8 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
     private static final long SWEEP_COOLDOWN_MS = 30_000;
 
     // --- Crouch + offhand: spend the stored hearts ---
-    private static final long HEAL_COOLDOWN_MS = 30_000;
+    /** The cooldown scales with what was healed: every 0.1 hearts healed is 1 second (4 hearts healed = 40s). */
+    private static final long HEAL_COOLDOWN_MS_PER_TENTH_HEART = 1_000;
 
     private static final String SWEEP_ID = "bloodthirst_sweep";
     private static final String HEAL_ID = "bloodthirst_heal";
@@ -117,8 +118,12 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         stored.remove(player.getUniqueId());
         refreshBar(player);
 
+        double healed = Math.min(hp, max - player.getHealth()); // what actually goes in, not what was stored
         player.heal(hp, EntityRegainHealthEvent.RegainReason.CUSTOM);
-        cooldowns.start(player, HEAL_ID, "Blood Spend", BossBar.Color.RED, HEAL_COOLDOWN_MS);
+        long tenths = Math.round(healed / 2.0 * 10.0); // HP -> hearts -> tenths of a heart
+        if (tenths > 0) {
+            cooldowns.start(player, HEAL_ID, "Blood Spend", BossBar.Color.RED, tenths * HEAL_COOLDOWN_MS_PER_TENTH_HEART);
+        }
 
         Location at = player.getLocation().add(0, 1.0, 0);
         player.getWorld().spawnParticle(Particle.HEART, at, 8, 0.4, 0.5, 0.4, 0.0);
