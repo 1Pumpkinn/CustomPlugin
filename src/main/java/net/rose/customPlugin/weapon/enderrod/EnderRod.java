@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A fishing rod whose offhand key (F) casts a hook; if it hits a player or mob you swap places with them. */
+/** A fishing rod primed with the offhand key (F): the next bobber that hits or is reeled in on a player or mob swaps places with them. */
 public final class EnderRod extends CustomWeapon {
 
     public static final TextColor TEAL = TextColor.color(0x2FD6A8);
@@ -22,12 +22,12 @@ public final class EnderRod extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Cast a hook if you hit a player or mob you swap places with them"));
+                Ability.offhand("Prime the rod: your next bobber swaps you with the player or mob it hits or is hooked on when you reel it in"));
     }
 
     @Override
     public Listener createListener(WeaponContext context) {
-        return new EnderRodListener(context, this, new EnderHooks(context.plugin()));
+        return new EnderRodListener(context, this, new EnderHooks());
     }
 
     @Override
