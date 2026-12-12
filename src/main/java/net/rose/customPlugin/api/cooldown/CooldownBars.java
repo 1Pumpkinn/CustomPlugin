@@ -149,16 +149,19 @@ public final class CooldownBars {
     }
 
     /**
-     * Ends whatever cooldowns with these ids are running now (the copy's) and puts back the stashed ones that have
-     * not run out yet, with their bars.
+     * Puts back the stashed cooldowns that have not run out yet, with their bars. Cooldowns the copy started in the
+     * meantime are left running (the copy's ability keeps its own cooldown after the copy turns back); where the
+     * same id is running in both places, the one that ends later wins.
      */
-    public void restore(Player player, Stash stash, Collection<String> ids) {
-        for (String id : ids) cancel(player, id);
+    public void restore(Player player, Stash stash) {
         if (stash == null) return;
         long now = System.currentTimeMillis();
         Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
         for (Cooldown cooldown : stash.held) {
             if (cooldown.endsAt <= now) continue;
+            Cooldown running = perPlayer.get(cooldown.id);
+            if (running != null && running.endsAt >= cooldown.endsAt) continue; // the copy's is longer: keep it
+            if (running != null) hide(player, running);
             perPlayer.put(cooldown.id, cooldown);
             show(player, cooldown);
         }

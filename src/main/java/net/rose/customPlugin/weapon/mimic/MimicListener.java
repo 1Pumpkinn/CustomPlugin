@@ -146,11 +146,15 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return false;
     }
 
-    /** Ends the copy's cooldowns and puts back the ones the real weapon had before the copy was made. */
+    /**
+     * Puts back the cooldowns the real weapon had before the copy was made. The copy's own cooldowns are NOT ended:
+     * an ability used while mimicking keeps its own cooldown (30s for Hunter's Sight, say) instead of being swapped
+     * for the Mimic Wand's.
+     */
     private void restoreCooldowns(Player player) {
         Held was = held.remove(player.getUniqueId());
         if (was == null) return;
-        cooldowns.restore(player, was.stash(), lastUsed.cooldownIdsOf(was.weapon()));
+        cooldowns.restore(player, was.stash());
     }
 
     // ------------------------------------------------------------------ Turning back
