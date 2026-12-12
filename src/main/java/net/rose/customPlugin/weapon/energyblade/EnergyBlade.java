@@ -47,6 +47,6 @@ public final class EnergyBlade extends CustomWeapon {
 
     @Override
     public int defaultPrice() {
-        return 8;
+        return 30;
     }
 }

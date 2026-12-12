@@ -25,7 +25,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -49,25 +48,30 @@ import java.util.UUID;
  * <ul>
  *   <li>Passive: the final melee hit on a player (or a Mannequin, for testing) spawns a big dark explosion on the
  *       body that damages every player and Mannequin around it.</li>
- *   <li>Offhand (F): turn into black matter for {@value #FORM_SECONDS} seconds: invisible, flying and immune to all
- *       damage, shown to everyone else as the dark matter orb model.</li>
+ *   <li>Offhand (F): turn into black matter for {@value #FORM_SECONDS} seconds: invisible and shown to everyone else
+ *       as the dark matter orb model (no particles), and able to fly. Works in every game mode. The orb pulses once a second, an AOE around the user that hurts
+ *       less the further a target is from the centre.</li>
  * </ul>
  */
 public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBlade> {
 
     // --- Black matter form ---
     private static final String FORM_ID = "black_matter";
-    static final int FORM_SECONDS = 5;
+    static final int FORM_SECONDS = 3;
     private static final int FORM_TICKS = FORM_SECONDS * 20;
     private static final long FORM_COOLDOWN_MS = 30_000;
+    private static final int PULSE_INTERVAL_TICKS = 20;
     private static final float FORM_FLY_SPEED = 0.07f;      // vanilla creative flight is 0.05
+    private static final double PULSE_RADIUS = 6.0;
+    private static final double PULSE_MAX_DAMAGE = 4.0;     // true damage at the centre (2 hearts), 0 at the edge
+    private static final double PULSE_PUSH = 0.7;
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
     // --- Passive: dark explosion ---
     private static final double EXPLOSION_RADIUS = 6.0;
     private static final double EXPLOSION_HEARTS = 4;
-    private static final double EXPLOSION_DAMAGE = EXPLOSION_HEARTS * 2.0; // true damage
+    private static final double EXPLOSION_DAMAGE = EXPLOSION_HEARTS * 2.0; // true damage at the centre, 0 at the edge
     private static final double EXPLOSION_PUSH = 0.9;
     private static final int EXPLOSION_GROW_TICKS = 8;
 
@@ -137,10 +141,12 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
                 Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
                 if (offset.length() > EXPLOSION_RADIUS) continue;
 
+                double falloff = 1.0 - offset.length() / EXPLOSION_RADIUS;
+                if (falloff <= 0) continue;
                 deaths.mark(target, killer, DeathMessages.DARK_MATTER_BLADE);
-                if (TrueDamage.of(EXPLOSION_DAMAGE).attacker(killer).type(DamageType.MAGIC).apply(target)) {
+                if (TrueDamage.of(EXPLOSION_DAMAGE * falloff).attacker(killer).type(DamageType.MAGIC).apply(target)) {
                     Vector push = offset.clone().setY(0);
-                    push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(EXPLOSION_PUSH);
+                    push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(EXPLOSION_PUSH * falloff);
                     target.setVelocity(target.getVelocity().add(push.setY(0.45)));
                 }
             }
@@ -194,8 +200,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     protected void onOffhand(Player player, boolean sneaking) {
         if (forms.containsKey(player.getUniqueId())) return;
         if (!ready(player, FORM_ID)) return; // the boss bar already shows the time left
-        GameMode mode = player.getGameMode();
-        if (mode != GameMode.SURVIVAL && mode != GameMode.ADVENTURE) return;
+        if (player.getGameMode() == GameMode.SPECTATOR) return;
 
         startCooldown(player, FORM_ID, "Black Matter", BossBar.Color.PURPLE, FORM_COOLDOWN_MS);
         startForm(player);
@@ -215,7 +220,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         Location at = player.getLocation().add(0, 1, 0);
         world.playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 0.5f);
         world.playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 0.5f);
-        world.spawnParticle(Particle.SQUID_INK, at, 40, 0.4, 0.6, 0.4, 0.15);
 
         form.task = new BukkitRunnable() {
             private int ticks = 0;
@@ -235,7 +239,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     }
 
     private void tickForm(Player player, Form form, int ticks) {
-        // The player's own view stays free of the orb (it is hidden from them), so they see a dark cloud instead.
+        // The orb is visible to everyone, the user included (third person / F5).
         Location center = player.getLocation().add(0, 0.9, 0);
         form.orb.teleport(center);
 
@@ -243,12 +247,37 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         form.orb.setTransformation(orbTransformation(angle));
         form.orb.setInterpolationDelay(0);
         form.orb.setInterpolationDuration(1);
-
-        World world = player.getWorld();
-        world.spawnParticle(Particle.DUST, center, 6, 0.45, 0.6, 0.45, 0, BLACK);
-        if (ticks % 2 == 0) world.spawnParticle(Particle.SQUID_INK, center, 1, 0.3, 0.4, 0.3, 0.02);
-        if (ticks % 4 == 0) world.spawnParticle(Particle.DUST_COLOR_TRANSITION, center, 2, 0.5, 0.6, 0.5, 0, VOID_FADE);
         player.setFallDistance(0);
+
+        if (ticks % PULSE_INTERVAL_TICKS == 1) pulse(player, center);
+    }
+
+    /** One AOE pulse around the user: true damage that fades linearly from the centre to the edge of the radius. */
+    private void pulse(Player player, Location center) {
+        World world = center.getWorld();
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 0.6f);
+
+        UUID id = player.getUniqueId();
+        exploding.add(id);
+        try {
+            for (LivingEntity target : world.getNearbyLivingEntities(center, PULSE_RADIUS)) {
+                if (target.equals(player)) continue;
+                if (!(target instanceof Player || target instanceof Mannequin)) continue;
+                if (!Targets.isValidTarget(player, target)) continue;
+                Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
+                double falloff = 1.0 - offset.length() / PULSE_RADIUS;
+                if (falloff <= 0) continue;
+
+                deaths.mark(target, player, DeathMessages.DARK_MATTER_BLADE);
+                if (TrueDamage.of(PULSE_MAX_DAMAGE * falloff).attacker(player).type(DamageType.MAGIC).apply(target)) {
+                    Vector push = offset.clone().setY(0);
+                    push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(PULSE_PUSH * falloff);
+                    target.setVelocity(target.getVelocity().add(push.setY(0.3 * falloff)));
+                }
+            }
+        } finally {
+            exploding.remove(id);
+        }
     }
 
     private ItemDisplay spawnOrb(Player player) {
@@ -267,7 +296,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             display.setTeleportDuration(2);
             display.setTransformation(orbTransformation(0f));
         });
-        player.hideEntity(plugin, orb);
         return orb;
     }
 
@@ -288,8 +316,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         if (player.isOnline()) {
             player.removePotionEffect(PotionEffectType.INVISIBILITY);
             player.setFlySpeed(form.wasFlySpeed);
-            GameMode mode = player.getGameMode();
-            if (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE) {
+            if (player.getGameMode() != GameMode.SPECTATOR) {
                 player.setAllowFlight(form.wasAllowFlight);
                 if (!form.wasAllowFlight || !form.wasFlying) player.setFlying(false);
             }
@@ -298,24 +325,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
                 World world = player.getWorld();
                 Location at = player.getLocation().add(0, 1, 0);
                 world.playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 0.7f);
-                world.spawnParticle(Particle.SQUID_INK, at, 30, 0.4, 0.6, 0.4, 0.12);
             }
-        }
-    }
-
-    /** Nothing can hurt black matter: every kind of damage is cancelled while the form lasts. */
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && forms.containsKey(player.getUniqueId())) {
-            event.setCancelled(true);
-        }
-    }
-
-    /** Mobs lose track of whoever turns into black matter. */
-    @EventHandler(ignoreCancelled = true)
-    public void onTarget(EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() instanceof Player player && forms.containsKey(player.getUniqueId())) {
-            event.setCancelled(true);
         }
     }
 
