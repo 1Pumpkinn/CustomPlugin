@@ -25,7 +25,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     private static final String RECALL_ID = "sift_recall";
     private static final String RECALL_LABEL = "Sift Recall";
     private static final long RECALL_COOLDOWN_MS = 30_000;
-    private static final int HITS_PER_MARK = 3;
+    private static final int HITS_PER_MARK = 1;
 
     private final SiftMarks marks;
     private final SiftRecall recall;
