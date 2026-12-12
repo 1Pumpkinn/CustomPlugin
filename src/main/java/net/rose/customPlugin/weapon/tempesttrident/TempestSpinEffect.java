@@ -112,10 +112,18 @@ public final class TempestSpinEffect {
                 display.setTransformation(transform(angle, radius));
 
                 // Damage every tick. Knockback is undone so the victim isn't launched 20 times a second.
+                // TrueDamage wipes the victim's i-frames to land each tick, so their hit-cooldown state is
+                // saved and put back afterwards; otherwise every sword click lands in full while spinning.
                 Vector velocity = victim.getVelocity();
+                int noDamageTicks = victim.getNoDamageTicks();
+                double lastDamage = victim.getLastDamage();
                 deaths.mark(victim, caster, DeathMessages.TEMPEST_TRIDENT);
                 if (TrueDamage.of(TICK_DAMAGE).attacker(caster).type(DamageType.MAGIC).apply(victim)) {
                     victim.setVelocity(velocity);
+                    if (!victim.isDead()) {
+                        victim.setNoDamageTicks(noDamageTicks);
+                        victim.setLastDamage(lastDamage);
+                    }
                 }
 
                 World w = centre.getWorld();
