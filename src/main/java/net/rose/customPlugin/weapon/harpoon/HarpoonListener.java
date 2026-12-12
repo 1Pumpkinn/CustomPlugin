@@ -37,7 +37,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
 
     private static final String HARPOON_ID = "harpoon_throw";
     private static final String NET_ID = "harpoon_net";
-    private static final long HARPOON_COOLDOWN_MS = 20_000;
+    private static final long HARPOON_COOLDOWN_MS = 10_000;
     private static final long NET_COOLDOWN_MS = 25_000;
 
     private static final double MAX_RANGE = 30.0;           // a harpoon that flies this far from the thrower is recalled
