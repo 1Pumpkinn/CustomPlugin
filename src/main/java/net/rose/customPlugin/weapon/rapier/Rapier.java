@@ -22,8 +22,8 @@ public final class Rapier extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Flurry: stab the target in front of you 3 times in quick succession, " +
-                        "1 heart of true damage each (3 hearts total). Each stab and each normal hit has a 5% chance to hit twice"));
+                Ability.offhand("stab the target in front of you 3 times in quick succession, " +
+                        "1 heart of true damage each (3 hearts total) Each stab and each normal hit has a 5% chance to hit twice"));
     }
 
     @Override

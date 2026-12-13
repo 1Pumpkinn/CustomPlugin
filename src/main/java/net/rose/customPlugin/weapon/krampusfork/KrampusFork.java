@@ -34,7 +34,7 @@ public final class KrampusFork extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Prime your next hit: it locks one random item in the target's hotbar for "
+                Ability.offhand("Prime your next hit it locks one random item in the players's hotbar for "
                         + LOCK_SECONDS + "s, so they can't use it"),
                 Ability.passive("Hits drain " + EXTRA_ARMOR_WEAR + " extra durability from every piece of the target's armor"));
     }

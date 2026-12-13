@@ -76,11 +76,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
             Location chest = attacker.getLocation().add(0, 1.0, 0);
             attacker.getWorld().playSound(chest, Sound.ITEM_AXE_SCRAPE, 1.0f, 0.7f);
             attacker.getWorld().spawnParticle(Particle.SCRAPE, chest, 20, 0.4, 0.6, 0.4, 0);
-            attacker.sendActionBar(Component.text("Copper Blade is now " + stage.label, CopperBlade.COLOR));
         } else {
-            attacker.sendActionBar(Component.text(stage.label + " ", CopperBlade.COLOR)
-                    .append(Component.text(hits % Oxidation.HITS_PER_STAGE + "/" + Oxidation.HITS_PER_STAGE,
-                            NamedTextColor.GRAY)));
         }
     }
 
