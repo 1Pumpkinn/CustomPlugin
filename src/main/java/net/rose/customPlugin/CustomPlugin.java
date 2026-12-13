@@ -253,7 +253,7 @@ public final class CustomPlugin extends JavaPlugin {
         }), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
-        this.weaponLimit = new WeaponLimit(this, legendaries);
+        this.weaponLimit = new WeaponLimit(this, legendaries, disabledWeapons);
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
         this.turtleListener = new TurtleArmorListener(this, turtleArmor, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(turtleListener, this);

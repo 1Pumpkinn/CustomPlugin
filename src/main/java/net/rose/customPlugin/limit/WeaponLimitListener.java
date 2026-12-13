@@ -37,6 +37,10 @@ public final class WeaponLimitListener implements Listener {
     }
 
     private void tell(Player player, WeaponLimit.Carried carried) {
+        if (carried.adminDisabled()) {
+            player.sendActionBar(Component.text(carried.weapon().name() + " is disabled", NamedTextColor.RED));
+            return;
+        }
         if (carried.duplicate()) {
             player.sendActionBar(Component.text(carried.weapon().name() + " is disabled: you already have one",
                     NamedTextColor.RED));

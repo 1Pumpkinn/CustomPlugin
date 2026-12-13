@@ -14,29 +14,24 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
  * Who is marked by whom, and the light blue (aqua) glow that shows it. The color is handled by {@link GlowTeams}.
- * A mark has no timer: it lasts until its owner uses Sift Recall, or the marked entity dies, leaves or enters the
- * spawn zone.
+ * A mark lasts {@link #MARK_TICKS} (5s) from the last hit, or until its owner uses Sift Recall, or the marked
+ * entity dies, leaves or enters the spawn zone.
  */
 final class SiftMarks {
 
-    /** The glow is renewed this often with a short claim, so it stays on for as long as the mark does. */
-    private static final int GLOW_TICKS = 100;
+    private static final int MARK_TICKS = 100; // 5s
     private static final int SCAN_TICKS = 5;
-    private static final int RENEW_EVERY_SCANS = 4;
 
     private final GlowTeams glow;
     private final BukkitTask scan;
-    /** For every marked entity, the owners who have it marked. */
-    private final Map<UUID, Set<UUID>> marked = new HashMap<>();
-    private int scans;
+    /** For every marked entity, when each owner's mark runs out. */
+    private final Map<UUID, Map<UUID, Integer>> marked = new HashMap<>();
 
     SiftMarks(JavaPlugin plugin) {
         this.glow = GlowTeams.get(plugin);
@@ -44,15 +39,18 @@ final class SiftMarks {
     }
 
     void mark(Player owner, LivingEntity target) {
-        marked.computeIfAbsent(target.getUniqueId(), id -> new HashSet<>()).add(owner.getUniqueId());
-        glow.glow(target, NamedTextColor.AQUA, GlowTeams.PRIORITY_SIFT, GLOW_TICKS);
+        marked.computeIfAbsent(target.getUniqueId(), id -> new HashMap<>())
+                .put(owner.getUniqueId(), Bukkit.getCurrentTick() + MARK_TICKS);
+        glow.glow(target, NamedTextColor.AQUA, GlowTeams.PRIORITY_SIFT, MARK_TICKS);
     }
 
     /** The players, mobs and mannequins this owner currently has marked. */
     List<LivingEntity> markedTargets(UUID owner) {
         List<LivingEntity> players = new ArrayList<>();
+        int now = Bukkit.getCurrentTick();
         marked.forEach((id, owners) -> {
-            if (owners.contains(owner) && Bukkit.getEntity(id) instanceof LivingEntity target && !Targets.isGone(target)) {
+            if (owners.getOrDefault(owner, 0) > now && Bukkit.getEntity(id) instanceof LivingEntity target
+                    && !Targets.isGone(target)) {
                 players.add(target);
             }
         });
@@ -68,8 +66,8 @@ final class SiftMarks {
         glow.clear(id, GlowTeams.PRIORITY_SIFT);
         if (Bukkit.getEntity(id) instanceof LivingEntity entity) {
             PotionEffect effect = entity.getPotionEffect(PotionEffectType.GLOWING);
-            // The spear never applies more than GLOW_TICKS; a longer Glowing belongs to something else.
-            if (effect != null && !effect.isInfinite() && effect.getDuration() <= GLOW_TICKS) {
+            // The spear never applies more than MARK_TICKS; a longer Glowing belongs to something else.
+            if (effect != null && !effect.isInfinite() && effect.getDuration() <= MARK_TICKS) {
                 entity.removePotionEffect(PotionEffectType.GLOWING);
             }
         }
@@ -78,7 +76,7 @@ final class SiftMarks {
     /** Ends every mark this owner has (they used the recall, died or left). */
     void forgetOwner(UUID owner) {
         marked.values().forEach(owners -> owners.remove(owner));
-        sweep(false);
+        scan();
     }
 
     void shutdown() {
@@ -87,20 +85,18 @@ final class SiftMarks {
         marked.clear();
     }
 
+    /** Drops marks that ran out, or whose entity died, left or went to spawn. */
     private void scan() {
-        sweep(++scans % RENEW_EVERY_SCANS == 0);
-    }
-
-    /** Drops marks that ended, and optionally renews the glow of the ones that are still on. */
-    private void sweep(boolean renew) {
+        int now = Bukkit.getCurrentTick();
         marked.entrySet().removeIf(entry -> {
             UUID id = entry.getKey();
+            entry.getValue().values().removeIf(expiry -> expiry <= now);
             boolean empty = entry.getValue().isEmpty();
-            if (!empty && Bukkit.getEntity(id) instanceof LivingEntity target) {
-                if (Targets.isGone(target) || AbilityZone.contains(target)) empty = true; // died, left, or went to spawn
-                else if (renew) glow.glow(target, NamedTextColor.AQUA, GlowTeams.PRIORITY_SIFT, GLOW_TICKS);
+            if (!empty && Bukkit.getEntity(id) instanceof LivingEntity target
+                    && (Targets.isGone(target) || AbilityZone.contains(target))) {
+                empty = true;
             }
-            if (!empty) return false; // (a mob in an unloaded chunk keeps its mark until it is back)
+            if (!empty) return false; // (a mob in an unloaded chunk keeps its mark until it runs out)
             unglow(id);
             return true;
         });

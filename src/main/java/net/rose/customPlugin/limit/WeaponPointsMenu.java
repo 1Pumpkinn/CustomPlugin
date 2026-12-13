@@ -148,7 +148,9 @@ public final class WeaponPointsMenu implements Listener {
         lore.add(Component.empty());
         lore.add(line("Tier " + limit.tierOf(carried.weapon()), NamedTextColor.GOLD)
                 .append(Component.text(" - " + format(carried.cost()), NamedTextColor.GRAY)));
-        lore.add(carried.duplicate()
+        lore.add(carried.adminDisabled()
+                ? line("Disabled by the server", NamedTextColor.RED)
+                : carried.duplicate()
                 ? line("Disabled: you already have one", NamedTextColor.RED)
                 : carried.disabled()
                 ? line("Disabled: over your weapon limit", NamedTextColor.RED)

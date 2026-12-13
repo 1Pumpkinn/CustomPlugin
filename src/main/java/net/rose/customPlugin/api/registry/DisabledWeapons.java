@@ -12,8 +12,9 @@ import java.util.TreeSet;
 
 /**
  * The weapons an admin switched off with {@code /customweapon disable <weapon>}. A disabled weapon is no longer sold in
- * the shop, fished up, or handed out as a contract / event / supply drop reward. Weapons that already exist keep
- * working, and /weapon can still give one. The list is kept in {@code disabled-weapons.yml} so it survives restarts.
+ * the shop, fished up, or handed out as a contract / event / supply drop reward. Weapons that already exist are
+ * disabled too: they can't be used for their abilities, passives or attacks, and a worn one is taken off (this goes
+ * through the weapon limit, see {@code WeaponLimit}). /weapon can still give one. The list is kept in {@code disabled-weapons.yml} so it survives restarts.
  */
 public final class DisabledWeapons {
 

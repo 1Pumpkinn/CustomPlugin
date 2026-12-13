@@ -15,7 +15,7 @@ import java.util.Locale;
 
 /**
  * /customweapon disable|enable &lt;weapon&gt; and /customweapon list - switches a weapon out of the shop, fishing and the
- * random / named rewards of contracts and events (see {@link DisabledWeapons}).
+ * random / named rewards of contracts and events, and stops existing copies from being used (see {@link DisabledWeapons}).
  */
 public final class CustomWeaponCommand implements CommandExecutor, TabCompleter {
 
@@ -53,7 +53,7 @@ public final class CustomWeaponCommand implements CommandExecutor, TabCompleter 
 
         if (disable) {
             sender.sendMessage(disabled.disable(id)
-                    ? Component.text(id + " is now disabled: not in the shop, fishing or rewards.", NamedTextColor.GREEN)
+                    ? Component.text(id + " is now disabled: not in the shop, fishing or rewards, and existing copies can't be used.", NamedTextColor.GREEN)
                     : Component.text(id + " is already disabled.", NamedTextColor.YELLOW));
         } else {
             sender.sendMessage(disabled.enable(id)

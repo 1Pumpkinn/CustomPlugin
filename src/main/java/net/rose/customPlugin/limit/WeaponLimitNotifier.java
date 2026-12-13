@@ -47,10 +47,7 @@ public final class WeaponLimitNotifier {
     }
 
     private void checkAll() {
-        if (!limit.isEnabled()) {
-            notified.clear();
-            return;
-        }
+        // Not skipped when the limit is off: weapons an admin switched off are disabled either way.
         int maxPoints = limit.maxPoints();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             // Picking up another weapon can push a worn piece over the limit, so worn armor is checked every sweep.
@@ -58,10 +55,14 @@ public final class WeaponLimitNotifier {
             List<String> ids = new ArrayList<>();
             List<Component> overNames = new ArrayList<>();
             List<Component> duplicateNames = new ArrayList<>();
+            List<Component> adminNames = new ArrayList<>();
             for (WeaponLimit.Carried carried : limit.disabledCarried(player).values()) {
                 Legendaries.Weapon weapon = carried.weapon();
                 Component name = Component.text(weapon.name(), weapon.color());
-                if (carried.duplicate()) {
+                if (carried.adminDisabled()) {
+                    ids.add("admin:" + weapon.id());
+                    adminNames.add(name);
+                } else if (carried.duplicate()) {
                     ids.add("duplicate:" + weapon.id());
                     duplicateNames.add(name);
                 } else {
@@ -75,7 +76,7 @@ public final class WeaponLimitNotifier {
 
             if (ids.isEmpty()) {
                 notified.remove(player.getUniqueId());
-                player.sendMessage(Component.text("Weapon limit: all your weapons are active again.", NamedTextColor.GREEN));
+                player.sendMessage(Component.text("All your weapons are active again.", NamedTextColor.GREEN));
                 continue;
             }
             notified.put(player.getUniqueId(), ids);
@@ -84,6 +85,11 @@ public final class WeaponLimitNotifier {
                         + "): ", NamedTextColor.RED)
                         .append(join(overNames))
                         .append(Component.text(overNames.size() == 1 ? " is disabled." : " are disabled.", NamedTextColor.RED)));
+            }
+            if (!adminNames.isEmpty()) {
+                player.sendMessage(Component.text("Disabled by the server: ", NamedTextColor.RED)
+                        .append(join(adminNames))
+                        .append(Component.text(" can't be used.", NamedTextColor.RED)));
             }
             if (!duplicateNames.isEmpty()) {
                 player.sendMessage(Component.text("You can't use two of the same weapon: ", NamedTextColor.RED)
