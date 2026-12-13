@@ -6,8 +6,11 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -29,9 +32,11 @@ public final class MimicWand extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xB45CFF);
 
-    /** Melee with the wand, and with every copy: 2 damage (one heart) at 0.8 attacks per second, weaker and slower than any real weapon. */
+    /** Melee damage of the wand and of every copy: 2 (one heart), weaker than any real weapon. */
     private static final double MELEE_DAMAGE = 2.0;
+    /** The wand's own attacks per second. A copy swings at the speed of the weapon it copies. */
     private static final double MELEE_SPEED = 0.8;
+    private static final double BASE_SWING_SPEED = 4.0; // a player's attacks per second with no modifiers
 
     private final JavaPlugin plugin;
     private final NamespacedKey formUntil;
@@ -64,11 +69,6 @@ public final class MimicWand extends CustomWeapon {
     @Override
     protected void customize(ItemMeta meta) {
         meta.setMaxStackSize(1);
-        weakenMelee(meta);
-    }
-
-    /** Replaces whatever melee damage and attack speed the item had with the wand's weak, slow ones. */
-    private void weakenMelee(ItemMeta meta) {
         applyMelee(meta, MELEE_DAMAGE, MELEE_SPEED);
     }
 
@@ -112,13 +112,24 @@ public final class MimicWand extends CustomWeapon {
     public ItemStack makeForm(CustomWeapon target, Player owner, ItemStack wand, long until) {
         ItemStack form = target.create();
         ItemMeta meta = form.getItemMeta();
-        weakenMelee(meta);
+        // Read before applyMelee: once an item has any modifier of its own, its material's defaults stop applying.
+        applyMelee(meta, MELEE_DAMAGE, swingSpeed(form.getType(), meta));
         PersistentDataContainer data = meta.getPersistentDataContainer();
         data.set(formUntil, PersistentDataType.LONG, until);
         data.set(formOwner, PersistentDataType.STRING, owner.getUniqueId().toString());
         data.set(formWand, PersistentDataType.BYTE_ARRAY, wand.serializeAsBytes());
         form.setItemMeta(meta);
         return form;
+    }
+
+    /** Attacks per second of the item: from its own modifiers, or from its material's when it has none. */
+    private static double swingSpeed(Material material, ItemMeta meta) {
+        var modifiers = meta.hasAttributeModifiers()
+                ? meta.getAttributeModifiers()
+                : material.getDefaultAttributeModifiers(EquipmentSlot.HAND);
+        double speed = BASE_SWING_SPEED;
+        for (AttributeModifier modifier : modifiers.get(Attribute.ATTACK_SPEED)) speed += modifier.getAmount();
+        return speed;
     }
 
     /** Whether the stack is a copy made by a wand. Safe to call with null or air. */
