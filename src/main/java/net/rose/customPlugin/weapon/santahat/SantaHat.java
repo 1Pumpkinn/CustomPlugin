@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.Ability;
+import net.rose.customPlugin.util.ArmorDurability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.ShopCategory;
 import org.bukkit.Material;
@@ -40,6 +41,12 @@ public final class SantaHat extends CustomWeapon {
     @Override
     protected Set<String> skippedEnchants() {
         return Set.of("thorns");
+    }
+
+
+    @Override
+    protected Integer maxDurability() {
+        return ArmorDurability.forSlot(EquipmentSlot.HEAD);
     }
 
     @Override

@@ -4,6 +4,7 @@ import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.api.WeaponManager;
+import net.rose.customPlugin.util.ArmorDurability;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Enchantable;
 import io.papermc.paper.datacomponent.item.Equippable;
@@ -137,6 +138,11 @@ public final class TurtleArmor {
         @Override
         protected Set<String> skippedEnchants() {
             return Set.of("thorns"); // everything else goes on at max; the lore refresh strips Thorns from older pieces
+        }
+
+        @Override
+        protected Integer maxDurability() {
+            return ArmorDurability.forSlot(piece.slot);
         }
 
         @Override

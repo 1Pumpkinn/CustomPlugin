@@ -12,6 +12,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -192,6 +193,19 @@ public abstract class CustomWeapon {
     }
 
     /**
+     * The durability of the item, for armor that should wear down and break. null (the default) keeps the weapon
+     * unbreakable.
+     */
+    protected Integer maxDurability() {
+        return null;
+    }
+
+    /** What {@link #maxDurability()} is for this weapon (null if it never breaks). */
+    public final Integer durability() {
+        return maxDurability();
+    }
+
+    /**
      * Total melee damage with the weapon in hand, the player's own 1 included: a netherite axe is 10, a sword 7.
      * 0 (the default) keeps the damage of the base item it is built on. Set {@link #attackSpeed()} as well.
      */
@@ -308,6 +322,11 @@ public abstract class CustomWeapon {
         meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
         applyMelee(meta, meleeDamage(), attackSpeed()); // the weapon's own numbers, if it set any
         customize(meta);
+        Integer durability = maxDurability();
+        if (durability != null) {
+            meta.setUnbreakable(false);
+            if (meta instanceof Damageable damageable) damageable.setMaxDamage(durability);
+        }
         item.setItemMeta(meta);
         if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants(), enchantLevels()); // weapons always come fully enchanted
         finish(item);

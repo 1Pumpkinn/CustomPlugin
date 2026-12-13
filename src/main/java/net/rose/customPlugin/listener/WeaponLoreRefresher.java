@@ -27,6 +27,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -194,8 +195,15 @@ public final class WeaponLoreRefresher implements Listener {
         ItemMeta meta = stack.getItemMeta();
         ItemMeta freshMeta = fresh.getItemMeta();
         boolean metaChanged = false;
-        if (!meta.isUnbreakable()) {
-            meta.setUnbreakable(true);
+        // Armor with its own durability wears down; everything else never breaks.
+        if (meta.isUnbreakable() != freshMeta.isUnbreakable()) {
+            meta.setUnbreakable(freshMeta.isUnbreakable());
+            metaChanged = true;
+        }
+        if (meta instanceof Damageable damageable && freshMeta instanceof Damageable freshDamageable
+                && freshDamageable.hasMaxDamage()
+                && (!damageable.hasMaxDamage() || damageable.getMaxDamage() != freshDamageable.getMaxDamage())) {
+            damageable.setMaxDamage(freshDamageable.getMaxDamage());
             metaChanged = true;
         }
 
