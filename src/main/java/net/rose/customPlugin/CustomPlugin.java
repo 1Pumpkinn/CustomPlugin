@@ -83,6 +83,7 @@ import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.gingerbreadshield.GingerbreadShield;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
 import net.rose.customPlugin.weapon.siftspear.SiftSpear;
+import net.rose.customPlugin.weapon.krampusfork.KrampusFork;
 import net.rose.customPlugin.weapon.harpoon.Harpoon;
 import net.rose.customPlugin.weapon.hat.Hat;
 import net.rose.customPlugin.weapon.huntersbow.HuntersBow;
@@ -226,6 +227,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new EnderRod(this));
         weaponManager.register(new PeppermintCutlass(this));
         weaponManager.register(new SiftSpear(this));
+        weaponManager.register(new KrampusFork(this));
         weaponManager.register(new EnergyBlade(this));
         weaponManager.register(new DarkMatterBlade(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
