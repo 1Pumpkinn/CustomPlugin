@@ -24,7 +24,7 @@ public final class DarkMatterBlade extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Turn into black matter for " + DarkMatterBladeListener.FORM_SECONDS
-                        + " seconds: you can fly and pulse an AOE around you every second, dealing less damage the further a target is from you"),
+                        + " seconds: you turn invisible and can fly"),
                 Ability.passive("Landing the final hit on a player spawns a big dark explosion that damages everyone nearby, less the further they are from the centre"));
     }
 
@@ -49,11 +49,11 @@ public final class DarkMatterBlade extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 3;
+        return 2;
     }
 
     @Override
     public int defaultPrice() {
-        return 20;
+        return 24;
     }
 }

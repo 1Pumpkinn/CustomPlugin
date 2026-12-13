@@ -42,7 +42,7 @@ public final class EnergyBlade extends CustomWeapon {
 
     @Override
     public int defaultTier() {
-        return 3;
+        return 2;
     }
 
     @Override

@@ -49,8 +49,8 @@ import java.util.UUID;
  *   <li>Passive: the final melee hit on a player (or a Mannequin, for testing) spawns a big dark explosion on the
  *       body that damages every player and Mannequin around it.</li>
  *   <li>Offhand (F): turn into black matter for {@value #FORM_SECONDS} seconds: invisible and shown to everyone else
- *       as the dark matter orb model (no particles), and able to fly. Works in every game mode. The orb pulses once a second, an AOE around the user that hurts
- *       less the further a target is from the centre.</li>
+ *       as the dark matter orb model (no particles), and able to fly. Works in every game mode except spectator. The form
+ *       deals no damage of its own; the area damage belongs to the passive.</li>
  * </ul>
  */
 public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBlade> {
@@ -60,11 +60,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     static final int FORM_SECONDS = 3;
     private static final int FORM_TICKS = FORM_SECONDS * 20;
     private static final long FORM_COOLDOWN_MS = 30_000;
-    private static final int PULSE_INTERVAL_TICKS = 20;
     private static final float FORM_FLY_SPEED = 0.07f;      // vanilla creative flight is 0.05
-    private static final double PULSE_RADIUS = 6.0;
-    private static final double PULSE_MAX_DAMAGE = 4.0;     // true damage at the centre (2 hearts), 0 at the edge
-    private static final double PULSE_PUSH = 0.7;
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
@@ -248,36 +244,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         form.orb.setInterpolationDelay(0);
         form.orb.setInterpolationDuration(1);
         player.setFallDistance(0);
-
-        if (ticks % PULSE_INTERVAL_TICKS == 1) pulse(player, center);
-    }
-
-    /** One AOE pulse around the user: true damage that fades linearly from the centre to the edge of the radius. */
-    private void pulse(Player player, Location center) {
-        World world = center.getWorld();
-        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 0.6f);
-
-        UUID id = player.getUniqueId();
-        exploding.add(id);
-        try {
-            for (LivingEntity target : world.getNearbyLivingEntities(center, PULSE_RADIUS)) {
-                if (target.equals(player)) continue;
-                if (!(target instanceof Player || target instanceof Mannequin)) continue;
-                if (!Targets.isValidTarget(player, target)) continue;
-                Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
-                double falloff = 1.0 - offset.length() / PULSE_RADIUS;
-                if (falloff <= 0) continue;
-
-                deaths.mark(target, player, DeathMessages.DARK_MATTER_BLADE);
-                if (TrueDamage.of(PULSE_MAX_DAMAGE * falloff).attacker(player).type(DamageType.MAGIC).apply(target)) {
-                    Vector push = offset.clone().setY(0);
-                    push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(PULSE_PUSH * falloff);
-                    target.setVelocity(target.getVelocity().add(push.setY(0.3 * falloff)));
-                }
-            }
-        } finally {
-            exploding.remove(id);
-        }
     }
 
     private ItemDisplay spawnOrb(Player player) {
