@@ -3,7 +3,11 @@ package net.rose.customPlugin.weapon.krampusfork;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
+import org.bukkit.Material;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -47,6 +51,50 @@ final class HotbarLocks {
         player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
     }
 
+    /** What a mannequin had in its hand when it was locked, put back when the lock ends. */
+    private record HandLock(EquipmentSlot hand, ItemStack item, BukkitTask expiry) {
+    }
+
+    private final Map<UUID, HandLock> handLocks = new HashMap<>();
+
+    /**
+     * A mannequin has no hotbar, so its "locked item" is whatever it holds: the main hand (or the offhand when the main
+     * hand is empty) is taken away for {@code seconds} and put back afterwards. Returns false if both hands are empty
+     * or it is already locked.
+     */
+    boolean lockMannequin(Mannequin mannequin, int seconds) {
+        UUID id = mannequin.getUniqueId();
+        if (handLocks.containsKey(id)) return false;
+        EntityEquipment equipment = mannequin.getEquipment();
+        if (equipment == null) return false;
+
+        EquipmentSlot hand = EquipmentSlot.HAND;
+        ItemStack item = equipment.getItem(hand);
+        if (item.isEmpty()) {
+            hand = EquipmentSlot.OFF_HAND;
+            item = equipment.getItem(hand);
+        }
+        if (item.isEmpty()) return false;
+
+        ItemStack held = item.clone();
+        EquipmentSlot slot = hand;
+        equipment.setItem(slot, new ItemStack(Material.AIR));
+        BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> returnHand(id), seconds * 20L);
+        handLocks.put(id, new HandLock(slot, held, expiry));
+        mannequin.getWorld().playSound(mannequin.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
+        return true;
+    }
+
+    private void returnHand(UUID id) {
+        HandLock lock = handLocks.remove(id);
+        if (lock == null) return;
+        lock.expiry().cancel();
+        if (plugin.getServer().getEntity(id) instanceof Mannequin mannequin && mannequin.isValid() && !mannequin.isDead()
+                && mannequin.getEquipment() != null) {
+            mannequin.getEquipment().setItem(lock.hand(), lock.item());
+        }
+    }
+
     /** The locked hotbar slot, or -1 if the player has none. */
     int slotOf(Player player) {
         Lock lock = locks.get(player.getUniqueId());
@@ -78,5 +126,6 @@ final class HotbarLocks {
     void shutdown() {
         for (Lock lock : locks.values()) lock.expiry().cancel();
         locks.clear();
+        for (UUID id : new java.util.ArrayList<>(handLocks.keySet())) returnHand(id); // mannequins get their item back
     }
 }

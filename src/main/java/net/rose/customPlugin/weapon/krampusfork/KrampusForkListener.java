@@ -11,6 +11,7 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
 import org.bukkit.event.Event;
@@ -102,6 +103,11 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
             lock.spend(attacker);
             locks.lock(target, slot, KrampusFork.LOCK_SECONDS);
             target.getWorld().playSound(target.getLocation(), Sound.ENTITY_IRON_GOLEM_REPAIR, 0.8f, 0.6f);
+        } else if (victim instanceof Mannequin dummy && lock.isPrimed(attacker)) {
+            // A mannequin has no hotbar: the item in its hand is the one that gets locked.
+            if (!locks.lockMannequin(dummy, KrampusFork.LOCK_SECONDS)) return;
+            lock.spend(attacker);
+            dummy.getWorld().playSound(dummy.getLocation(), Sound.ENTITY_IRON_GOLEM_REPAIR, 0.8f, 0.6f);
         }
     }
 

@@ -14,6 +14,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -94,8 +95,11 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         if (!weapon.isWeapon(blade)) blade = player.getInventory().getItemInOffHand();
         if (!weapon.isWeapon(blade)) return;
 
-        List<Player> targets = player.getWorld().getNearbyPlayers(player.getLocation(), RADIUS).stream()
-                .filter(target -> Targets.isValidPlayer(player, target))
+        // Players and mannequins (test dummies); the rest of the abilities treat mobs as targets too, but this one
+        // has always been a player-only discharge.
+        List<LivingEntity> targets = player.getWorld().getNearbyLivingEntities(player.getLocation(), RADIUS).stream()
+                .filter(target -> target instanceof Player || target instanceof Mannequin)
+                .filter(target -> Targets.isValidTarget(player, target))
                 .filter(target -> target.getLocation().distanceSquared(player.getLocation()) <= RADIUS * RADIUS)
                 .toList();
         if (targets.isEmpty()) {
@@ -109,14 +113,14 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         setHits(blade, 0);
         startCooldown(player, ABILITY_ID, "Discharge", BossBar.Color.YELLOW, COOLDOWN_MS);
 
-        for (Player target : targets) strike(player, target, stage);
+        for (LivingEntity target : targets) strike(player, target, stage);
 
         if (stage.speedSeconds > 0) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, stage.speedSeconds * 20, 1));
         }
     }
 
-    private void strike(Player owner, Player target, Oxidation stage) {
+    private void strike(Player owner, LivingEntity target, Oxidation stage) {
         if (stage.slownessSeconds > 0) {
             target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, stage.slownessSeconds * 20, 0));
         }

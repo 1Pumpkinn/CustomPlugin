@@ -9,12 +9,14 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
@@ -108,13 +110,27 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         if (!arrow.getPersistentDataContainer().has(swapKey, PersistentDataType.BYTE)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof Player victim)) return;
+        if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
+        LivingEntity victim = (LivingEntity) event.getEntity();
         if (!Targets.isValidTarget(shooter, victim)) return;
 
         // One roll per arrow, so a piercing arrow does not get several chances.
         arrow.getPersistentDataContainer().remove(swapKey);
         if (ThreadLocalRandom.current().nextInt(100) >= SWAP_CHANCE_PERCENT) return;
-        swapRandomSlots(victim);
+        if (victim instanceof Player player) swapRandomSlots(player);
+        else swapHands((Mannequin) victim); // no hotbar: it swaps what is in its hands
+    }
+
+    /** A mannequin has no hotbar, so its slots are its main hand and offhand: they trade places. */
+    private static void swapHands(Mannequin victim) {
+        EntityEquipment equipment = victim.getEquipment();
+        if (equipment == null) return;
+        ItemStack main = equipment.getItemInMainHand();
+        ItemStack off = equipment.getItemInOffHand();
+        if (main.isEmpty() && off.isEmpty()) return;
+        equipment.setItemInMainHand(off);
+        equipment.setItemInOffHand(main);
+        victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.8f);
     }
 
     /** Swaps one filled slot with another random slot (which may be empty) in the hotbar. */

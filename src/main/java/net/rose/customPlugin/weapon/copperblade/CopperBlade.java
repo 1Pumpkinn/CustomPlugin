@@ -25,10 +25,10 @@ public final class CopperBlade extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Strike nearby players with lightning and reset oxidation"),
-                Ability.of("Exposed", "Also Slowness for 5s"),
-                Ability.of("Weathered", "Also Slowness for 10s and Poison for 5s"),
-                Ability.of("Oxidized", "Also Slowness and Poison for 10s, and you get Speed II for 10s"),
+                Ability.offhand("Strike nearby players with lightning reset's oxidation when ability is used"),
+                Ability.of("Exposed", "Slowness for 5s"),
+                Ability.of("Weathered", "Slowness for 10s and Poison for 5s"),
+                Ability.of("Oxidized", "Slowness and Poison for 10s, and you get Speed II for 10s"),
                 Ability.passive("Every 15 hits oxidizes the blade one stage"));
     }
 

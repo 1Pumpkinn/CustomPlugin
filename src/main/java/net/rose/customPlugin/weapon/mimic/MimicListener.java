@@ -20,6 +20,8 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,6 +34,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -48,7 +51,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the weapon whose ability they primed or
+ * Mimic Wand. F while looking at a player (or a mannequin, which copies the weapon it holds) turns the wand into a fresh copy of the weapon whose ability they primed or
  * used last and that they still carry, for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
  * cooldown. While it is a copy, every ability and passive of that weapon works through the weapon's own listener,
  * because the item really is that weapon.
@@ -71,6 +74,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     /** Last inventory slot that holds items: 0-35 storage, 36-39 armor, 40 offhand. */
     private static final int LAST_SLOT = 40;
 
+    private final WeaponContext context;
     private final LastUsedWeapons lastUsed;
     private final OffhandRouter offhandRouter;
     private final BukkitTask sweepTask;
@@ -84,6 +88,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
 
     public MimicListener(WeaponContext context, MimicWand weapon) {
         super(context, weapon);
+        this.context = context;
         this.lastUsed = context.lastUsed();
         this.offhandRouter = context.offhand();
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
@@ -106,10 +111,17 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             return;
         }
 
-        Player target = lookedAtPlayer(player);
+        LivingEntity target = lookedAtTarget(player);
         if (target == null) return;
-        CustomWeapon used = lastUsed.lastUsedBy(target);
-        if (used == null || !carries(target, used)) return;
+        CustomWeapon used;
+        if (target instanceof Player targetPlayer) {
+            used = lastUsed.lastUsedBy(targetPlayer);
+            if (used == null || !carries(targetPlayer, used)) return;
+        } else {
+            // A mannequin has no ability history: it copies the weapon the mannequin is holding.
+            used = heldBy(target);
+            if (used == null) return;
+        }
 
         ItemStack wand = inventory.getItem(slot);
         // The copy starts with clean cooldowns; the real weapon's are set aside and come back when the copy turns back.
@@ -126,16 +138,27 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         world.spawnParticle(Particle.PORTAL, at, 40, 0.4, 0.6, 0.4, 0.4);
     }
 
-    /** The first other player along the crosshair (walls stop it; mobs are ignored), or null. */
-    private static Player lookedAtPlayer(Player player) {
+    /** The copyable weapon a mannequin holds in its main hand or offhand, or null. */
+    private CustomWeapon heldBy(LivingEntity entity) {
+        EntityEquipment equipment = entity.getEquipment();
+        if (equipment == null) return null;
+        for (ItemStack stack : new ItemStack[]{equipment.getItemInMainHand(), equipment.getItemInOffHand()}) {
+            CustomWeapon found = context.weaponOf(stack);
+            if (found != null && found.mimickable()) return found;
+        }
+        return null;
+    }
+
+    /** The first other player or mannequin along the crosshair (walls stop it; other mobs are ignored), or null. */
+    private static LivingEntity lookedAtTarget(Player player) {
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
         World world = player.getWorld();
         RayTraceResult blocks = world.rayTraceBlocks(eye, direction, RANGE, FluidCollisionMode.NEVER, true);
         double reach = blocks == null ? RANGE : blocks.getHitPosition().distance(eye.toVector());
         RayTraceResult hit = world.rayTraceEntities(eye, direction, reach, RAY_SIZE,
-                entity -> Targets.isValidPlayer(player, entity));
-        return hit != null && hit.getHitEntity() instanceof Player target ? target : null;
+                entity -> (entity instanceof Player || entity instanceof Mannequin) && Targets.isValidTarget(player, entity));
+        return hit != null && hit.getHitEntity() instanceof LivingEntity target ? target : null;
     }
 
     /** Whether the player still has the weapon anywhere in their inventory (armor and offhand included). */
