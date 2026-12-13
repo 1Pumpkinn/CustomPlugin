@@ -20,13 +20,19 @@ import org.bukkit.util.Vector;
 
 /**
  * The Fire Whip's crack: a wavy line of fire particles from the player's hand to wherever they are looking (it
- * stops at the first block), and everything standing in that line takes 2 hearts of true damage. Instant, so there
- * is nothing running afterwards to clean up.
+ * stops at the first block), and everything standing in that line takes true damage. The damage grows with the
+ * distance from the player: a target right at the start of the whip takes {@link #MIN_DAMAGE_FRACTION} of
+ * {@link #DAMAGE}, and one {@link #FULL_DAMAGE_DISTANCE} blocks out or further takes all of it. Instant, so there is
+ * nothing running afterwards to clean up.
  */
 public final class WhipLash {
 
-    public static final double RANGE = 24.0;
-    public static final double DAMAGE = 4.0;            // 2 hearts
+    public static final double RANGE = 18.0;
+    public static final double DAMAGE = 4.0;            // 2 hearts, at the tip of the whip
+    /** The share of {@link #DAMAGE} dealt to a target right next to the player (0.25 = half a heart). */
+    public static final double MIN_DAMAGE_FRACTION = 0.25;
+    /** From this far out the whip deals its full damage. */
+    public static final double FULL_DAMAGE_DISTANCE = 13.5;
 
     private static final double HIT_MARGIN = 0.3;       // how generous the line is around a target's hitbox
     private static final double PARTICLE_STEP = 0.4;
@@ -61,6 +67,12 @@ public final class WhipLash {
         damageTargets(player, world, origin, direction, length, eye, end);
     }
 
+    /** The damage at this distance from the player: less near the start of the whip, the full amount near its end. */
+    static double damageAt(double distance) {
+        double progress = Math.min(1.0, Math.max(0.0, distance / FULL_DAMAGE_DISTANCE));
+        return DAMAGE * (MIN_DAMAGE_FRACTION + (1.0 - MIN_DAMAGE_FRACTION) * progress);
+    }
+
     private void drawLine(World world, Vector origin, Vector direction, double length) {
         // Two axes at right angles to the line, so the particles can wave around it like a cracking whip.
         Vector right = direction.clone().crossProduct(new Vector(0, 1, 0));
@@ -89,10 +101,12 @@ public final class WhipLash {
         BoundingBox sweep = BoundingBox.of(eye, end).expand(HIT_MARGIN + 1.0);
         for (Entity entity : world.getNearbyEntities(sweep, e -> Targets.isValidTarget(player, e))) {
             if (!(entity instanceof LivingEntity victim)) continue;
-            if (victim.getBoundingBox().expand(HIT_MARGIN).rayTrace(origin, direction, length) == null) continue;
+            RayTraceResult line = victim.getBoundingBox().expand(HIT_MARGIN).rayTrace(origin, direction, length);
+            if (line == null) continue;
 
+            double damage = damageAt(line.getHitPosition().distance(origin));
             deaths.mark(victim, player, weaponKey);
-            boolean hit = TrueDamage.of(DAMAGE)
+            boolean hit = TrueDamage.of(damage)
                     .attacker(player)
                     .type(DamageType.MAGIC)
                     .blockableByShield(direction.clone())
