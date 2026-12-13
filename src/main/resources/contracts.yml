@@ -5,7 +5,8 @@
 # each finished one from the Contracts NPC. /contracts can't be typed: give the NPC the command `contracts` (or
 # `contracts %player%` from the console). Admins (customplugin.contracts.admin) can also type /contracts to test. /contractadmin is for testing.
 # Per contract (list.<id>): enabled, target, and reward. A reward is tier:<n> (a random weapon from that tier),
-# tokens:<n> (kill tokens) or weapon:<id> (one specific weapon). Damage is in half hearts (2 = 1 heart).
+# tokens:<n> (kill tokens) or weapon:<id> (one specific weapon;
+# weapon:<id>,<id>,<id> gives one of them at random). Damage is in half hearts (2 = 1 heart).
 contracts:
   per-day: 3
   timezone: America/Toronto
@@ -14,13 +15,13 @@ contracts:
       target: 1
       reward: "tier:3"
     deal_damage:
-      target: 1000
+      target: 600
       reward: "tier:2"
     take_damage:
-      target: 10000
+      target: 5000
       reward: "tier:1"
     steps:
-      target: 10000
+      target: 6000
       reward: "tier:2"
     kill_streak:
       target: 3
@@ -35,20 +36,20 @@ contracts:
       target: 1
       reward: "tokens:32"
     pop_totems:
-      target: 100
-      reward: "weapon:soultotem"
+      target: 50
+      reward: "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"
     break_blocks:
-      target: 1000
-      reward: "weapon:molerminer"
+      target: 600
+      reward: "weapon:molerminer,axeblade,titanaxe,volcanicaxe"
     fish:
-      target: 100
-      reward: "weapon:enderrod"
+      target: 50
+      reward: "weapon:enderrod,tideblade"
     turtle_armor:
       target: 1
-      reward: "weapon:turtlechestplate"
+      reward: "weapon:turtlehelmet,turtlechestplate,turtleleggings,turtleboots"
     bow_shots:
-      target: 100
-      reward: "weapon:huntersbow"
+      target: 60
+      reward: "weapon:huntersbow,tricksterbow,queenbeecrossbow"
     break_shields:
-      target: 100
-      reward: "weapon:skullbash"
+      target: 50
+      reward: "weapon:skullbash,unoreverseshield,titanaxe"

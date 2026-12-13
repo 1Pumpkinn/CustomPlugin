@@ -125,10 +125,9 @@ public final class ContractMenu implements Listener {
         ContractManager.ClaimResult result = contracts.claim(player, index);
         switch (result) {
             case OK -> {
-                ContractManager.Active active = contracts.daily(player).contracts().get(index);
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
                 player.sendMessage(Component.text("Contract reward claimed: ", NamedTextColor.GREEN)
-                        .append(contracts.rewardLabel(contracts.rewardSpec(active.type()))));
+                        .append(contracts.lastClaimed()));
                 populate(holder, player);
             }
             case NOT_DONE -> {
@@ -168,6 +167,9 @@ public final class ContractMenu implements Listener {
         }
         lore.add(line("Reward: ", NamedTextColor.GRAY).append(contracts.rewardLabel(contracts.rewardSpec(type))
                 .decoration(TextDecoration.ITALIC, false)));
+        for (Component choice : contracts.rewardChoices(contracts.rewardSpec(type))) {
+            lore.add(choice.decoration(TextDecoration.ITALIC, false));
+        }
         lore.add(Component.empty());
         if (active.claimed()) {
             lore.add(line("Claimed", NamedTextColor.DARK_GRAY));

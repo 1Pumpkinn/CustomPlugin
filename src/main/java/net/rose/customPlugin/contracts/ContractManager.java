@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.Statistic;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -36,8 +37,8 @@ import java.util.UUID;
  * ({@link ContractMenu}, opened by the Contracts NPC through /contracts). The day changes at midnight in
  * {@code contracts.timezone}; contracts that were not finished are gone and a fresh set is dealt.
  *
- * <p>Progress is counted by {@link ContractListener}. What a player has is saved in {@code contracts.yml} in the plugin
- * folder, written every 30 seconds, when a player leaves, when a reward is claimed and when the plugin stops.
+ * <p>Progress is counted by {@link ContractListener}. What a player has is saved in {@code contract-data.yml} in the
+ * plugin folder, written every 30 seconds, when a player leaves, when a reward is claimed and when the plugin stops.
  */
 public final class ContractManager {
 
@@ -89,6 +90,32 @@ public final class ContractManager {
     private static final long FLUSH_TICKS = 20L * 30;
     private static final long TRACK_TICKS = 40L;
     private static final long KEEP_DAYS = 30;
+    private static final String SETTINGS_FILE = "contracts.yml";
+    private static final String DATA_FILE = "contract-data.yml";
+    private static final int DEFAULTS_VERSION = 2;
+
+    /** Setting under contracts.list -> the old default and the one that replaces it. */
+    private static final Map<String, Object[]> UPGRADES = Map.ofEntries(
+            Map.entry("deal_damage.target", new Object[]{1000, 600}),
+            Map.entry("take_damage.target", new Object[]{10000, 5000}),
+            Map.entry("steps.target", new Object[]{10000, 6000}),
+            Map.entry("pop_totems.target", new Object[]{100, 50}),
+            Map.entry("break_blocks.target", new Object[]{1000, 600}),
+            Map.entry("fish.target", new Object[]{100, 50}),
+            Map.entry("bow_shots.target", new Object[]{100, 60}),
+            Map.entry("break_shields.target", new Object[]{100, 50}),
+            Map.entry("pop_totems.reward", new Object[]{"weapon:soultotem",
+                    "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"}),
+            Map.entry("break_blocks.reward", new Object[]{"weapon:molerminer",
+                    "weapon:molerminer,axeblade,titanaxe,volcanicaxe"}),
+            Map.entry("fish.reward", new Object[]{"weapon:enderrod",
+                    "weapon:enderrod,tideblade"}),
+            Map.entry("turtle_armor.reward", new Object[]{"weapon:turtlechestplate",
+                    "weapon:turtlehelmet,turtlechestplate,turtleleggings,turtleboots"}),
+            Map.entry("bow_shots.reward", new Object[]{"weapon:huntersbow",
+                    "weapon:huntersbow,tricksterbow,queenbeecrossbow"}),
+            Map.entry("break_shields.reward", new Object[]{"weapon:skullbash",
+                    "weapon:skullbash,unoreverseshield,titanaxe"}));
 
     private final JavaPlugin plugin;
     private final WeaponRewards rewards;
@@ -98,6 +125,7 @@ public final class ContractManager {
     private final YamlConfiguration data;
     private final Map<UUID, Daily> cache = new HashMap<>();
     private boolean dirty;
+    private Component lastClaimed = Component.empty();
     private BukkitTask flushTask;
     private BukkitTask trackTask;
 
@@ -106,9 +134,73 @@ public final class ContractManager {
         this.rewards = rewards;
         this.killToken = killToken;
         this.turtleArmor = turtleArmor;
-        this.file = new File(plugin.getDataFolder(), "contracts.yml");
+        upgradeFiles();
+        this.file = new File(plugin.getDataFolder(), DATA_FILE);
         this.data = YamlConfiguration.loadConfiguration(file);
         prune();
+    }
+
+    /**
+     * Player progress used to share contracts.yml with the settings, so each could overwrite the other: it now has its
+     * own file. Settings still on an old default are moved to the new one once; changed values are left alone.
+     */
+    private void upgradeFiles() {
+        File settingsFile = new File(plugin.getDataFolder(), SETTINGS_FILE);
+        if (!settingsFile.exists()) return;
+        YamlConfiguration settings = new YamlConfiguration();
+        try {
+            settings.load(settingsFile);
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().severe("Could not read contracts.yml, leaving it as it is: " + e.getMessage());
+            return;
+        }
+
+        boolean changed = false;
+        boolean movedPlayers = false;
+        ConfigurationSection players = settings.getConfigurationSection("players");
+        if (players != null) {
+            File dataFile = new File(plugin.getDataFolder(), DATA_FILE);
+            if (!dataFile.exists()) {
+                YamlConfiguration moved = new YamlConfiguration();
+                for (String path : players.getKeys(true)) {
+                    if (!players.isConfigurationSection(path)) moved.set("players." + path, players.get(path));
+                }
+                try {
+                    moved.save(dataFile);
+                } catch (IOException e) {
+                    plugin.getLogger().severe("Could not move contract progress to " + DATA_FILE + ": " + e.getMessage());
+                    return;
+                }
+            }
+            settings.set("players", null);
+            changed = true;
+            movedPlayers = true;
+        }
+
+        if (settings.getInt("contracts.defaults-version", 1) < DEFAULTS_VERSION) {
+            for (Map.Entry<String, Object[]> upgrade : UPGRADES.entrySet()) {
+                String path = "contracts.list." + upgrade.getKey();
+                Object current = settings.get(path);
+                if (current != null && current.toString().equals(upgrade.getValue()[0].toString())) {
+                    settings.set(path, upgrade.getValue()[1]);
+                }
+            }
+            settings.set("contracts.defaults-version", DEFAULTS_VERSION);
+            changed = true;
+        }
+        if (!changed) return;
+
+        try {
+            settings.save(settingsFile);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not update contracts.yml: " + e.getMessage());
+            return;
+        }
+        plugin.reloadConfig();
+        if (movedPlayers) {
+            plugin.getConfig().set("players", null); // an older save may have copied it into config.yml too
+            plugin.saveConfig();
+        }
     }
 
     /** Starts the saving and the polling of the contracts that are checked on a timer (steps, turtle armor). */
@@ -328,6 +420,8 @@ public final class ContractManager {
         dirty = true;
         flush();
         WeaponRewards.give(player, items);
+        String spec = rewardSpec(active.type);
+        lastClaimed = spec.startsWith("tokens:") ? rewardLabel(spec) : items.get(0).effectiveName();
         return ClaimResult.OK;
     }
 
@@ -351,8 +445,15 @@ public final class ContractManager {
                     }
                 }
                 case "weapon" -> {
-                    ItemStack weapon = rewards.weapon(value);
-                    if (weapon != null) items.add(weapon);
+                    List<String> pool = new ArrayList<>(weaponIds(value));
+                    Collections.shuffle(pool);
+                    for (String id : pool) {
+                        ItemStack weapon = rewards.weapon(id); // null if switched off or unknown, so try the next
+                        if (weapon != null) {
+                            items.add(weapon);
+                            break;
+                        }
+                    }
                 }
                 default -> plugin.getLogger().warning("Unknown contract reward '" + spec + "' in config.yml");
             }
@@ -370,9 +471,40 @@ public final class ContractManager {
         return switch (kind) {
             case "tier" -> Component.text("Random Tier " + value + " weapon", NamedTextColor.GOLD);
             case "tokens" -> Component.text(value + " Kill Tokens", NamedTextColor.RED);
-            case "weapon" -> Component.text(rewards.nameOf(value), rewards.colorOf(value));
+            case "weapon" -> {
+                List<String> ids = weaponIds(value);
+                yield ids.size() == 1
+                        ? Component.text(rewards.nameOf(ids.get(0)), rewards.colorOf(ids.get(0)))
+                        : Component.text("One of these weapons", NamedTextColor.GOLD);
+            }
             default -> Component.text(spec, NamedTextColor.GRAY);
         };
+    }
+
+    private static List<String> weaponIds(String value) {
+        List<String> ids = new ArrayList<>();
+        for (String id : value.split(",")) {
+            if (!id.isBlank()) ids.add(id.trim());
+        }
+        return ids;
+    }
+
+    /** The names of the weapons a reward picks from, or empty when there is nothing to choose between. */
+    public List<Component> rewardChoices(String spec) {
+        List<Component> lines = new ArrayList<>();
+        if (!spec.startsWith("weapon:")) return lines;
+        List<String> ids = weaponIds(spec.substring("weapon:".length()));
+        if (ids.size() < 2) return lines;
+        for (String id : ids) {
+            if (rewards.weapon(id) == null) continue;
+            lines.add(Component.text(" - " + rewards.nameOf(id), rewards.colorOf(id)));
+        }
+        return lines;
+    }
+
+    /** What the last successful claim handed over. */
+    public Component lastClaimed() {
+        return lastClaimed;
     }
 
     // ------------------------------------------------------------------ Saving
@@ -455,7 +587,7 @@ public final class ContractManager {
             data.save(file);
             dirty = false;
         } catch (IOException e) {
-            plugin.getLogger().severe("Could not save contracts.yml: " + e.getMessage());
+            plugin.getLogger().severe("Could not save " + DATA_FILE + ": " + e.getMessage());
         }
     }
 }
