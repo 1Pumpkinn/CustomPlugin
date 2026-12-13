@@ -14,6 +14,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.HashMap;
@@ -79,6 +80,13 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
 
     @EventHandler
     public void onTargetDeath(EntityDeathEvent event) {
+        marks.forgetTarget(event.getEntity().getUniqueId());
+    }
+
+    /** A mob that despawned or was removed loses its mark; one that only unloaded with its chunk keeps it. */
+    @EventHandler
+    public void onTargetRemoved(EntityRemoveEvent event) {
+        if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD || event.getCause() == EntityRemoveEvent.Cause.PLAYER_QUIT) return;
         marks.forgetTarget(event.getEntity().getUniqueId());
     }
 

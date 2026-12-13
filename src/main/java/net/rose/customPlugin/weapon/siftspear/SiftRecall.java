@@ -12,6 +12,8 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -97,6 +99,7 @@ final class SiftRecall {
             to.setPitch(marked.getLocation().getPitch());
             teleport(marked, to);
         }
+        marks.forgetOwner(player.getUniqueId()); // the marks are spent once the ability is used
 
         ring(target, KNOCKBACK_RADIUS);
         target.getWorld().playSound(target, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.3f);
@@ -116,7 +119,10 @@ final class SiftRecall {
     private static boolean teleport(LivingEntity player, Location to) {
         player.leaveVehicle();
         boolean[] moved = new boolean[1];
-        CombatTeleportGuard.allow(() -> moved[0] = player.teleport(to));
+        // Mobs can be carrying riders (a skeleton horse, a chicken jockey): they come along instead of the teleport failing.
+        CombatTeleportGuard.allow(() -> moved[0] = player instanceof Player
+                ? player.teleport(to)
+                : player.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.EntityState.RETAIN_PASSENGERS));
         if (moved[0]) player.setFallDistance(0f);
         return moved[0];
     }
