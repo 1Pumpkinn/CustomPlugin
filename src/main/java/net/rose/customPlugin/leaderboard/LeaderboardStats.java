@@ -39,6 +39,8 @@ public final class LeaderboardStats {
 
     private final Map<UUID, Cached> cache = new ConcurrentHashMap<>();
 
+    private final Map<UUID, String> names = new HashMap<>(); // offline names, looked up once (main thread only)
+
     /** Reads every stats file in {@code folder}. Safe to call off the main thread. */
     public Map<UUID, long[]> readFiles(File folder) {
         Map<UUID, long[]> result = new HashMap<>();
@@ -113,11 +115,13 @@ public final class LeaderboardStats {
         return out;
     }
 
-    private static String nameOf(UUID id) {
+    private String nameOf(UUID id) {
         Player online = Bukkit.getPlayer(id);
         if (online != null) return online.getName();
-        String name = Bukkit.getOfflinePlayer(id).getName();
-        return name == null ? "Unknown" : name;
+        return names.computeIfAbsent(id, key -> {
+            String name = Bukkit.getOfflinePlayer(key).getName();
+            return name == null ? "Unknown" : name;
+        });
     }
 
     /** Ticks as "3d 4h", "12h 30m" or "45m". */

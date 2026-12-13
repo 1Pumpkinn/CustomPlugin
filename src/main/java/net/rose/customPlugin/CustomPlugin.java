@@ -523,19 +523,15 @@ public final class CustomPlugin extends JavaPlugin {
             killEffectCommand.setTabCompleter(killEffectExecutor);
         }
 
-        // Top 10 leaderboard hologram (kills / playtime / deaths tabs, one per player). Drawn by FancyHolograms.
-        if (getServer().getPluginManager().isPluginEnabled("FancyHolograms")) {
-            this.leaderboard = new LeaderboardManager(this);
-            getServer().getPluginManager().registerEvents(leaderboard, this);
-            leaderboard.start();
-            PluginCommand leaderboardCommand = getCommand("leaderboard");
-            if (leaderboardCommand != null) {
-                LeaderboardCommand leaderboardExecutor = new LeaderboardCommand(leaderboard);
-                leaderboardCommand.setExecutor(leaderboardExecutor);
-                leaderboardCommand.setTabCompleter(leaderboardExecutor);
-            }
-        } else {
-            getLogger().warning("FancyHolograms is not installed, so the leaderboard hologram is off.");
+        // Floating leaderboard menu (kills / playtime / deaths, paged, one view per player).
+        this.leaderboard = new LeaderboardManager(this);
+        getServer().getPluginManager().registerEvents(leaderboard, this);
+        leaderboard.start();
+        PluginCommand leaderboardCommand = getCommand("leaderboard");
+        if (leaderboardCommand != null) {
+            LeaderboardCommand leaderboardExecutor = new LeaderboardCommand(leaderboard);
+            leaderboardCommand.setExecutor(leaderboardExecutor);
+            leaderboardCommand.setTabCompleter(leaderboardExecutor);
         }
 
         // Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/.

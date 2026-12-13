@@ -112,13 +112,12 @@ anti-slur:
     # Lines of logs/latest.log to copy (0 = none).
     log-lines: 20
 
-# Top 10 leaderboard hologram (needs the FancyHolograms plugin). Place one with /leaderboard spawn; every player picks
-# their own tab (kills, playtime, deaths) by clicking its label. scale and tabs apply to boards placed or rebuilt
-# afterwards (/leaderboard refresh).
+# Floating leaderboard menu. Place one with /leaderboard spawn; every player browses it on their own (click the
+# "Leaderboard" line to switch between kills, playtime and deaths, and the page lines to move through the ranks).
 leaderboard:
-  # Size of the text, 1 = normal.
+  # Size of the menu, 1 = normal. Applies after /leaderboard refresh.
   scale: 1.0
   # How often the numbers are re-read, in seconds (5 or more).
   refresh-seconds: 30
-  # Where the tab labels go for a board placed without saying: top or bottom.
-  tabs: top
+  # How many ranks can be paged through (10 per page).
+  max-entries: 100

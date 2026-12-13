@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /leaderboard spawn [top|bottom] | remove | turn | refresh | list: admin tools for the leaderboard holograms.
+ * /leaderboard spawn | remove | turn | refresh | list: admin tools for the leaderboard menus.
  * Needs customplugin.leaderboard.admin.
  */
 public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
@@ -33,7 +33,7 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length == 0) {
-            send(sender, "Usage: /" + label + " <spawn [top|bottom]|remove|turn|refresh|list>", NamedTextColor.YELLOW);
+            send(sender, "Usage: /" + label + " <spawn|remove|turn|refresh|list>", NamedTextColor.YELLOW);
             return true;
         }
 
@@ -43,8 +43,7 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
                     send(sender, "Only a player can place a leaderboard.", NamedTextColor.RED);
                     return true;
                 }
-                boolean top = args.length < 2 ? leaderboard.defaultTabsOnTop() : !args[1].equalsIgnoreCase("bottom");
-                leaderboard.place(player, top);
+                leaderboard.place(player);
                 send(sender, "Placed a leaderboard in front of you, facing you. If it reads backwards use /" + label + " turn.",
                         NamedTextColor.GREEN);
             }
@@ -69,7 +68,7 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
                     for (String line : leaderboard.describe()) send(sender, line, NamedTextColor.YELLOW);
                 }
             }
-            default -> send(sender, "Usage: /" + label + " <spawn [top|bottom]|remove|turn|refresh|list>", NamedTextColor.YELLOW);
+            default -> send(sender, "Usage: /" + label + " <spawn|remove|turn|refresh|list>", NamedTextColor.YELLOW);
         }
         return true;
     }
@@ -83,7 +82,6 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (!sender.hasPermission(ADMIN)) return options;
         if (args.length == 1) options.addAll(List.of("spawn", "remove", "turn", "refresh", "list"));
-        else if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) options.addAll(List.of("top", "bottom"));
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         options.removeIf(option -> !option.startsWith(typed));
         return options;

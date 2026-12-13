@@ -7,12 +7,10 @@ plugins {
 repositories {
     mavenCentral()
     maven("https://maven.enginehub.org/repo/")
-    maven("https://repo.fancyinnovations.com/releases")
 }
 
 dependencies {
     paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")
-    compileOnly("de.oliver:FancyHolograms:2.9.1") { isTransitive = false }
     compileOnly("com.sk89q.worldguard:worldguard-core:7.0.13") { isTransitive = false }
     compileOnly("com.sk89q.worldedit:worldedit-core:7.3.9") { isTransitive = false }
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.9") { isTransitive = false }
