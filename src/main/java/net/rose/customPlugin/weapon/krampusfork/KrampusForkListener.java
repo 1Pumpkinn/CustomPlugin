@@ -9,6 +9,7 @@ import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Sound;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
@@ -31,6 +32,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -60,11 +62,13 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private final HotbarLocks locks;
+    private final KrampusForkVisual visual;
     private final PrimedAbility lock;
 
-    public KrampusForkListener(WeaponContext context, KrampusFork fork, HotbarLocks locks) {
+    public KrampusForkListener(WeaponContext context, KrampusFork fork, HotbarLocks locks, KrampusForkVisual visual) {
         super(context, fork);
         this.locks = locks;
+        this.visual = visual;
         this.lock = primedAbility("krampus_lock", "Krampus Lock", BossBar.Color.RED, LOCK_COOLDOWN_MS);
     }
 
@@ -220,6 +224,31 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         if (!(thrown.getShooter() instanceof Player player)) return;
         if (player.getInventory().getItemInMainHand().isSimilar(thrown.getItemStack()) && deny(player)) {
             event.setCancelled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ A thrown fork's model
+
+    /** Every throw of the fork is drawn with the fork model; the trident entity still flies and hits as usual. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onThrown(ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof Trident thrown)) return;
+        if (!(thrown.getShooter() instanceof Player)) return;
+        if (!weapon.isWeapon(thrown.getItemStack())) return;
+        visual.attach(thrown);
+    }
+
+    /**
+     * A fork lying in the world when its chunk loads (or the server starts) is hidden by the last session, so it
+     * gets its model back. One tick later, because entities can't be added while the chunk is still loading.
+     */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        for (Entity entity : event.getEntities()) {
+            if (!(entity instanceof Trident trident) || !weapon.isWeapon(trident.getItemStack())) continue;
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (trident.isValid() && !visual.isAttached(trident)) visual.attach(trident);
+            });
         }
     }
 

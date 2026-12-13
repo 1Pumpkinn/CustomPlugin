@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * The Krampus Fork: a trident with its own model ({@code customplugin:krampus_fork}). Its abilities are in
- * {@link KrampusForkListener}; the hotbar locks it hands out are kept by {@link HotbarLocks}.
+ * {@link KrampusForkListener}; the hotbar locks it hands out are kept by {@link HotbarLocks}; a thrown fork is drawn
+ * with its own model by {@link KrampusForkVisual}.
  */
 public final class KrampusFork extends CustomWeapon {
 
@@ -24,6 +25,7 @@ public final class KrampusFork extends CustomWeapon {
     public static final int EXTRA_ARMOR_WEAR = 3;
 
     private HotbarLocks locks;
+    private KrampusForkVisual visual;
 
     public KrampusFork(JavaPlugin plugin) {
         super(plugin, "krampusfork", "krampus_fork", "Krampus Fork", COLOR, Material.TRIDENT);
@@ -40,12 +42,14 @@ public final class KrampusFork extends CustomWeapon {
     @Override
     public Listener createListener(WeaponContext context) {
         locks = new HotbarLocks(context.plugin());
-        return new KrampusForkListener(context, this, locks);
+        visual = new KrampusForkVisual(context.plugin());
+        return new KrampusForkListener(context, this, locks, visual);
     }
 
     @Override
     public void onDisable() {
         if (locks != null) locks.shutdown();
+        if (visual != null) visual.removeAll();
     }
 
     @Override
