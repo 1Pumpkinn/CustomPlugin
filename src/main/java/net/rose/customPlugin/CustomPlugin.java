@@ -75,6 +75,7 @@ import net.rose.customPlugin.command.WeaponEnchantCommand;
 import net.rose.customPlugin.listener.WeaponLoreRefresher;
 import net.rose.customPlugin.weapon.axeblade.AxeBlade;
 import net.rose.customPlugin.weapon.bloodthirstscythe.BloodthirstScythe;
+import net.rose.customPlugin.weapon.copperblade.CopperBlade;
 import net.rose.customPlugin.weapon.disc.WeaponReturns;
 import net.rose.customPlugin.weapon.darkmatterblade.DarkMatterBlade;
 import net.rose.customPlugin.weapon.energyblade.EnergyBlade;
@@ -230,6 +231,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new KrampusFork(this));
         weaponManager.register(new EnergyBlade(this));
         weaponManager.register(new DarkMatterBlade(this));
+        weaponManager.register(new CopperBlade(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
