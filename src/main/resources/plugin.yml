@@ -5,7 +5,7 @@ main: net.rose.customPlugin.CustomPlugin
 paper-plugin-loader: net.rose.customPlugin.CustomPluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
-softdepend: [ WorldGuard ]
+softdepend: [ WorldGuard, FancyHolograms ]
 
 authors: [ PumpkinDev ]
 contributors:
@@ -131,7 +131,16 @@ commands:
     usage: /warp <name|list|set <name>|delete <name>>
     permission: customplugin.warp
 
+  leaderboard:
+    description: Place or remove the top 10 leaderboard hologram (kills, playtime and deaths tabs)
+    usage: /leaderboard <spawn [top|bottom]|remove|turn|refresh|list>
+    aliases: [ lb ]
+    permission: customplugin.leaderboard.admin
+
 permissions:
+  customplugin.leaderboard.admin:
+    description: Allows /leaderboard (place, remove or turn the leaderboard holograms)
+    default: op
   customplugin.spawnzone:
     description: Allows /spawnzone
     default: op

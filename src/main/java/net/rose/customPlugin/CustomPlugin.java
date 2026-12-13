@@ -12,6 +12,8 @@ import net.rose.customPlugin.events.EventManager;
 import net.rose.customPlugin.events.ticket.EventTicket;
 import net.rose.customPlugin.events.ticket.EventTicketCommand;
 import net.rose.customPlugin.events.ticket.EventTicketListener;
+import net.rose.customPlugin.leaderboard.LeaderboardCommand;
+import net.rose.customPlugin.leaderboard.LeaderboardManager;
 import net.rose.customPlugin.killeffect.KillEffectCommand;
 import net.rose.customPlugin.killeffect.KillEffects;
 import net.rose.customPlugin.killeffect.SnowmanEffect;
@@ -151,6 +153,7 @@ public final class CustomPlugin extends JavaPlugin {
     private KillTokenRain killTokenRain;
     private KillEffects killEffects;
     private WarpManager warpManager;
+    private LeaderboardManager leaderboard;
     private DisabledWeapons disabledWeapons;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
@@ -520,6 +523,21 @@ public final class CustomPlugin extends JavaPlugin {
             killEffectCommand.setTabCompleter(killEffectExecutor);
         }
 
+        // Top 10 leaderboard hologram (kills / playtime / deaths tabs, one per player). Drawn by FancyHolograms.
+        if (getServer().getPluginManager().isPluginEnabled("FancyHolograms")) {
+            this.leaderboard = new LeaderboardManager(this);
+            getServer().getPluginManager().registerEvents(leaderboard, this);
+            leaderboard.start();
+            PluginCommand leaderboardCommand = getCommand("leaderboard");
+            if (leaderboardCommand != null) {
+                LeaderboardCommand leaderboardExecutor = new LeaderboardCommand(leaderboard);
+                leaderboardCommand.setExecutor(leaderboardExecutor);
+                leaderboardCommand.setTabCompleter(leaderboardExecutor);
+            }
+        } else {
+            getLogger().warning("FancyHolograms is not installed, so the leaderboard hologram is off.");
+        }
+
         // Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/.
         getServer().getPluginManager().registerEvents(new SlurFilter(this), this);
 
@@ -555,6 +573,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
         if (warpManager != null) warpManager.shutdown();
+        if (leaderboard != null) leaderboard.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         TrustManager.shutdown();

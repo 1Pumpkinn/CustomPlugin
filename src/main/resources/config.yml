@@ -1,5 +1,5 @@
 # CustomPlugin settings are split over several files in this folder, one per topic:
-#   config.yml    this file: resource pack, dropped-item beacon, kill effects
+#   config.yml    this file: resource pack, dropped-item beacon, kill effects, leaderboard
 #   weapons.yml   every weapon's tier / price / points, the weapon point limit, fishing drops
 #   shop.yml      kill token prices per tier, Shopkeepers hook
 #   combat.yml    combat tag and the spawn zone
@@ -111,3 +111,14 @@ anti-slur:
     chat-lines: 15
     # Lines of logs/latest.log to copy (0 = none).
     log-lines: 20
+
+# Top 10 leaderboard hologram (needs the FancyHolograms plugin). Place one with /leaderboard spawn; every player picks
+# their own tab (kills, playtime, deaths) by clicking its label. scale and tabs apply to boards placed or rebuilt
+# afterwards (/leaderboard refresh).
+leaderboard:
+  # Size of the text, 1 = normal.
+  scale: 1.0
+  # How often the numbers are re-read, in seconds (5 or more).
+  refresh-seconds: 30
+  # Where the tab labels go for a board placed without saying: top or bottom.
+  tabs: top
