@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.plaguescythe;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.combat.CombatTeleportGuard;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -11,6 +10,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,6 +22,8 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,11 +32,11 @@ import java.util.UUID;
  * The Plague Scythe's tether: the player or mob the owner is looking at is bound to them for {@link #DURATION_TICKS}.
  * They are pulled back (by velocity only, never teleported) whenever they get further than {@link #LEASH} blocks from
  * the owner, however far away they end up (an ender pearl, a big knockback...), and are poisoned for the whole time.
- * The owner can't abuse it by standing in a hole or trap: the pull never moves them through solid blocks. A
- * tethered one doesn't get stuck in cobwebs (or sweet berry bushes, powder snow) while being pulled: those blocks
- * slow and zero the velocity of whatever is inside them, on the server and on the player's own client, so
- * while the victim is in or about to enter one, the pull moves them in small, collision-checked steps instead of by
- * velocity, which they ignore. No block is ever changed. Mobs that
+ * They are moved by velocity, so normal collision applies and they can't be dragged into the ground or through walls.
+ * Cobwebs (and sweet berry bushes, powder snow) don't hold a pulled player: a player's movement is worked out by their
+ * own client, so while the pull is on, that client alone is told the blocks around them are air. No block in the world
+ * is changed and everyone else still sees them. A mob is moved by the server, so its pull is scaled up to make up for
+ * the slowdown instead. Mobs that
  * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
  * poison would. It ends early when the owner dies or leaves, or the tethered one dies, leaves, changes world, enters
  * the spawn zone or is no longer a valid target.
@@ -50,8 +52,14 @@ public final class PlagueTether {
     private static final double LINE_SPACING = 1.0;
     private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health every 25 ticks
     private static final double POISON_DAMAGE = 1.0;
-    private static final double STICKY_LOOKAHEAD = 4.0;      // how many ticks of pull ahead a sticky block is looked for (covers ping)
-    /** Blocks that slow whatever is inside them and zero its velocity, so a velocity pull can't get through them. */
+    // The server still slows its own copy of a player in a web, and rejects a move that differs too much from it
+    // ("moved wrongly"), so the pull is kept this slow while they are really inside one.
+    private static final double STUCK_PLAYER_SPEED = 0.25;   // blocks per tick
+    private static final double STUCK_MOB_SPEED = 0.4;       // blocks per tick
+    private static final double HIDE_LOOKAHEAD = 4.0;        // ticks of pull ahead that are hidden too (covers ping)
+    private static final int HIDE_RESEND_TICKS = 5;          // in case the client was sent the real block again
+    private static final int RESTORE_AFTER_TICKS = 10;       // without a pull, before the player sees the blocks again
+    /** Blocks that slow whatever is inside them. */
     private static final Set<Material> STICKY = Set.of(Material.COBWEB, Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW);
 
     private final JavaPlugin plugin;
@@ -103,6 +111,8 @@ public final class PlagueTether {
         private boolean poisoned = true;
         private int ticks = 0;
         private boolean ended = false;
+        private final Set<Block> hidden = new HashSet<>(); // sticky blocks the tethered player currently sees as air
+        private int slackTicks = 0;
 
         private Tether(Player owner, LivingEntity victim) {
             this.owner = owner;
@@ -125,8 +135,11 @@ public final class PlagueTether {
             if (distance > LEASH) {
                 Vector pull = from.toVector().subtract(to.toVector()).normalize()
                         .multiply(Math.min(MAX_PULL, 0.25 + (distance - LEASH) * 0.35));
-                // Velocity gets zeroed inside a web, so there the victim is stepped along instead.
-                if (!(nearSticky(pull) && stepAlong(pull))) victim.setVelocity(pull);
+                slackTicks = 0;
+                if (victim instanceof Player player) pullPlayer(player, pull);
+                else pullMob(pull);
+            } else if (++slackTicks == RESTORE_AFTER_TICKS) {
+                restore();
             }
             if (!poisoned && ticks % POISON_INTERVAL_TICKS == 0 && victim.getHealth() > POISON_DAMAGE) {
                 TrueDamage.apply(victim, POISON_DAMAGE, owner);
@@ -134,53 +147,70 @@ public final class PlagueTether {
             if (ticks % LINE_EVERY_TICKS == 0) drawLine(from, centre(victim));
         }
 
-        /** True if a web-like block is in the victim or in the way of this pull. */
-        private boolean nearSticky(Vector pull) {
-            BoundingBox box = victim.getBoundingBox()
-                    .expandDirectional(pull.clone().multiply(STICKY_LOOKAHEAD))
-                    .expand(0.1);
-            World world = victim.getWorld();
-            for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
-                for (int y = (int) Math.floor(box.getMinY()); y <= (int) Math.floor(box.getMaxY()); y++) {
-                    for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
-                        if (STICKY.contains(world.getBlockAt(x, y, z).getType())) return true;
+        private void pullPlayer(Player player, Vector pull) {
+            hideSticky(player, pull);
+            boolean inside = !stickyIn(player.getBoundingBox().expand(-0.001)).isEmpty();
+            if (inside && pull.length() > STUCK_PLAYER_SPEED) pull.normalize().multiply(STUCK_PLAYER_SPEED);
+            player.setVelocity(pull);
+        }
+
+        private void pullMob(Vector pull) {
+            Vector slowdown = null;
+            for (Block block : stickyIn(victim.getBoundingBox().expand(-0.001))) {
+                // Vanilla's movement multipliers. The web is the strongest, so it wins over the others.
+                if (block.getType() == Material.COBWEB) {
+                    slowdown = victim.hasPotionEffect(PotionEffectType.WEAVING)
+                            ? new Vector(0.5, 0.25, 0.5) : new Vector(0.25, 0.05, 0.25);
+                    break;
+                }
+                slowdown = block.getType() == Material.SWEET_BERRY_BUSH
+                        ? new Vector(0.8, 0.75, 0.8) : new Vector(0.9, 1.5, 0.9);
+            }
+            if (slowdown != null) {
+                if (pull.length() > STUCK_MOB_SPEED) pull.normalize().multiply(STUCK_MOB_SPEED);
+                pull.divide(slowdown);
+            }
+            victim.setVelocity(pull);
+        }
+
+        /** Shows the player air in place of the sticky blocks around them and ahead of them, on their screen only. */
+        private void hideSticky(Player player, Vector pull) {
+            BoundingBox area = player.getBoundingBox()
+                    .expand(2.0, 1.0, 2.0)
+                    .expandDirectional(pull.clone().multiply(HIDE_LOOKAHEAD));
+            BlockData air = Material.AIR.createBlockData();
+            for (Block block : stickyIn(area)) {
+                if (hidden.add(block)) player.sendBlockChange(block.getLocation(), air);
+            }
+            if (ticks % HIDE_RESEND_TICKS == 0) {
+                for (Block block : hidden) player.sendBlockChange(block.getLocation(), air);
+            }
+        }
+
+        /** Sends the player what is really there again. */
+        private void restore() {
+            if (victim instanceof Player player && player.isOnline()) {
+                for (Block block : hidden) {
+                    if (block.getWorld().equals(player.getWorld())) {
+                        player.sendBlockChange(block.getLocation(), block.getBlockData());
                     }
                 }
             }
-            return false;
+            hidden.clear();
         }
 
-        /**
-         * Moves the victim one step of the pull by teleport, shortened until it doesn't end inside a solid block, so
-         * sticky blocks can't zero it. False (nothing moved) if even a short step is blocked or the teleport was
-         * refused, and the caller pulls by velocity as usual.
-         */
-        private boolean stepAlong(Vector pull) {
-            Vector step = pull.clone();
-            for (int i = 0; i < 3 && blockedAt(step); i++) step.multiply(0.5);
-            if (blockedAt(step)) return false;
-
-            Location to = victim.getLocation().add(step);
-            boolean[] moved = new boolean[1];
-            CombatTeleportGuard.allow(() -> moved[0] = victim.teleport(to));
-            if (moved[0]) victim.setVelocity(pull); // keeps them going once they are out of the web
-            return moved[0];
-        }
-
-        /** True if the victim, moved by {@code step}, would overlap a solid block. */
-        private boolean blockedAt(Vector step) {
-            BoundingBox box = victim.getBoundingBox().shift(step).expand(-0.001);
+        private List<Block> stickyIn(BoundingBox box) {
             World world = victim.getWorld();
+            List<Block> found = new ArrayList<>();
             for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
                 for (int y = (int) Math.floor(box.getMinY()); y <= (int) Math.floor(box.getMaxY()); y++) {
                     for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
                         Block block = world.getBlockAt(x, y, z);
-                        if (block.isPassable()) continue;
-                        if (block.getCollisionShape().overlaps(box.clone().shift(-x, -y, -z))) return true;
+                        if (STICKY.contains(block.getType())) found.add(block);
                     }
                 }
             }
-            return false;
+            return found;
         }
 
         private void drawLine(Location from, Location to) {
@@ -200,6 +230,7 @@ public final class PlagueTether {
             if (ended) return;
             ended = true;
             tethers.remove(owner.getUniqueId(), this);
+            restore();
             if (!isCancelled()) cancel();
         }
     }
