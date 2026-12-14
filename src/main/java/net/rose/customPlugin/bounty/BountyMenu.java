@@ -28,16 +28,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The Bounty Board's three screens: the list of bounties, the player picker and the amount picker. Every click is
- * cancelled; each screen remembers what its own buttons do.
- */
+/** Bounty board menus: bounty list, player picker and amount picker. */
 public final class BountyMenu implements Listener {
 
     private static final int PAGE_SIZE = 45;
     private static final String OWN_BOUNTY_MESSAGE = "You can't add to the bounty on your own head.";
 
-    /** Marks an inventory as one of this menu's screens and holds its buttons. */
+    /** One open menu and what its buttons do. */
     private static final class Screen implements InventoryHolder {
         private final Map<Integer, Runnable> buttons = new HashMap<>();
         private Inventory inventory;
@@ -63,7 +60,6 @@ public final class BountyMenu implements Listener {
         this.combat = combat;
     }
 
-    // ---- screens ----------------------------------------------------------------------------------------------------
 
     public void open(Player player) {
         openBoard(player, 0);
@@ -82,7 +78,7 @@ public final class BountyMenu implements Listener {
             lore.add(line(Bukkit.getPlayer(bounty.target()) != null ? "Online" : "Offline", NamedTextColor.DARK_GRAY));
             long left = bounties.remainingMillis(bounty);
             if (left >= 0) {
-                lore.add(line("Expires in " + duration(left) + " unless someone adds to it",
+                lore.add(line("Expires in " + duration(left),
                         left < 86_400_000L ? NamedTextColor.RED : NamedTextColor.GRAY));
             }
             lore.add(Component.empty());
@@ -98,7 +94,7 @@ public final class BountyMenu implements Listener {
         paging(screen, page, list.size(), next -> openBoard(player, next));
         pageLabel(screen, page, list.size());
         screen.button(49, icon(Material.WRITABLE_BOOK, "Place a bounty", NamedTextColor.GREEN,
-                        line("You have " + bounties.tokensOf(player) + " Kill Tokens", NamedTextColor.GRAY)),
+                line("You have " + bounties.tokensOf(player) + " Kill Tokens", NamedTextColor.GRAY)),
                 () -> openPlayers(player, 0));
         int owed = bounties.owedTo(player.getUniqueId());
         if (owed > 0) {
@@ -114,7 +110,7 @@ public final class BountyMenu implements Listener {
 
     private void openPlayers(Player player, int requested) {
         List<Player> others = new ArrayList<>(Bukkit.getOnlinePlayers());
-        others.removeIf(other -> other.equals(player) || !player.canSee(other)); // vanished staff stay hidden
+        others.removeIf(other -> other.equals(player) || !player.canSee(other)); // hide vanished staff
         others.sort(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER));
         int page = clampPage(requested, others.size());
         Screen screen = screen(54, "Who is wanted?");
@@ -167,15 +163,14 @@ public final class BountyMenu implements Listener {
         screen.inventory.setItem(13, head(target, name, info));
         screen.button(18, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), () -> openBoard(player, 0));
         screen.button(22, affordable
-                        ? icon(Material.EMERALD_BLOCK, "Place " + amount + " Kill Tokens", NamedTextColor.GREEN,
-                        line("This can't be undone", NamedTextColor.GRAY))
+                        ? icon(Material.EMERALD_BLOCK, "Place " + amount + " Kill Tokens", NamedTextColor.GREEN)
                         : icon(Material.BARRIER, "Not enough Kill Tokens", NamedTextColor.RED),
                 () -> confirm(player, target, name, amount));
         player.openInventory(screen.inventory);
     }
 
     private void confirm(Player player, UUID target, String name, int amount) {
-        // Otherwise a player about to die could empty their tokens into the board so the killer gets none.
+        // no dumping tokens into a bounty right before dying
         if (combat.isInCombat(player) && !player.hasPermission(CombatListener.BYPASS_PERMISSION)) {
             fail(player, "You can't place bounties while in combat.");
             return;
@@ -192,7 +187,7 @@ public final class BountyMenu implements Listener {
         }
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.4f);
         Component message = Component.text(player.getName() + " put " + amount + " Kill Tokens on " + name
-                + "'s head! Bounty: " + bounties.get(target).total(), NamedTextColor.GOLD);
+                + "'s head. Total: " + bounties.get(target).total(), NamedTextColor.GOLD);
         if (plugin.getConfig().getBoolean("bounty.broadcast", true)) {
             plugin.getServer().broadcast(message);
         } else {
@@ -203,23 +198,22 @@ public final class BountyMenu implements Listener {
         openBoard(player, 0);
     }
 
-    // ---- clicks -----------------------------------------------------------------------------------------------------
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Screen screen)) return;
-        event.setCancelled(true); // nothing can be taken out of, put into or moved around in the menu
+        event.setCancelled(true); // menu is look-only
 
         if (!(event.getWhoClicked() instanceof Player)) return;
         if (!screen.inventory.equals(event.getClickedInventory())) return;
         ClickType click = event.getClick();
-        if (click != ClickType.LEFT && click != ClickType.RIGHT) return; // no double or number key repeats
+        if (click != ClickType.LEFT && click != ClickType.RIGHT) return; // left/right click only
 
         Runnable action = screen.buttons.get(event.getSlot());
         if (action == null) return;
-        // Opening another screen from inside the click event is not safe, so it runs on the next tick.
+        // next tick, menus can't be opened mid-click
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            // Only if that screen is still open: two quick clicks must not place a bounty twice.
+            // skip if the menu closed already (double click)
             Player player = (Player) event.getWhoClicked();
             if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) == screen) {
                 action.run();
@@ -232,7 +226,6 @@ public final class BountyMenu implements Listener {
         if (event.getView().getTopInventory().getHolder(false) instanceof Screen) event.setCancelled(true);
     }
 
-    // ---- items ------------------------------------------------------------------------------------------------------
 
     private interface PageOpener {
         void open(int page);
@@ -246,7 +239,7 @@ public final class BountyMenu implements Listener {
         return screen;
     }
 
-    /** Previous/Next buttons are always drawn (greyed out when there is no such page) so paging is easy to spot. */
+    // arrows always show, greyed out when unused
     private static void paging(Screen screen, int page, int entries, PageOpener opener) {
         if (page > 0) {
             screen.button(45, icon(Material.ARROW, "Previous page", NamedTextColor.YELLOW), () -> opener.open(page - 1));
@@ -260,7 +253,7 @@ public final class BountyMenu implements Listener {
         }
     }
 
-    /** Shows "Page x/y" in the bottom row. */
+    /** Page x/y sign. */
     private static void pageLabel(Screen screen, int page, int entries) {
         int pages = (Math.max(entries, 1) - 1) / PAGE_SIZE + 1;
         screen.inventory.setItem(48, icon(Material.OAK_SIGN, "Page " + (page + 1) + "/" + pages, NamedTextColor.GRAY));

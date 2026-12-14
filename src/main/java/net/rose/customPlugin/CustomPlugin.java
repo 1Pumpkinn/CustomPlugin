@@ -518,14 +518,14 @@ public final class CustomPlugin extends JavaPlugin {
             eventTicketCommand.setTabCompleter(ticketExecutor);
         }
 
-        // Bounties: kill tokens on a player's head, paid to whoever kills them. Opened by the Bounty Board NPC.
+        // Bounties
         BountyManager bounties = new BountyManager(this, killToken);
         getServer().getPluginManager().registerEvents(new BountyListener(this, bounties), this);
-        // Bounties nobody has added to for bounty.expire-days days end, and everyone gets their own tokens back.
+        // expire old bounties and refund the tokens
         getServer().getScheduler().runTaskTimer(this, () -> {
             for (BountyManager.Bounty gone : bounties.expireOld()) {
                 Component notice = Component.text("The " + gone.total() + " Kill Token bounty on " + gone.name()
-                        + " expired. Tokens were returned.", NamedTextColor.YELLOW);
+                        + " expired, tokens refunded.", NamedTextColor.YELLOW);
                 if (getConfig().getBoolean("bounty.broadcast", true)) getServer().broadcast(notice);
             }
         }, 200L, 1200L);

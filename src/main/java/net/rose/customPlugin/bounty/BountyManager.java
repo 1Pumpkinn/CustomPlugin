@@ -20,11 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The bounties and the kill tokens they hold (bounties.yml). Tokens put on a head leave the placer's inventory and are
- * kept here until someone claims the bounty. Tokens that can't be handed over at once (full inventory, dead or offline
- * player) are "owed" and wait for the player at the Bounty Board, so none are ever lost.
- */
+/** Bounties and the tokens on them, saved in bounties.yml. Tokens that can't be handed over right away are owed and wait at the board. */
 public final class BountyManager {
 
     /** One wanted player: who put how many tokens on them. */
@@ -32,7 +28,7 @@ public final class BountyManager {
         private final UUID target;
         private String name;
         private final Map<UUID, Integer> contributions = new LinkedHashMap<>();
-        /** When tokens were last added (epoch millis). Every addition restarts the expiry clock. */
+        /** Last time tokens were added (millis). */
         private long updated;
 
         private Bounty(UUID target, String name, long updated) {
@@ -77,22 +73,19 @@ public final class BountyManager {
         load();
     }
 
-    /** Days a bounty lasts without anyone adding to it; 0 or less turns expiry off. */
+    /** Days until a bounty expires, 0 = never. */
     public int expireDays() {
         return plugin.getConfig().getInt("bounty.expire-days", 7);
     }
 
-    /** Milliseconds until the bounty expires, or -1 if bounties never expire. */
+    /** Millis left, -1 if bounties don't expire. */
     public long remainingMillis(Bounty bounty) {
         int days = expireDays();
         if (days <= 0) return -1;
         return Math.max(0, bounty.updated + days * 86_400_000L - System.currentTimeMillis());
     }
 
-    /**
-     * Removes every bounty nobody has added to for {@link #expireDays()} days and gives each placer their own tokens
-     * back (waiting at the Bounty Board if they can't take them yet). Returns the bounties that expired.
-     */
+    /** Removes expired bounties and refunds everyone. Returns what was removed. */
     public List<Bounty> expireOld() {
         List<Bounty> expired = new ArrayList<>();
         if (expireDays() <= 0) return expired;
@@ -125,10 +118,7 @@ public final class BountyManager {
         return killToken.count(player.getInventory());
     }
 
-    /**
-     * Takes the tokens from the placer and puts them on the target. Anyone but the target can add to an existing
-     * bounty; the wanted player can never add to their own. False (nothing taken) if that isn't allowed.
-     */
+    /** Takes tokens from the placer and adds them to the bounty. False if not allowed or not enough tokens. */
     public boolean place(Player placer, UUID target, String targetName, int amount) {
         if (placer.getUniqueId().equals(target) || amount < minimum()) return false;
         if (!killToken.take(placer.getInventory(), amount)) return false;
@@ -136,7 +126,7 @@ public final class BountyManager {
         long now = System.currentTimeMillis();
         Bounty bounty = bounties.computeIfAbsent(target, id -> new Bounty(id, targetName, now));
         bounty.name = targetName;
-        bounty.updated = now; // adding tokens restarts the weekly clock
+        bounty.updated = now; // resets the timer
         bounty.contributions.merge(placer.getUniqueId(), amount, Integer::sum);
         save();
         return true;
@@ -173,7 +163,7 @@ public final class BountyManager {
     public int collect(Player player) {
         int due = owedTo(player.getUniqueId());
         int given = 0;
-        // A dead player's inventory is about to be dropped or wiped, so nothing is put in it.
+        // dead players can't take tokens yet
         if (player.isOnline() && !player.isDead() && player.getHealth() > 0) {
             while (given < due) {
                 int amount = Math.min(STACK, due - given);
@@ -189,7 +179,6 @@ public final class BountyManager {
         return given;
     }
 
-    // ---- storage ----------------------------------------------------------------------------------------------------
 
     private void load() {
         if (!file.exists()) return;
@@ -197,7 +186,7 @@ public final class BountyManager {
         try {
             yaml.load(file);
         } catch (IOException | InvalidConfigurationException e) {
-            // Keep the unreadable file: the next save would otherwise overwrite everyone's tokens with nothing.
+            // back it up so the next save doesn't wipe it
             File broken = new File(file.getParentFile(), "bounties-broken-" + System.currentTimeMillis() + ".yml");
             plugin.getLogger().severe("Could not read bounties.yml, keeping a copy as " + broken.getName() + ": " + e.getMessage());
             try {
@@ -214,7 +203,7 @@ public final class BountyManager {
                 UUID target = parse(key);
                 ConfigurationSection from = wanted.getConfigurationSection(key + ".from");
                 if (target == null || from == null) continue;
-                // Bounties saved before expiry existed start their clock now rather than expiring at once.
+                // old bounties without a timestamp start now
                 Bounty bounty = new Bounty(target, wanted.getString(key + ".name", "Unknown"),
                         wanted.getLong(key + ".updated", System.currentTimeMillis()));
                 for (String placer : from.getKeys(false)) {

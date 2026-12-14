@@ -55,27 +55,25 @@ config-version: 4
 kill-effects:
   enabled: true
 
-# Bounty Board: players put kill tokens on someone's head, and whoever kills that player gets them all. Place the
-# board with /bountyboard spawn; right-clicking it opens the menu. Bounties are kept in bounties.yml.
+# Bounty Board. Spawn it with /bountyboard spawn, bounties are saved in bounties.yml.
 bounty:
-  # Fewest kill tokens that can be put on a head at once.
+  # Minimum tokens per bounty.
   minimum: 1
-  # Announce new and claimed bounties to the whole server.
+  # Broadcast new and claimed bounties.
   broadcast: true
-  # A kill only pays out if the victim wore at least one armor piece (the same rule as kill token drops).
+  # No payout if the victim wore no armor.
   require-armor: true
-  # Days a bounty lasts. Anyone adding tokens (except the wanted player) restarts the clock; when it runs out the
-  # bounty ends and every placer gets their own tokens back. 0 turns expiry off.
+  # Days before a bounty expires if nobody adds to it. Tokens are refunded. 0 = never.
   expire-days: 7
-  # Whether players who /trust each other can claim each other's bounty (off stops friends cashing in).
+  # Let /trust players claim each other's bounties.
   trusted-can-claim: false
   npc:
-    # Overall size of the board (1.85 is about 2.7 blocks tall). Changes apply to boards placed afterwards.
+    # Board size, 1.85 is about 2.7 blocks tall. Only affects new boards.
     size: 1.85
-    # Extra width only (1 = the model's own shape, 1.15 = 15% wider).
+    # Extra width, 1.15 = 15% wider.
     width-stretch: 1.15
     label: "&6&lBounty Board"
-    # Blocks between the top of the board and its name.
+    # Gap between the board and its name.
     label-gap: 0.3
 
 # Warps: /warp <name> teleports you to a saved warp after a countdown, during which you can't move. Admins save warps

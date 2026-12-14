@@ -28,11 +28,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The Bounty Board in the world: an item display wearing the {@code customplugin:bounty_board} model, a name above it
- * and an invisible interaction entity as the click box. Right-clicking it opens the {@link BountyMenu}. All parts are
- * tagged and saved with the chunk, so the board survives restarts. Place one with /bountyboard spawn.
- */
+/** The Bounty Board NPC: item display, name tag and an interaction entity for clicks. Spawn with /bountyboard spawn. */
 public final class BountyBoardNpc implements Listener {
 
     private static final double REMOVE_RADIUS = 6;
@@ -50,7 +46,7 @@ public final class BountyBoardNpc implements Listener {
         this.menu = menu;
         this.tag = new NamespacedKey(plugin, "bounty_board");
 
-        // The board model from the resource pack (customplugin:item/bounty_board); the base item is never seen.
+        // resource pack model, base item is hidden
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemMeta meta = stack.getItemMeta();
         meta.setItemModel(new NamespacedKey(plugin, "bounty_board"));
@@ -58,19 +54,19 @@ public final class BountyBoardNpc implements Listener {
         this.boardItem = stack;
     }
 
-    /** Places the NPC with its feet at {@code feet}, turned to look toward {@code yaw}. */
+    /** Spawns the NPC at {@code feet} facing {@code yaw}. */
     public void spawn(Location feet, float yaw) {
         double scale = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.size", 1.85));
-        // Extra stretch from side to side only, so the board is wider without getting taller (1 = not stretched).
+        // width stretch only
         double stretch = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.width-stretch", 1.15));
         double height = MODEL_HEIGHT * scale;
         double labelGap = plugin.getConfig().getDouble("bounty.npc.label-gap", 0.3);
 
         Location base = feet.clone();
-        base.setYaw(Math.round(yaw / 45f) * 45f); // squared up, so the board is not slightly crooked
+        base.setYaw(Math.round(yaw / 45f) * 45f); // snap to 45 degrees
         base.setPitch(0);
 
-        // The model's 16x16x16 space is centred on the entity, so half a block (scaled) up puts its feet on the ground.
+        // model is centered on the entity, lift it half a block
         base.getWorld().spawn(base.clone().add(0, scale / 2, 0), ItemDisplay.class, display -> {
             display.setItemStack(boardItem.clone());
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
@@ -83,7 +79,7 @@ public final class BountyBoardNpc implements Listener {
             display.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
         });
 
-        // The click box: as wide and as tall as the model.
+        // click hitbox
         base.getWorld().spawn(base.clone(), Interaction.class, box -> {
             box.setInteractionWidth((float) (MODEL_WIDTH * scale * stretch));
             box.setInteractionHeight((float) height);
@@ -107,13 +103,13 @@ public final class BountyBoardNpc implements Listener {
         }
     }
 
-    /** Parts can't be hurt, pushed or fall: invulnerable and without gravity. */
+    /** Invulnerable, no gravity. */
     private static void protect(Entity entity) {
         entity.setInvulnerable(true);
         entity.setGravity(false);
     }
 
-    /** Removes every NPC part within a few blocks of {@code at}; returns how many entities were removed. */
+    /** Removes NPC parts near {@code at}, returns how many. */
     public int removeNear(Location at) {
         List<Entity> found = new ArrayList<>();
         for (Entity entity : at.getWorld().getNearbyEntities(at, REMOVE_RADIUS, REMOVE_RADIUS, REMOVE_RADIUS)) {
@@ -131,20 +127,20 @@ public final class BountyBoardNpc implements Listener {
     public void onInteract(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof Interaction box) || !isNpcPart(box)) return;
         event.setCancelled(true);
-        // The event fires once per hand; only the main hand opens it.
+        // fires per hand, main hand only
         if (event.getHand() != EquipmentSlot.HAND) return;
 
         Player player = event.getPlayer();
         menu.open(player);
     }
 
-    /** The NPC can't be hurt or killed: every kind of damage is cancelled, whoever or whatever deals it. */
+    /** Cancel all damage to the NPC. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDamage(EntityDamageEvent event) {
         if (isNpcPart(event.getEntity())) event.setCancelled(true);
     }
 
-    /** Hits by a player or a projectile (the damage event above is cancelled too; this stops it earlier). */
+    /** Player and projectile hits. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onHit(EntityDamageByEntityEvent event) {
         if (isNpcPart(event.getEntity())) event.setCancelled(true);

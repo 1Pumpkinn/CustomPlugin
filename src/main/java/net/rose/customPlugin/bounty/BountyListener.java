@@ -13,7 +13,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Pays a bounty to whoever kills the wanted player, and reminds players of theirs when they join. */
+/** Pays the bounty to the killer, reminds players about theirs on join. */
 public final class BountyListener implements Listener {
 
     private final JavaPlugin plugin;
@@ -30,14 +30,14 @@ public final class BountyListener implements Listener {
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim) || bounties.get(victim.getUniqueId()) == null) return;
 
-        // The same rule as kill token drops: killing someone with no armor on pays nothing.
+        // same rule as kill token drops
         if (plugin.getConfig().getBoolean("bounty.require-armor", true) && Armor.isNaked(victim)) {
-            killer.sendMessage(Component.text(victim.getName() + " wore no armor, so their bounty stays.", NamedTextColor.RED));
+            killer.sendMessage(Component.text(victim.getName() + " wasn't wearing armor, no bounty paid.", NamedTextColor.RED));
             return;
         }
-        // Stops friends from killing each other to cash in.
+        // trusted players can't farm each other
         if (!plugin.getConfig().getBoolean("bounty.trusted-can-claim", false) && TrustManager.protects(killer, victim)) {
-            killer.sendMessage(Component.text("You and " + victim.getName() + " trust each other, so their bounty stays.",
+            killer.sendMessage(Component.text("You trust " + victim.getName() + ", no bounty paid.",
                     NamedTextColor.RED));
             return;
         }
@@ -50,7 +50,7 @@ public final class BountyListener implements Listener {
         if (plugin.getConfig().getBoolean("bounty.broadcast", true)) plugin.getServer().broadcast(message);
         else killer.sendMessage(message);
         if (bounties.owedTo(killer.getUniqueId()) > 0) {
-            killer.sendMessage(Component.text("Some tokens didn't fit. Collect them at the Bounty Board.", NamedTextColor.YELLOW));
+            killer.sendMessage(Component.text("Your inventory was full, collect the rest at the Bounty Board.", NamedTextColor.YELLOW));
         }
     }
 

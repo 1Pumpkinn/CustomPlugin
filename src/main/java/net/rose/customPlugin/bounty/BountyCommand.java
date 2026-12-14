@@ -13,10 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * /bountyboard spawn | remove | list | clear &lt;player&gt;: admin tools. Players use the board itself; clearing a
- * bounty gives everyone who put tokens on it their own back. Needs customplugin.bounty.admin.
- */
+/** /bountyboard spawn|remove|list|clear <player>. Needs customplugin.bounty.admin. */
 public final class BountyCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "customplugin.bounty.admin";
@@ -42,12 +39,12 @@ public final class BountyCommand implements CommandExecutor, TabCompleter {
                     send(sender, "Only a player can do that.", NamedTextColor.RED);
                 } else if (action.equals("spawn")) {
                     Location feet = player.getLocation();
-                    board.spawn(feet, feet.getYaw() + 180f); // facing whoever placed it
+                    board.spawn(feet, feet.getYaw() + 180f); // faces the player
                     send(sender, "Placed the Bounty Board.", NamedTextColor.GREEN);
                 } else if (board.removeNear(player.getLocation()) == 0) {
                     send(sender, "No Bounty Board within 6 blocks.", NamedTextColor.RED);
                 } else {
-                    send(sender, "Removed the Bounty Board. Bounties are kept.", NamedTextColor.GREEN);
+                    send(sender, "Removed the Bounty Board.", NamedTextColor.GREEN);
                 }
             }
             case "list" -> {
