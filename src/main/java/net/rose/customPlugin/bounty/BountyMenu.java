@@ -98,7 +98,7 @@ public final class BountyMenu implements Listener {
         paging(screen, page, list.size(), next -> openBoard(player, next));
         pageLabel(screen, page, list.size());
         screen.button(49, icon(Material.WRITABLE_BOOK, "Place a bounty", NamedTextColor.GREEN,
-                line("You have " + bounties.tokensOf(player) + " Kill Tokens", NamedTextColor.GRAY)),
+                        line("You have " + bounties.tokensOf(player) + " Kill Tokens", NamedTextColor.GRAY)),
                 () -> openPlayers(player, 0));
         int owed = bounties.owedTo(player.getUniqueId());
         if (owed > 0) {
@@ -151,7 +151,7 @@ public final class BountyMenu implements Listener {
         Screen screen = screen(27, "Bounty on " + name);
 
         int[] slots = {9, 10, 11, 15, 16, 17};
-        int[] steps = {-32, -8, -1, 1, 8, 32};
+        int[] steps = {-32, -10, -1, 1, 10, 32};
         for (int i = 0; i < slots.length; i++) {
             int step = steps[i];
             Material pane = step < 0 ? Material.RED_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
@@ -258,7 +258,6 @@ public final class BountyMenu implements Listener {
         } else {
             screen.inventory.setItem(53, icon(Material.GRAY_STAINED_GLASS_PANE, "No next page", NamedTextColor.DARK_GRAY));
         }
-    }
     }
 
     /** Shows "Page x/y" in the bottom row. */
