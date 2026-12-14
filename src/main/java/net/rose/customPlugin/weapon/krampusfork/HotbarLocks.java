@@ -1,7 +1,5 @@
 package net.rose.customPlugin.weapon.krampusfork;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
 import org.bukkit.Material;
 import org.bukkit.entity.Mannequin;
@@ -19,10 +17,13 @@ import java.util.UUID;
 /**
  * The hotbar slot the Krampus Fork has locked on each player (at most one per player). A lock follows the slot, not
  * the item, and ends by itself after its time, when the player dies or leaves, or when the plugin shuts down.
+ * <p>
+ * The lock is shown as the vanilla item cooldown (the same grey sweep a shield gets after being disabled) on the
+ * locked item in the hotbar, so there is no action bar message.
  */
 final class HotbarLocks {
 
-    private record Lock(int slot, long until, BukkitTask expiry) {
+    private record Lock(int slot, Material material, long until, BukkitTask expiry) {
     }
 
     private final JavaPlugin plugin;
@@ -36,18 +37,24 @@ final class HotbarLocks {
     void lock(Player player, int slot, int seconds) {
         UUID id = player.getUniqueId();
         Lock old = locks.remove(id);
-        if (old != null) old.expiry().cancel();
-
-        BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (locks.remove(id) == null || !player.isOnline()) return;
-            player.sendActionBar(Component.text("Your item is usable again", NamedTextColor.GREEN));
-        }, seconds * 20L);
-        locks.put(id, new Lock(slot, System.currentTimeMillis() + seconds * 1000L, expiry));
+        if (old != null) {
+            old.expiry().cancel();
+            player.setCooldown(old.material(), 0);
+        }
 
         ItemStack item = player.getInventory().getItem(slot);
-        Component name = item == null ? Component.text("item") : item.effectiveName();
-        player.sendActionBar(Component.text("Krampus locked your ", NamedTextColor.RED)
-                .append(name).append(Component.text(" for " + seconds + "s", NamedTextColor.RED)));
+        if (item == null || item.getType().isAir()) return;
+        Material material = item.getType();
+
+        BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            Lock expired = locks.remove(id);
+            if (expired == null || !player.isOnline()) return;
+            player.setCooldown(expired.material(), 0);
+        }, seconds * 20L);
+        locks.put(id, new Lock(slot, material, System.currentTimeMillis() + seconds * 1000L, expiry));
+
+        // The cooldown overlay on the item in the hotbar is the only indicator of the lock.
+        player.setCooldown(material, seconds * 20);
         player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
     }
 
@@ -110,21 +117,31 @@ final class HotbarLocks {
         return isLocked(player, player.getInventory().getHeldItemSlot());
     }
 
-    /** Tells the player why nothing happened. */
+    /**
+     * Called when the player tries to use the locked item. There is no message: the cooldown overlay in the hotbar
+     * already shows the lock, so this only re-applies it in case something (another plugin, a client desync) cleared it.
+     */
     void denied(Player player) {
         Lock lock = locks.get(player.getUniqueId());
         if (lock == null) return;
-        long seconds = Math.max(1, (lock.until() - System.currentTimeMillis() + 999) / 1000);
-        player.sendActionBar(Component.text("This item is locked for " + seconds + "s", NamedTextColor.RED));
+        int remaining = (int) Math.max(1, (lock.until() - System.currentTimeMillis()) / 50);
+        if (player.getCooldown(lock.material()) <= 0) player.setCooldown(lock.material(), remaining);
     }
 
     void clear(Player player) {
         Lock lock = locks.remove(player.getUniqueId());
-        if (lock != null) lock.expiry().cancel();
+        if (lock == null) return;
+        lock.expiry().cancel();
+        player.setCooldown(lock.material(), 0);
     }
 
     void shutdown() {
-        for (Lock lock : locks.values()) lock.expiry().cancel();
+        for (Map.Entry<UUID, Lock> entry : locks.entrySet()) {
+            Lock lock = entry.getValue();
+            lock.expiry().cancel();
+            Player player = plugin.getServer().getPlayer(entry.getKey());
+            if (player != null) player.setCooldown(lock.material(), 0);
+        }
         locks.clear();
         for (UUID id : new java.util.ArrayList<>(handLocks.keySet())) returnHand(id); // mannequins get their item back
     }
