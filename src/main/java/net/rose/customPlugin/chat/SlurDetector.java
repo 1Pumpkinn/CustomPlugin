@@ -2,6 +2,7 @@ package net.rose.customPlugin.chat;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -13,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * Finds listed words in a chat message, even when they are disguised. Pure Java (no Bukkit), so it can be tested alone.
  *
- * <p>Every word of the message is checked in four ways:
+ * <p>Every word of the message is checked in five ways:
  * <ol>
  *   <li><b>Cleaned:</b> lower case, accents and zero-width characters removed, common look-alikes turned back into
  *       letters (1 / ! -&gt; i, 3 -&gt; e, 4 / @ -&gt; a, 0 -&gt; o, $ / 5 -&gt; s, 7 / + -&gt; t), everything else that is not
@@ -26,6 +27,8 @@ import java.util.regex.Pattern;
  *   <li><b>Respelled:</b> a common alternate ending ({@code -ur}, {@code -uh}, {@code -ie}...), a dropped first vowel,
  *       {@code q} typed for {@code g} or {@code ph} for {@code f}. Only for words (not whole words) of 5 letters or
  *       more. These are worked out from the listed word, so they don't have to be listed.</li>
+ *   <li><b>Split:</b> a listed word broken into up to 4 chunks ({@code abc def}), or sent over several short messages.
+ *       The chunks have to spell the word exactly, so this never matches part of a longer word.</li>
  * </ol>
  * Punctuation around a word ({@code retard!!}, {@code *retard*}) is ignored for both checks.
  *
@@ -58,6 +61,11 @@ public final class SlurDetector {
     private record Respelling(String original, Pattern pattern) {
     }
 
+    private final List<Respelling> splittable = new ArrayList<>();
+
+    private static final int MAX_PIECES = 4;
+    private static final int MAX_FRAGMENT_LENGTH = 4;
+
     private static final int MIN_SWAP_LENGTH = 5;
     private static final int MIN_RESPELL_LENGTH = 5;
     private static final int MIN_SPELLING_LENGTH = 4;
@@ -71,12 +79,20 @@ public final class SlurDetector {
                     + "aeiok"
                     + "abcdefghijklmnoprstuvwyz";
 
-    public SlurDetector(Collection<String> words, Collection<String> wholeWords, Collection<String> allowed) {
+    public SlurDetector(Collection<String> words, Collection<String> wholeWords, Collection<String> allowed,
+                        Collection<String> splitExempt) {
         for (String word : words) addTerm(this.words, word);
         for (String word : wholeWords) addTerm(this.wholeWords, word);
         for (Term term : this.words) addSwaps(swappedWords, term);
         for (Term term : this.wholeWords) addSwaps(swappedWholeWords, term);
         for (Term term : this.words) addRespellings(term);
+        Set<String> exempt = new HashSet<>();
+        for (String word : splitExempt) exempt.add(clean(word));
+        for (Term term : this.words) {
+            if (term.raw().length() >= MIN_RESPELL_LENGTH && !exempt.contains(term.raw())) {
+                splittable.add(new Respelling(term.original(), stretchable(term.raw())));
+            }
+        }
         for (String word : allowed) {
             String letters = lettersOnly(word);
             if (!letters.isEmpty()) this.allowed.add(letters);
@@ -164,7 +180,53 @@ public final class SlurDetector {
             Match match = checkToken(token);
             if (match != null) return match;
         }
-        return checkRun(run, runLetters);
+        Match fromRun = checkRun(run, runLetters);
+        return fromRun != null ? fromRun : checkChunks(tokens);
+    }
+
+    /** A short single word, which could be one piece of a word sent over several messages. */
+    public static boolean isFragment(String message) {
+        String trimmed = message.trim();
+        if (trimmed.chars().anyMatch(Character::isWhitespace)) return false;
+        int length = clean(trimEdges(trimmed)).length();
+        return length > 0 && length <= MAX_FRAGMENT_LENGTH;
+    }
+
+    /** Do the latest messages, ending with the last one, spell a listed word together? Oldest first. */
+    public Match findAcross(List<String> fragments) {
+        for (int start = 0; start + 1 < fragments.size(); start++) {
+            List<String> pieces = fragments.subList(start, fragments.size());
+            StringBuilder joined = new StringBuilder();
+            for (String piece : pieces) joined.append(clean(trimEdges(piece.trim())));
+            String original = spelledBy(joined.toString());
+            if (original != null) return new Match(original, String.join(" + ", pieces));
+        }
+        return null;
+    }
+
+    private Match checkChunks(String[] tokens) {
+        for (int start = 0; start < tokens.length; start++) {
+            StringBuilder joined = new StringBuilder();
+            for (int end = start; end < tokens.length && end - start < MAX_PIECES; end++) {
+                String piece = clean(trimEdges(tokens[end]));
+                if (piece.isEmpty()) break;
+                joined.append(piece);
+                if (end == start) continue;
+                String original = spelledBy(joined.toString());
+                if (original != null) {
+                    return new Match(original, String.join(" ", Arrays.copyOfRange(tokens, start, end + 1)));
+                }
+            }
+        }
+        return null;
+    }
+
+    private String spelledBy(String letters) {
+        if (allowed.contains(letters)) return null;
+        for (Respelling term : splittable) {
+            if (term.pattern().matcher(letters).matches()) return term.original();
+        }
+        return null;
     }
 
     private Match checkRun(List<String> run, StringBuilder letters) {

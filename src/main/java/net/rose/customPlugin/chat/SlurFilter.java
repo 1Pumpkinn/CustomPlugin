@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,12 +50,18 @@ public final class SlurFilter implements Listener {
     private final JavaPlugin plugin;
     private final ArrayDeque<String> recentChat = new ArrayDeque<>();
     private final Set<UUID> handling = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, List<Fragment>> fragments = new ConcurrentHashMap<>();
+    private static final int MAX_FRAGMENTS = 8;
+
+    private record Fragment(String text, long sentAt) {
+    }
 
     // The detector is rebuilt when the lists in the config change (e.g. after /customplugin reload).
     private SlurDetector detector;
     private List<String> lastWords = List.of();
     private List<String> lastWhole = List.of();
     private List<String> lastAllowed = List.of();
+    private List<String> lastExempt = List.of();
 
     public SlurFilter(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -93,6 +100,7 @@ public final class SlurFilter implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         handling.remove(event.getPlayer().getUniqueId());
+        fragments.remove(event.getPlayer().getUniqueId());
     }
 
     // ---- detection and punishment ------------------------------------------------------------------------------
@@ -101,6 +109,7 @@ public final class SlurFilter implements Listener {
     private boolean check(Player player, String text, String source) {
         if (player.hasPermission(BYPASS)) return false;
         SlurDetector.Match match = detector().find(text);
+        if (match == null && source.equals("chat")) match = checkFragments(player.getUniqueId(), text);
         if (match == null) return false;
         String term = match.term();
         String used = match.used();
@@ -138,6 +147,29 @@ public final class SlurFilter implements Listener {
             handling.remove(uuid);
         }
         return true;
+    }
+
+    /** Catches a word sent in pieces. Any longer message, or a long enough pause, starts over. */
+    private SlurDetector.Match checkFragments(UUID uuid, String text) {
+        long window = plugin.getConfig().getLong(PATH + "split-message-seconds", 20) * 1000L;
+        if (window <= 0 || !SlurDetector.isFragment(text)) {
+            fragments.remove(uuid);
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        SlurDetector current = detector();
+        SlurDetector.Match[] found = new SlurDetector.Match[1];
+        fragments.compute(uuid, (id, old) -> {
+            List<Fragment> recent = new ArrayList<>();
+            if (old != null) {
+                for (Fragment fragment : old) if (now - fragment.sentAt() <= window) recent.add(fragment);
+            }
+            recent.add(new Fragment(text, now));
+            while (recent.size() > MAX_FRAGMENTS) recent.remove(0);
+            found[0] = current.findAcross(recent.stream().map(Fragment::text).toList());
+            return found[0] == null ? recent : null;
+        });
+        return found[0];
     }
 
     private void punish(UUID uuid, String name, String term, String used, String source, String command, String duration) {
@@ -245,8 +277,11 @@ public final class SlurFilter implements Listener {
         List<String> words = config.getStringList(PATH + "words");
         List<String> whole = config.getStringList(PATH + "whole-words");
         List<String> allowed = config.getStringList(PATH + "allowed-words");
-        if (detector == null || !words.equals(lastWords) || !whole.equals(lastWhole) || !allowed.equals(lastAllowed)) {
-            detector = new SlurDetector(words, whole, allowed);
+        List<String> exempt = config.getStringList(PATH + "split-exempt-words");
+        if (detector == null || !words.equals(lastWords) || !whole.equals(lastWhole) || !allowed.equals(lastAllowed)
+                || !exempt.equals(lastExempt)) {
+            detector = new SlurDetector(words, whole, allowed, exempt);
+            lastExempt = exempt;
             lastWords = words;
             lastWhole = whole;
             lastAllowed = allowed;
