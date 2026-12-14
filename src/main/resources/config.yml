@@ -67,10 +67,10 @@ bounty:
   # Whether players who /trust each other can claim each other's bounty (off stops friends cashing in).
   trusted-can-claim: false
   npc:
-    # Overall size of the board (1.7 is about 2.5 blocks tall). Changes apply to boards placed afterwards.
-    size: 1.7
-    # Extra width only (1 = the model's own shape, 1.25 = a quarter wider).
-    width-stretch: 1.25
+    # Overall size of the board (1.85 is about 2.7 blocks tall). Changes apply to boards placed afterwards.
+    size: 1.85
+    # Extra width only (1 = the model's own shape, 1.15 = 15% wider).
+    width-stretch: 1.15
     label: "&6&lBounty Board"
     # Blocks between the top of the board and its name.
     label-gap: 0.3

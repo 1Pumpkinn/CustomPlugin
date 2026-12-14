@@ -60,9 +60,9 @@ public final class BountyBoardNpc implements Listener {
 
     /** Places the NPC with its feet at {@code feet}, turned to look toward {@code yaw}. */
     public void spawn(Location feet, float yaw) {
-        double scale = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.size", 1.7));
+        double scale = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.size", 1.85));
         // Extra stretch from side to side only, so the board is wider without getting taller (1 = not stretched).
-        double stretch = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.width-stretch", 1.25));
+        double stretch = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.width-stretch", 1.15));
         double height = MODEL_HEIGHT * scale;
         double labelGap = plugin.getConfig().getDouble("bounty.npc.label-gap", 0.3);
 
