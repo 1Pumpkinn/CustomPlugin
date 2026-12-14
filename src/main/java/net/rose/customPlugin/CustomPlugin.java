@@ -1,5 +1,7 @@
 package net.rose.customPlugin;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.bounty.BountyBoardNpc;
 import net.rose.customPlugin.bounty.BountyCommand;
 import net.rose.customPlugin.bounty.BountyListener;
@@ -519,6 +521,14 @@ public final class CustomPlugin extends JavaPlugin {
         // Bounties: kill tokens on a player's head, paid to whoever kills them. Opened by the Bounty Board NPC.
         BountyManager bounties = new BountyManager(this, killToken);
         getServer().getPluginManager().registerEvents(new BountyListener(this, bounties), this);
+        // Bounties nobody has added to for bounty.expire-days days end, and everyone gets their own tokens back.
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            for (BountyManager.Bounty gone : bounties.expireOld()) {
+                Component notice = Component.text("The " + gone.total() + " Kill Token bounty on " + gone.name()
+                        + " expired. Tokens were returned.", NamedTextColor.YELLOW);
+                if (getConfig().getBoolean("bounty.broadcast", true)) getServer().broadcast(notice);
+            }
+        }, 200L, 1200L);
         BountyMenu bountyMenu = new BountyMenu(this, bounties, combat);
         getServer().getPluginManager().registerEvents(bountyMenu, this);
         BountyBoardNpc bountyBoard = new BountyBoardNpc(this, bountyMenu);

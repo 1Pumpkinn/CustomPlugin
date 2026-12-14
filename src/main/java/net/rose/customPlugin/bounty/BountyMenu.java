@@ -35,6 +35,7 @@ import java.util.UUID;
 public final class BountyMenu implements Listener {
 
     private static final int PAGE_SIZE = 45;
+    private static final String OWN_BOUNTY_MESSAGE = "You can't add to the bounty on your own head.";
 
     /** Marks an inventory as one of this menu's screens and holds its buttons. */
     private static final class Screen implements InventoryHolder {
@@ -78,19 +79,24 @@ public final class BountyMenu implements Listener {
             boolean own = bounty.target().equals(player.getUniqueId());
             List<Component> lore = new ArrayList<>();
             lore.add(line("Bounty: " + bounty.total() + " Kill Tokens", NamedTextColor.GOLD));
-            int mine = bounty.contributionOf(player.getUniqueId());
-            if (mine > 0) lore.add(line("You put in " + mine, NamedTextColor.GRAY));
             lore.add(line(Bukkit.getPlayer(bounty.target()) != null ? "Online" : "Offline", NamedTextColor.DARK_GRAY));
+            long left = bounties.remainingMillis(bounty);
+            if (left >= 0) {
+                lore.add(line("Expires in " + duration(left) + " unless someone adds to it",
+                        left < 86_400_000L ? NamedTextColor.RED : NamedTextColor.GRAY));
+            }
             lore.add(Component.empty());
             lore.add(own ? line("This one is on you", NamedTextColor.RED) : line("Click to add to it", NamedTextColor.GREEN));
-            screen.button(slot, head(bounty.target(), bounty.name(), lore), own ? () -> {
-            } : () -> openAmount(player, bounty.target(), bounty.name(), bounties.minimum()));
+            screen.button(slot, head(bounty.target(), bounty.name(), lore), own
+                    ? () -> fail(player, OWN_BOUNTY_MESSAGE)
+                    : () -> openAmount(player, bounty.target(), bounty.name(), bounties.minimum()));
         }
         if (list.isEmpty()) {
             screen.inventory.setItem(22, icon(Material.PAPER, "No bounties yet", NamedTextColor.GRAY));
         }
 
         paging(screen, page, list.size(), next -> openBoard(player, next));
+        pageLabel(screen, page, list.size());
         screen.button(49, icon(Material.WRITABLE_BOOK, "Place a bounty", NamedTextColor.GREEN,
                 line("You have " + bounties.tokensOf(player) + " Kill Tokens", NamedTextColor.GRAY)),
                 () -> openPlayers(player, 0));
@@ -127,11 +133,17 @@ public final class BountyMenu implements Listener {
         }
 
         paging(screen, page, others.size(), next -> openPlayers(player, next));
+        pageLabel(screen, page, others.size());
         screen.button(49, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), () -> openBoard(player, 0));
         player.openInventory(screen.inventory);
     }
 
     private void openAmount(Player player, UUID target, String name, int requested) {
+        if (player.getUniqueId().equals(target)) {
+            fail(player, OWN_BOUNTY_MESSAGE);
+            openBoard(player, 0);
+            return;
+        }
         int have = bounties.tokensOf(player);
         int min = bounties.minimum();
         int amount = Math.max(min, Math.min(requested, Math.max(min, have)));
@@ -146,9 +158,13 @@ public final class BountyMenu implements Listener {
             screen.button(slots[i], icon(pane, (step > 0 ? "+" : "") + step, step < 0 ? NamedTextColor.RED : NamedTextColor.GREEN),
                     () -> openAmount(player, target, name, amount + step));
         }
-        screen.inventory.setItem(13, head(target, name, List.of(
+        List<Component> info = new ArrayList<>(List.of(
                 line("Adding: " + amount + " Kill Tokens", NamedTextColor.GOLD),
-                line("You have " + have, NamedTextColor.GRAY))));
+                line("You have " + have, NamedTextColor.GRAY)));
+        if (bounties.expireDays() > 0) {
+            info.add(line("Resets the bounty's timer to " + bounties.expireDays() + " days", NamedTextColor.DARK_GRAY));
+        }
+        screen.inventory.setItem(13, head(target, name, info));
         screen.button(18, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), () -> openBoard(player, 0));
         screen.button(22, affordable
                         ? icon(Material.EMERALD_BLOCK, "Place " + amount + " Kill Tokens", NamedTextColor.GREEN,
@@ -162,6 +178,11 @@ public final class BountyMenu implements Listener {
         // Otherwise a player about to die could empty their tokens into the board so the killer gets none.
         if (combat.isInCombat(player) && !player.hasPermission(CombatListener.BYPASS_PERMISSION)) {
             fail(player, "You can't place bounties while in combat.");
+            return;
+        }
+        if (player.getUniqueId().equals(target)) {
+            fail(player, OWN_BOUNTY_MESSAGE);
+            openBoard(player, 0);
             return;
         }
         if (!bounties.place(player, target, name, amount)) {
@@ -225,13 +246,33 @@ public final class BountyMenu implements Listener {
         return screen;
     }
 
+    /** Previous/Next buttons are always drawn (greyed out when there is no such page) so paging is easy to spot. */
     private static void paging(Screen screen, int page, int entries, PageOpener opener) {
         if (page > 0) {
             screen.button(45, icon(Material.ARROW, "Previous page", NamedTextColor.YELLOW), () -> opener.open(page - 1));
+        } else {
+            screen.inventory.setItem(45, icon(Material.GRAY_STAINED_GLASS_PANE, "No previous page", NamedTextColor.DARK_GRAY));
         }
         if ((page + 1) * PAGE_SIZE < entries) {
             screen.button(53, icon(Material.ARROW, "Next page", NamedTextColor.YELLOW), () -> opener.open(page + 1));
+        } else {
+            screen.inventory.setItem(53, icon(Material.GRAY_STAINED_GLASS_PANE, "No next page", NamedTextColor.DARK_GRAY));
         }
+    }
+    }
+
+    /** Shows "Page x/y" in the bottom row. */
+    private static void pageLabel(Screen screen, int page, int entries) {
+        int pages = (Math.max(entries, 1) - 1) / PAGE_SIZE + 1;
+        screen.inventory.setItem(48, icon(Material.OAK_SIGN, "Page " + (page + 1) + "/" + pages, NamedTextColor.GRAY));
+    }
+
+    private static String duration(long millis) {
+        long minutes = Math.max(1, millis / 60_000L);
+        long days = minutes / 1440, hours = (minutes % 1440) / 60;
+        if (days > 0) return days + "d " + hours + "h";
+        if (hours > 0) return hours + "h " + (minutes % 60) + "m";
+        return minutes + "m";
     }
 
     private static int clampPage(int page, int entries) {

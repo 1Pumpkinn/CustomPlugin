@@ -64,6 +64,9 @@ bounty:
   broadcast: true
   # A kill only pays out if the victim wore at least one armor piece (the same rule as kill token drops).
   require-armor: true
+  # Days a bounty lasts. Anyone adding tokens (except the wanted player) restarts the clock; when it runs out the
+  # bounty ends and every placer gets their own tokens back. 0 turns expiry off.
+  expire-days: 7
   # Whether players who /trust each other can claim each other's bounty (off stops friends cashing in).
   trusted-can-claim: false
   npc:

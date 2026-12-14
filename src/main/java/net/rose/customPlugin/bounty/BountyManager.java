@@ -32,10 +32,13 @@ public final class BountyManager {
         private final UUID target;
         private String name;
         private final Map<UUID, Integer> contributions = new LinkedHashMap<>();
+        /** When tokens were last added (epoch millis). Every addition restarts the expiry clock. */
+        private long updated;
 
-        private Bounty(UUID target, String name) {
+        private Bounty(UUID target, String name, long updated) {
             this.target = target;
             this.name = name;
+            this.updated = updated;
         }
 
         public UUID target() {
@@ -48,6 +51,10 @@ public final class BountyManager {
 
         public int total() {
             return contributions.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        public long updated() {
+            return updated;
         }
 
         public int contributionOf(UUID placer) {
@@ -70,6 +77,35 @@ public final class BountyManager {
         load();
     }
 
+    /** Days a bounty lasts without anyone adding to it; 0 or less turns expiry off. */
+    public int expireDays() {
+        return plugin.getConfig().getInt("bounty.expire-days", 7);
+    }
+
+    /** Milliseconds until the bounty expires, or -1 if bounties never expire. */
+    public long remainingMillis(Bounty bounty) {
+        int days = expireDays();
+        if (days <= 0) return -1;
+        return Math.max(0, bounty.updated + days * 86_400_000L - System.currentTimeMillis());
+    }
+
+    /**
+     * Removes every bounty nobody has added to for {@link #expireDays()} days and gives each placer their own tokens
+     * back (waiting at the Bounty Board if they can't take them yet). Returns the bounties that expired.
+     */
+    public List<Bounty> expireOld() {
+        List<Bounty> expired = new ArrayList<>();
+        if (expireDays() <= 0) return expired;
+        for (Bounty bounty : new ArrayList<>(bounties.values())) {
+            if (remainingMillis(bounty) == 0) {
+                Bounty removed = bounties.get(bounty.target);
+                refund(bounty.target);
+                if (removed != null) expired.add(removed);
+            }
+        }
+        return expired;
+    }
+
     public int minimum() {
         return Math.max(1, plugin.getConfig().getInt("bounty.minimum", 1));
     }
@@ -89,13 +125,18 @@ public final class BountyManager {
         return killToken.count(player.getInventory());
     }
 
-    /** Takes the tokens from the placer and puts them on the target. False (nothing taken) if that isn't allowed. */
+    /**
+     * Takes the tokens from the placer and puts them on the target. Anyone but the target can add to an existing
+     * bounty; the wanted player can never add to their own. False (nothing taken) if that isn't allowed.
+     */
     public boolean place(Player placer, UUID target, String targetName, int amount) {
         if (placer.getUniqueId().equals(target) || amount < minimum()) return false;
         if (!killToken.take(placer.getInventory(), amount)) return false;
 
-        Bounty bounty = bounties.computeIfAbsent(target, id -> new Bounty(id, targetName));
+        long now = System.currentTimeMillis();
+        Bounty bounty = bounties.computeIfAbsent(target, id -> new Bounty(id, targetName, now));
         bounty.name = targetName;
+        bounty.updated = now; // adding tokens restarts the weekly clock
         bounty.contributions.merge(placer.getUniqueId(), amount, Integer::sum);
         save();
         return true;
@@ -173,7 +214,9 @@ public final class BountyManager {
                 UUID target = parse(key);
                 ConfigurationSection from = wanted.getConfigurationSection(key + ".from");
                 if (target == null || from == null) continue;
-                Bounty bounty = new Bounty(target, wanted.getString(key + ".name", "Unknown"));
+                // Bounties saved before expiry existed start their clock now rather than expiring at once.
+                Bounty bounty = new Bounty(target, wanted.getString(key + ".name", "Unknown"),
+                        wanted.getLong(key + ".updated", System.currentTimeMillis()));
                 for (String placer : from.getKeys(false)) {
                     UUID id = parse(placer);
                     int amount = from.getInt(placer);
@@ -196,6 +239,7 @@ public final class BountyManager {
         for (Bounty bounty : bounties.values()) {
             String path = "bounties." + bounty.target;
             yaml.set(path + ".name", bounty.name);
+            yaml.set(path + ".updated", bounty.updated);
             bounty.contributions.forEach((placer, amount) -> yaml.set(path + ".from." + placer, amount));
         }
         owed.forEach((player, amount) -> yaml.set("owed." + player, amount));
