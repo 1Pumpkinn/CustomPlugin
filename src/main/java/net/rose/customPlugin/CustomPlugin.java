@@ -1,5 +1,10 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.bounty.BountyBoardNpc;
+import net.rose.customPlugin.bounty.BountyCommand;
+import net.rose.customPlugin.bounty.BountyListener;
+import net.rose.customPlugin.bounty.BountyManager;
+import net.rose.customPlugin.bounty.BountyMenu;
 import net.rose.customPlugin.chat.SlurFilter;
 import net.rose.customPlugin.contracts.ContractAdminCommand;
 import net.rose.customPlugin.contracts.ContractCommand;
@@ -509,6 +514,20 @@ public final class CustomPlugin extends JavaPlugin {
             EventTicketCommand ticketExecutor = new EventTicketCommand(eventTicket, eventManager);
             eventTicketCommand.setExecutor(ticketExecutor);
             eventTicketCommand.setTabCompleter(ticketExecutor);
+        }
+
+        // Bounties: kill tokens on a player's head, paid to whoever kills them. Opened by the Bounty Board NPC.
+        BountyManager bounties = new BountyManager(this, killToken);
+        getServer().getPluginManager().registerEvents(new BountyListener(this, bounties), this);
+        BountyMenu bountyMenu = new BountyMenu(this, bounties, combat);
+        getServer().getPluginManager().registerEvents(bountyMenu, this);
+        BountyBoardNpc bountyBoard = new BountyBoardNpc(this, bountyMenu);
+        getServer().getPluginManager().registerEvents(bountyBoard, this);
+        PluginCommand bountyCommand = getCommand("bountyboard");
+        if (bountyCommand != null) {
+            BountyCommand bountyExecutor = new BountyCommand(bountyBoard, bounties);
+            bountyCommand.setExecutor(bountyExecutor);
+            bountyCommand.setTabCompleter(bountyExecutor);
         }
 
         // Kill effects: played where a player dies to another player, for killers with the effect's permission.

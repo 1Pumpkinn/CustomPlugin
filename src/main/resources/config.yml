@@ -1,5 +1,5 @@
 # CustomPlugin settings are split over several files in this folder, one per topic:
-#   config.yml    this file: resource pack, dropped-item beacon, kill effects, leaderboard
+#   config.yml    this file: resource pack, dropped-item beacon, kill effects, bounties, leaderboard
 #   weapons.yml   every weapon's tier / price / points, the weapon point limit, fishing drops
 #   shop.yml      kill token prices per tier, Shopkeepers hook
 #   combat.yml    combat tag and the spawn zone
@@ -54,6 +54,26 @@ config-version: 4
 # with /killeffect preview <name>.
 kill-effects:
   enabled: true
+
+# Bounty Board: players put kill tokens on someone's head, and whoever kills that player gets them all. Place the
+# board with /bountyboard spawn; right-clicking it opens the menu. Bounties are kept in bounties.yml.
+bounty:
+  # Fewest kill tokens that can be put on a head at once.
+  minimum: 1
+  # Announce new and claimed bounties to the whole server.
+  broadcast: true
+  # A kill only pays out if the victim wore at least one armor piece (the same rule as kill token drops).
+  require-armor: true
+  # Whether players who /trust each other can claim each other's bounty (off stops friends cashing in).
+  trusted-can-claim: false
+  npc:
+    # Overall size of the board (1.7 is about 2.5 blocks tall). Changes apply to boards placed afterwards.
+    size: 1.7
+    # Extra width only (1 = the model's own shape, 1.25 = a quarter wider).
+    width-stretch: 1.25
+    label: "&6&lBounty Board"
+    # Blocks between the top of the board and its name.
+    label-gap: 0.3
 
 # Warps: /warp <name> teleports you to a saved warp after a countdown, during which you can't move. Admins save warps
 # with /warp set <name> (where they stand) and remove them with /warp delete <name>; they are kept in warps.yml.

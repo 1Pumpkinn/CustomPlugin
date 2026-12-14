@@ -72,6 +72,11 @@ commands:
     usage: /adventnpc <spawn|remove|reset <player> [day]>
     permission: customplugin.advent.admin
 
+  bountyboard:
+    description: Place or remove the Bounty Board NPC, or cancel a bounty and refund it
+    usage: /bountyboard <spawn|remove|list|clear <player>>
+    permission: customplugin.bounty.admin
+
   contracts:
     description: Open the daily contracts (only the Contracts NPC can run it for a player, or the console with /contracts <player>)
     usage: /contracts <player>
@@ -182,6 +187,9 @@ permissions:
     default: true
   customplugin.advent.admin:
     description: Allows /adventnpc (place or remove the NPC, reset doors)
+    default: op
+  customplugin.bounty.admin:
+    description: Allows /bountyboard
     default: op
   customplugin.contracts:
     description: "Allows /contracts. Typing it in chat is always blocked, but an NPC can still run it for the player"
