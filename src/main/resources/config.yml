@@ -135,9 +135,14 @@ anti-slur:
 
 # Floating leaderboard menu. Place one with /leaderboard spawn; every player browses it on their own (click the
 # "Leaderboard" line to switch between kills, playtime and deaths, and the page lines to move through the ranks).
+# Move it with /lb center, /lb movehere or /lb move <x> <y> <z> [id] (~ works). Add the id from /lb list when
+# there are several boards and you are not standing next to the one you mean.
 leaderboard:
   # Size of the menu, 1 = normal. Applies after /leaderboard refresh.
   scale: 1.0
+  # How many blocks the whole menu floats above the spot it was placed at, so the buttons at the bottom aren't on the
+  # ground. 0 = bottom button on the floor. Applies after /leaderboard refresh.
+  height-offset: 1.2
   # How often the numbers are re-read, in seconds (5 or more).
   refresh-seconds: 30
   # How many ranks can be paged through (10 per page).

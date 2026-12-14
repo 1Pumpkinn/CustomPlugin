@@ -108,6 +108,11 @@ public final class LeaderboardManager implements Listener {
         return Math.max(0.2, plugin.getConfig().getDouble("leaderboard.scale", 1.0));
     }
 
+    /** How far the whole board floats above its saved spot, so the buttons aren't down in the grass. */
+    private double lift() {
+        return Math.max(0, plugin.getConfig().getDouble("leaderboard.height-offset", 1.2));
+    }
+
     private int refreshSeconds() {
         return Math.max(5, plugin.getConfig().getInt("leaderboard.refresh-seconds", 30));
     }
@@ -188,7 +193,7 @@ public final class LeaderboardManager implements Listener {
         double bestDistance = REACH * REACH;
         for (Board board : boards) {
             if (!board.base().getWorld().equals(at.getWorld())) continue;
-            double distance = board.base().clone().add(0, HEIGHT * scale() / 2, 0).distanceSquared(at);
+            double distance = board.base().clone().add(0, lift() + HEIGHT * scale() / 2, 0).distanceSquared(at);
             if (distance <= bestDistance) {
                 bestDistance = distance;
                 best = board;
@@ -215,6 +220,60 @@ public final class LeaderboardManager implements Listener {
         board.base().setYaw(board.base().getYaw() + 180f);
         save();
         return true;
+    }
+
+    /**
+     * Picks the board a command means: the one with {@code id} if given, else the only board if there is just one,
+     * else the closest one to {@code near} (within 12 blocks). Null when nothing fits.
+     */
+    private Board select(Integer id, Location near) {
+        if (id != null) {
+            for (Board board : boards) {
+                if (board.id() == id) return board;
+            }
+            return null;
+        }
+        if (boards.size() == 1) return boards.get(0);
+        return near == null ? null : nearest(near);
+    }
+
+    /** Snaps a board to the middle of the block it stands on and to the nearest compass direction. Returns its id, or -1. */
+    public int center(Integer id, Location near) {
+        Board board = select(id, near);
+        if (board == null) return -1;
+        despawnAll();
+        Location base = board.base();
+        base.setX(Math.floor(base.getX()) + 0.5);
+        base.setZ(Math.floor(base.getZ()) + 0.5);
+        base.setYaw(Math.round(base.getYaw() / 90f) * 90f);
+        save();
+        return board.id();
+    }
+
+    /** Moves a board to {@code target} (world included), keeping the way it faces. Returns its id, or -1. */
+    public int moveTo(Integer id, Location near, Location target) {
+        Board board = select(id, near);
+        if (board == null) return -1;
+        despawnAll();
+        Location base = board.base();
+        base.setWorld(target.getWorld());
+        base.setX(target.getX());
+        base.setY(target.getY());
+        base.setZ(target.getZ());
+        save();
+        return board.id();
+    }
+
+    /** The world of the board {@code id} (or the only board), for console moves. Null when there is no such board. */
+    public World worldOf(Integer id) {
+        Board board = select(id, null);
+        return board == null ? null : board.base().getWorld();
+    }
+
+    public List<String> ids() {
+        List<String> ids = new ArrayList<>();
+        for (Board board : boards) ids.add(String.valueOf(board.id()));
+        return ids;
     }
 
     public int count() {
@@ -297,7 +356,7 @@ public final class LeaderboardManager implements Listener {
         double s = scale();
         for (int i = 0; i < LINES; i++) {
             int line = i;
-            Location at = board.base().clone().add(0, height(line) * s, 0);
+            Location at = board.base().clone().add(0, lift() + height(line) * s, 0);
             view.lines[line] = board.base().getWorld().spawn(at, TextDisplay.class, display -> {
                 display.setVisibleByDefault(false);
                 display.setPersistent(false);
@@ -406,7 +465,7 @@ public final class LeaderboardManager implements Listener {
         double s = scale();
         double across = Math.abs(point.dot(right));
         for (int line = FIRST_ROW; line < LINES; line++) {
-            double bottom = height(line) * s;
+            double bottom = lift() + height(line) * s;
             double top = bottom + TEXT_HEIGHT * size(line) * s;
             if (point.getY() >= bottom && point.getY() <= top && across <= halfWidth(line) * s) return line;
         }
