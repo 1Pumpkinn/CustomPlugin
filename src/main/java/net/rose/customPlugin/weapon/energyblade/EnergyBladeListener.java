@@ -48,7 +48,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final double BEAM_STEP = 0.3;                   // distance between particles
 
     // --- Passive: Zap ---
-    static final int ZAP_PERCENT = 15;
+    static final int ZAP_PERCENT = 5;
     private static final double ZAP_CHANCE = ZAP_PERCENT / 100.0;
     static final int ZAP_HEARTS = 1;
     private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // true damage, dealt on top of the hit
