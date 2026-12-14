@@ -4,14 +4,16 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Finds listed words in a chat message, even when they are disguised. Pure Java (no Bukkit), so it can be tested alone.
  *
- * <p>Every word of the message is checked in two ways:
+ * <p>Every word of the message is checked in four ways:
  * <ol>
  *   <li><b>Cleaned:</b> lower case, accents and zero-width characters removed, common look-alikes turned back into
  *       letters (1 / ! -&gt; i, 3 -&gt; e, 4 / @ -&gt; a, 0 -&gt; o, $ / 5 -&gt; s, 7 / + -&gt; t), everything else that is not
@@ -20,6 +22,10 @@ import java.util.Set;
  *   <li><b>Masked:</b> every symbol, digit or foreign letter left in the word stands for one unknown letter, so
  *       {@code f*ggot}, {@code f#ggot}, {@code f%ggot}, {@code f_ggot} and {@code f**got} still match
  *       {@code faggot}. A masked match needs at least 3 real letters and no more than a third of the term hidden.</li>
+ *   <li><b>Scrambled:</b> one pair of neighbouring letters swapped around. Only for terms of 5 letters or more.</li>
+ *   <li><b>Respelled:</b> a common alternate ending ({@code -ur}, {@code -uh}, {@code -ie}...), a dropped first vowel,
+ *       {@code q} typed for {@code g} or {@code ph} for {@code f}. Only for words (not whole words) of 5 letters or
+ *       more. These are worked out from the listed word, so they don't have to be listed.</li>
  * </ol>
  * Punctuation around a word ({@code retard!!}, {@code *retard*}) is ignored for both checks.
  *
@@ -44,10 +50,33 @@ public final class SlurDetector {
     private final List<Term> words = new ArrayList<>();
     private final List<Term> wholeWords = new ArrayList<>();
     private final Set<String> allowed = new HashSet<>();
+    private final List<Term> swappedWords = new ArrayList<>();
+    private final List<Term> swappedWholeWords = new ArrayList<>();
+
+    private final List<Respelling> respellings = new ArrayList<>();
+
+    private record Respelling(String original, Pattern pattern) {
+    }
+
+    private static final int MIN_SWAP_LENGTH = 5;
+    private static final int MIN_RESPELL_LENGTH = 5;
+    private static final int MIN_SPELLING_LENGTH = 4;
+
+    private static final String LOOKALIKES =
+            "\u0430\u0435\u043e\u0440\u0441\u0445\u0443\u0456\u0458\u0455\u043a\u0501\u0261"
+                    + "\u03b1\u03b5\u03b9\u03bf\u03ba"
+                    + "\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18\u0280\ua731\u1d1b\u1d1c\u1d20\u1d21\u028f\u1d22";
+    private static final String LOOKALIKE_LETTERS =
+            "aeopcxyijskdg"
+                    + "aeiok"
+                    + "abcdefghijklmnoprstuvwyz";
 
     public SlurDetector(Collection<String> words, Collection<String> wholeWords, Collection<String> allowed) {
         for (String word : words) addTerm(this.words, word);
         for (String word : wholeWords) addTerm(this.wholeWords, word);
+        for (Term term : this.words) addSwaps(swappedWords, term);
+        for (Term term : this.wholeWords) addSwaps(swappedWholeWords, term);
+        for (Term term : this.words) addRespellings(term);
         for (String word : allowed) {
             String letters = lettersOnly(word);
             if (!letters.isEmpty()) this.allowed.add(letters);
@@ -58,6 +87,58 @@ public final class SlurDetector {
         if (original == null) return;
         String raw = clean(original);
         if (!raw.isEmpty()) into.add(new Term(original.trim(), raw, squeeze(raw)));
+    }
+
+    private static void addSwaps(List<Term> into, Term term) {
+        String raw = term.raw();
+        if (raw.length() < MIN_SWAP_LENGTH) return;
+        for (int i = 0; i + 1 < raw.length(); i++) {
+            if (raw.charAt(i) == raw.charAt(i + 1)) continue;
+            char[] letters = raw.toCharArray();
+            letters[i] = raw.charAt(i + 1);
+            letters[i + 1] = raw.charAt(i);
+            String swapped = new String(letters);
+            into.add(new Term(term.original(), swapped, squeeze(swapped)));
+        }
+    }
+
+    private void addRespellings(Term term) {
+        String raw = term.raw();
+        if (raw.length() < MIN_RESPELL_LENGTH) return;
+
+        Set<String> spellings = new LinkedHashSet<>();
+        spellings.add(raw);
+        String stem = raw.substring(0, raw.length() - 2);
+        if (raw.endsWith("er")) {
+            for (String ending : List.of("ar", "ir", "or", "ur", "uh", "r")) spellings.add(stem + ending);
+        } else if (raw.endsWith("ot")) {
+            for (String ending : List.of("it", "at", "ut")) spellings.add(stem + ending);
+        } else if (raw.endsWith("ck")) {
+            spellings.add(stem + "k");
+        }
+        if (raw.endsWith("y")) spellings.add(raw.substring(0, raw.length() - 1) + "ie");
+        String noVowel = raw.replaceFirst("[aeiou]", "");
+        if (noVowel.length() >= MIN_SPELLING_LENGTH) spellings.add(noVowel);
+
+        for (String spelling : List.copyOf(spellings)) {
+            spellings.add(spelling.replace('g', 'q'));
+            if (spelling.startsWith("f")) spellings.add("ph" + spelling.substring(1));
+        }
+        spellings.remove(raw);
+        for (String spelling : spellings) respellings.add(new Respelling(term.original(), stretchable(spelling)));
+    }
+
+    /** Matches the spelling with any letter held down longer, while a double letter still needs at least two. */
+    private static Pattern stretchable(String spelling) {
+        StringBuilder regex = new StringBuilder();
+        int i = 0;
+        while (i < spelling.length()) {
+            int end = i;
+            while (end < spelling.length() && spelling.charAt(end) == spelling.charAt(i)) end++;
+            regex.append(spelling.charAt(i)).append('{').append(end - i).append(",}");
+            i = end;
+        }
+        return Pattern.compile(regex.toString());
     }
 
     /** The first listed word that {@code message} contains (and how it was typed), or null when it is clean. */
@@ -90,7 +171,8 @@ public final class SlurDetector {
         if (run.size() < 3) return null;
         String squeezed = squeeze(letters.toString());
         Term term = containing(squeezed);
-        return term == null ? null : new Match(term.original(), String.join(" ", run));
+        String original = term != null ? term.original() : nearMiss(letters.toString());
+        return original == null ? null : new Match(original, String.join(" ", run));
     }
 
     private Match checkToken(String token) {
@@ -102,6 +184,10 @@ public final class SlurDetector {
         for (String variant : variants) {
             Term term = containing(squeeze(clean(variant)));
             if (term != null) return new Match(term.original(), token);
+        }
+        for (String variant : variants) {
+            String original = nearMiss(clean(variant));
+            if (original != null) return new Match(original, token);
         }
         for (String variant : variants) {
             String masked = masked(variant);
@@ -116,6 +202,27 @@ public final class SlurDetector {
     private Term containing(String squeezed) {
         for (Term term : words) if (squeezed.contains(term.squeezed())) return term;
         for (Term term : wholeWords) if (squeezed.equals(term.squeezed())) return term;
+        return null;
+    }
+
+    /** The listed word that a cleaned word is a swapped or respelled version of, or null. */
+    private String nearMiss(String cleaned) {
+        Term term = scrambled(cleaned);
+        if (term != null) return term.original();
+        for (Respelling respelling : respellings) {
+            if (respelling.pattern().matcher(cleaned).find()) return respelling.original();
+        }
+        return null;
+    }
+
+    /**
+     * The term a cleaned word spells with two neighbouring letters swapped. Compared without squeezing double letters
+     * (only runs of three or more are cut to two), otherwise a swapped "ingger" would flag "finger" and "singer".
+     */
+    private Term scrambled(String cleaned) {
+        String letters = cleaned.replaceAll("(.)\\1{2,}", "$1$1");
+        for (Term term : swappedWords) if (letters.contains(term.raw())) return term;
+        for (Term term : swappedWholeWords) if (letters.equals(term.raw())) return term;
         return null;
     }
 
@@ -152,7 +259,7 @@ public final class SlurDetector {
     }
 
     private static String convert(String text, boolean keepWildcards) {
-        String s = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFKD);
+        String s = fold(text);
         StringBuilder out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
@@ -168,11 +275,27 @@ public final class SlurDetector {
                 case '4', '@' -> out.append('a');
                 case '5', '$' -> out.append('s');
                 case '7', '+' -> out.append('t');
+                case '6', '9' -> out.append('g');
                 default -> {
                     if (c >= 'a' && c <= 'z') out.append(c);
                     else if (c == WILDCARD && keepWildcards) out.append(WILDCARD);
                 }
             }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Lower case with accents split off, and letters from other alphabets that look identical turned into a-z.
+     * Normalising comes first so that bold or italic "math" letters become plain ones before lower-casing.
+     */
+    private static String fold(String text) {
+        String s = Normalizer.normalize(text, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            int at = LOOKALIKES.indexOf(c);
+            out.append(at < 0 ? c : LOOKALIKE_LETTERS.charAt(at));
         }
         return out.toString();
     }
@@ -196,7 +319,7 @@ public final class SlurDetector {
 
     /** Only the letters a-z of the lower-cased text (no look-alike mapping), for the allowed-word check. */
     static String lettersOnly(String text) {
-        String s = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFKD);
+        String s = fold(text);
         StringBuilder out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
