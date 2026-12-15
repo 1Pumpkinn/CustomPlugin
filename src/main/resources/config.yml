@@ -61,12 +61,13 @@ bounty:
   minimum: 1
   # Broadcast new and claimed bounties.
   broadcast: true
-  # No payout if the victim wore no armor.
-  require-armor: true
   # Days before a bounty expires if nobody adds to it. Tokens are refunded. 0 = never.
   expire-days: 7
   # Let /trust players claim each other's bounties.
   trusted-can-claim: false
+  # Days two players must wait after one untrusts the other before they can claim each other's bounty. This stops
+  # trusting a friend, untrusting right before the kill, and collecting. 0 = no wait.
+  untrust-wait-days: 3
   npc:
     # Board size, 1.85 is about 2.7 blocks tall. Only affects new boards.
     size: 1.85

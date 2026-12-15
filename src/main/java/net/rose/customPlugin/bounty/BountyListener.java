@@ -3,7 +3,6 @@ package net.rose.customPlugin.bounty;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.trust.TrustManager;
-import net.rose.customPlugin.util.Armor;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -13,7 +12,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Pays the bounty to the killer, reminds players about theirs on join. */
+/** Pays the bounty to the killer (armor or not), reminds players about theirs on join. */
 public final class BountyListener implements Listener {
 
     private final JavaPlugin plugin;
@@ -30,16 +29,20 @@ public final class BountyListener implements Listener {
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim) || bounties.get(victim.getUniqueId()) == null) return;
 
-        // same rule as kill token drops
-        if (plugin.getConfig().getBoolean("bounty.require-armor", true) && Armor.isNaked(victim)) {
-            killer.sendMessage(Component.text(victim.getName() + " wasn't wearing armor, no bounty paid.", NamedTextColor.RED));
-            return;
-        }
-        // trusted players can't farm each other
-        if (!plugin.getConfig().getBoolean("bounty.trusted-can-claim", false) && TrustManager.protects(killer, victim)) {
-            killer.sendMessage(Component.text("You trust " + victim.getName() + ", no bounty paid.",
-                    NamedTextColor.RED));
-            return;
+        if (!plugin.getConfig().getBoolean("bounty.trusted-can-claim", false)) {
+            // trusted players can't farm each other
+            if (TrustManager.protects(killer, victim)) {
+                killer.sendMessage(Component.text("You trust " + victim.getName() + ", no bounty paid.",
+                        NamedTextColor.RED));
+                return;
+            }
+            // ...and untrusting right before the kill doesn't work either: there is a wait after an untrust
+            long wait = TrustManager.bountyWaitRemaining(killer, victim);
+            if (wait > 0) {
+                killer.sendMessage(Component.text("You and " + victim.getName() + " stopped trusting each other recently, "
+                        + "no bounty paid. " + formatWait(wait) + ".", NamedTextColor.RED));
+                return;
+            }
         }
 
         int paid = bounties.claim(victim.getUniqueId(), killer);
@@ -65,5 +68,15 @@ public final class BountyListener implements Listener {
         if (owed > 0) {
             player.sendMessage(Component.text(owed + " Kill Tokens are waiting for you at the Bounty Board.", NamedTextColor.YELLOW));
         }
+    }
+
+    private static String formatWait(long millis) {
+        long minutes = (millis + 59_999L) / 60_000L;
+        long days = minutes / 1440;
+        long hours = (minutes % 1440) / 60;
+        long mins = minutes % 60;
+        if (days > 0) return days + "d " + hours + "h";
+        if (hours > 0) return hours + "h " + mins + "m";
+        return Math.max(1, mins) + "m";
     }
 }

@@ -35,7 +35,8 @@ import java.util.UUID;
 
 /**
  * Traps players, mobs and mannequins in an ice block: they can't walk or jump, but they can still look around (and
- * fall, and fight back). The block is a {@link BlockDisplay} around their feet that follows them until it thaws.
+ * fall, and fight back). The block is a {@link BlockDisplay} around their feet that follows their position (never their rotation, so it stays
+ * fixed while they look around) until it thaws.
  *
  * <p>The hold is the same for everything trapped and never touches the camera: movement speed and jump strength are
  * multiplied by 0 (attribute modifiers, so milk can't clear them and a restart can't keep them) and knockback resistance
@@ -101,8 +102,9 @@ final class IceBlockEffect {
 
         Transformation hidden = transformation(victim, 0.05f);
         Transformation grown = transformation(victim, 1f);
-        BlockDisplay display = victim.getWorld().spawn(victim.getLocation(), BlockDisplay.class, d -> {
+        BlockDisplay display = victim.getWorld().spawn(anchor(victim.getLocation()), BlockDisplay.class, d -> {
             d.setBlock(ICE);
+            d.setBillboard(Display.Billboard.FIXED); // never turns to face anyone
             d.setTransformation(hidden);
             d.setTeleportDuration(1);
             d.setShadowRadius(0f);
@@ -175,8 +177,14 @@ final class IceBlockEffect {
                 }
             }
 
-            // The block follows its victim (they can still fall).
-            entry.display.teleport(victim.getLocation());
+            // The block follows its victim's position (they can still fall) but never their rotation: looking around
+            // must not turn or shift the block, so it is only moved when the victim's feet actually moved.
+            Location feet = victim.getLocation();
+            Location shown = entry.display.getLocation();
+            if (shown.getX() != feet.getX() || shown.getY() != feet.getY() || shown.getZ() != feet.getZ()
+                    || shown.getYaw() != 0f || shown.getPitch() != 0f) {
+                entry.display.teleport(anchor(feet));
+            }
             if (now % PARTICLE_EVERY_TICKS == 0) {
                 victim.getWorld().spawnParticle(Particle.SNOWFLAKE, victim.getLocation().add(0, 1.0, 0),
                         3, 0.4, 0.6, 0.4, 0.01);
@@ -186,6 +194,14 @@ final class IceBlockEffect {
             task.cancel();
             task = null;
         }
+    }
+
+    /** The same spot with a fixed rotation, so the block's orientation never depends on where its victim looks. */
+    private static Location anchor(Location at) {
+        Location fixed = at.clone();
+        fixed.setYaw(0f);
+        fixed.setPitch(0f);
+        return fixed;
     }
 
     /** Removes the block and gives the target their AI back. {@code shatter} adds the breaking sound and ice shards. */

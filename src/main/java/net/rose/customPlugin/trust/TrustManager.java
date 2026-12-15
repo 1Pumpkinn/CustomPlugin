@@ -31,6 +31,8 @@ public final class TrustManager {
     private final File file;
     /** Player -> the players they trust. */
     private final Map<UUID, Set<UUID>> trusted = new HashMap<>();
+    /** Pair key (see {@link #pairKey}) -> when the two stopped trusting each other (millis). Used for the bounty wait. */
+    private final Map<String, Long> untrustedAt = new HashMap<>();
 
     public TrustManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -55,6 +57,16 @@ public final class TrustManager {
                 && instance.mutual(a.getUniqueId(), b.getUniqueId());
     }
 
+    /**
+     * Millis until {@code a} and {@code b} may claim each other's bounty after one of them untrusted the other, 0 if
+     * there is no wait (they never untrusted, or the wait is over). This stops a trusted friend from untrusting right
+     * before the kill to collect the bounty.
+     */
+    public static long bountyWaitRemaining(Entity a, Entity b) {
+        if (instance == null || !(a instanceof Player pa) || !(b instanceof Player pb)) return 0;
+        return instance.untrustWaitRemaining(pa.getUniqueId(), pb.getUniqueId());
+    }
+
     // ---- state ------------------------------------------------------------------------------------------------------
 
     public boolean trusts(UUID player, UUID other) {
@@ -72,6 +84,7 @@ public final class TrustManager {
 
     public void add(UUID player, UUID other) {
         trusted.computeIfAbsent(player, id -> new HashSet<>()).add(other);
+        untrustedAt.remove(pairKey(player, other));
         save();
     }
 
@@ -88,8 +101,31 @@ public final class TrustManager {
     public boolean removeBoth(UUID a, UUID b) {
         boolean first = removeOne(a, b);
         boolean second = removeOne(b, a);
-        if (first || second) save();
+        if (first || second) {
+            untrustedAt.put(pairKey(a, b), System.currentTimeMillis()); // starts (or restarts) the bounty wait
+            save();
+        }
         return first || second;
+    }
+
+    /** Days two players who stopped trusting each other must wait before they can claim each other's bounty. */
+    public int untrustWaitDays() {
+        return Math.max(0, plugin.getConfig().getInt("bounty.untrust-wait-days", 3));
+    }
+
+    /** Millis left of the post-untrust bounty wait between the two players, 0 if none. */
+    public long untrustWaitRemaining(UUID a, UUID b) {
+        Long since = untrustedAt.get(pairKey(a, b));
+        if (since == null) return 0;
+        long left = since + untrustWaitDays() * 86_400_000L - System.currentTimeMillis();
+        return Math.max(0, left);
+    }
+
+    /** Order-independent key for two players. */
+    private static String pairKey(UUID a, UUID b) {
+        String x = a.toString();
+        String y = b.toString();
+        return x.compareTo(y) < 0 ? x + "_" + y : y + "_" + x;
     }
 
     private boolean removeOne(UUID player, UUID other) {
@@ -103,8 +139,16 @@ public final class TrustManager {
 
     private void load() {
         trusted.clear();
+        untrustedAt.clear();
         if (!file.exists()) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        var untrusted = yaml.getConfigurationSection("untrusted");
+        if (untrusted != null) {
+            for (String key : untrusted.getKeys(false)) {
+                long when = untrusted.getLong(key);
+                if (when > 0) untrustedAt.put(key, when);
+            }
+        }
         var section = yaml.getConfigurationSection("trust");
         if (section == null) return;
         for (String key : section.getKeys(false)) {
@@ -136,6 +180,10 @@ public final class TrustManager {
             List<String> ids = entry.getValue().stream().map(UUID::toString).sorted().toList();
             yaml.set("trust." + entry.getKey(), ids);
         }
+        // drop waits that are over so the file doesn't grow forever
+        long keep = untrustWaitDays() * 86_400_000L;
+        untrustedAt.values().removeIf(since -> since + keep <= System.currentTimeMillis());
+        untrustedAt.forEach((pair, since) -> yaml.set("untrusted." + pair, since));
         try {
             plugin.getDataFolder().mkdirs();
             yaml.save(file);
