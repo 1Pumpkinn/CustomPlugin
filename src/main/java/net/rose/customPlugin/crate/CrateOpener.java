@@ -3,6 +3,8 @@ package net.rose.customPlugin.crate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.rose.customPlugin.crate.animation.CrateAnimation;
+import net.rose.customPlugin.crate.animation.CrateAnimations;
 import net.rose.customPlugin.util.ColorText;
 import net.rose.customPlugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
@@ -33,16 +35,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The two crate screens: the reward preview (every reward with its chance, paged) and the opening animation, a row of
- * rewards that spins and slows down until the prize stops in the middle. The prize is picked before the spin starts, so
- * closing the screen early, quitting or a restart never loses it: it is handed over at once.
+ * The two crate screens: the reward preview (every reward with its chance, paged) and the opening animation (which one
+ * is up to the crate, see {@link CrateAnimation}). The prize is picked before the spin starts, so closing the screen
+ * early, quitting or a restart never loses it: it is handed over at once.
  */
 public final class CrateOpener implements Listener {
 
     private static final int PAGE_SIZE = 45;
-    private static final int STRIP_SLOT_START = 9;
-    private static final int STRIP_WIDTH = 9;
-    private static final int STRIP_CENTER = 4;
 
     /** The preview: what its buttons do. */
     private static final class PreviewScreen implements InventoryHolder {
@@ -74,29 +73,36 @@ public final class CrateOpener implements Listener {
         private final Player player;
         private final Crate crate;
         private final CrateReward winner;
-        private final List<CrateReward> strip;
+        private final CrateAnimation.Frames frames;
         private final int steps;
+        private final int opens;           // how many times this player has now opened this crate
+        private final boolean guaranteed;  // the prize is a guaranteed reward, not a roll
         private final Location crateLocation; // may be null
         private Inventory inventory;
         private int step;
         private BukkitTask task;
         private boolean done;
 
-        private Spin(Player player, Crate crate, CrateReward winner, List<CrateReward> strip, int steps, Location crateLocation) {
+        private Spin(Player player, Crate crate, CrateReward winner, CrateAnimation.Frames frames, int steps, int opens,
+                     boolean guaranteed, Location crateLocation) {
             this.player = player;
             this.crate = crate;
             this.winner = winner;
-            this.strip = strip;
+            this.frames = frames;
             this.steps = steps;
+            this.opens = opens;
+            this.guaranteed = guaranteed;
             this.crateLocation = crateLocation;
         }
     }
 
     private final JavaPlugin plugin;
+    private final CrateManager crates;
     private final Map<UUID, Spin> spins = new HashMap<>();
 
-    public CrateOpener(JavaPlugin plugin) {
+    public CrateOpener(JavaPlugin plugin, CrateManager crates) {
         this.plugin = plugin;
+        this.crates = crates;
     }
 
     // ---- preview ----------------------------------------------------------------------------------------------------
@@ -142,7 +148,29 @@ public final class CrateOpener implements Listener {
             screen.inventory.setItem(22, named(Material.STRUCTURE_VOID, Component.text("No rewards yet", NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false)));
         }
+        if (!crate.guarantees().isEmpty()) screen.inventory.setItem(47, guaranteeBook(player, crate));
         player.openInventory(screen.inventory);
+    }
+
+    /** The book in the preview that lists the guaranteed rewards and how far the player is. */
+    private ItemStack guaranteeBook(Player player, Crate crate) {
+        ItemStack book = named(Material.BOOK, Component.text("Guaranteed rewards", NamedTextColor.GOLD)
+                .decoration(TextDecoration.ITALIC, false));
+        int opens = crates.stats().get(player.getUniqueId(), crate.id());
+        List<Component> lore = new ArrayList<>();
+        for (CrateGuarantee guarantee : crate.guarantees()) {
+            String when = guarantee.repeat() ? "Every " + guarantee.opens() + " opens: " : "Open #" + guarantee.opens() + ": ";
+            lore.add(Component.text(when, NamedTextColor.GRAY).append(itemName(guarantee.item()))
+                    .decoration(TextDecoration.ITALIC, false));
+        }
+        lore.add(Component.empty());
+        lore.add(Component.text("Your opens: ", NamedTextColor.GRAY)
+                .append(Component.text(String.valueOf(opens), NamedTextColor.YELLOW))
+                .decoration(TextDecoration.ITALIC, false));
+        ItemMeta meta = book.getItemMeta();
+        meta.lore(lore);
+        book.setItemMeta(meta);
+        return book;
     }
 
     private static ItemStack withChance(ItemStack item, double percent) {
@@ -179,24 +207,20 @@ public final class CrateOpener implements Listener {
         if (crate.rewards().isEmpty() || isOpening(player)) return false;
 
         int steps = Math.max(10, Math.min(80, plugin.getConfig().getInt("crates.spin-steps", 30)));
-        CrateReward winner = crate.pick();
 
-        // The strip scrolls one reward per step; at the last step the winner sits in the middle slot.
-        List<CrateReward> strip = new ArrayList<>();
-        int total = steps + STRIP_WIDTH;
-        for (int i = 0; i < total; i++) strip.add(i == steps + STRIP_CENTER ? winner : crate.pick());
+        // From here the opening counts: the prize is decided now (a guaranteed reward if this opening earned one).
+        int opens = crates.stats().increment(player.getUniqueId(), crate.id());
+        CrateGuarantee guarantee = crate.guaranteeFor(opens);
+        CrateReward winner = guarantee != null ? new CrateReward(guarantee.item(), 1.0) : crate.pick();
 
-        Spin spin = new Spin(player, crate, winner, strip, steps, crateLocation);
+        CrateAnimation animation = CrateAnimations.get(crate.animation());
+        Spin spin = new Spin(player, crate, winner, animation.plan(crate, winner, steps), steps, opens, guarantee != null,
+                crateLocation);
         SpinScreen screen = new SpinScreen(spin);
-        screen.inventory = Bukkit.createInventory(screen, 27,
+        screen.inventory = Bukkit.createInventory(screen, animation.size(),
                 ColorText.parse(crate.name()).append(Component.text(" Opening", NamedTextColor.DARK_GRAY)));
         spin.inventory = screen.inventory;
-
-        ItemStack filler = named(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "));
-        ItemStack pointer = named(Material.LIME_STAINED_GLASS_PANE, Component.text(" "));
-        for (int slot = 0; slot < 27; slot++) screen.inventory.setItem(slot, filler);
-        screen.inventory.setItem(STRIP_CENTER, pointer);
-        screen.inventory.setItem(22, pointer);
+        animation.layout(screen.inventory);
 
         spins.put(player.getUniqueId(), spin);
         player.openInventory(screen.inventory);
@@ -206,9 +230,7 @@ public final class CrateOpener implements Listener {
 
     private void tick(Spin spin) {
         if (spin.done) return;
-        for (int i = 0; i < STRIP_WIDTH; i++) {
-            spin.inventory.setItem(STRIP_SLOT_START + i, spin.strip.get(spin.step + i).item());
-        }
+        spin.frames.render(spin.inventory, spin.step);
 
         if (spin.step >= spin.steps) {
             award(spin, false);
@@ -259,8 +281,19 @@ public final class CrateOpener implements Listener {
                     30, 0.4, 0.4, 0.4, 0.08);
         }
 
+        if (spin.guaranteed) {
+            player.sendMessage(Component.text("That was a guaranteed reward!", NamedTextColor.GOLD));
+        }
+        int next = spin.crate.opensUntilGuarantee(spin.opens);
+        if (next == 1) {
+            player.sendMessage(Component.text("Your next opening is a guaranteed reward!", NamedTextColor.GOLD));
+        } else if (next > 1) {
+            player.sendMessage(Component.text("A guaranteed reward comes in " + next + " more openings.", NamedTextColor.GRAY));
+        }
+
+        // a guaranteed reward is not part of the odds, so it is never announced as a lucky pull
         double chance = spin.crate.chancePercent(spin.winner);
-        if (chance < plugin.getConfig().getDouble("crates.broadcast-below-percent", 10.0)) {
+        if (!spin.guaranteed && chance < plugin.getConfig().getDouble("crates.broadcast-below-percent", 10.0)) {
             Bukkit.broadcast(Component.text(player.getName(), NamedTextColor.YELLOW)
                     .append(Component.text(" won ", NamedTextColor.GRAY)).append(prizeName)
                     .append(Component.text(" from the ", NamedTextColor.GRAY)).append(ColorText.parse(spin.crate.name()))

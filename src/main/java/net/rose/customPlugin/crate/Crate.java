@@ -1,5 +1,7 @@
 package net.rose.customPlugin.crate;
 
+import net.rose.customPlugin.crate.animation.CrateAnimations;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -8,16 +10,23 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * A crate: its name and key name (text with color codes, see ColorText), the rewards with their weights, and the
- * blocks players right-click to open it. Saved by {@link CrateManager}.
+ * A crate: its name and key name (text with color codes, see ColorText), the rewards with their weights, the
+ * guaranteed rewards, the opening animation, the hologram above its blocks, and the blocks players right-click to
+ * open it. Saved by {@link CrateManager}.
  */
 public final class Crate {
 
     private final String id;
     private String name;
     private String keyName;
+    private String animation = CrateAnimations.DEFAULT;
+    private List<String> hologram = new ArrayList<>(DEFAULT_HOLOGRAM);
     private final List<CrateReward> rewards = new ArrayList<>();
+    private final List<CrateGuarantee> guarantees = new ArrayList<>();
     private final Set<BlockPos> blocks = new LinkedHashSet<>();
+
+    /** Hologram lines a new crate starts with. {name} and {key} are replaced by the crate's and the key's name. */
+    public static final List<String> DEFAULT_HOLOGRAM = List.of("{name}", "&7Right-click with a key", "&7Left-click to preview");
 
     public Crate(String id) {
         this.id = id;
@@ -47,8 +56,49 @@ public final class Crate {
         this.keyName = keyName;
     }
 
+    /** Id of the opening animation (see CrateAnimations). */
+    public String animation() {
+        return animation;
+    }
+
+    public void setAnimation(String animation) {
+        this.animation = animation;
+    }
+
+    /** The lines floating above the crate blocks, with color codes. Empty = no hologram. Editable. */
+    public List<String> hologram() {
+        return hologram;
+    }
+
+    public void setHologram(List<String> lines) {
+        this.hologram = new ArrayList<>(lines);
+    }
+
     public List<CrateReward> rewards() {
         return rewards;
+    }
+
+    /** Guaranteed rewards, checked in this order. */
+    public List<CrateGuarantee> guarantees() {
+        return guarantees;
+    }
+
+    /** The guaranteed reward that fires on the opening that brings a player's count to {@code opens}, or null. */
+    public CrateGuarantee guaranteeFor(int opens) {
+        for (CrateGuarantee guarantee : guarantees) {
+            if (guarantee.matches(opens)) return guarantee;
+        }
+        return null;
+    }
+
+    /** How many more openings until the nearest guaranteed reward, after {@code opens} so far; -1 if there is none. */
+    public int opensUntilGuarantee(int opens) {
+        int nearest = -1;
+        for (CrateGuarantee guarantee : guarantees) {
+            int left = guarantee.remaining(opens);
+            if (left > 0 && (nearest < 0 || left < nearest)) nearest = left;
+        }
+        return nearest;
     }
 
     public Set<BlockPos> blocks() {

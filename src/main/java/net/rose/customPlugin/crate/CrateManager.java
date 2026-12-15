@@ -3,6 +3,7 @@ package net.rose.customPlugin.crate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.rose.customPlugin.crate.animation.CrateAnimations;
 import net.rose.customPlugin.util.ColorText;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -40,17 +41,47 @@ public final class CrateManager {
     private final NamespacedKey keyTag;
     private final Map<String, Crate> crates = new LinkedHashMap<>();
     private final Map<BlockPos, String> byBlock = new HashMap<>();
+    private final CratePlayerData stats;
+    private CrateDisplay display; // null until CustomPlugin hooks it up
 
     public CrateManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "crates.yml");
         this.keyTag = new NamespacedKey(plugin, "crate_key");
+        this.stats = new CratePlayerData(plugin);
         load();
+    }
+
+    /** How often each player opened each crate. */
+    public CratePlayerData stats() {
+        return stats;
+    }
+
+    /** The holograms above crate blocks keep in step with the crates from here on. */
+    public void setDisplay(CrateDisplay display) {
+        this.display = display;
+    }
+
+    /** Saves, and redraws the hologram of this crate (call after changing its name or hologram lines). */
+    public void changed(Crate crate) {
+        save();
+        if (display != null) display.refresh(crate);
+    }
+
+    /** Writes everything to disk (server stopping). */
+    public void shutdown() {
+        save();
+        stats.flush();
     }
 
     // ---- storage ----------------------------------------------------------------------------------------------------
 
     public void load() {
+        readFile();
+        if (display != null) display.refreshAll();
+    }
+
+    private void readFile() {
         crates.clear();
         byBlock.clear();
         if (!file.exists()) return;
@@ -66,6 +97,25 @@ public final class CrateManager {
             Crate crate = new Crate(id);
             crate.setName(saved.getString("name", crate.name()));
             crate.setKeyName(saved.getString("key-name", crate.keyName()));
+            String animation = saved.getString("animation", CrateAnimations.DEFAULT);
+            crate.setAnimation(CrateAnimations.exists(animation) ? animation.toLowerCase(Locale.ROOT) : CrateAnimations.DEFAULT);
+            if (saved.contains("hologram")) crate.setHologram(saved.getStringList("hologram"));
+
+            ConfigurationSection guarantees = saved.getConfigurationSection("guarantees");
+            if (guarantees != null) {
+                List<String> order = new ArrayList<>(guarantees.getKeys(false));
+                order.sort((a, b) -> Integer.compare(parseIndex(a), parseIndex(b)));
+                for (String index : order) {
+                    ConfigurationSection entry = guarantees.getConfigurationSection(index);
+                    if (entry == null) continue;
+                    ItemStack item = decode(entry.getString("item"));
+                    if (item == null) {
+                        plugin.getLogger().warning("crates.yml: crate " + id + " guarantee " + index + " could not be read, skipped.");
+                        continue;
+                    }
+                    crate.guarantees().add(new CrateGuarantee(entry.getInt("opens", 1), entry.getBoolean("repeat", false), item));
+                }
+            }
 
             ConfigurationSection rewards = saved.getConfigurationSection("rewards");
             if (rewards != null) {
@@ -99,6 +149,15 @@ public final class CrateManager {
             String path = "crates." + crate.id();
             yaml.set(path + ".name", crate.name());
             yaml.set(path + ".key-name", crate.keyName());
+            yaml.set(path + ".animation", crate.animation());
+            yaml.set(path + ".hologram", crate.hologram());
+            int guaranteeIndex = 0;
+            for (CrateGuarantee guarantee : crate.guarantees()) {
+                yaml.set(path + ".guarantees." + guaranteeIndex + ".opens", guarantee.opens());
+                yaml.set(path + ".guarantees." + guaranteeIndex + ".repeat", guarantee.repeat());
+                yaml.set(path + ".guarantees." + guaranteeIndex + ".item", encode(guarantee.item()));
+                guaranteeIndex++;
+            }
             List<String> blocks = new ArrayList<>();
             for (BlockPos pos : crate.blocks()) blocks.add(pos.serialize());
             yaml.set(path + ".blocks", blocks);
@@ -165,7 +224,11 @@ public final class CrateManager {
     public boolean delete(String id) {
         Crate crate = crates.remove(id.toLowerCase(Locale.ROOT));
         if (crate == null) return false;
-        for (BlockPos pos : crate.blocks()) byBlock.remove(pos);
+        for (BlockPos pos : crate.blocks()) {
+            byBlock.remove(pos);
+            if (display != null) display.remove(pos);
+        }
+        stats.forget(crate.id());
         save();
         return true;
     }
@@ -189,6 +252,10 @@ public final class CrateManager {
         }
         crate.blocks().add(pos);
         save();
+        if (display != null) {
+            display.remove(pos);
+            display.spawn(crate, pos);
+        }
     }
 
     /** Stops the block opening a crate. Returns the crate it opened, or null if it opened none. */
@@ -198,6 +265,7 @@ public final class CrateManager {
         if (id == null) return null;
         Crate crate = crates.get(id);
         if (crate != null) crate.blocks().remove(pos);
+        if (display != null) display.remove(pos);
         save();
         return crate;
     }

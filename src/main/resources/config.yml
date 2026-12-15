@@ -179,3 +179,8 @@ crates:
   spin-steps: 30
   # A win with a chance below this many percent is announced to the whole server (0 = never, 100 = every win).
   broadcast-below-percent: 10.0
+  # How high the hologram floats above a crate block, in blocks above its top face. Applies after /crate reload.
+  hologram-height: 0.4
+  # Particles that drift around crate blocks while players are nearby: end_rod, enchant, flame, happy_villager,
+  # portal, totem, or none.
+  idle-particle: end_rod

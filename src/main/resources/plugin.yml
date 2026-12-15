@@ -144,7 +144,7 @@ commands:
 
   crate:
     description: Create and manage crates, add rewards from your hand, bind crate blocks and hand out keys
-    usage: /crate <create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|set|unset|give|giveall|preview|reload>
+    usage: /crate <editor|create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|setanimation|animations|sethologram|addguarantee|removeguarantee|opens|resetopens|set|unset|give|giveall|preview|reload>
     aliases: [ crates ]
     permission: customplugin.crate.admin
 

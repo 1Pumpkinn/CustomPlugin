@@ -10,9 +10,12 @@ import net.rose.customPlugin.bounty.BountyMenu;
 import net.rose.customPlugin.chat.SlurFilter;
 import net.rose.customPlugin.contracts.ContractAdminCommand;
 import net.rose.customPlugin.crate.CrateCommand;
+import net.rose.customPlugin.crate.CrateDisplay;
 import net.rose.customPlugin.crate.CrateListener;
 import net.rose.customPlugin.crate.CrateManager;
 import net.rose.customPlugin.crate.CrateOpener;
+import net.rose.customPlugin.crate.editor.ChatPrompt;
+import net.rose.customPlugin.crate.editor.CrateEditor;
 import net.rose.customPlugin.contracts.ContractCommand;
 import net.rose.customPlugin.contracts.ContractListener;
 import net.rose.customPlugin.contracts.ContractManager;
@@ -167,6 +170,8 @@ public final class CustomPlugin extends JavaPlugin {
     private LeaderboardManager leaderboard;
     private DisabledWeapons disabledWeapons;
     private CrateOpener crateOpener;
+    private CrateManager crateManager;
+    private CrateDisplay crateDisplay;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -568,15 +573,21 @@ public final class CustomPlugin extends JavaPlugin {
             leaderboardCommand.setTabCompleter(leaderboardExecutor);
         }
 
-        // Crates: right-click a crate block with its key (spinning reward animation), left-click to see the rewards.
-        // Made in game with /crate, saved in crates.yml.
-        CrateManager crateManager = new CrateManager(this);
-        this.crateOpener = new CrateOpener(this);
+        // Crates: right-click a crate block with its key (opening animation), left-click to see the rewards.
+        // Made in game with /crate, saved in crates.yml. Holograms and particles show on the crate blocks.
+        this.crateManager = new CrateManager(this);
+        this.crateOpener = new CrateOpener(this, crateManager);
+        this.crateDisplay = new CrateDisplay(this, crateManager);
+        crateDisplay.start();
+        ChatPrompt chatPrompt = new ChatPrompt(this);
+        CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt);
+        getServer().getPluginManager().registerEvents(chatPrompt, this);
+        getServer().getPluginManager().registerEvents(crateEditor, this);
         getServer().getPluginManager().registerEvents(crateOpener, this);
         getServer().getPluginManager().registerEvents(new CrateListener(crateManager, crateOpener), this);
         PluginCommand crateCommand = getCommand("crate");
         if (crateCommand != null) {
-            CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener);
+            CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener, crateEditor);
             crateCommand.setExecutor(crateExecutor);
             crateCommand.setTabCompleter(crateExecutor);
         }
@@ -616,6 +627,8 @@ public final class CustomPlugin extends JavaPlugin {
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
         if (crateOpener != null) crateOpener.shutdown(); // anyone mid-spin gets their prize now
+        if (crateDisplay != null) crateDisplay.shutdown();
+        if (crateManager != null) crateManager.shutdown();
         if (warpManager != null) warpManager.shutdown();
         if (leaderboard != null) leaderboard.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
