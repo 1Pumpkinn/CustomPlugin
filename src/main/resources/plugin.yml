@@ -142,7 +142,19 @@ commands:
     aliases: [ lb ]
     permission: customplugin.leaderboard.admin
 
+  crate:
+    description: Create and manage crates, add rewards from your hand, bind crate blocks and hand out keys
+    usage: /crate <create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|set|unset|give|giveall|preview|reload>
+    aliases: [ crates ]
+    permission: customplugin.crate.admin
+
 permissions:
+  customplugin.crate.admin:
+    description: Allows /crate (make crates, rewards, keys and crate blocks)
+    default: op
+  customplugin.crate.use:
+    description: Open crates with a key and look at their rewards
+    default: true
   customplugin.leaderboard.admin:
     description: Allows /leaderboard (place, remove or turn the leaderboard menus)
     default: op

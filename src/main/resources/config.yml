@@ -171,3 +171,11 @@ leaderboard:
   refresh-seconds: 30
   # How many ranks can be paged through (10 per page).
   max-entries: 100
+
+# Crates. Make them in game with /crate (see docs/CRATES.md); they are saved in crates.yml. Names and key names take
+# color codes: &6, &l and hex colors like &#CD7F32 (e.g. &#CD7F32&lB&#C6792E&lr&#BF7329&lo).
+crates:
+  # How many rewards scroll past in the opening animation before the prize stops (10 - 80). More = a longer spin.
+  spin-steps: 30
+  # A win with a chance below this many percent is announced to the whole server (0 = never, 100 = every win).
+  broadcast-below-percent: 10.0

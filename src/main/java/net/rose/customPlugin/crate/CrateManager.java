@@ -1,0 +1,234 @@
+package net.rose.customPlugin.crate;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.rose.customPlugin.util.ColorText;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Every crate (saved in crates.yml), the blocks that open them and the physical keys. Rewards are saved as the
+ * item's full bytes, so custom weapons and anything else with data on it come back exactly as they were added.
+ */
+public final class CrateManager {
+
+    private static final Pattern VALID_ID = Pattern.compile("[a-z0-9_-]{1,32}");
+
+    private final JavaPlugin plugin;
+    private final File file;
+    private final NamespacedKey keyTag;
+    private final Map<String, Crate> crates = new LinkedHashMap<>();
+    private final Map<BlockPos, String> byBlock = new HashMap<>();
+
+    public CrateManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "crates.yml");
+        this.keyTag = new NamespacedKey(plugin, "crate_key");
+        load();
+    }
+
+    // ---- storage ----------------------------------------------------------------------------------------------------
+
+    public void load() {
+        crates.clear();
+        byBlock.clear();
+        if (!file.exists()) return;
+
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection section = yaml.getConfigurationSection("crates");
+        if (section == null) return;
+
+        for (String id : section.getKeys(false)) {
+            ConfigurationSection saved = section.getConfigurationSection(id);
+            if (saved == null) continue;
+
+            Crate crate = new Crate(id);
+            crate.setName(saved.getString("name", crate.name()));
+            crate.setKeyName(saved.getString("key-name", crate.keyName()));
+
+            ConfigurationSection rewards = saved.getConfigurationSection("rewards");
+            if (rewards != null) {
+                List<String> order = new ArrayList<>(rewards.getKeys(false));
+                order.sort((a, b) -> Integer.compare(parseIndex(a), parseIndex(b)));
+                for (String index : order) {
+                    ConfigurationSection entry = rewards.getConfigurationSection(index);
+                    if (entry == null) continue;
+                    ItemStack item = decode(entry.getString("item"));
+                    if (item == null) {
+                        plugin.getLogger().warning("crates.yml: crate " + id + " reward " + index + " could not be read, skipped.");
+                        continue;
+                    }
+                    crate.rewards().add(new CrateReward(item, entry.getDouble("weight", 1.0)));
+                }
+            }
+
+            for (String text : saved.getStringList("blocks")) {
+                BlockPos pos = BlockPos.parse(text);
+                if (pos == null) continue;
+                crate.blocks().add(pos);
+                byBlock.put(pos, id);
+            }
+            crates.put(id, crate);
+        }
+    }
+
+    public void save() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        for (Crate crate : crates.values()) {
+            String path = "crates." + crate.id();
+            yaml.set(path + ".name", crate.name());
+            yaml.set(path + ".key-name", crate.keyName());
+            List<String> blocks = new ArrayList<>();
+            for (BlockPos pos : crate.blocks()) blocks.add(pos.serialize());
+            yaml.set(path + ".blocks", blocks);
+            int index = 0;
+            for (CrateReward reward : crate.rewards()) {
+                yaml.set(path + ".rewards." + index + ".weight", reward.weight());
+                yaml.set(path + ".rewards." + index + ".item", encode(reward.item()));
+                index++;
+            }
+        }
+        try {
+            plugin.getDataFolder().mkdirs();
+            yaml.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not save crates.yml: " + e.getMessage());
+        }
+    }
+
+    private static int parseIndex(String key) {
+        try {
+            return Integer.parseInt(key);
+        } catch (NumberFormatException e) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    private static String encode(ItemStack item) {
+        return Base64.getEncoder().encodeToString(item.serializeAsBytes());
+    }
+
+    private static ItemStack decode(String text) {
+        if (text == null || text.isEmpty()) return null;
+        try {
+            return ItemStack.deserializeBytes(Base64.getDecoder().decode(text));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    // ---- crates -----------------------------------------------------------------------------------------------------
+
+    public static boolean validId(String id) {
+        return VALID_ID.matcher(id).matches();
+    }
+
+    public Collection<Crate> all() {
+        return Collections.unmodifiableCollection(crates.values());
+    }
+
+    public Crate get(String id) {
+        return id == null ? null : crates.get(id.toLowerCase(Locale.ROOT));
+    }
+
+    /** Makes a new crate, or returns null if the id is taken or not valid. */
+    public Crate create(String id) {
+        String key = id.toLowerCase(Locale.ROOT);
+        if (!validId(key) || crates.containsKey(key)) return null;
+        Crate crate = new Crate(key);
+        crates.put(key, crate);
+        save();
+        return crate;
+    }
+
+    public boolean delete(String id) {
+        Crate crate = crates.remove(id.toLowerCase(Locale.ROOT));
+        if (crate == null) return false;
+        for (BlockPos pos : crate.blocks()) byBlock.remove(pos);
+        save();
+        return true;
+    }
+
+    // ---- crate blocks -----------------------------------------------------------------------------------------------
+
+    /** The crate that opens at this block, or null. */
+    public Crate at(Block block) {
+        if (block == null) return null;
+        String id = byBlock.get(BlockPos.of(block));
+        return id == null ? null : crates.get(id);
+    }
+
+    /** Makes the block open the crate (it stops opening whatever crate it opened before). */
+    public void bind(Crate crate, Block block) {
+        BlockPos pos = BlockPos.of(block);
+        String old = byBlock.put(pos, crate.id());
+        if (old != null && !old.equals(crate.id())) {
+            Crate oldCrate = crates.get(old);
+            if (oldCrate != null) oldCrate.blocks().remove(pos);
+        }
+        crate.blocks().add(pos);
+        save();
+    }
+
+    /** Stops the block opening a crate. Returns the crate it opened, or null if it opened none. */
+    public Crate unbind(Block block) {
+        BlockPos pos = BlockPos.of(block);
+        String id = byBlock.remove(pos);
+        if (id == null) return null;
+        Crate crate = crates.get(id);
+        if (crate != null) crate.blocks().remove(pos);
+        save();
+        return crate;
+    }
+
+    // ---- keys -------------------------------------------------------------------------------------------------------
+
+    public ItemStack createKey(Crate crate, int amount) {
+        ItemStack item = new ItemStack(Material.TRIPWIRE_HOOK, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(ColorText.parse(crate.keyName()));
+        meta.lore(List.of(
+                Component.text("Right-click the ", NamedTextColor.GRAY).append(ColorText.parse(crate.name()))
+                        .append(Component.text(" crate to open it", NamedTextColor.GRAY))
+                        .decoration(TextDecoration.ITALIC, false)));
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(keyTag, PersistentDataType.STRING, crate.id());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /** The id of the crate this key opens, or null if the item is not a crate key. */
+    public String keyCrateId(ItemStack item) {
+        if (item == null || item.getType() != Material.TRIPWIRE_HOOK || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(keyTag, PersistentDataType.STRING);
+    }
+
+    public boolean isKey(ItemStack item) {
+        return keyCrateId(item) != null;
+    }
+
+    public boolean isKeyOf(ItemStack item, Crate crate) {
+        return crate.id().equals(keyCrateId(item));
+    }
+}

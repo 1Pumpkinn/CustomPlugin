@@ -9,6 +9,10 @@ import net.rose.customPlugin.bounty.BountyManager;
 import net.rose.customPlugin.bounty.BountyMenu;
 import net.rose.customPlugin.chat.SlurFilter;
 import net.rose.customPlugin.contracts.ContractAdminCommand;
+import net.rose.customPlugin.crate.CrateCommand;
+import net.rose.customPlugin.crate.CrateListener;
+import net.rose.customPlugin.crate.CrateManager;
+import net.rose.customPlugin.crate.CrateOpener;
 import net.rose.customPlugin.contracts.ContractCommand;
 import net.rose.customPlugin.contracts.ContractListener;
 import net.rose.customPlugin.contracts.ContractManager;
@@ -162,6 +166,7 @@ public final class CustomPlugin extends JavaPlugin {
     private WarpManager warpManager;
     private LeaderboardManager leaderboard;
     private DisabledWeapons disabledWeapons;
+    private CrateOpener crateOpener;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -563,6 +568,19 @@ public final class CustomPlugin extends JavaPlugin {
             leaderboardCommand.setTabCompleter(leaderboardExecutor);
         }
 
+        // Crates: right-click a crate block with its key (spinning reward animation), left-click to see the rewards.
+        // Made in game with /crate, saved in crates.yml.
+        CrateManager crateManager = new CrateManager(this);
+        this.crateOpener = new CrateOpener(this);
+        getServer().getPluginManager().registerEvents(crateOpener, this);
+        getServer().getPluginManager().registerEvents(new CrateListener(crateManager, crateOpener), this);
+        PluginCommand crateCommand = getCommand("crate");
+        if (crateCommand != null) {
+            CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener);
+            crateCommand.setExecutor(crateExecutor);
+            crateCommand.setTabCompleter(crateExecutor);
+        }
+
         // Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/.
         getServer().getPluginManager().registerEvents(new SlurFilter(this), this);
 
@@ -597,6 +615,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
+        if (crateOpener != null) crateOpener.shutdown(); // anyone mid-spin gets their prize now
         if (warpManager != null) warpManager.shutdown();
         if (leaderboard != null) leaderboard.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
