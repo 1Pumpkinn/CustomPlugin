@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -182,6 +183,19 @@ public final class SlurDetector {
         }
         Match fromRun = checkRun(run, runLetters);
         return fromRun != null ? fromRun : checkChunks(tokens);
+    }
+
+    /** The line with every listed word in it replaced by its label. {@code label} is given the listed word. */
+    public String censor(String line, UnaryOperator<String> label) {
+        String text = " " + String.join(" ", line.trim().split("\\s+")) + " ";
+        for (int i = 0; i < 20; i++) {
+            Match match = find(text);
+            if (match == null) break;
+            String next = text.replace(" " + match.used() + " ", " " + label.apply(match.term()) + " ");
+            if (next.equals(text)) break;
+            text = next;
+        }
+        return text.trim();
     }
 
     /** A short single word, which could be one piece of a word sent over several messages. */

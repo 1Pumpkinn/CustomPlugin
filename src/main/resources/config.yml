@@ -124,6 +124,22 @@ anti-slur:
   # Words that are normal English when split in two ("wet back"), so chunks are not joined for them.
   split-exempt-words:
     - wetback
+  # How many lines of the server log the Discord report includes. 0 leaves the log out.
+  report-log-lines: 8
+  # What the staff alert and the Discord report call each listed word. Anything not listed shows as "a slur".
+  labels:
+    nigger: n-word
+    nigga: n-word
+    faggot: f-slur
+    fag: f-slur
+    fags: f-slur
+    tranny: trans-slur
+    retard: r-slur
+    retards: r-slur
+    retarded: r-slur
+    kike: antisemitic slur
+    spic: anti-Hispanic slur
+    wetback: anti-Hispanic slur
   # Innocent words that contain a listed one, so they are never flagged (compared exactly, as typed).
   allowed-words:
     - snigger

@@ -2,7 +2,10 @@ package net.rose.customPlugin.chat;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -21,6 +24,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -134,13 +141,14 @@ public final class SlurFilter implements Listener {
         if (command.startsWith("/")) command = command.substring(1);
         final String banCommand = command;
 
+        long saidAt = System.currentTimeMillis() / 1000L;
         String name = player.getName();
         UUID uuid = player.getUniqueId();
         String offending = "<" + name + "> " + text;
 
         try {
             // Commands have to run on the main thread (the chat event is async).
-            Bukkit.getScheduler().runTask(plugin, () -> punish(uuid, name, term, used, source, banCommand, duration));
+            Bukkit.getScheduler().runTask(plugin, () -> punish(uuid, name, term, used, source, banCommand, duration, saidAt, text));
             Bukkit.getScheduler().runTaskAsynchronously(plugin,
                     () -> writeEvidence(name, uuid, time, source, term, used, banCommand, chatBefore, offending));
         } catch (RuntimeException e) { // the plugin is shutting down and can no longer schedule tasks
@@ -172,7 +180,8 @@ public final class SlurFilter implements Listener {
         return found[0];
     }
 
-    private void punish(UUID uuid, String name, String term, String used, String source, String command, String duration) {
+    private void punish(UUID uuid, String name, String term, String used, String source, String command, String duration,
+                        long saidAt, String text) {
         String what = "slur used: \"" + used + "\" (listed word: " + term + ")";
         boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
         if (!ok) {
@@ -181,14 +190,109 @@ public final class SlurFilter implements Listener {
         } else {
             plugin.getLogger().info("Anti-slur: " + name + " was tempbanned for " + duration + " (" + source + "), " + what + ".");
         }
-        Component notice = Component.text("[Anti-slur] ", NamedTextColor.RED)
-                .append(Component.text(name + (ok ? " was tempbanned for " + duration : " used a slur but the ban command failed")
-                        + ". Evidence is in plugins/CustomPlugin/slur-evidence/.", NamedTextColor.GRAY));
-        for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff.hasPermission(NOTIFY)) staff.sendMessage(notice);
-        }
+        // Reading the log is file work, so the report is built off the main thread and sent back on it.
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            String report = report(name, term, used, source, duration, saidAt, ok, text);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                Component notice = notice(name, term, source, duration, ok, report);
+                for (Player staff : Bukkit.getOnlinePlayers()) {
+                    if (staff.hasPermission(NOTIFY)) staff.sendMessage(notice);
+                }
+            });
+        });
         // Forget the player a few seconds later, in case the ban failed and they try again.
         Bukkit.getScheduler().runTaskLater(plugin, () -> handling.remove(uuid), 100L);
+    }
+
+    /** The text behind the copy button. Every listed word in it is swapped for its label. */
+    private String report(String name, String term, String used, String source, String duration, long saidAt,
+                          boolean banned, String text) {
+        SlurDetector censor = detector();
+        // A word sent over several messages looks like "abc + def", and each piece has to be hidden on its own.
+        List<String> pieces = used.contains(" + ") ? List.of(used.split(" \\+ ")) : List.of();
+        String label = label(term);
+        String blocked = censor.censor(text, this::label);
+        if (!pieces.isEmpty()) blocked = label + " (sent in pieces)";
+        else if (blocked.equals(String.join(" ", text.trim().split("\\s+")))) blocked = label;
+
+        List<String> log = new ArrayList<>();
+        int wanted = plugin.getConfig().getInt(PATH + "report-log-lines", 8);
+        if (wanted > 0) {
+            for (String line : tailOfLog(wanted * 4)) {
+                // Our own lines quote the slur, and other players' commands (private messages) stay private.
+                if (line.toLowerCase(Locale.ROOT).contains("anti-slur")) continue;
+                if (line.contains("issued server command") && !line.contains(" " + name + " ")
+                        && !line.contains(": " + name + " ")) continue;
+                for (String piece : pieces) {
+                    if (line.contains(name) && line.endsWith(" " + piece)) {
+                        line = line.substring(0, line.length() - piece.length()) + label;
+                    }
+                }
+                log.add(shorten(censor.censor(maskIps(line), this::label)));
+            }
+            if (log.size() > wanted) log = log.subList(log.size() - wanted, log.size());
+        }
+
+        // A blocked message never reaches the log, so it is put back where it was said.
+        String time = LocalTime.ofInstant(Instant.ofEpochSecond(saidAt), ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+        int at = 0;
+        while (at < log.size() && !isAfter(log.get(at), time)) at++;
+        log = new ArrayList<>(log);
+        log.add(at, shorten("[" + time + "] <" + name + "> " + blocked) + "   <-- said here (" + source + ")");
+
+        // <t:...:f> is shown by Discord as a date and time in each reader's own time zone.
+        String header = String.join("\n",
+                "**Anti-slur**",
+                "> **Player:** `" + name + "`",
+                "> **Said:** " + label,
+                "> **Where:** " + source,
+                "> **Action:** " + (banned ? duration + " tempban" : "Ban command FAILED, ban them by hand"),
+                "> **When:** <t:" + saidAt + ":f>");
+        // Discord refuses messages over 2000 characters, so the oldest log lines go first.
+        while (log.size() > 1 && header.length() + String.join("\n", log).length() > 1900) log = log.subList(1, log.size());
+        return header + "\n**Log**\n```\n" + String.join("\n", log) + "\n```";
+    }
+
+    /** Whether a log line starting "[HH:mm:ss" was written after the given time. */
+    private static boolean isAfter(String line, String time) {
+        return line.matches("\\[\\d\\d:\\d\\d:\\d\\d.*") && line.substring(1, 9).compareTo(time) > 0;
+    }
+
+    private static String shorten(String line) {
+        String safe = line.replace("```", "'");
+        return safe.length() <= 180 ? safe : safe.substring(0, 177) + "...";
+    }
+
+    /** The staff alert in game. It never contains the slur itself, only its label. */
+    private Component notice(String name, String term, String source, String duration, boolean banned, String report) {
+        String label = label(term);
+        String action = banned ? duration + " tempban" : "Ban command FAILED, ban them by hand";
+
+        Component button = Component.text("[Copy for Discord]", NamedTextColor.AQUA, TextDecoration.BOLD)
+                .clickEvent(ClickEvent.copyToClipboard(report))
+                .hoverEvent(HoverEvent.showText(Component.text("Click to copy the report", NamedTextColor.GRAY)));
+        Component bar = Component.text("\u258c ", NamedTextColor.DARK_RED);
+
+        return Component.text()
+                .append(bar).append(Component.text("ANTI-SLUR", NamedTextColor.RED, TextDecoration.BOLD))
+                .appendNewline()
+                .append(bar).append(Component.text(name, NamedTextColor.WHITE))
+                .append(Component.text(" said ", NamedTextColor.GRAY))
+                .append(Component.text(label, NamedTextColor.GOLD))
+                .append(Component.text(" in " + source, NamedTextColor.GRAY))
+                .appendNewline()
+                .append(bar).append(Component.text(action, banned ? NamedTextColor.GRAY : NamedTextColor.RED))
+                .appendNewline()
+                .append(bar).append(button)
+                .build();
+    }
+
+    /** What to call a listed word instead of writing it out (anti-slur.labels in config.yml). */
+    private String label(String term) {
+        String label = plugin.getConfig().getString(PATH + "labels." + term.toLowerCase(Locale.ROOT));
+        if (label == null || label.isEmpty()) return "A slur";
+        return Character.toUpperCase(label.charAt(0)) + label.substring(1);
     }
 
     // ---- evidence ---------------------------------------------------------------------------------------------
