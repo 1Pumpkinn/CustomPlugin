@@ -428,32 +428,18 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(6, "Magnetic Disc", () -> weaponRegistry.create("magneticdisc"));
         advent.addReward(7, "32 Kill Tokens", () -> killToken.create(32));
         advent.addReward(8, "Santa Hat", () -> weaponRegistry.create("santahat"));
-
         advent.addReward(9, "Tempest Trident", () -> weaponRegistry.create("tempesttrident"));
         advent.addReward(10, "Gingerbread Shield", () -> weaponRegistry.create("gingerbreadshield"));
-        advent.addReward(11, "Coal", () -> {
-            org.bukkit.inventory.ItemStack coal = new org.bukkit.inventory.ItemStack(org.bukkit.Material.COAL, 1);
-            org.bukkit.inventory.meta.ItemMeta coalMeta = coal.getItemMeta();
-            coalMeta.displayName(net.kyori.adventure.text.Component.text("You were naughty this year")
-                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-            coal.setItemMeta(coalMeta);
-            return coal;
-        });
-
-
+        advent.addReward(11, "Coal", () -> {    org.bukkit.inventory.ItemStack coal = new org.bukkit.inventory.ItemStack(org.bukkit.Material.COAL, 1);org.bukkit.inventory.meta.ItemMeta coalMeta = coal.getItemMeta();coalMeta.displayName(net.kyori.adventure.text.Component.text("You were naughty this year").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));coal.setItemMeta(coalMeta);return coal;});
         advent.addReward(12, "32 Kill Tokens", () -> killToken.create(32));
         advent.addReward(13, "Santa Boots", () -> weaponRegistry.create("santaboots"));
-
         advent.addReward(14, "Frost Spear", () -> weaponRegistry.create("frostspear"));
         advent.addReward(15, "Krampus Fork", () -> weaponRegistry.create("krampusfork"));
-
-
         advent.addReward(16, "32 Kill Tokens", () -> killToken.create(32));
-        advent.addReward(17, "Snow Bow", () -> weaponRegistry.create("snowbow"));
 
         advent.addReward(18, "Soul Totem", () -> weaponRegistry.create("soultotem"));
         advent.addReward(19, "32 Kill Tokens", () -> killToken.create(32));
-
+        advent.addReward(20, "Snow Bow", () -> weaponRegistry.create("snowbow"));
         advent.addReward(21, "Bloodthirst Scythe", () -> weaponRegistry.create("bloodthristscythe"));
         advent.addReward(22, "48 Kill Tokens", () -> killToken.create(48));
 
