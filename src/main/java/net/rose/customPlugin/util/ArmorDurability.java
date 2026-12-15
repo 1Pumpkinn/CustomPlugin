@@ -2,7 +2,7 @@ package net.rose.customPlugin.util;
 
 import org.bukkit.inventory.EquipmentSlot;
 
-/** The durability every custom armor piece has (Turtle armor, Santa Hat, Santa Boots), by the slot it is worn in. */
+/** The durability every custom armor piece has (Turtle armor, Santa Hat, Santa Leggings, Santa Boots), by the slot it is worn in. */
 public final class ArmorDurability {
 
     public static final int HELMET = 610;
