@@ -443,6 +443,8 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(13, "Santa Boots", () -> weaponRegistry.create("santaboots"));
 
         advent.addReward(14, "Frost Spear", () -> weaponRegistry.create("frostspear"));
+        advent.addReward(15, "Krampus Fork", () -> weaponRegistry.create("krampusfork"));
+
 
         advent.addReward(16, "32 Kill Tokens", () -> killToken.create(32));
 
