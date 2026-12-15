@@ -125,7 +125,7 @@ public final class SantaBootsListener implements Listener {
 
     /** Blinds every enemy of the wearer standing on one of their patches. */
     private void blind(Player wearer, Deque<Patch> trail) {
-        PotionEffect blindness = new PotionEffect(PotionEffectType.BLINDNESS, SantaBoots.BLINDNESS_SECONDS * 20, 0, false, true, true);
+        PotionEffect blindness = new PotionEffect(PotionEffectType.DARKNESS, SantaBoots.DARKNESS_SECONDS * 20, 0, false, true, true);
         for (Iterator<Patch> it = trail.iterator(); it.hasNext(); ) {
             Location at = it.next().location();
             for (LivingEntity entity : at.getWorld().getNearbyLivingEntities(at, HIT_RADIUS, HIT_HEIGHT, HIT_RADIUS)) {

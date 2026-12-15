@@ -33,7 +33,7 @@ public final class SnowBow extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Prime your next arrow to trap whatever it hits in an ice block for " + ICE_SECONDS
-                        + "s: they can't move, but they can still look around"),
+                        + "s: they can't move or be knocked back, but they can still look around"),
                 Ability.passive("Arrows briefly give the target the powder snow effect"));
     }
 

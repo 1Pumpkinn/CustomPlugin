@@ -15,8 +15,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityKnockbackEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -25,8 +27,8 @@ import org.bukkit.persistence.PersistentDataType;
  *   <li>Passive: every arrow from the bow that damages something gives it the powder snow effect for a moment: the
  *       frost overlay and the slowing that comes with it, but never enough to hurt.</li>
  *   <li>Offhand (F): primes the next arrow. The target it hits is trapped in an ice block for
- *       {@value SnowBow#ICE_SECONDS} seconds ({@link IceBlockEffect}): no walking or jumping, but they can still look
- *       around. Spending the arrow starts the {@value #ICE_COOLDOWN_MS} ms cooldown.</li>
+ *       {@value SnowBow#ICE_SECONDS} seconds ({@link IceBlockEffect}): no walking, jumping or knockback, but they can
+ *       still look around. Spending the arrow starts the {@value #ICE_COOLDOWN_MS} ms cooldown.</li>
  * </ul>
  */
 public final class SnowBowListener extends AbilityListener<SnowBow> {
@@ -37,6 +39,9 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
      * stays well below it; it thaws by itself, 2 ticks per tick, so it lasts about two and a half seconds.
      */
     private static final int CHILL_FREEZE_TICKS = 100;
+
+    private static final double MOVE_TOLERANCE = 0.01;
+    private static final double MOVE_TOLERANCE_SQUARED = MOVE_TOLERANCE * MOVE_TOLERANCE;
 
     private final IceBlockEffect ice;
     private final PrimedAbility trap;
@@ -92,9 +97,25 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
         victim.getWorld().spawnParticle(Particle.SNOWFLAKE, victim.getLocation().add(0, 1.0, 0), 8, 0.3, 0.5, 0.3, 0.02);
     }
 
+    /** Nothing knocks back something frozen in ice: hits, arrows, explosions, shields. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onKnockback(EntityKnockbackEvent event) {
+        if (ice.isEncased(event.getEntity())) event.setCancelled(true);
+    }
+
     /**
-     * No walking or jumping while trapped (looking around and falling are fine): the player is held where they stand.
-     * HIGH, after most other movement handlers, and it ignores events that are already cancelled.
+     * Players get their knockback (and any other push from the server) as a velocity packet: cancelled while trapped,
+     * so nothing launches or slides them. Falling is not a velocity event, so gravity still works.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onVelocity(PlayerVelocityEvent event) {
+        if (ice.isEncased(event.getPlayer())) event.setCancelled(true);
+    }
+
+    /**
+     * Backstop for the attribute hold (speed and jump x0): if a trapped player is still moved sideways or upwards
+     * (air strafing, a slide), they are put back. Only the position is touched, never yaw or pitch, and tiny float
+     * differences are ignored, so looking around stays smooth.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
@@ -103,13 +124,18 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
 
         Location from = event.getFrom();
         Location to = event.getTo();
-        boolean moved = to.getX() != from.getX() || to.getZ() != from.getZ() || to.getY() > from.getY();
-        if (!moved) return;
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        boolean slid = dx * dx + dz * dz > MOVE_TOLERANCE_SQUARED;
+        boolean rose = to.getY() > from.getY() + MOVE_TOLERANCE;
+        if (!slid && !rose) return;
 
         Location locked = to.clone();
-        locked.setX(from.getX());
-        locked.setZ(from.getZ());
-        if (to.getY() > from.getY()) locked.setY(from.getY());
+        if (slid) {
+            locked.setX(from.getX());
+            locked.setZ(from.getZ());
+        }
+        if (rose) locked.setY(from.getY());
         event.setTo(locked);
     }
 

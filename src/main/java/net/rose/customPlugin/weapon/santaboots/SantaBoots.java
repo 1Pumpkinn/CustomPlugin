@@ -30,7 +30,7 @@ public final class SantaBoots extends CustomWeapon {
     /** How long a patch of dust stays on the ground. */
     public static final int TRAIL_SECONDS = 8;
     /** How long an enemy is blinded for after stepping on it. */
-    public static final int BLINDNESS_SECONDS = 3;
+    public static final int DARKNESS_SECONDS = 3;
     /** How many patches one wearer can have on the ground at once. */
     public static final int MAX_TRAIL_POINTS = 40;
 
@@ -42,7 +42,7 @@ public final class SantaBoots extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(Ability.of("Dusty Boots",
                 "While worn, you leave a small black trail behind you Enemies who walk on it are blinded for "
-                        + BLINDNESS_SECONDS + " seconds"));
+                        + DARKNESS_SECONDS + " seconds"));
     }
 
     @Override

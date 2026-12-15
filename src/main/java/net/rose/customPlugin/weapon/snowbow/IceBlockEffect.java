@@ -4,20 +4,26 @@ import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
@@ -31,9 +37,11 @@ import java.util.UUID;
  * Traps players, mobs and mannequins in an ice block: they can't walk or jump, but they can still look around (and
  * fall, and fight back). The block is a {@link BlockDisplay} around their feet that follows them until it thaws.
  *
- * <p>How the hold works depends on what is trapped. A player's steps and jumps are cancelled by
- * {@link SnowBowListener} (it asks {@link #isEncased}); a mob has its AI switched off; anything else (a mannequin) is held
- * by Slowness VII, which multiplies its movement speed by 0.
+ * <p>The hold is the same for everything trapped and never touches the camera: movement speed and jump strength are
+ * multiplied by 0 (attribute modifiers, so milk can't clear them and a restart can't keep them) and knockback resistance
+ * is full. {@link SnowBowListener} cancels knockback and pushes ({@link #isEncased}) and snaps a player back if
+ * something still moves them. A mob also has its AI switched off; an entity with no movement speed attribute is held by
+ * Slowness VII instead.
  *
  * <p>One timer runs while anything is trapped and stops itself when nothing is, so an idle server pays nothing. Every
  * block is non-persistent and removed on thaw, on death, on quit and in {@link #shutdown()}, so none is ever left
@@ -41,7 +49,7 @@ import java.util.UUID;
  */
 final class IceBlockEffect {
 
-    private static final int SLOW_AMPLIFIER = 6; // Slowness VII: movement speed multiplied by 0
+    private static final int SLOW_AMPLIFIER = 6; // Slowness VII: movement speed multiplied by 0 (fallback only)
     private static final int PARTICLE_EVERY_TICKS = 6;
     private static final BlockData ICE = Material.ICE.createBlockData();
 
@@ -58,11 +66,17 @@ final class IceBlockEffect {
     }
 
     private final JavaPlugin plugin;
+    private final NamespacedKey speedLockKey;
+    private final NamespacedKey jumpLockKey;
+    private final NamespacedKey knockbackKey;
     private final Map<UUID, Encased> encased = new HashMap<>();
     private BukkitTask task;
 
     IceBlockEffect(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.speedLockKey = new NamespacedKey(plugin, "snow_bow_ice_speed");
+        this.jumpLockKey = new NamespacedKey(plugin, "snow_bow_ice_jump");
+        this.knockbackKey = new NamespacedKey(plugin, "snow_bow_ice_knockback");
     }
 
     /** Whether the entity is trapped right now. */
@@ -76,9 +90,14 @@ final class IceBlockEffect {
         Encased already = encased.get(victim.getUniqueId());
         if (already != null) {
             already.endsAtTick = endsAt;
-            holdNonPlayer(victim, ticks);
+            hold(victim, ticks);
             return;
         }
+
+        // Stop any momentum (a sprint, a slide) before the hold starts. The entry is not in the map yet, so the
+        // velocity event this fires for a player is not cancelled by the listener.
+        Vector momentum = victim.getVelocity();
+        victim.setVelocity(new Vector(0, Math.min(0, momentum.getY()), 0));
 
         Transformation hidden = transformation(victim, 0.05f);
         Transformation grown = transformation(victim, 1f);
@@ -103,7 +122,7 @@ final class IceBlockEffect {
             display.setTransformation(grown);
         }, 1L);
 
-        holdNonPlayer(victim, ticks);
+        hold(victim, ticks);
 
         Location at = victim.getLocation();
         victim.getWorld().playSound(at, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1f);
@@ -147,7 +166,16 @@ final class IceBlockEffect {
                 continue;
             }
 
-            // The block follows its victim (they can still fall, or be pushed by something that is not a step).
+            // Players are kept still by the listener (it cancels their velocity events); anything else that gets
+            // shoved sideways by a plain setVelocity has the sideways part removed here. Falling is left alone.
+            if (!(victim instanceof Player)) {
+                Vector velocity = victim.getVelocity();
+                if (velocity.getX() != 0 || velocity.getZ() != 0) {
+                    victim.setVelocity(new Vector(0, velocity.getY(), 0));
+                }
+            }
+
+            // The block follows its victim (they can still fall).
             entry.display.teleport(victim.getLocation());
             if (now % PARTICLE_EVERY_TICKS == 0) {
                 victim.getWorld().spawnParticle(Particle.SNOWFLAKE, victim.getLocation().add(0, 1.0, 0),
@@ -164,6 +192,7 @@ final class IceBlockEffect {
     private void thaw(Encased entry, boolean shatter) {
         LivingEntity victim = entry.victim;
         if (entry.display.isValid()) entry.display.remove();
+        unlock(victim);
         if (victim instanceof Mob mob && mob.isValid()) mob.setAware(true);
         if (shatter && victim.isValid()) {
             Location at = victim.getLocation().add(0, 0.8, 0);
@@ -172,14 +201,46 @@ final class IceBlockEffect {
         }
     }
 
-    /** Mobs lose their AI, anything else that is not a player is slowed to a stop; players are held by the listener. */
-    private void holdNonPlayer(LivingEntity victim, int ticks) {
-        if (victim instanceof Player) return;
-        if (victim instanceof Mob mob) {
-            mob.setAware(false); // can't walk, target or attack; gravity and knockback still work
-            return;
+    /**
+     * Holds the target in place: no walking (movement speed x0), no jumping (jump strength x0), no knockback (full
+     * resistance). The camera is untouched, so a player can still look around. Safe to call again on a target that is
+     * already held; {@code ticks} only matters for the Slowness fallback.
+     */
+    private void hold(LivingEntity victim, int ticks) {
+        boolean slowable = addModifier(victim, Attribute.MOVEMENT_SPEED, speedLockKey, -1.0,
+                AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+        addModifier(victim, Attribute.JUMP_STRENGTH, jumpLockKey, -1.0, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+        addModifier(victim, Attribute.KNOCKBACK_RESISTANCE, knockbackKey, 1.0, AttributeModifier.Operation.ADD_NUMBER);
+
+        if (victim instanceof Mob mob) mob.setAware(false); // can't target or attack; gravity still works
+        if (!slowable && !(victim instanceof Player)) {
+            victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, SLOW_AMPLIFIER, false, false, true));
         }
-        victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, SLOW_AMPLIFIER, false, false, true));
+    }
+
+    /** Takes the hold off again (and the Slowness fallback, if it was used). */
+    private void unlock(LivingEntity victim) {
+        removeModifier(victim, Attribute.MOVEMENT_SPEED, speedLockKey);
+        removeModifier(victim, Attribute.JUMP_STRENGTH, jumpLockKey);
+        removeModifier(victim, Attribute.KNOCKBACK_RESISTANCE, knockbackKey);
+        PotionEffect slowness = victim.getPotionEffect(PotionEffectType.SLOWNESS);
+        if (slowness != null && slowness.getAmplifier() == SLOW_AMPLIFIER) victim.removePotionEffect(PotionEffectType.SLOWNESS);
+    }
+
+    /** Adds a transient (never saved) modifier. Returns whether the entity has that attribute at all. */
+    private static boolean addModifier(LivingEntity entity, Attribute attribute, NamespacedKey key, double amount,
+                                       AttributeModifier.Operation operation) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+        if (instance == null) return false;
+        if (instance.getModifier(key) == null) {
+            instance.addTransientModifier(new AttributeModifier(key, amount, operation, EquipmentSlotGroup.ANY));
+        }
+        return true;
+    }
+
+    private static void removeModifier(LivingEntity entity, Attribute attribute, NamespacedKey key) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+        if (instance != null) instance.removeModifier(key);
     }
 
     /**
