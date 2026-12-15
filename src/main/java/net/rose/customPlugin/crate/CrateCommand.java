@@ -6,7 +6,6 @@ import net.rose.customPlugin.crate.animation.CrateAnimation;
 import net.rose.customPlugin.crate.animation.CrateAnimations;
 import net.rose.customPlugin.crate.editor.CrateEditor;
 import net.rose.customPlugin.util.ColorText;
-import net.rose.customPlugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -31,7 +30,7 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "customplugin.crate.admin";
     private static final List<String> SUBCOMMANDS = List.of("editor", "create", "delete", "list", "info", "setname", "setkeyname",
-            "addreward", "removereward", "setweight", "setanimation", "animations", "sethologram", "addguarantee",
+            "addreward", "removereward", "setweight", "setrarity", "setanimation", "animations", "sethologram", "addguarantee",
             "removeguarantee", "opens", "resetopens", "set", "unset", "give", "giveall", "preview", "reload");
 
     private final CrateManager crates;
@@ -62,6 +61,7 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
             case "addreward" -> addReward(sender, args);
             case "removereward" -> removeReward(sender, args);
             case "setweight" -> setWeight(sender, args);
+            case "setrarity" -> setRarity(sender, args);
             case "setanimation" -> setAnimation(sender, args);
             case "animations" -> animations(sender);
             case "sethologram" -> setHologram(sender, args);
@@ -80,7 +80,7 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
                 send(sender, "Reloaded crates.yml (" + crates.all().size() + " crates).", NamedTextColor.GREEN);
             }
             default -> {
-                send(sender, "Usage: /" + label + " <editor|create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|"
+                send(sender, "Usage: /" + label + " <editor|create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|setrarity|"
                         + "setanimation|animations|sethologram|addguarantee|removeguarantee|opens|resetopens|set|unset|give|giveall|preview|reload>",
                         NamedTextColor.YELLOW);
                 send(sender, "Names take color codes: &6, &l and hex like &#CD7F32.", NamedTextColor.GRAY);
@@ -163,8 +163,10 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
             ItemStack item = reward.item();
             sender.sendMessage(Component.text(index++ + ". ", NamedTextColor.DARK_GRAY)
                     .append(Component.text(item.getAmount() + "x " + item.getType().name().toLowerCase(Locale.ROOT), NamedTextColor.WHITE))
-                    .append(Component.text(" weight " + trim(reward.weight()) + " (" + String.format(Locale.ROOT, "%.2f", crate.chancePercent(reward)) + "%)",
-                            NamedTextColor.GRAY)));
+                    .append(Component.text(" weight " + trim(reward.weight()) + " (" + String.format(Locale.ROOT, "%.2f", crate.chancePercent(reward)) + "%) ",
+                            NamedTextColor.GRAY))
+                    .append(crate.rarityOf(reward).tag())
+                    .append(Component.text(reward.rarity() == null ? " (auto)" : "", NamedTextColor.DARK_GRAY)));
         }
         index = 1;
         for (CrateGuarantee guarantee : crate.guarantees()) {
@@ -237,6 +239,23 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         crates.save();
         send(sender, "Reward #" + (index + 1) + " now has weight " + trim(weight) + " ("
                 + String.format(Locale.ROOT, "%.2f", crate.chancePercent(crate.rewards().get(index))) + "%).", NamedTextColor.GREEN);
+    }
+
+    /** /crate setrarity <id> <number> <rarity|auto>. */
+    private void setRarity(CommandSender sender, String[] args) {
+        Crate crate = args.length < 4 ? null : crates.get(args[1]);
+        Integer index = args.length < 4 ? null : parseIndex(args[2], crate);
+        if (crate == null || index == null || !Rarity.isRarityOrAuto(args[3])) {
+            send(sender, "Usage: /crate setrarity <id> <number from /crate info> <common|uncommon|rare|epic|legendary|auto>. "
+                    + "Auto works the rarity out from the reward's chance.", NamedTextColor.YELLOW);
+            return;
+        }
+        Rarity rarity = Rarity.parse(args[3]);
+        crate.rewards().set(index, crate.rewards().get(index).withRarity(rarity));
+        crates.save();
+        sender.sendMessage(Component.text("Reward #" + (index + 1) + " is now ", NamedTextColor.GREEN)
+                .append(crate.rarityOf(crate.rewards().get(index)).tag())
+                .append(Component.text(rarity == null ? " (auto)." : ".", NamedTextColor.GREEN)));
     }
 
     private static Double parseWeight(String text) {
@@ -452,7 +471,7 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
             keys.add(crates.createKey(crate, stack));
             left -= stack;
         }
-        WeaponRewards.give(player, keys);
+        crates.claims().deliverAll(player, keys, crate.id() + " crate key");
         player.sendMessage(Component.text("You received " + amount + " ", NamedTextColor.GRAY).append(ColorText.parse(crate.keyName()))
                 .append(Component.text(".", NamedTextColor.GRAY)));
     }
@@ -499,7 +518,7 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         } else if (args.length == 2) {
             String sub = args[0].toLowerCase(Locale.ROOT);
             switch (sub) {
-                case "editor", "edit", "delete", "info", "setname", "setkeyname", "addreward", "removereward", "setweight", "setanimation",
+                case "editor", "edit", "delete", "info", "setname", "setkeyname", "addreward", "removereward", "setweight", "setrarity", "setanimation",
                      "sethologram", "addguarantee", "removeguarantee", "set", "giveall", "preview" ->
                         crates.all().forEach(crate -> options.add(crate.id()));
                 case "give", "opens", "resetopens" -> Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
@@ -510,6 +529,10 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
             switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "give", "opens", "resetopens" -> crates.all().forEach(crate -> options.add(crate.id()));
                 case "setanimation" -> CrateAnimations.all().forEach(animation -> options.add(animation.id()));
+                case "setrarity" -> {
+                    Crate crate = crates.get(args[1]);
+                    if (crate != null) for (int i = 1; i <= crate.rewards().size(); i++) options.add(String.valueOf(i));
+                }
                 case "sethologram" -> options.addAll(List.of("off", "default"));
                 case "addguarantee" -> options.addAll(List.of("5", "10", "25", "50", "100"));
                 default -> {
@@ -517,6 +540,9 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
             }
         } else if (args.length == 4 && args[0].equalsIgnoreCase("addguarantee")) {
             options.add("repeat");
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("setrarity")) {
+            for (Rarity rarity : Rarity.values()) options.add(rarity.name().toLowerCase(Locale.ROOT));
+            options.add("auto");
         }
 
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

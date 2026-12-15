@@ -4,6 +4,7 @@ import net.rose.customPlugin.crate.Crate;
 import net.rose.customPlugin.crate.CrateReward;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,11 +41,11 @@ public final class CompactAnimation implements CrateAnimation {
 
     @Override
     public Frames plan(Crate crate, CrateReward winner, int steps) {
-        List<CrateReward> sequence = new ArrayList<>();
-        for (int i = 0; i < steps; i++) sequence.add(crate.pick());
-        sequence.add(winner);
+        List<ItemStack> sequence = new ArrayList<>();
+        for (int i = 0; i < steps; i++) sequence.add(crate.displayItem(crate.pick()));
+        sequence.add(crate.displayItem(winner));
         return (inventory, step) -> {
-            inventory.setItem(CENTER, sequence.get(step).item());
+            inventory.setItem(CENTER, sequence.get(step).clone());
             Material color = step >= steps ? Material.LIME_STAINED_GLASS_PANE : COLORS[step % COLORS.length];
             for (int slot : FRAME) inventory.setItem(slot, Gui.pane(color));
         };

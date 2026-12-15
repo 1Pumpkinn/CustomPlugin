@@ -179,6 +179,9 @@ crates:
   spin-steps: 30
   # A win with a chance below this many percent is announced to the whole server (0 = never, 100 = every win).
   broadcast-below-percent: 10.0
+  # A win of this rarity or higher is announced to the whole server too: common, uncommon, rare, epic, legendary,
+  # or none. Rewards with no rarity set get one from their chance (under 1% legendary, 5% epic, 15% rare, 35% uncommon).
+  broadcast-from-rarity: legendary
   # How high the hologram floats above a crate block, in blocks above its top face. Applies after /crate reload.
   hologram-height: 0.4
   # Particles that drift around crate blocks while players are nearby: end_rod, enchant, flame, happy_villager,

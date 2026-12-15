@@ -31,7 +31,8 @@ Italic is off unless you use `&o`. The same codes are used in `ColorText` if oth
   animation, get keys, make the block you look at open the crate (right-click frees it), preview, or delete it.
 - **Rewards**: click an item in your own inventory (or drop the item you hold on the screen) to add it with weight 1;
   it keeps its name, enchants and custom data. On a reward, left/right-click changes the weight by 1, shift-click by
-  10, middle-click lets you type an exact weight, and Q removes it. The chance in percent is on every reward.
+  10, middle-click lets you type an exact weight, F (swap hands) cycles its rarity and Q removes it. The chance in
+  percent and the rarity are on every reward.
 - **Guaranteed rewards**: click an item in your inventory, type the opening number (`10`, or `10 repeat` for every
   10th). Left/right-click changes the number, middle-click switches between once and every Nth, Q removes it.
 
@@ -47,6 +48,7 @@ Everything is saved as soon as you change it. The commands below still work and 
 5. `/crate give <player> bronze [amount]` or `/crate giveall bronze [amount]` hands out keys.
 
 Other commands: `delete`, `list`, `info`, `removereward <id> <number>`, `setweight <id> <number> <weight>`,
+`setrarity <id> <number> <common|uncommon|rare|epic|legendary|auto>`,
 `preview <id>`, `reload` (re-reads crates.yml).
 
 Keys are always real items (tripwire hooks); there are no virtual keys.
@@ -92,3 +94,23 @@ the spin could not start does not count as an opening.
 
 Permission `customplugin.crate.use` (everyone by default) lets players open crates and look at the rewards.
 The prize is picked when the spin starts, so closing the screen early, quitting or a restart hands it over at once.
+
+## Rarities
+
+Every reward has a rarity: common, uncommon, rare, epic or legendary. It is shown on the reward in the preview, in the
+opening animation and in the win message. Set one with `/crate setrarity <id> <number> <rarity>` or press F on the
+reward in the editor (it cycles auto, common, ... legendary, auto). A reward set to `auto` gets its rarity from its
+chance: under 1% legendary, under 5% epic, under 15% rare, under 35% uncommon, otherwise common. Guaranteed rewards
+always count as legendary.
+
+A win is announced to the whole server when its chance is below `crates.broadcast-below-percent` or its rarity is at
+least `crates.broadcast-from-rarity` (config.yml, `none` turns the rarity check off). Guaranteed rewards are never
+announced.
+
+## Claim menu
+
+A prize that does not fit in the player's inventory is no longer dropped on the floor. It is kept (crate-claims.yml,
+saved straight away) and the player is told to use `/claim` (alias `/crateclaim`, permission `customplugin.crate.use`,
+on by default). The menu lists everything waiting; click an item to take it or use Claim all. What still does not fit
+stays in the menu. Keys given with `/crate give`, `/crate giveall` or returned when a spin can't start go there too,
+and players with something waiting are reminded when they join.

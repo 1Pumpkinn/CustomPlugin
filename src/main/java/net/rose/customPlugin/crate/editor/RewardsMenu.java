@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.crate.Crate;
 import net.rose.customPlugin.crate.CrateReward;
+import net.rose.customPlugin.crate.Rarity;
 import net.rose.customPlugin.util.ColorText;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -17,7 +18,7 @@ import java.util.Locale;
 
 /**
  * The rewards of a crate. Add one by clicking an item in your own inventory (or dropping the item you hold on the
- * screen); the item keeps its name, enchants and custom data. Click a reward to change its weight.
+ * screen); the item keeps its name, enchants and custom data. Click a reward to type its chance.
  */
 final class RewardsMenu extends Menu {
 
@@ -58,9 +59,8 @@ final class RewardsMenu extends Menu {
                 line("or drop the item you hold on this screen.", NamedTextColor.GRAY),
                 Component.empty(),
                 line("On a reward:", NamedTextColor.GRAY),
-                line("Left/right-click: weight +1 / -1", NamedTextColor.GRAY),
-                line("Shift-click: +10 / -10", NamedTextColor.GRAY),
-                line("Middle-click: type an exact weight", NamedTextColor.GRAY),
+                line("Click: type its chance in % (anvil)", NamedTextColor.GRAY),
+                line("F (swap hands): change rarity", NamedTextColor.GRAY),
                 line("Q (drop key): remove it", NamedTextColor.GRAY))));
         set(49, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), e -> new CrateMenu(editor, player, crate).open());
     }
@@ -72,7 +72,10 @@ final class RewardsMenu extends Menu {
         lore.add(Component.empty());
         lore.add(line("Weight: " + trim(reward.weight()) + " (" + String.format(Locale.ROOT, "%.2f", crate.chancePercent(reward)) + "%)",
                 NamedTextColor.YELLOW));
-        lore.add(line("Click to change, Q to remove", NamedTextColor.DARK_GRAY));
+        Rarity rarity = crate.rarityOf(reward);
+        lore.add(line("Rarity: ", NamedTextColor.GRAY)
+                .append(Component.text(rarity.label() + (reward.rarity() == null ? " (auto)" : ""), rarity.color())));
+        lore.add(line("Click to set the chance, F for rarity, Q to remove", NamedTextColor.DARK_GRAY));
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;
@@ -85,24 +88,17 @@ final class RewardsMenu extends Menu {
         }
         CrateReward reward = crate.rewards().get(index);
         switch (event.getClick()) {
-            case LEFT -> change(index, reward, 1);
-            case SHIFT_LEFT -> change(index, reward, 10);
-            case RIGHT -> change(index, reward, -1);
-            case SHIFT_RIGHT -> change(index, reward, -10);
-            case MIDDLE -> editor.prompts().ask(player, "Type the new weight for this reward (a number above 0).", answer -> {
-                try {
-                    double weight = Double.parseDouble(answer);
-                    if (weight > 0 && Double.isFinite(weight) && index < crate.rewards().size()) {
-                        crate.rewards().set(index, crate.rewards().get(index).withWeight(weight));
-                        editor.crates().save();
-                    } else {
-                        player.sendMessage(Component.text("That is not a weight above 0.", NamedTextColor.RED));
-                    }
-                } catch (NumberFormatException e) {
-                    player.sendMessage(Component.text("That is not a number.", NamedTextColor.RED));
-                }
-                open();
-            }, this::open);
+            case LEFT, SHIFT_LEFT, RIGHT, SHIFT_RIGHT, MIDDLE ->
+                    editor.anvil().ask(player, "Chance in % (e.g. 0.5 or 2.37)", chanceText(crate.chancePercent(reward)),
+                            this::checkChance, answer -> {
+                                applyChance(index, parsePercent(answer));
+                                open();
+                            }, this::open);
+            case SWAP_OFFHAND -> {
+                crate.rewards().set(index, reward.withRarity(Rarity.cycle(reward.rarity())));
+                editor.crates().save();
+                refresh();
+            }
             case DROP, CONTROL_DROP -> {
                 crate.rewards().remove(index);
                 editor.crates().save();
@@ -113,10 +109,44 @@ final class RewardsMenu extends Menu {
         }
     }
 
-    private void change(int index, CrateReward reward, double delta) {
-        crate.rewards().set(index, reward.withWeight(Math.max(0.01, reward.weight() + delta)));
+    /** What is wrong with the typed chance, or null if it can be used. */
+    private String checkChance(String text) {
+        if (crate.rewards().size() < 2) return "The only reward is always 100%. Add another first.";
+        Double percent = parsePercent(text);
+        if (percent == null) return "Type a number between 0 and 100, like 0.5 or 2.37.";
+        return null;
+    }
+
+    /** The percent typed (a comma or a % sign is fine), or null if it is not above 0 and below 100. */
+    private static Double parsePercent(String text) {
+        if (text == null) return null;
+        String cleaned = text.trim().replace(',', '.');
+        if (cleaned.endsWith("%")) cleaned = cleaned.substring(0, cleaned.length() - 1).trim();
+        try {
+            double value = Double.parseDouble(cleaned);
+            return Double.isFinite(value) && value > 0 && value < 100 ? value : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Gives the reward this chance by setting its weight, so the other rewards keep their weights and their chances
+     * between each other (they share what is left).
+     */
+    private void applyChance(int index, Double percent) {
+        if (percent == null || index >= crate.rewards().size()) return;
+        CrateReward reward = crate.rewards().get(index);
+        double others = crate.totalWeight() - reward.weight();
+        if (others <= 0) return;
+        crate.rewards().set(index, reward.withWeight(percent / (100.0 - percent) * others));
         editor.crates().save();
-        refresh();
+        player.sendMessage(Component.text("Chance set to " + chanceText(percent) + "%.", NamedTextColor.GREEN));
+    }
+
+    private static String chanceText(double percent) {
+        String text = String.format(Locale.ROOT, "%.2f", percent);
+        return text.contains(".") ? text.replaceAll("0+$", "").replaceAll("\\.$", "") : text;
     }
 
     private void add(ItemStack item) {

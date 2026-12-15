@@ -6,7 +6,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.crate.animation.CrateAnimation;
 import net.rose.customPlugin.crate.animation.CrateAnimations;
 import net.rose.customPlugin.util.ColorText;
-import net.rose.customPlugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -124,7 +123,7 @@ public final class CrateOpener implements Listener {
             int index = page * PAGE_SIZE + slot;
             if (index >= rewards.size()) break;
             CrateReward reward = rewards.get(index);
-            screen.inventory.setItem(slot, withChance(reward.item(), crate.chancePercent(reward)));
+            screen.inventory.setItem(slot, withChance(reward.item(), crate.rarityOf(reward), crate.chancePercent(reward)));
         }
 
         ItemStack filler = named(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "));
@@ -173,10 +172,11 @@ public final class CrateOpener implements Listener {
         return book;
     }
 
-    private static ItemStack withChance(ItemStack item, double percent) {
+    private static ItemStack withChance(ItemStack item, Rarity rarity, double percent) {
         ItemMeta meta = item.getItemMeta();
         List<Component> lore = meta.hasLore() && meta.lore() != null ? new ArrayList<>(meta.lore()) : new ArrayList<>();
         lore.add(Component.empty());
+        lore.add(rarity.line());
         lore.add(Component.text("Chance: ", NamedTextColor.GRAY)
                 .append(Component.text(String.format(Locale.ROOT, "%.2f%%", percent), NamedTextColor.YELLOW))
                 .decoration(TextDecoration.ITALIC, false));
@@ -211,7 +211,8 @@ public final class CrateOpener implements Listener {
         // From here the opening counts: the prize is decided now (a guaranteed reward if this opening earned one).
         int opens = crates.stats().increment(player.getUniqueId(), crate.id());
         CrateGuarantee guarantee = crate.guaranteeFor(opens);
-        CrateReward winner = guarantee != null ? new CrateReward(guarantee.item(), 1.0) : crate.pick();
+        // a guaranteed prize is not part of the odds, so it always counts as legendary
+        CrateReward winner = guarantee != null ? new CrateReward(guarantee.item(), 1.0, Rarity.LEGENDARY) : crate.pick();
 
         CrateAnimation animation = CrateAnimations.get(crate.animation());
         Spin spin = new Spin(player, crate, winner, animation.plan(crate, winner, steps), steps, opens, guarantee != null,
@@ -268,13 +269,17 @@ public final class CrateOpener implements Listener {
 
         Player player = spin.player;
         ItemStack prize = spin.winner.item();
-        WeaponRewards.give(player, List.of(prize));
+        Rarity rarity = spin.crate.rarityOf(spin.winner);
 
         Component prizeName = itemName(prize);
         player.sendMessage(Component.text("You won ", NamedTextColor.GRAY).append(prizeName)
+                .append(Component.text(" (", NamedTextColor.GRAY)).append(rarity.tag()).append(Component.text(")", NamedTextColor.GRAY))
                 .append(Component.text(" from the ", NamedTextColor.GRAY)).append(ColorText.parse(spin.crate.name()))
                 .append(Component.text(" crate!", NamedTextColor.GRAY)));
         if (!early) player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+
+        // what does not fit in the inventory waits in /claim instead of landing on the floor
+        crates.claims().deliver(player, prize, spin.crate.id() + " crate");
 
         if (spin.crateLocation != null && spin.crateLocation.getWorld() != null) {
             spin.crateLocation.getWorld().spawnParticle(Particle.FIREWORK, spin.crateLocation.clone().add(0, 0.8, 0),
@@ -293,9 +298,13 @@ public final class CrateOpener implements Listener {
 
         // a guaranteed reward is not part of the odds, so it is never announced as a lucky pull
         double chance = spin.crate.chancePercent(spin.winner);
-        if (!spin.guaranteed && chance < plugin.getConfig().getDouble("crates.broadcast-below-percent", 10.0)) {
+        Rarity broadcastFrom = Rarity.parse(plugin.getConfig().getString("crates.broadcast-from-rarity", "legendary"));
+        boolean lucky = chance < plugin.getConfig().getDouble("crates.broadcast-below-percent", 10.0)
+                || (broadcastFrom != null && rarity.ordinal() >= broadcastFrom.ordinal());
+        if (!spin.guaranteed && lucky) {
             Bukkit.broadcast(Component.text(player.getName(), NamedTextColor.YELLOW)
                     .append(Component.text(" won ", NamedTextColor.GRAY)).append(prizeName)
+                    .append(Component.text(" (", NamedTextColor.GRAY)).append(rarity.tag()).append(Component.text(")", NamedTextColor.GRAY))
                     .append(Component.text(" from the ", NamedTextColor.GRAY)).append(ColorText.parse(spin.crate.name()))
                     .append(Component.text(" crate!", NamedTextColor.GRAY)));
         }

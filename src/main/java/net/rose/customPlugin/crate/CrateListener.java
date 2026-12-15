@@ -85,10 +85,8 @@ public final class CrateListener implements Listener {
         left.setAmount(hand.getAmount() - 1);
         player.getInventory().setItemInMainHand(left.getAmount() <= 0 ? null : left);
         if (!opener.open(player, crate, block.getLocation().add(0.5, 0.5, 0.5))) {
-            ItemStack back = crates.createKey(crate, 1);
-            for (ItemStack extra : player.getInventory().addItem(back).values()) {
-                player.getWorld().dropItem(player.getLocation(), extra);
-            }
+            // no room for the key? it waits in /claim
+            crates.claims().deliver(player, crates.createKey(crate, 1), crate.id() + " crate key");
         }
     }
 

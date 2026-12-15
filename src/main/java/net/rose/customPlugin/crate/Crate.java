@@ -2,6 +2,8 @@ package net.rose.customPlugin.crate;
 
 import net.rose.customPlugin.crate.animation.CrateAnimations;
 
+import org.bukkit.inventory.ItemStack;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -115,6 +117,16 @@ public final class Crate {
     public double chancePercent(CrateReward reward) {
         double total = totalWeight();
         return total <= 0 ? 0 : reward.weight() / total * 100.0;
+    }
+
+    /** The reward's rarity: the one set on it, or else the one its chance in this crate gives. */
+    public Rarity rarityOf(CrateReward reward) {
+        return reward.rarity() != null ? reward.rarity() : Rarity.fromChance(chancePercent(reward));
+    }
+
+    /** The reward's item with its rarity on the lore, for screens. Never what a player is handed. */
+    public ItemStack displayItem(CrateReward reward) {
+        return rarityOf(reward).mark(reward.item());
     }
 
     /** A random reward, the heavier ones more often. Null if the crate has no rewards. */

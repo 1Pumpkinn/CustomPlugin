@@ -42,12 +42,12 @@ public final class RouletteAnimation implements CrateAnimation {
     @Override
     public Frames plan(Crate crate, CrateReward winner, int steps) {
         // The strip scrolls one reward per step; at the last step the winner sits in the middle slot.
-        List<CrateReward> strip = new ArrayList<>();
+        List<ItemStack> strip = new ArrayList<>();
         int total = steps + STRIP_WIDTH;
-        for (int i = 0; i < total; i++) strip.add(i == steps + STRIP_CENTER ? winner : crate.pick());
+        for (int i = 0; i < total; i++) strip.add(crate.displayItem(i == steps + STRIP_CENTER ? winner : crate.pick()));
         return (inventory, step) -> {
             for (int i = 0; i < STRIP_WIDTH; i++) {
-                inventory.setItem(STRIP_SLOT_START + i, strip.get(step + i).item());
+                inventory.setItem(STRIP_SLOT_START + i, strip.get(step + i).clone());
             }
         };
     }

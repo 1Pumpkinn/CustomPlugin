@@ -9,11 +9,13 @@ import net.rose.customPlugin.bounty.BountyManager;
 import net.rose.customPlugin.bounty.BountyMenu;
 import net.rose.customPlugin.chat.SlurFilter;
 import net.rose.customPlugin.contracts.ContractAdminCommand;
+import net.rose.customPlugin.crate.CrateClaimMenu;
 import net.rose.customPlugin.crate.CrateCommand;
 import net.rose.customPlugin.crate.CrateDisplay;
 import net.rose.customPlugin.crate.CrateListener;
 import net.rose.customPlugin.crate.CrateManager;
 import net.rose.customPlugin.crate.CrateOpener;
+import net.rose.customPlugin.crate.editor.AnvilPrompt;
 import net.rose.customPlugin.crate.editor.ChatPrompt;
 import net.rose.customPlugin.crate.editor.CrateEditor;
 import net.rose.customPlugin.contracts.ContractCommand;
@@ -170,6 +172,7 @@ public final class CustomPlugin extends JavaPlugin {
     private LeaderboardManager leaderboard;
     private DisabledWeapons disabledWeapons;
     private CrateOpener crateOpener;
+    private AnvilPrompt anvilPrompt;
     private CrateManager crateManager;
     private CrateDisplay crateDisplay;
 
@@ -580,11 +583,18 @@ public final class CustomPlugin extends JavaPlugin {
         this.crateDisplay = new CrateDisplay(this, crateManager);
         crateDisplay.start();
         ChatPrompt chatPrompt = new ChatPrompt(this);
-        CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt);
+        this.anvilPrompt = new AnvilPrompt(this);
+        CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt, anvilPrompt);
         getServer().getPluginManager().registerEvents(chatPrompt, this);
+        getServer().getPluginManager().registerEvents(anvilPrompt, this);
         getServer().getPluginManager().registerEvents(crateEditor, this);
         getServer().getPluginManager().registerEvents(crateOpener, this);
         getServer().getPluginManager().registerEvents(new CrateListener(crateManager, crateOpener), this);
+        // Claim menu: prizes and keys that did not fit in a full inventory wait here (/claim) instead of hitting the floor.
+        CrateClaimMenu claimMenu = new CrateClaimMenu(this, crateManager.claims());
+        getServer().getPluginManager().registerEvents(claimMenu, this);
+        PluginCommand claimCommand = getCommand("claim");
+        if (claimCommand != null) claimCommand.setExecutor(claimMenu);
         PluginCommand crateCommand = getCommand("crate");
         if (crateCommand != null) {
             CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener, crateEditor);
@@ -626,6 +636,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
+        if (anvilPrompt != null) anvilPrompt.shutdown();
         if (crateOpener != null) crateOpener.shutdown(); // anyone mid-spin gets their prize now
         if (crateDisplay != null) crateDisplay.shutdown();
         if (crateManager != null) crateManager.shutdown();

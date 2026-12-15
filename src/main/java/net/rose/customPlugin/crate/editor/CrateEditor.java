@@ -24,11 +24,13 @@ public final class CrateEditor implements Listener {
     private final CrateManager crates;
     private final CrateOpener opener;
     private final ChatPrompt prompts;
+    private final AnvilPrompt anvil;
 
-    public CrateEditor(CrateManager crates, CrateOpener opener, ChatPrompt prompts) {
+    public CrateEditor(CrateManager crates, CrateOpener opener, ChatPrompt prompts, AnvilPrompt anvil) {
         this.crates = crates;
         this.opener = opener;
         this.prompts = prompts;
+        this.anvil = anvil;
     }
 
     CrateManager crates() {
@@ -41,6 +43,10 @@ public final class CrateEditor implements Listener {
 
     ChatPrompt prompts() {
         return prompts;
+    }
+
+    AnvilPrompt anvil() {
+        return anvil;
     }
 
     /** Opens the list of crates. */

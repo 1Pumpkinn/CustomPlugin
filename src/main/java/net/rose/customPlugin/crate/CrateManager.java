@@ -42,6 +42,7 @@ public final class CrateManager {
     private final Map<String, Crate> crates = new LinkedHashMap<>();
     private final Map<BlockPos, String> byBlock = new HashMap<>();
     private final CratePlayerData stats;
+    private final CrateClaims claims;
     private CrateDisplay display; // null until CustomPlugin hooks it up
 
     public CrateManager(JavaPlugin plugin) {
@@ -49,12 +50,18 @@ public final class CrateManager {
         this.file = new File(plugin.getDataFolder(), "crates.yml");
         this.keyTag = new NamespacedKey(plugin, "crate_key");
         this.stats = new CratePlayerData(plugin);
+        this.claims = new CrateClaims(plugin);
         load();
     }
 
     /** How often each player opened each crate. */
     public CratePlayerData stats() {
         return stats;
+    }
+
+    /** Prizes and keys that did not fit in a player's inventory, waiting in /claim. */
+    public CrateClaims claims() {
+        return claims;
     }
 
     /** The holograms above crate blocks keep in step with the crates from here on. */
@@ -72,6 +79,7 @@ public final class CrateManager {
     public void shutdown() {
         save();
         stats.flush();
+        claims.save();
     }
 
     // ---- storage ----------------------------------------------------------------------------------------------------
@@ -129,7 +137,7 @@ public final class CrateManager {
                         plugin.getLogger().warning("crates.yml: crate " + id + " reward " + index + " could not be read, skipped.");
                         continue;
                     }
-                    crate.rewards().add(new CrateReward(item, entry.getDouble("weight", 1.0)));
+                    crate.rewards().add(new CrateReward(item, entry.getDouble("weight", 1.0), Rarity.parse(entry.getString("rarity"))));
                 }
             }
 
@@ -165,6 +173,7 @@ public final class CrateManager {
             for (CrateReward reward : crate.rewards()) {
                 yaml.set(path + ".rewards." + index + ".weight", reward.weight());
                 yaml.set(path + ".rewards." + index + ".item", encode(reward.item()));
+                if (reward.rarity() != null) yaml.set(path + ".rewards." + index + ".rarity", reward.rarity().name());
                 index++;
             }
         }
@@ -184,11 +193,11 @@ public final class CrateManager {
         }
     }
 
-    private static String encode(ItemStack item) {
+    static String encode(ItemStack item) {
         return Base64.getEncoder().encodeToString(item.serializeAsBytes());
     }
 
-    private static ItemStack decode(String text) {
+    static ItemStack decode(String text) {
         if (text == null || text.isEmpty()) return null;
         try {
             return ItemStack.deserializeBytes(Base64.getDecoder().decode(text));
