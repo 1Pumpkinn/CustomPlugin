@@ -125,6 +125,7 @@ import net.rose.customPlugin.weapon.moleminer.ToggleCommand;
 import net.rose.customPlugin.weapon.petalblade.PetalBlade;
 import net.rose.customPlugin.weapon.shadowdagger.ShadowDagger;
 import net.rose.customPlugin.weapon.skullbash.SkullBash;
+import net.rose.customPlugin.weapon.snowbow.SnowBow;
 import net.rose.customPlugin.weapon.soultotem.SoulTotem;
 import net.rose.customPlugin.weapon.tempesttrident.TempestTrident;
 import net.rose.customPlugin.weapon.unoreverseshield.UnoReverseShield;
@@ -252,6 +253,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new PeppermintCutlass(this));
         weaponManager.register(new SiftSpear(this));
         weaponManager.register(new KrampusFork(this));
+        weaponManager.register(new SnowBow(this));
         weaponManager.register(new EnergyBlade(this));
         weaponManager.register(new DarkMatterBlade(this));
         weaponManager.register(new CopperBlade(this));
@@ -447,6 +449,7 @@ public final class CustomPlugin extends JavaPlugin {
 
 
         advent.addReward(16, "32 Kill Tokens", () -> killToken.create(32));
+        advent.addReward(17, "Snow Bow", () -> weaponRegistry.create("snowbow"));
 
         advent.addReward(18, "Soul Totem", () -> weaponRegistry.create("soultotem"));
         advent.addReward(19, "32 Kill Tokens", () -> killToken.create(32));
