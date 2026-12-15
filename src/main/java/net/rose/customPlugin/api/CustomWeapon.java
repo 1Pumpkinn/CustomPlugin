@@ -166,12 +166,14 @@ public abstract class CustomWeapon {
 
     /**
      * Removes the enchantments {@link #skippedEnchants()} leaves off from a weapon that was made before they were
-     * skipped (e.g. fire aspect on a mace), and Lunge, which no weapon has. Returns true if anything was removed.
+     * skipped (e.g. fire aspect on a mace), and Lunge and Flame, which no weapon has. Returns true if anything was
+     * removed.
      */
     public final boolean stripSkippedEnchants(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         Set<String> skipped = new HashSet<>(skippedEnchants());
         skipped.add("lunge");
+        skipped.add("flame");
 
         boolean changed = false;
         for (Enchantment enchantment : new ArrayList<>(stack.getEnchantments().keySet())) {
