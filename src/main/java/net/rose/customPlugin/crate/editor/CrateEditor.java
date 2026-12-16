@@ -3,6 +3,7 @@ package net.rose.customPlugin.crate.editor;
 import net.rose.customPlugin.crate.CrateManager;
 import net.rose.customPlugin.crate.CrateOpener;
 import net.rose.customPlugin.crate.Crate;
+import net.rose.customPlugin.fishing.FishingLoot;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,12 +26,14 @@ public final class CrateEditor implements Listener {
     private final CrateOpener opener;
     private final ChatPrompt prompts;
     private final AnvilPrompt anvil;
+    private final FishingLoot fishing;
 
-    public CrateEditor(CrateManager crates, CrateOpener opener, ChatPrompt prompts, AnvilPrompt anvil) {
+    public CrateEditor(CrateManager crates, CrateOpener opener, ChatPrompt prompts, AnvilPrompt anvil, FishingLoot fishing) {
         this.crates = crates;
         this.opener = opener;
         this.prompts = prompts;
         this.anvil = anvil;
+        this.fishing = fishing;
     }
 
     CrateManager crates() {
@@ -49,9 +52,18 @@ public final class CrateEditor implements Listener {
         return anvil;
     }
 
+    FishingLoot fishing() {
+        return fishing;
+    }
+
     /** Opens the list of crates. */
     public void openList(Player player) {
         new CrateListMenu(this, player, 0).open();
+    }
+
+    /** Opens the fishing loot table. */
+    public void openFishing(Player player) {
+        new FishingLootMenu(this, player, 0).open();
     }
 
     /** Opens the settings of one crate. */

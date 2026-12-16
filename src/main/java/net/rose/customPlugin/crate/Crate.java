@@ -9,6 +9,8 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -20,7 +22,7 @@ public final class Crate {
 
     private final String id;
     private String name;
-    private String keyName;
+    private String keyName; // null = made from the crate's name (see keyName())
     private String animation = CrateAnimations.DEFAULT;
     private List<String> hologram = new ArrayList<>(DEFAULT_HOLOGRAM);
     private final List<CrateReward> rewards = new ArrayList<>();
@@ -33,7 +35,6 @@ public final class Crate {
     public Crate(String id) {
         this.id = id;
         this.name = "&6&l" + id;
-        this.keyName = "&6" + id + " Key";
     }
 
     public String id() {
@@ -49,13 +50,34 @@ public final class Crate {
         this.name = name;
     }
 
-    /** The key's name with color codes. */
+    /** The first color code of a text: &#RRGGBB, &x&R&R&G&G&B&B or a vanilla color. */
+    private static final Pattern FIRST_COLOR = Pattern.compile("[&§](?:#[0-9a-fA-F]{6}|x(?:[&§][0-9a-fA-F]){6}|[0-9a-fA-F])");
+
+    /**
+     * The key's name with color codes. Unless one was set with /crate setkeyname, it is the crate's own name (so
+     * the same colors, gradient included) followed by " Key" in the crate's first color.
+     */
     public String keyName() {
+        if (keyName != null) return keyName;
+        Matcher color = FIRST_COLOR.matcher(name);
+        String first = color.find() ? color.group() : "";
+        String bold = name.contains("&l") || name.contains("§l") ? "&l" : "";
+        return name + " &r" + first + bold + "Key";
+    }
+
+    /** True when the key name was set by hand instead of following the crate's name. */
+    public boolean hasCustomKeyName() {
+        return keyName != null;
+    }
+
+    /** The name saved for the key: null while it follows the crate's name. */
+    public String savedKeyName() {
         return keyName;
     }
 
+    /** Sets the key's name; empty or "auto" makes it follow the crate's name again. */
     public void setKeyName(String keyName) {
-        this.keyName = keyName;
+        this.keyName = keyName == null || keyName.isBlank() || keyName.equalsIgnoreCase("auto") ? null : keyName;
     }
 
     /** Id of the opening animation (see CrateAnimations). */

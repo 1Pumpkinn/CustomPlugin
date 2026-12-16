@@ -181,14 +181,16 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
     private void rename(CommandSender sender, String[] args, boolean key) {
         Crate crate = args.length < 3 ? null : crates.get(args[1]);
         if (crate == null) {
-            send(sender, "Usage: /crate " + (key ? "setkeyname" : "setname") + " <id> <name with color codes>", NamedTextColor.YELLOW);
+            send(sender, "Usage: /crate " + (key ? "setkeyname" : "setname") + " <id> <name with color codes>"
+                    + (key ? " (or auto: the crate's name and colors)" : ""), NamedTextColor.YELLOW);
             return;
         }
         String text = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
         if (key) crate.setKeyName(text);
         else crate.setName(text);
         crates.changed(crate);
-        sender.sendMessage(Component.text(key ? "Key name: " : "Crate name: ", NamedTextColor.GREEN).append(ColorText.parse(text)));
+        sender.sendMessage(Component.text(key ? "Key name: " : "Crate name: ", NamedTextColor.GREEN)
+                .append(ColorText.parse(key ? crate.keyName() : text)));
     }
 
     // ---- rewards ----------------------------------------------------------------------------------------------------

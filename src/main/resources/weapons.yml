@@ -44,10 +44,14 @@ weapon-limit:
   # Tier for a weapon with no tier under weapons.
   default-tier: 1
 
-# Fishing: chance (in percent) of each catch being a random custom weapon or a kill token.
+# Fishing. A catch has a small chance of being a random custom weapon; every other catch turns into something from the
+# fishing loot table (fishing-loot.yml: cod, salmon, tropical fish, pufferfish, nautilus shells, 1-8 kill tokens and the
+# bronze / silver / gold crate keys by default). Change the table in game with /fishLootable.
 fishing:
   enabled: true
-  weapon-chance-percent: 0.1 # DEBUG: set back to 0.1
-  kill-token-chance-percent: 5
-  # Logs every weapon / kill token catch to the console (for testing).
+  # Chance (in percent) of a catch being a random custom weapon instead.
+  weapon-chance-percent: 0.1
+  # false = leave vanilla fishing loot alone (only the weapon chance above still applies).
+  loot-table: true
+  # Logs every catch to the console (for testing).
   debug: false

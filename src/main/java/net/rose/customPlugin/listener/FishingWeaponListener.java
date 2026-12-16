@@ -1,7 +1,8 @@
 package net.rose.customPlugin.listener;
 
 import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customPlugin.fishing.FishingLoot;
+import net.rose.customPlugin.fishing.LootEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
@@ -19,9 +20,10 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * A catch has a small chance (fishing.weapon-chance-percent in config.yml, 0.1 by default) to be a random custom
- * weapon, and a bigger one (fishing.kill-token-chance-percent, 5 by default) to be a kill token, instead of what the
- * vanilla loot gave.
+ * Fishing overhaul. A catch first has a small chance (fishing.weapon-chance-percent in weapons.yml, 0.1 by default)
+ * to be a random custom weapon. Otherwise it is replaced by a roll on the fishing loot table (fishing-loot.yml,
+ * editable in game with /fishLootable): fish, pufferfish, nautilus shells, 1-8 kill tokens, bronze / silver / gold
+ * crate keys... The vanilla loot (including the junk and treasure) is not used while the table is on.
  */
 public final class FishingWeaponListener implements Listener {
 
@@ -34,18 +36,18 @@ public final class FishingWeaponListener implements Listener {
     private final JavaPlugin plugin;
     private final WeaponRegistry registry;
     private final java.util.function.Predicate<String> allowed;
-    private final KillToken killToken;
+    private final FishingLoot loot;
 
-    public FishingWeaponListener(JavaPlugin plugin, WeaponRegistry registry, KillToken killToken,
+    public FishingWeaponListener(JavaPlugin plugin, WeaponRegistry registry, FishingLoot loot,
                                  java.util.function.Predicate<String> allowed) {
         this.plugin = plugin;
         this.registry = registry;
         this.allowed = allowed;
-        this.killToken = killToken;
+        this.loot = loot;
         plugin.getLogger().info("[fishing] enabled=" + plugin.getConfig().getBoolean("fishing.enabled", true)
                 + ", weapon-chance=" + plugin.getConfig().getDouble("fishing.weapon-chance-percent", 0.1)
-                + "%, kill-token-chance=" + plugin.getConfig().getDouble("fishing.kill-token-chance-percent", 5.0)
-                + "%, weapons registered=" + registry.ids().size());
+                + "%, loot-table=" + plugin.getConfig().getBoolean("fishing.loot-table", true)
+                + " (" + loot.size() + " entries), weapons registered=" + registry.ids().size());
     }
 
     // MONITOR-adjacent on purpose: run late so nothing else rewrites the catch after us, but still before the item
@@ -61,8 +63,7 @@ public final class FishingWeaponListener implements Listener {
 
         Player player = event.getPlayer();
 
-        // Weapons first. Each roll is independent and only replaces the vanilla catch when it succeeds,
-        // so with the default chances almost every cast still gives normal fishing loot.
+        // Weapons first: a rare roll that replaces the catch. Everything else comes from the loot table below.
         if (roll("fishing.weapon-chance-percent", 0.1)) {
             ItemStack weapon = randomWeapon();
             if (weapon != null) {
@@ -75,12 +76,16 @@ public final class FishingWeaponListener implements Listener {
             plugin.getLogger().warning("[fishing] Weapon roll succeeded but no weapon could be created (registry empty?)");
         }
 
-        if (roll("fishing.kill-token-chance-percent", 5.0)) {
-            ItemStack token = killToken.create();
-            replaceCatch(caught, token);
-            announce(player, token);
-            if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught a kill token");
-        }
+        if (!plugin.getConfig().getBoolean("fishing.loot-table", true)) return;
+
+        LootEntry entry = loot.pick();
+        if (entry == null) return; // nothing in the table can be caught: leave the vanilla catch alone
+        ItemStack drop = loot.make(entry, loot.randomAmount(entry));
+        if (drop == null || drop.isEmpty()) return;
+        replaceCatch(caught, drop);
+        if (loot.worthAnnouncing(entry)) announce(player, drop);
+        if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught " + drop.getAmount() + "x " + drop.getType()
+                + " (" + entry.kind().id() + ")");
     }
 
     private ItemStack randomWeapon() {

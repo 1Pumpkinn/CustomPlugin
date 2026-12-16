@@ -38,7 +38,8 @@ final class CrateMenu extends Menu {
         set(11, icon(Material.TRIPWIRE_HOOK, "Key name", NamedTextColor.GOLD,
                         ColorText.parse(crate.keyName()),
                         Component.empty(),
-                        line("Click to change (color codes work)", NamedTextColor.YELLOW)),
+                        line(crate.hasCustomKeyName() ? "Custom name" : "Auto: the crate's name and colors", NamedTextColor.GRAY),
+                        line("Click to change (color codes work, 'auto' resets)", NamedTextColor.YELLOW)),
                 e -> promptName(true));
 
         set(12, animationIcon(), this::cycleAnimation);
@@ -127,7 +128,7 @@ final class CrateMenu extends Menu {
     }
 
     private void promptName(boolean key) {
-        editor.prompts().ask(player, "Type the new " + (key ? "key" : "crate") + " name. Color codes work, e.g. &6&lMy Crate or &#CD7F32Bronze.",
+        editor.prompts().ask(player, "Type the new " + (key ? "key" : "crate") + " name. Color codes work, e.g. &6&lMy Crate or &#CD7F32Bronze." + (key ? " Type auto to copy the crate's name and colors." : ""),
                 answer -> {
                     if (key) crate.setKeyName(answer);
                     else crate.setName(answer);

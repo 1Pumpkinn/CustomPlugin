@@ -19,6 +19,10 @@ Crate names and key names take `&` color codes, including hex colors, so a gradi
 | `&l` `&o` `&n` `&m` `&k` | bold, italic, underline, strikethrough, obfuscated |
 | `&r` | reset |
 
+A crate's key copies its name and colors: unless you set a key name with `setkeyname`, the key is named like the crate
+(gradient included) plus ` Key` in the crate's first color, so the bronze crate above gives a gradient `Bronze Key`.
+`/crate setkeyname <id> auto` goes back to that.
+
 As in the game, a color code switches off the formatting before it, so put `&l` **after** the color (`&#CD7F32&lB`).
 Italic is off unless you use `&o`. The same codes are used in `ColorText` if other features need colored text.
 
@@ -114,3 +118,61 @@ saved straight away) and the player is told to use `/claim` (alias `/crateclaim`
 on by default). The menu lists everything waiting; click an item to take it or use Claim all. What still does not fit
 stays in the menu. Keys given with `/crate give`, `/crate giveall` or returned when a spin can't start go there too,
 and players with something waiting are reminded when they join.
+
+## Fishing loot
+
+What fishing gives is a table in `fishing-loot.yml`, and it hands out crate keys, so it is edited with the crates:
+`/fishLootable` (or the fishing rod in the crate list) opens it. Every catch becomes **one** entry, the heavier ones
+more often. The default table:
+
+| Catch | Chance |
+| --- | --- |
+| Cod | 20% |
+| Salmon | 20% |
+| Tropical fish | 20% |
+| Pufferfish | 17% |
+| Kill Tokens (1-8) | 5% |
+| Nautilus shell | 10% |
+| Bronze key | 5% |
+| Silver key | 2.5% |
+| Gold key | 0.5% |
+
+The key entries point at the crates `bronze`, `silver` and `gold`; a key entry whose crate does not exist can't be
+caught, and its chance goes to the other entries until the crate is made (`/fishLootable list` and the editor show which).
+On top of the table, `fishing.weapon-chance-percent` (weapons.yml) is the separate chance of a random weapon.
+
+In the editor: click an item in your inventory (or drop the one you hold on the screen) to add it. A crate key is saved
+as "a key of that crate", a Kill Token as a Kill Token entry, anything else as the item itself with its name, enchants
+and custom data. Left-click an entry to type its chance in %, right-click to type how many (`3` or a range like `1-8`),
+Q removes it. Shift-click the TNT to put the default table back. `/fishLootable list` prints the table and
+`/fishLootable reload` re-reads the file after hand edits. `fishing.loot-table: false` in weapons.yml turns the table
+off and brings back vanilla loot.
+
+## Custom key textures
+
+Every key has `custom_model_data` with one string: the id of its crate (`bronze`, `silver`, `gold`...), next to the
+tag that makes it a key. A resource pack can pick a texture from it, for example `assets/minecraft/items/tripwire_hook.json`
+(optional; the bundled textures below don't need it):
+
+```json
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "cases": [
+      { "when": "bronze", "model": { "type": "minecraft:model", "model": "customplugin:item/crate_key_bronze" } },
+      { "when": "silver", "model": { "type": "minecraft:model", "model": "customplugin:item/crate_key_silver" } },
+      { "when": "gold",   "model": { "type": "minecraft:model", "model": "customplugin:item/crate_key_gold" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "minecraft:item/tripwire_hook" }
+  }
+}
+```
+
+Keys without a case (and everyone without the pack) still look like a tripwire hook.
+
+The pack already has textures for the `bronze`, `silver` and `gold` keys (`textures/item/crate_key_<id>.png`, with
+`models/item/crate_key_<id>.json` and `items/crate_key_<id>.json` next to them), and keys of the crates listed in
+`crates.key-models` (config.yml) use them through the item model `customplugin:crate_key_<crate id>`. For another
+crate, add those three files for it and put its id in `crates.key-models`. Keys made before this change have no model
+data; they still open crates, and are replaced by new ones as they are given out.

@@ -143,9 +143,15 @@ commands:
     permission: customplugin.leaderboard.admin
 
   crate:
-    description: Create and manage crates, add rewards from your hand, bind crate blocks and hand out keys
+    description: Create and manage crates, add rewards from your hand, bind crate blocks, and hand out keys
     usage: /crate <editor|create|delete|list|info|setname|setkeyname|addreward|removereward|setweight|setrarity|setanimation|animations|sethologram|addguarantee|removeguarantee|opens|resetopens|set|unset|give|giveall|preview|reload>
     aliases: [ crates ]
+    permission: customplugin.crate.admin
+
+  fishlootable:
+    description: Edit what fishing gives (the fishing loot table) in the crate editor's menus
+    usage: /fishLootable [list|reload]
+    aliases: [ fishloot ]
     permission: customplugin.crate.admin
 
   claim:

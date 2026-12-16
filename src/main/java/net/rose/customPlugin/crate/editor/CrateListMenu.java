@@ -55,6 +55,9 @@ final class CrateListMenu extends Menu {
         set(49, icon(Material.NETHER_STAR, "New crate", NamedTextColor.GREEN,
                 line("Click, then type an id in chat", NamedTextColor.GRAY)), e -> create());
         set(48, icon(Material.BARRIER, "Close", NamedTextColor.RED), e -> player.closeInventory());
+        set(50, icon(Material.FISHING_ROD, "Fishing loot", NamedTextColor.AQUA,
+                line("What fishing gives: fish, kill tokens, keys...", NamedTextColor.GRAY),
+                line("Click to edit the table", NamedTextColor.YELLOW)), e -> editor.openFishing(player));
     }
 
     private void create() {

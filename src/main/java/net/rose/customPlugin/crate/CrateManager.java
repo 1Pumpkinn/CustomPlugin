@@ -12,6 +12,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -35,6 +36,9 @@ import java.util.regex.Pattern;
 public final class CrateManager {
 
     private static final Pattern VALID_ID = Pattern.compile("[a-z0-9_-]{1,32}");
+
+    /** A key of a crate listed in crates.key-models gets the item model customplugin:crate_key_<crate id>. */
+    private static final String KEY_MODEL_PREFIX = "crate_key_";
 
     private final JavaPlugin plugin;
     private final File file;
@@ -104,7 +108,9 @@ public final class CrateManager {
 
             Crate crate = new Crate(id);
             crate.setName(saved.getString("name", crate.name()));
-            crate.setKeyName(saved.getString("key-name", crate.keyName()));
+            String savedKeyName = saved.getString("key-name");
+            // The old default ("&6<id> Key") counts as "not set", so those crates take the new look from their name.
+            if (savedKeyName != null && !savedKeyName.equals("&6" + id + " Key")) crate.setKeyName(savedKeyName);
             String animation = saved.getString("animation", CrateAnimations.DEFAULT);
             crate.setAnimation(CrateAnimations.exists(animation) ? animation.toLowerCase(Locale.ROOT) : CrateAnimations.DEFAULT);
             if (saved.contains("hologram")) crate.setHologram(saved.getStringList("hologram"));
@@ -156,7 +162,7 @@ public final class CrateManager {
         for (Crate crate : crates.values()) {
             String path = "crates." + crate.id();
             yaml.set(path + ".name", crate.name());
-            yaml.set(path + ".key-name", crate.keyName());
+            if (crate.hasCustomKeyName()) yaml.set(path + ".key-name", crate.savedKeyName());
             yaml.set(path + ".animation", crate.animation());
             yaml.set(path + ".hologram", crate.hologram());
             int guaranteeIndex = 0;
@@ -291,6 +297,16 @@ public final class CrateManager {
                         .decoration(TextDecoration.ITALIC, false)));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(keyTag, PersistentDataType.STRING, crate.id());
+
+        // Data for a custom key texture (see "Custom key textures" in docs/CRATES.md). Without a resource pack that
+        // uses it the key still looks like a tripwire hook.
+        CustomModelDataComponent model = meta.getCustomModelDataComponent();
+        model.setStrings(List.of(crate.id()));
+        meta.setCustomModelDataComponent(model);
+        if (plugin.getConfig().getStringList("crates.key-models").contains(crate.id())) {
+            meta.setItemModel(new NamespacedKey(plugin, KEY_MODEL_PREFIX + crate.id()));
+        }
+
         item.setItemMeta(meta);
         return item;
     }

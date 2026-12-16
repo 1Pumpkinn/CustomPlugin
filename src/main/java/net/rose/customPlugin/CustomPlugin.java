@@ -18,6 +18,8 @@ import net.rose.customPlugin.crate.CrateOpener;
 import net.rose.customPlugin.crate.editor.AnvilPrompt;
 import net.rose.customPlugin.crate.editor.ChatPrompt;
 import net.rose.customPlugin.crate.editor.CrateEditor;
+import net.rose.customPlugin.fishing.FishLootableCommand;
+import net.rose.customPlugin.fishing.FishingLoot;
 import net.rose.customPlugin.contracts.ContractCommand;
 import net.rose.customPlugin.contracts.ContractListener;
 import net.rose.customPlugin.contracts.ContractManager;
@@ -276,10 +278,6 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
-        getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, killToken, id -> {
-            CustomWeapon weapon = weaponManager.byId(id);
-            return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.limited());
-        }), this);
 
         getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
         this.weaponLimit = new WeaponLimit(this, legendaries, disabledWeapons);
@@ -581,7 +579,14 @@ public final class CustomPlugin extends JavaPlugin {
         crateDisplay.start();
         ChatPrompt chatPrompt = new ChatPrompt(this);
         this.anvilPrompt = new AnvilPrompt(this);
-        CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt, anvilPrompt);
+        // Fishing: what a catch turns into (fishing-loot.yml, editable with /fishLootable). It hands out crate keys and
+        // kill tokens, so it is set up here, after the crates exist.
+        FishingLoot fishingLoot = new FishingLoot(this, crateManager, killToken);
+        getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, fishingLoot, id -> {
+            CustomWeapon weapon = weaponManager.byId(id);
+            return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.limited());
+        }), this);
+        CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt, anvilPrompt, fishingLoot);
         getServer().getPluginManager().registerEvents(chatPrompt, this);
         getServer().getPluginManager().registerEvents(anvilPrompt, this);
         getServer().getPluginManager().registerEvents(crateEditor, this);
@@ -597,6 +602,13 @@ public final class CustomPlugin extends JavaPlugin {
             CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener, crateEditor);
             crateCommand.setExecutor(crateExecutor);
             crateCommand.setTabCompleter(crateExecutor);
+        }
+
+        PluginCommand fishLootableCommand = getCommand("fishlootable");
+        if (fishLootableCommand != null) {
+            FishLootableCommand fishLootableExecutor = new FishLootableCommand(fishingLoot, crateEditor);
+            fishLootableCommand.setExecutor(fishLootableExecutor);
+            fishLootableCommand.setTabCompleter(fishLootableExecutor);
         }
 
         // Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/.

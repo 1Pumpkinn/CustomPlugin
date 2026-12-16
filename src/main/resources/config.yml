@@ -188,3 +188,38 @@ crates:
   # Particles that drift around crate blocks while players are nearby: end_rod, enchant, flame, happy_villager,
   # portal, totem, or none.
   idle-particle: end_rod
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
+  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
+  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
+  # for it (a listed crate without one shows a missing texture).
+  key-models: [ bronze, silver, gold ]
+  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can give
+  # each key its own texture. Turn this on to also give them the item model customplugin:crate_key_<crate id>
+  # (e.g. crate_key_gold), the same way the weapons do it. Only turn it on once the pack has those models, or the
+  # keys show as a missing texture.
+  key-item-model: false
