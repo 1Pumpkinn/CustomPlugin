@@ -12,7 +12,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Pays the bounty to the killer (armor or not), reminds players about theirs on join. */
+/** Pays the bounty to the killer (armor or not) into their Bounty Board claim, reminds players about theirs on join. */
 public final class BountyListener implements Listener {
 
     private final JavaPlugin plugin;
@@ -52,9 +52,8 @@ public final class BountyListener implements Listener {
                 + victim.getName() + "!", NamedTextColor.GOLD);
         if (plugin.getConfig().getBoolean("bounty.broadcast", true)) plugin.getServer().broadcast(message);
         else killer.sendMessage(message);
-        if (bounties.owedTo(killer.getUniqueId()) > 0) {
-            killer.sendMessage(Component.text("Your inventory was full, collect the rest at the Bounty Board.", NamedTextColor.YELLOW));
-        }
+        killer.sendMessage(Component.text(bounties.owedTo(killer.getUniqueId())
+                + " Kill Tokens are waiting for you, press Collect at the Bounty Board.", NamedTextColor.YELLOW));
     }
 
     @EventHandler

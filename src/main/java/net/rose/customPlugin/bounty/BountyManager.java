@@ -132,13 +132,16 @@ public final class BountyManager {
         return true;
     }
 
-    /** Ends the bounty on {@code target} and pays all of it to the killer. Returns the tokens paid (0 if none). */
+    /**
+     * Ends the bounty on {@code target} and pays all of it to the killer. The tokens are not put in the inventory: they
+     * wait at the Bounty Board behind the Collect button. Returns the tokens paid (0 if none).
+     */
     public int claim(UUID target, Player killer) {
         Bounty bounty = bounties.remove(target);
         if (bounty == null) return 0;
         int total = bounty.total();
         owed.merge(killer.getUniqueId(), total, Integer::sum);
-        collect(killer); // saves
+        save();
         return total;
     }
 
