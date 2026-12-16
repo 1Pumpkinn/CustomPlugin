@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  * per year, per player UUID). The file is written the moment a door is opened or reset and again when the plugin is
  * disabled, so a restart, stop or crash never forgets a claimed day. The same number is also kept on the player (the
  * old storage), and a day counts as opened if either place has it, so claims made before this file existed are kept.
- * Rewards are registered in {@code CustomPlugin.onEnable}, one line per day.
+ * Rewards are registered in {@code net.rose.customPlugin.CustomPlugin.onEnable}, one line per day.
  */
 public final class AdventCalendar {
 

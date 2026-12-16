@@ -1,4 +1,4 @@
-# CustomPlugin settings are split over several files in this folder, one per topic:
+# net.rose.customPlugin.CustomPlugin settings are split over several files in this folder, one per topic:
 #   config.yml    this file: resource pack, dropped-item beacon, kill effects, bounties, leaderboard
 #   weapons.yml   every weapon's tier / price / points, the weapon point limit, fishing drops
 #   shop.yml      kill token prices per tier, Shopkeepers hook
@@ -26,7 +26,7 @@ resource-pack:
   # Players who decline (or fail to download) the pack are kicked.
   required: false
   # Text shown on the client's resource pack prompt.
-  prompt: "CustomPlugin weapon textures"
+  prompt: "net.rose.customPlugin.CustomPlugin weapon textures"
 
 # Dropped weapons shoot a blinking beam of particles into the sky, in the weapon's own color (red for the scythe,
 # yellow for the Zeus Disc...), so they can be spotted from far away.
@@ -85,7 +85,7 @@ warp:
   delay-seconds: 10
 
 # Anti-slur: a player who types a word from the lists below is tempbanned at once and the message is never shown.
-# A server can't screenshot a player's screen, so the proof is a text file in plugins/CustomPlugin/slur-evidence/:
+# A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customPlugin.CustomPlugin/slur-evidence/:
 # the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
 # Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
 # Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, letters

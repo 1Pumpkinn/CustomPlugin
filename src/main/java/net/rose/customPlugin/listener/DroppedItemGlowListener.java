@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Dropped CustomPlugin items (weapons, kill tokens) glow and show their name above them, so they are easy to
+ * Dropped net.rose.customPlugin.CustomPlugin items (weapons, kill tokens) glow and show their name above them, so they are easy to
  * find on the ground. It's the real item entity that is changed: no display entities are spawned.
  *
  * <p>Dropped weapons also shoot a tall, blinking beam of particles into the sky, in the weapon's own color (red for

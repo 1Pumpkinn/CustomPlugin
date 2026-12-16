@@ -218,19 +218,19 @@ public final class FishingLoot {
     }
 
     /**
-     * The default table, as percents of all catches: cod, salmon and tropical fish 20 each, pufferfish 17, Kill
-     * Tokens (1-8) 5, nautilus shell 10 and the crate keys bronze 5, silver 2.5 and gold 0.5.
+     * The default table, as weights that are about percents: cod and salmon 31 each, pufferfish and tropical fish 15
+     * each, Kill Tokens (1-8) 7.93 and the crate keys bronze 0.5, silver 0.1 and gold 0.01. They add up to 100.54, so
+     * each chance is a hair under its number.
      */
     private void addDefaults() {
-        entries.add(LootEntry.item(new ItemStack(Material.COD), 1, 1, 20));
-        entries.add(LootEntry.item(new ItemStack(Material.SALMON), 1, 1, 20));
-        entries.add(LootEntry.item(new ItemStack(Material.TROPICAL_FISH), 1, 1, 20));
-        entries.add(LootEntry.item(new ItemStack(Material.PUFFERFISH), 1, 1, 17));
-        entries.add(LootEntry.killToken(1, 8, 5));
-        entries.add(LootEntry.item(new ItemStack(Material.NAUTILUS_SHELL), 1, 1, 10));
-        entries.add(LootEntry.crateKey("bronze", 1, 1, 5));
-        entries.add(LootEntry.crateKey("silver", 1, 1, 2.5));
-        entries.add(LootEntry.crateKey("gold", 1, 1, 0.5));
+        entries.add(LootEntry.item(new ItemStack(Material.COD), 1, 1, 31));
+        entries.add(LootEntry.item(new ItemStack(Material.SALMON), 1, 1, 31));
+        entries.add(LootEntry.item(new ItemStack(Material.PUFFERFISH), 1, 1, 15));
+        entries.add(LootEntry.item(new ItemStack(Material.TROPICAL_FISH), 1, 1, 15));
+        entries.add(LootEntry.killToken(1, 8, 7.93));
+        entries.add(LootEntry.crateKey("bronze", 1, 1, 0.5));
+        entries.add(LootEntry.crateKey("silver", 1, 1, 0.1));
+        entries.add(LootEntry.crateKey("gold", 1, 1, 0.01));
     }
 
     public void save() {

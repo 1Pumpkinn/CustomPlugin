@@ -38,7 +38,7 @@ import java.util.Set;
  *     public List&lt;Ability&gt; abilities() { return List.of(Ability.offhand("Does a thing")); }
  *     public Listener createListener(WeaponContext ctx) { return new MyBowListener(ctx, this); }
  * }
- * // in CustomPlugin.onEnable:  weapons.register(new MyBow(this));
+ * // in net.rose.customPlugin.CustomPlugin.onEnable:  weapons.register(new MyBow(this));
  * </pre>
  *
  * See docs/ADDING_A_WEAPON.md for the full checklist (including the resource pack files).

@@ -4,7 +4,7 @@
 # Advent calendar (opened by the gingerbread house NPC, place it with /adventnpc spawn; /advent can't be typed). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
 # day 24. A door can only be opened on its own day: a day that was missed can't be claimed later. A new year starts a new
 # calendar. The day changes at midnight in the time zone below.
-# Which reward is behind which door is set in CustomPlugin.onEnable (one addReward line per day).
+# Which reward is behind which door is set in net.rose.customPlugin.CustomPlugin.onEnable (one addReward line per day).
 advent:
   start-month: 12
   start-day: 1

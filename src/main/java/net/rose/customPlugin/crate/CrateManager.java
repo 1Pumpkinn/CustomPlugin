@@ -47,7 +47,7 @@ public final class CrateManager {
     private final Map<BlockPos, String> byBlock = new HashMap<>();
     private final CratePlayerData stats;
     private final CrateClaims claims;
-    private CrateDisplay display; // null until CustomPlugin hooks it up
+    private CrateDisplay display; // null until net.rose.customPlugin.CustomPlugin hooks it up
 
     public CrateManager(JavaPlugin plugin) {
         this.plugin = plugin;

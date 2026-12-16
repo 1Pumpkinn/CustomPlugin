@@ -42,7 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code advancedbanz:tempban <player> 14d <reason>}) and the message never reaches the chat.
  *
  * <p>A server can't take a screenshot of a player's screen, so the proof is a text file instead: the last few chat
- * lines (including the slur) plus the tail of logs/latest.log, written to plugins/CustomPlugin/slur-evidence/. IP
+ * lines (including the slur) plus the tail of logs/latest.log, written to plugins/net.rose.customPlugin.CustomPlugin/slur-evidence/. IP
  * addresses in the log lines are masked.
  *
  * <p>Matching is done by {@link SlurDetector}. Players with customplugin.antislur.bypass are never checked.
@@ -345,7 +345,7 @@ public final class SlurFilter implements Listener {
     }
 
     private List<String> tailOfLog(int lines) {
-        // plugins/CustomPlugin -> plugins -> the server folder
+        // plugins/net.rose.customPlugin.CustomPlugin -> plugins -> the server folder
         File root = plugin.getDataFolder().getParentFile().getParentFile();
         File log = new File(root, "logs/latest.log");
         List<String> result = new ArrayList<>();
