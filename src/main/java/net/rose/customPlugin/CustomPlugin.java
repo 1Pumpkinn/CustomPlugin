@@ -139,6 +139,8 @@ import net.rose.customPlugin.weapon.santahat.SantaHat;
 import net.rose.customPlugin.weapon.santahat.SantaHatListener;
 import net.rose.customPlugin.weapon.santaboots.SantaBoots;
 import net.rose.customPlugin.weapon.santaboots.SantaBootsListener;
+import net.rose.customPlugin.weapon.santachestplate.SantaChestplate;
+import net.rose.customPlugin.weapon.santachestplate.SantaChestplateListener;
 import net.rose.customPlugin.weapon.santaleggings.SantaLeggings;
 import net.rose.customPlugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
@@ -167,6 +169,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SantaHatListener santaListener;
     private SantaBootsListener santaBootsListener;
     private SantaLeggingsListener santaLeggingsListener;
+    private SantaChestplateListener santaChestplateListener;
     private AdventCalendar adventCalendar;
     private ContractManager contractManager;
     private EventManager eventManager;
@@ -272,6 +275,7 @@ public final class CustomPlugin extends JavaPlugin {
         SantaHat santaHat = weaponManager.register(new SantaHat(this));
         SantaBoots santaBoots = weaponManager.register(new SantaBoots(this));
         SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this));
+        SantaChestplate santaChestplate = weaponManager.register(new SantaChestplate(this));
         // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
@@ -292,6 +296,8 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(santaBootsListener, this);
         this.santaLeggingsListener = new SantaLeggingsListener(this, santaLeggings, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(santaLeggingsListener, this);
+        this.santaChestplateListener = new SantaChestplateListener(santaChestplate, weaponLimit, cooldownBars);
+        getServer().getPluginManager().registerEvents(santaChestplateListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         weaponManager.offhandRouter().disableHandWhen(
@@ -648,6 +654,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (santaListener != null) santaListener.shutdown();
         if (santaBootsListener != null) santaBootsListener.shutdown();
         if (santaLeggingsListener != null) santaLeggingsListener.shutdown();
+        if (santaChestplateListener != null) santaChestplateListener.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.

@@ -36,7 +36,6 @@ weapon-limit:
       name: Turtle Shell armor
       weapons: [turtlehelmet, turtlechestplate, turtleleggings, turtleboots]
       points: 2
-    # The chestplate doesn't exist yet, so for now only the hat, leggings and boots count (1 point each).
     santaarmor:
       name: Santa armor
       weapons: [santahat, santachestplate, santaleggings, santaboots]
