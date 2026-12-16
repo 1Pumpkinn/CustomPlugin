@@ -17,6 +17,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -24,6 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * to be a random custom weapon. Otherwise it is replaced by a roll on the fishing loot table (fishing-loot.yml,
  * editable in game with /fishLootable): fish, pufferfish, nautilus shells, 1-8 kill tokens, bronze / silver / gold
  * crate keys... The vanilla loot (including the junk and treasure) is not used while the table is on.
+ * The catch goes straight into the player's inventory instead of flying to them as an item (fishing.direct-to-inventory
+ * in weapons.yml, on by default). What does not fit is dropped at their feet.
  */
 public final class FishingWeaponListener implements Listener {
 
@@ -63,11 +66,13 @@ public final class FishingWeaponListener implements Listener {
 
         Player player = event.getPlayer();
 
+        boolean direct = plugin.getConfig().getBoolean("fishing.direct-to-inventory", true);
+
         // Weapons first: a rare roll that replaces the catch. Everything else comes from the loot table below.
         if (roll("fishing.weapon-chance-percent", 0.1)) {
             ItemStack weapon = randomWeapon();
             if (weapon != null) {
-                replaceCatch(caught, weapon);
+                give(player, caught, weapon, direct);
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
                 announce(player, weapon);
                 if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught weapon " + weapon.getType());
@@ -76,16 +81,41 @@ public final class FishingWeaponListener implements Listener {
             plugin.getLogger().warning("[fishing] Weapon roll succeeded but no weapon could be created (registry empty?)");
         }
 
-        if (!plugin.getConfig().getBoolean("fishing.loot-table", true)) return;
-
-        LootEntry entry = loot.pick();
-        if (entry == null) return; // nothing in the table can be caught: leave the vanilla catch alone
-        ItemStack drop = loot.make(entry, loot.randomAmount(entry));
-        if (drop == null || drop.isEmpty()) return;
-        replaceCatch(caught, drop);
+        LootEntry entry = plugin.getConfig().getBoolean("fishing.loot-table", true) ? loot.pick() : null;
+        ItemStack drop = entry == null ? null : loot.make(entry, loot.randomAmount(entry));
+        if (drop == null || drop.isEmpty()) {
+            // Nothing from the table: the vanilla catch stays, but it can still go straight to the inventory.
+            if (direct) give(player, caught, caught.getItemStack().clone(), true);
+            return;
+        }
+        give(player, caught, drop, direct);
         if (loot.worthAnnouncing(entry)) announce(player, drop);
         if (debug) plugin.getLogger().info("[fishing] " + player.getName() + " caught " + drop.getAmount() + "x " + drop.getType()
                 + " (" + entry.kind().id() + ")");
+    }
+
+    /**
+     * Hands the catch over. Direct: it is added to the inventory and the item the hook would have pulled in is
+     * removed (what does not fit is dropped at the player's feet). Otherwise the item the hook pulls in is swapped.
+     */
+    private void give(Player player, Item caught, ItemStack stack, boolean direct) {
+        if (!direct) {
+            replaceCatch(caught, stack);
+            return;
+        }
+        // The vanilla item is spawned right after this event, so it can only be removed one tick later. Until then
+        // it can't be picked up and doesn't move, so nothing is duplicated and nothing flies to the player.
+        caught.setPickupDelay(Short.MAX_VALUE);
+        caught.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        plugin.getServer().getScheduler().runTask(plugin, caught::remove);
+
+        Map<Integer, ItemStack> leftover = player.getInventory().addItem(stack.clone());
+        for (ItemStack rest : leftover.values()) {
+            Item dropped = player.getWorld().dropItem(player.getLocation(), rest);
+            dropped.setPickupDelay(0);
+            dropped.setOwner(player.getUniqueId());
+        }
+        player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.4f, 1.2f);
     }
 
     private ItemStack randomWeapon() {

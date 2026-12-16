@@ -62,5 +62,7 @@ fishing:
     gold-key: 0.01
   # Extra chance (percent) of a random custom weapon instead of the loot table roll. Off by default.
   weapon-chance-percent: 0
+  # A catch goes straight into the inventory instead of flying to the player (what doesn't fit drops at their feet).
+  direct-to-inventory: true
   # Logs every special catch to the console (for testing).
   debug: false
