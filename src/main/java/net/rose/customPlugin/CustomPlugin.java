@@ -296,7 +296,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(santaBootsListener, this);
         this.santaLeggingsListener = new SantaLeggingsListener(this, santaLeggings, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(santaLeggingsListener, this);
-        this.santaChestplateListener = new SantaChestplateListener(santaChestplate, weaponLimit, cooldownBars);
+        this.santaChestplateListener = new SantaChestplateListener(this, santaChestplate, weaponLimit, cooldownBars, deathMessages);
         getServer().getPluginManager().registerEvents(santaChestplateListener, this);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);

@@ -32,6 +32,13 @@ public final class SantaChestplate extends CustomWeapon {
     /** The health the wearer is left on after a save (2 hearts). */
     public static final double SAVED_HEALTH = 4.0;
 
+    /** How far the snow storm reaches. */
+    public static final double STORM_RADIUS = 10.0;
+    /** How long the snow storm lasts. */
+    public static final int STORM_SECONDS = 6;
+    /** True damage dealt once a second inside the storm (1.0 hearts). */
+    public static final double STORM_DAMAGE = 2.0;
+
     public SantaChestplate(JavaPlugin plugin) {
         super(plugin, "santachestplate", "santa_chestplate", "Santa Chestplate", COLOR, Material.DIAMOND_CHESTPLATE);
     }
@@ -39,7 +46,16 @@ public final class SantaChestplate extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.of("Santa's Last Gift",
-                "While worn, a killing blow leaves you on 2 hearts instead. Every " + COOLDOWN_SECONDS + " seconds"));
+                "While worn when killing blow leaves you on 2 hearts instead and unleashes a giant snow storm that damages "
+                        + "everyone nearby for " + STORM_SECONDS + " seconds. Every " + COOLDOWN_SECONDS + " seconds"));
+    }
+
+    @Override
+    public List<String> deathMessages() {
+        return List.of(
+                "<victim> was buried in <killer>'s snow storm",
+                "<victim> didn't survive <killer>'s <weapon>",
+                "<killer> gave <victim> a very white Christmas");
     }
 
     @Override
