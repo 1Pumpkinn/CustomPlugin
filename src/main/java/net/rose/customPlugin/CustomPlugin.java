@@ -99,6 +99,7 @@ import net.rose.customPlugin.weapon.darkmatterblade.DarkMatterBlade;
 import net.rose.customPlugin.weapon.energyblade.EnergyBlade;
 import net.rose.customPlugin.weapon.frostspear.FrostEffects;
 import net.rose.customPlugin.weapon.frostspear.FrostSpear;
+import net.rose.customPlugin.weapon.christmastreemace.ChristmasTreeMace;
 import net.rose.customPlugin.weapon.gingerbreadshield.GingerbreadShield;
 import net.rose.customPlugin.weapon.frostspear.StunListener;
 import net.rose.customPlugin.weapon.siftspear.SiftSpear;
@@ -250,6 +251,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new UnoReverseShield(this));
         weaponManager.register(new GingerbreadShield(this));
+        weaponManager.register(new ChristmasTreeMace(this));
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
@@ -429,7 +431,7 @@ public final class CustomPlugin extends JavaPlugin {
             removeWeaponCommand.setTabCompleter(removeWeapon);
         }
 
-        // One line per day, from 1 to 24. A day with no line shows a closed door that says it is empty.
+        // One line per day, from 1 to 25. A day with no line shows a closed door that says it is empty.
         AdventCalendar advent = new AdventCalendar(this);
         this.adventCalendar = advent;
         advent.addReward(1, "8 Kill Tokens", () -> killToken.create(8));
@@ -454,6 +456,9 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(20, "Snow Bow", () -> weaponRegistry.create("snowbow"));
         advent.addReward(21, "Bloodthirst Scythe", () -> weaponRegistry.create("bloodthristscythe"));
         advent.addReward(22, "48 Kill Tokens", () -> killToken.create(48));
+        advent.addReward(23, "Metalic Mace", () -> weaponRegistry.create("metalicmace"));
+        advent.addReward(24, "Santa Chestplate", () -> weaponRegistry.create("santachestplate"));
+        advent.addReward(25, "Christmas Tree Mace", () -> weaponRegistry.create("christmastreemace"));
 
 
 

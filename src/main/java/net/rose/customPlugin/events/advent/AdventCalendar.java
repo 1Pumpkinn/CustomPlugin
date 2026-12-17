@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  */
 public final class AdventCalendar {
 
-    public static final int DAYS = 24;
+    public static final int DAYS = 25;
 
     public record Reward(String label, Supplier<ItemStack> item) {
     }
