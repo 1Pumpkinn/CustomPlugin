@@ -10,10 +10,12 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredListener;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -47,8 +49,14 @@ public final class TrueDamage implements Listener {
     private TrueDamage() {
     }
 
-    /** Registers the listener that makes the damage true (auto-unregistered when the plugin disables). Call once. */
+    /**
+     * Registers the listener that makes the damage true (auto-unregistered when the plugin disables). Safe to call more
+     * than once: a second call for a plugin that already has it does nothing, so a feature can register it defensively.
+     */
     public static void register(Plugin plugin) {
+        for (RegisteredListener registered : HandlerList.getRegisteredListeners(plugin)) {
+            if (registered.getListener() instanceof TrueDamage) return;
+        }
         plugin.getServer().getPluginManager().registerEvents(new TrueDamage(), plugin);
     }
 

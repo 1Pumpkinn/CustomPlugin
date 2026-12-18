@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.titanaxe;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -40,11 +39,8 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
     private static final int SLOW_TICKS = 60; // 3s
     private static final int SLOW_AMPLIFIER = 1; // Slowness II
 
-    private final DeathMessages deaths;
-
     public TitanAxeListener(WeaponContext context, TitanAxe axe) {
         super(context, axe);
-        this.deaths = context.deaths();
     }
 
     @Override
@@ -101,7 +97,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
         for (LivingEntity entity : impact.getNearbyLivingEntities(BLAST_RADIUS, BLAST_HEIGHT, BLAST_RADIUS)) {
             if (!Targets.canTarget(caster, entity)) continue;
-            deaths.mark(entity, caster, DeathMessages.TITAN_AXE);
+            markDeath(entity, caster);
             TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_EXPLOSION).apply(entity);
         }
     }

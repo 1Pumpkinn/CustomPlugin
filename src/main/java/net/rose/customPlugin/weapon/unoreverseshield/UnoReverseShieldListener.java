@@ -5,7 +5,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -66,7 +65,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
      */
     private static final boolean HEAL_LOWER_TARGETS = true;
 
-    private final DeathMessages deaths;
     private final OffhandRouter router;
     /** Attackers whose reflected damage is being dealt right now (stops two Uno shields reflecting forever). */
     private final Set<UUID> reflecting = new HashSet<>();
@@ -80,7 +78,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
     public UnoReverseShieldListener(WeaponContext context, UnoReverseShield weapon) {
         super(context, weapon);
-        this.deaths = context.deaths();
         this.router = context.offhand();
     }
 
@@ -237,7 +234,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
         reflecting.add(attacker.getUniqueId());
         try {
-            deaths.mark(attacker, defender, weapon.key().getKey());
+            markDeath(attacker, defender);
             TrueDamage.of(reflected).attacker(defender).apply(attacker);
         } finally {
             reflecting.remove(attacker.getUniqueId());

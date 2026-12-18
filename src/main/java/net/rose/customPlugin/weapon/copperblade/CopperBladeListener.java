@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
@@ -41,12 +40,10 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
     private static final double RADIUS = 8.0;
     private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts (as the Zeus Disc's strike)
 
-    private final DeathMessages deaths;
     private final NamespacedKey hitsKey;
 
     public CopperBladeListener(WeaponContext context, CopperBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
         this.hitsKey = key("copper_blade_hits");
     }
 
@@ -124,7 +121,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         }
         // The bolt is visual only (no fire); the damage is dealt here so the kill is credited to the owner.
         target.getWorld().strikeLightningEffect(target.getLocation());
-        deaths.mark(target, owner, weapon.key().getKey());
+        markDeath(target, owner);
         TrueDamage.of(LIGHTNING_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target);
     }
 

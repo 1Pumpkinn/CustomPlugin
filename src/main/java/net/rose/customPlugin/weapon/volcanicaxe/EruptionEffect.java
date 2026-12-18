@@ -84,11 +84,13 @@ public final class EruptionEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Set<BlockDisplay> activeSlabs = new HashSet<>();
 
-    public EruptionEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public EruptionEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     /** The point on the floor below {@code from}, a hair above the surface. */
@@ -205,7 +207,7 @@ public final class EruptionEffect {
             double falloff = Math.min(1.0, Math.sqrt(dx * dx + dz * dz) / RADIUS);
             double damage = CENTER_DAMAGE + (EDGE_DAMAGE - CENTER_DAMAGE) * falloff;
 
-            deaths.mark(e, caster, DeathMessages.VOLCANIC_AXE);
+            deaths.mark(e, caster, deathKey);
             TrueDamage.of(damage).attacker(caster).type(DamageType.MAGIC).apply(e);
             e.setFireTicks(BURN_TICKS);
             e.setVelocity(new Vector(0, LAUNCH_VELOCITY, 0));

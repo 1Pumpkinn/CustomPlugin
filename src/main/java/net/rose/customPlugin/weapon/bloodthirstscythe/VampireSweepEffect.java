@@ -36,9 +36,11 @@ public final class VampireSweepEffect {
     private static final Particle.DustOptions BLOOD_DUST = new Particle.DustOptions(Color.fromRGB(0xC4, 0x12, 0x1F), 1.3f);
 
     private final DeathMessages deaths;
+    private final String deathKey;
 
-    public VampireSweepEffect(DeathMessages deaths) {
+    public VampireSweepEffect(DeathMessages deaths, String deathKey) {
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     /** Sweeps in front of the player. Returns false (and does nothing) if there was nobody to hit. */
@@ -69,7 +71,7 @@ public final class VampireSweepEffect {
 
         boolean landedAny = false;
         for (LivingEntity victim : targets) {
-            deaths.mark(victim, player, DeathMessages.BLOODTHIRST_SCYTHE);
+            deaths.mark(victim, player, deathKey);
             if (TrueDamage.of(DAMAGE).attacker(player).type(DamageType.MAGIC).apply(victim)) {
                 landedAny = true;
                 Location chest = victim.getLocation().add(0, victim.getHeight() * 0.5, 0);

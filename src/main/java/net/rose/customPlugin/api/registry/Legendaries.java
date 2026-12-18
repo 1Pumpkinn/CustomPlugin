@@ -7,8 +7,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,29 +22,33 @@ public final class Legendaries {
     public record WeaponInfo(String id, String name, TextColor color) {
     }
 
-    private record Entry(NamespacedKey key, WeaponInfo weapon) {
-    }
-
-    private final List<Entry> entries;
+    /** Every weapon by its item tag, in registration order; a LinkedHashMap so {@link #carriedBy} keeps the /weapon order. */
+    private final Map<NamespacedKey, WeaponInfo> entries = new LinkedHashMap<>();
+    /** The same weapons by their id, so id lookups do not scan. */
+    private final Map<String, WeaponInfo> byId = new HashMap<>();
     /** Tags (a LONG on the item) that mark a weapon standing in for another one, and the id of the weapon it counts as. */
     private final Map<NamespacedKey, String> standIns = new LinkedHashMap<>();
 
-    public Legendaries() {
-        this.entries = new ArrayList<>();
-    }
-
     /** Adds a weapon (done for you by WeaponManager.register). Every weapon added here counts for the weapon limit, death notice and dropped-item beacon. */
     public void register(NamespacedKey key, String id, String name, TextColor color) {
-        entries.add(new Entry(key, new WeaponInfo(id, name, color)));
+        WeaponInfo info = new WeaponInfo(id, name, color);
+        entries.put(key, info);
+        byId.put(id, info);
     }
 
     /** Colored names of the distinct custom weapons anywhere in the player's inventory, armor and offhand included. */
     public List<Component> carriedBy(Player player) {
+        // getItemMeta() copies the meta, so read each slot's data container once instead of once per weapon.
+        List<PersistentDataContainer> carried = new ArrayList<>();
+        for (ItemStack stack : player.getInventory().getContents()) {
+            PersistentDataContainer data = dataOf(stack);
+            if (data != null) carried.add(data);
+        }
         List<Component> found = new ArrayList<>();
-        for (Entry entry : entries) {
-            for (ItemStack stack : player.getInventory().getContents()) {
-                if (has(stack, entry.key())) {
-                    found.add(Component.text(entry.weapon().name(), entry.weapon().color()));
+        for (Map.Entry<NamespacedKey, WeaponInfo> entry : entries.entrySet()) {
+            for (PersistentDataContainer data : carried) {
+                if (data.has(entry.getKey(), PersistentDataType.BYTE)) {
+                    found.add(Component.text(entry.getValue().name(), entry.getValue().color()));
                     break;
                 }
             }
@@ -59,11 +65,9 @@ public final class Legendaries {
     }
 
     /** The registered weapon with this id, or null. */
+    @Nullable
     public WeaponInfo byId(String id) {
-        for (Entry entry : entries) {
-            if (entry.weapon().id().equals(id)) return entry.weapon();
-        }
-        return null;
+        return byId.get(id);
     }
 
     /**
@@ -71,30 +75,35 @@ public final class Legendaries {
      * looks like. This is what the weapon limit counts; everything that reads or rewrites the item itself (lore,
      * model, enchantments) keeps using {@link #identify}.
      */
-    public WeaponInfo identifyCounted(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
-        if (!standIns.isEmpty()) {
-            PersistentDataContainer data = stack.getItemMeta().getPersistentDataContainer();
-            for (Map.Entry<NamespacedKey, String> standIn : standIns.entrySet()) {
-                if (!data.has(standIn.getKey(), PersistentDataType.LONG)) continue;
-                WeaponInfo counted = byId(standIn.getValue());
-                if (counted != null) return counted;
-            }
+    @Nullable
+    public WeaponInfo identifyCounted(@Nullable ItemStack stack) {
+        PersistentDataContainer data = dataOf(stack);
+        if (data == null) return null;
+        for (Map.Entry<NamespacedKey, String> standIn : standIns.entrySet()) {
+            if (!data.has(standIn.getKey(), PersistentDataType.LONG)) continue;
+            WeaponInfo counted = byId(standIn.getValue());
+            if (counted != null) return counted;
         }
-        return identify(stack);
+        return identify(data);
     }
 
     /** Which custom weapon this stack is, or null if it is not one. */
-    public WeaponInfo identify(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
-        for (Entry entry : entries) {
-            if (has(stack, entry.key())) return entry.weapon();
+    @Nullable
+    public WeaponInfo identify(@Nullable ItemStack stack) {
+        return identify(dataOf(stack));
+    }
+
+    private @Nullable WeaponInfo identify(@Nullable PersistentDataContainer data) {
+        if (data == null) return null;
+        for (Map.Entry<NamespacedKey, WeaponInfo> entry : entries.entrySet()) {
+            if (data.has(entry.getKey(), PersistentDataType.BYTE)) return entry.getValue();
         }
         return null;
     }
 
-    private static boolean has(ItemStack stack, NamespacedKey key) {
-        if (stack == null || !stack.hasItemMeta()) return false;
-        return stack.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+    /** The stack's persistent data, or null if it has none. Copies the meta once; callers reuse the result. */
+    private static @Nullable PersistentDataContainer dataOf(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
+        return stack.getItemMeta().getPersistentDataContainer();
     }
 }

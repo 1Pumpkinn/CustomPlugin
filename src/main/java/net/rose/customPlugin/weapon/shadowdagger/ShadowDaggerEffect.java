@@ -52,11 +52,13 @@ public final class ShadowDaggerEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Set<ItemDisplay> flying = new HashSet<>();
 
-    public ShadowDaggerEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public ShadowDaggerEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public void throwDagger(Player owner, ItemStack weaponItem) {
@@ -213,7 +215,7 @@ public final class ShadowDaggerEffect {
     }
 
     private void hit(Player owner, LivingEntity victim) {
-        deaths.mark(victim, owner, DeathMessages.SHADOW_DAGGER);
+        deaths.mark(victim, owner, deathKey);
         boolean damaged = TrueDamage.of(DAMAGE).attacker(owner).type(DamageType.MAGIC).apply(victim);
         if (damaged && !victim.isDead()) {
             victim.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, BLINDNESS_TICKS, 0, false, true, true));

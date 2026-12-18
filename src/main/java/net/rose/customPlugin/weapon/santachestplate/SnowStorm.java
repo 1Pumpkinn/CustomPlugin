@@ -30,12 +30,14 @@ final class SnowStorm extends BukkitRunnable {
 
     private final Player owner;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Location center;
     private int age;
 
-    SnowStorm(Player owner, DeathMessages deaths) {
+    SnowStorm(Player owner, DeathMessages deaths, String deathKey) {
         this.owner = owner;
         this.deaths = deaths;
+        this.deathKey = deathKey;
         this.center = owner.getLocation();
     }
 
@@ -79,7 +81,7 @@ final class SnowStorm extends BukkitRunnable {
             double dx = victim.getX() - center.getX();
             double dz = victim.getZ() - center.getZ();
             if (dx * dx + dz * dz > radius * radius) continue;
-            deaths.mark(victim, owner, "santa_chestplate");
+            deaths.mark(victim, owner, deathKey);
             TrueDamage.of(SantaChestplate.STORM_DAMAGE).attacker(owner).type(DamageType.FREEZE).apply(victim);
             victim.setFreezeTicks(Math.min(victim.getMaxFreezeTicks(), victim.getFreezeTicks() + 60));
         }

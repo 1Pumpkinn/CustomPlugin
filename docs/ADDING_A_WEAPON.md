@@ -13,18 +13,21 @@ the weapon) and the Zeus Disc (data components, a listener that needs shutting d
 Everything for one weapon sits in its own package, named after the weapon: `weapon/<weaponname>/` holds the item,
 its listener(s) and the effects it owns (`weapon/volcanicaxe`, `weapon/zeusdisc`, `weapon/huntersbow`, ...). A new
 weapon gets a new folder under `weapon/`. Code shared by several weapons lives in a folder of its own
-(`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; `weapon/misc` has the fishing and egap
-listeners).
+(`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; plugin-wide listeners that do not
+belong to one weapon — the fishing and egap listeners, the lore refresher — live in `listener/`).
 
 | Package                | What is in it                                                                      |
 |------------------------|------------------------------------------------------------------------------------|
 | `api`                  | The weapon framework: `CustomWeapon`, `AbilityListener`, `WeaponManager`, ...      |
 | `api/damage`           | `TrueDamage`, `ShieldBlocking`, `DeathMessages`                                    |
-| `api/target`           | `Targets`, `Aim`, `ArrowHoming`                                                    |
+| `api/target`           | `Targets`, `Aim`                                                                   |
 | `api/cooldown`         | `CooldownBars`                                                                     |
 | `api/enchant`          | `MaxEnchants`                                                                      |
-| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`                                  |
-| `weapon`               | Plugin-wide weapon systems: `/weapon`, lore refresh, dropped-item glow, `/enchant` |
+| `api/glow`             | `GlowTeams`                                                                        |
+| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
+| `weapon`               | One package per weapon (`weapon/<weaponname>/`) plus shared code (`weapon/disc`)   |
+| `command`              | `/weapon`, `/enchant`, `/customplugin reload`, ...                                  |
+| `listener`             | Plugin-wide listeners: lore refresh, dropped-item glow, fishing, egap, death       |
 | `limit`                | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
 | `combat`               | Combat tag, `/combattag`, container lock                                          |
 | `spawn`                | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
@@ -66,7 +69,7 @@ public final class MyBow extends CustomWeapon {
 | `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
-| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Abilities call `deaths.mark(victim, killer, weapon.key().getKey())`. |
+| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Call `markDeath(victim, killer)` in your listener right before the killing blow. |
 | `onDisable()`                  | End anything the weapon keeps running (displays, tasks, effects).             |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |
 
@@ -117,7 +120,6 @@ Reach for these before writing the same thing again:
 | `RightClick`       | `isUse(event)` and `yieldsToBlock(event)` for right-click handlers (chests and doors keep working). |
 | `HeldWeapon`       | Take the weapon out of a hand to throw it, and put it back if the throw fails.                  |
 | `Aim` (api/target)     | `crosshairTarget`, `crosshairTargetOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
-| `ArrowHoming` (api/target)| Steer an arrow onto a target, or assist its aim.                                              |
 | `DiscFlights` (weapon/disc) | The discs in the air, one per player, for throw-and-return weapons.                         |
 | `TrueDamage` (api/damage) | Ability damage that ignores armor, enchants and resistance (`TrueDamage.apply(target, hearts * 2, attacker)`). Normal weapon hits stay normal damage. |
 | `Targets` (api/target) | `canTarget`, `canTargetPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |

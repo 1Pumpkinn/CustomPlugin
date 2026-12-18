@@ -154,6 +154,7 @@ import net.rose.customPlugin.weapon.volcanicaxe.VolcanicAxe;
 import net.rose.customPlugin.weapon.zeusdisc.ZeusDisc;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CustomPlugin extends JavaPlugin {
@@ -216,7 +217,7 @@ public final class CustomPlugin extends JavaPlugin {
         TrueDamage.register(this); // registers its listener; ability damage ignores armor, enchants and resistance
         this.killToken = new KillToken(this);
         DeathMessages deathMessages = new DeathMessages();
-        this.frostEffects = new FrostEffects(this, deathMessages); // shared by the Frost Spear and the stun listener
+        this.frostEffects = new FrostEffects(this, deathMessages, "frost_spear"); // shared by the Frost Spear and the stun listener
         this.cooldownBars = new CooldownBars(this);
 
         getServer().getPluginManager().registerEvents(new KillTokenListener(killToken,
@@ -231,6 +232,9 @@ public final class CustomPlugin extends JavaPlugin {
         // This has to come before the weapon limit, dropped-item beacon and shop, which look weapons up when they start.
         // The order is the order of /weapon, the shop and the weapon lists.
         this.weaponManager = new WeaponManager(this, legendaries, weaponRegistry, cooldownBars, deathMessages);
+        // Other plugins can reach the weapon API through Bukkit's services manager.
+        getServer().getServicesManager().register(WeaponManager.class, weaponManager, this, ServicePriority.Normal);
+        getServer().getServicesManager().register(WeaponRegistry.class, weaponRegistry, this, ServicePriority.Normal);
         weaponManager.register(new TideBlade(this));
         weaponManager.register(new VolcanicAxe(this));
         weaponManager.register(new TitanAxe(this));
@@ -687,5 +691,10 @@ public final class CustomPlugin extends JavaPlugin {
 
     public KillToken getKillToken() {
         return killToken;
+    }
+
+    /** The weapon framework: registering weapons, /weapon id lookups, the offhand router. Also on the services manager. */
+    public WeaponManager getWeaponManager() {
+        return weaponManager;
     }
 }

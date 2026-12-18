@@ -38,7 +38,7 @@ public final class ShadowDagger extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.effect = new ShadowDaggerEffect(plugin, context.deaths());
+        this.effect = new ShadowDaggerEffect(plugin, context.deaths(), key().getKey());
         return new ShadowDaggerListener(context, this, effect);
     }
 

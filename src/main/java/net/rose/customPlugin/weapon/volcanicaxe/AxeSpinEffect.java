@@ -59,11 +59,13 @@ public final class AxeSpinEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Map<UUID, Active> active = new HashMap<>();
 
-    public AxeSpinEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public AxeSpinEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public void start(Player caster) {
@@ -206,7 +208,7 @@ public final class AxeSpinEffect {
 
             if (entity instanceof Player victim && victim.isBlocking()) breakShield(victim);
 
-            deaths.mark(entity, caster, DeathMessages.VOLCANIC_AXE);
+            deaths.mark(entity, caster, deathKey);
             TrueDamage.of(HIT_DAMAGE).attacker(caster).type(DamageType.MAGIC).apply(entity);
             entity.setFireTicks(Math.max(entity.getFireTicks(), BURN_TICKS));
             entity.getWorld().spawnParticle(Particle.FLAME,

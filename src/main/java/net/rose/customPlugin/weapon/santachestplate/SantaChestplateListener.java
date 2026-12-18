@@ -111,7 +111,7 @@ public final class SantaChestplateListener implements Listener {
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 0.8f, 1.4f);
         player.getWorld().spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.1);
         stopStorm(player.getUniqueId());
-        SnowStorm storm = new SnowStorm(player, deaths);
+        SnowStorm storm = new SnowStorm(player, deaths, chestplate.key().getKey());
         storms.put(player.getUniqueId(), storm);
         storm.runTaskTimer(plugin, 1L, 2L);
     }

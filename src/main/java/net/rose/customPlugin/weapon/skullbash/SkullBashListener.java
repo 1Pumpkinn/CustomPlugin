@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.skullbash;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -50,7 +49,6 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private static final int TAP_WINDOW_TICKS = 6;
     private static final int TAPS_TO_SWAP = 2;
 
-    private final DeathMessages deaths;
     private final OffhandRouter router;
     private final Map<UUID, BukkitTask> dashes = new HashMap<>();
     private final Map<UUID, Taps> taps = new HashMap<>();
@@ -63,7 +61,6 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     public SkullBashListener(WeaponContext context, SkullBash weapon) {
         super(context, weapon);
-        this.deaths = context.deaths();
         this.router = context.offhand();
     }
 
@@ -176,7 +173,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     }
 
     private void bash(Player player, LivingEntity victim, Vector direction) {
-        deaths.mark(victim, player, weapon.key().getKey());
+        markDeath(victim, player);
         TrueDamage.of(DASH_DAMAGE).attacker(player).apply(victim);
 
         if (!Targets.isGone(victim)) {

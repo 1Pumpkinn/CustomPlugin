@@ -95,12 +95,14 @@ public final class PetalEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Map<UUID, Swarm> swarms = new HashMap<>();
     private final Set<ItemDisplay> flying = new HashSet<>();
 
-    public PetalEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public PetalEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public boolean isActive(Player owner) {
@@ -327,7 +329,7 @@ public final class PetalEffect {
     }
 
     private void hit(Player owner, LivingEntity victim) {
-        deaths.mark(victim, owner, DeathMessages.PETAL_BLADE);
+        deaths.mark(victim, owner, deathKey);
         // True damage; ignores i-frames so each petal lands even right after another one.
         TrueDamage.of(PETAL_DAMAGE).attacker(owner).type(DamageType.MAGIC).apply(victim);
     }

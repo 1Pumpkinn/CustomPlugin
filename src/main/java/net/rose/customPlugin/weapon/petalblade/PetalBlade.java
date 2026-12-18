@@ -39,7 +39,7 @@ public final class PetalBlade extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.petals = new PetalEffect(plugin, context.deaths());
+        this.petals = new PetalEffect(plugin, context.deaths(), key().getKey());
         return new PetalBladeListener(context, this, petals);
     }
 

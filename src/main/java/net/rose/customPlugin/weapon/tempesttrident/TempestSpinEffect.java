@@ -62,11 +62,13 @@ public final class TempestSpinEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Map<UUID, Active> active = new HashMap<>(); // keyed by victim
 
-    public TempestSpinEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public TempestSpinEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public void start(Player caster, LivingEntity victim) {
@@ -117,7 +119,7 @@ public final class TempestSpinEffect {
                 Vector velocity = victim.getVelocity();
                 int noDamageTicks = victim.getNoDamageTicks();
                 double lastDamage = victim.getLastDamage();
-                deaths.mark(victim, caster, DeathMessages.TEMPEST_TRIDENT);
+                deaths.mark(victim, caster, deathKey);
                 if (TrueDamage.of(TICK_DAMAGE).attacker(caster).type(DamageType.MAGIC).apply(victim)) {
                     victim.setVelocity(velocity);
                     if (!victim.isDead()) {
