@@ -18,11 +18,11 @@ import java.util.logging.Level;
  * try {
  *     launch(held.item(), held.slot());
  * } catch (Throwable t) {
- *     held.restoreAfterFailure(player, plugin, "Zeus Disc", t);
+ *     held.restoreAfterFailure(player, plugin, t);
  * }
  * }</pre>
  */
-public record HeldWeapon(ItemStack item, int slot) {
+public record HeldWeapon(ItemStack item, int slot, CustomWeapon weapon) {
 
     public static final int OFFHAND_SLOT = 40;
 
@@ -39,7 +39,7 @@ public record HeldWeapon(ItemStack item, int slot) {
         ItemStack thrown = held.clone();
         thrown.setAmount(1);
         inventory.setItem(slot, null);
-        return new HeldWeapon(thrown, slot);
+        return new HeldWeapon(thrown, slot, weapon);
     }
 
     /** Puts the weapon back in the slot it was taken from. */
@@ -48,8 +48,8 @@ public record HeldWeapon(ItemStack item, int slot) {
     }
 
     /** Logs why the throw failed, then puts the weapon back. */
-    public void restoreAfterFailure(Player player, JavaPlugin plugin, String weaponName, Throwable cause) {
-        plugin.getLogger().log(Level.SEVERE, "Could not throw the " + weaponName, cause);
+    public void restoreAfterFailure(Player player, JavaPlugin plugin, Throwable cause) {
+        plugin.getLogger().log(Level.SEVERE, "Could not throw the " + weapon.displayName(), cause);
         restore(player);
     }
 }

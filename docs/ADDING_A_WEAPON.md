@@ -66,7 +66,7 @@ public final class MyBow extends CustomWeapon {
 | `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
-| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Abilities call `deaths.mark(victim, killer, weapon.key().getKey())`. |
+| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Abilities call `deaths.mark(victim, killer, weapon)`. |
 | `onDisable()`                  | End anything the weapon keeps running (displays, tasks, effects).             |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |
 

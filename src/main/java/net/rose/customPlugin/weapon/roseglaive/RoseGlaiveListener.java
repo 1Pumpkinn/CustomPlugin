@@ -203,7 +203,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (length > 0.01 && world.rayTraceBlocks(origin, toEntity.normalize(), length, FluidCollisionMode.NEVER, true) != null) continue;
 
             hit.add(entity.getUniqueId());
-            deaths.mark(entity, caster, weapon.key().getKey());
+            deaths.mark(entity, caster, weapon);
             if (!TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity)) continue;
 
             Vector push = flat.lengthSquared() > 0.0001 ? flat.normalize() : forward.clone();

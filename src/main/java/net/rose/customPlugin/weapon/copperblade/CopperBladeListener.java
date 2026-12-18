@@ -124,7 +124,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         }
         // The bolt is visual only (no fire); the damage is dealt here so the kill is credited to the owner.
         target.getWorld().strikeLightningEffect(target.getLocation());
-        deaths.mark(target, owner, weapon.key().getKey());
+        deaths.mark(target, owner, weapon);
         TrueDamage.of(LIGHTNING_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target);
     }
 

@@ -78,7 +78,7 @@ public final class HatListener extends AbilityListener<Hat> {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
                     player, held.item(), held.slot(), false, DeathMessages.HAT, true, FLIGHT_SPEED_SCALE, null));
         } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, "Hat", t);
+            held.restoreAfterFailure(player, plugin, t);
         }
     }
 
@@ -94,7 +94,7 @@ public final class HatListener extends AbilityListener<Hat> {
         try {
             effects.throwPad(player, taken.item(), taken.slot());
         } catch (Throwable t) {
-            taken.restoreAfterFailure(player, plugin, "Hat", t);
+            taken.restoreAfterFailure(player, plugin, t);
             return;
         }
         cooldowns.start(player, PAD_ID, "Bounce Hat", PAD_COOLDOWN_MS);
@@ -108,7 +108,7 @@ public final class HatListener extends AbilityListener<Hat> {
             effects.throwRazor(player, taken.item(), taken.slot(), () ->
                     cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_MISS_COOLDOWN_MS));
         } catch (Throwable t) {
-            taken.restoreAfterFailure(player, plugin, "Hat", t);
+            taken.restoreAfterFailure(player, plugin, t);
             return;
         }
         cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_COOLDOWN_MS);

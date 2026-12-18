@@ -176,7 +176,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     }
 
     private void bash(Player player, LivingEntity victim, Vector direction) {
-        deaths.mark(victim, player, weapon.key().getKey());
+        deaths.mark(victim, player, weapon);
         TrueDamage.of(DASH_DAMAGE).attacker(player).apply(victim);
 
         if (!Targets.isGone(victim)) {

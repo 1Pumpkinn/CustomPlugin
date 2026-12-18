@@ -5,6 +5,7 @@ import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.rose.customPlugin.api.CustomWeapon;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -81,6 +82,11 @@ public final class DeathMessages implements Listener {
      */
     public void register(String weaponKey, String name, TextColor color, List<String> templates) {
         styles.put(weaponKey, new Style(name, color, List.copyOf(templates)));
+    }
+
+    /** Call right before dealing ability damage to {@code victim} with this weapon's ability. */
+    public void mark(LivingEntity victim, Player killer, CustomWeapon weapon) {
+        mark(victim, killer, weapon.key().getKey());
     }
 
     /** Call right before dealing ability damage to {@code victim}. Only players have death messages, so mobs are ignored. */

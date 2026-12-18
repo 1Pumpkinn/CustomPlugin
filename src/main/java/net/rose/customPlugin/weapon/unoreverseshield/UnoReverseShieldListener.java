@@ -237,7 +237,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
         reflecting.add(attacker.getUniqueId());
         try {
-            deaths.mark(attacker, defender, weapon.key().getKey());
+            deaths.mark(attacker, defender, weapon);
             TrueDamage.of(reflected).attacker(defender).apply(attacker);
         } finally {
             reflecting.remove(attacker.getUniqueId());
