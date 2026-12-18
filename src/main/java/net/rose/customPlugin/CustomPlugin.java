@@ -457,7 +457,7 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(18, "Soul Totem", () -> weaponRegistry.create("soultotem"));
         advent.addReward(19, "32 Kill Tokens", () -> killToken.create(32));
         advent.addReward(20, "Snow Bow", () -> weaponRegistry.create("snowbow"));
-        advent.addReward(21, "Bloodthirst Scythe", () -> weaponRegistry.create("bloodthristscythe"));
+        advent.addReward(21, "Bloodthirst Scythe", () -> weaponRegistry.create("bloodthirstscythe"));
         advent.addReward(22, "48 Kill Tokens", () -> killToken.create(48));
         advent.addReward(23, "Metalic Mace", () -> weaponRegistry.create("metalicmace"));
         advent.addReward(24, "Santa Chestplate", () -> weaponRegistry.create("santachestplate"));
