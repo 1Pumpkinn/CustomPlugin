@@ -117,14 +117,14 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         HeldWeapon held = HeldWeapon.take(player, hand, weapon);
         if (held == null) return;
 
-        boolean primed = bind.consume(player);
+        boolean primed = bind.disarm(player);
         Throw hooks = new Throw(primed);
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
                     player, held.item(), held.slot(), false, weapon.key().getKey(), false, 1.0, hooks));
         } catch (Throwable t) {
             held.restoreAfterFailure(player, plugin, "Magnetic Disc", t);
-            if (primed) bind.restore(player);
+            if (primed) bind.rearm(player);
             return;
         }
         if (primed) bind.startCooldown(player);

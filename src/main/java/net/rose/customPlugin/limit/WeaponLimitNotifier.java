@@ -57,7 +57,7 @@ public final class WeaponLimitNotifier {
             List<Component> duplicateNames = new ArrayList<>();
             List<Component> adminNames = new ArrayList<>();
             for (WeaponLimit.Carried carried : limit.disabledCarried(player).values()) {
-                Legendaries.Weapon weapon = carried.weapon();
+                Legendaries.WeaponInfo weapon = carried.weapon();
                 Component name = Component.text(weapon.name(), weapon.color());
                 if (carried.adminDisabled()) {
                     ids.add("admin:" + weapon.id());

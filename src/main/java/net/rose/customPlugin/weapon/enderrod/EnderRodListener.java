@@ -70,12 +70,12 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
 
     /** Spends the prime for the swap; if the swap could not happen the prime is put back. */
     private boolean trySwap(Player player, LivingEntity victim) {
-        if (AbilityZone.contains(player) || !swap.consume(player)) return false;
+        if (AbilityZone.contains(player) || !swap.disarm(player)) return false;
         if (hooks.swap(player, victim)) {
             swap.startCooldown(player);
             return true;
         }
-        swap.restore(player);
+        swap.rearm(player);
         return false;
     }
 

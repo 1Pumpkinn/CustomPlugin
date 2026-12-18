@@ -17,10 +17,10 @@ import java.util.Map;
 public final class Legendaries {
 
     /** A custom weapon: {@code id} is its /weapon name (also the key in config.yml), {@code color} its signature color. */
-    public record Weapon(String id, String name, TextColor color) {
+    public record WeaponInfo(String id, String name, TextColor color) {
     }
 
-    private record Entry(NamespacedKey key, Weapon weapon) {
+    private record Entry(NamespacedKey key, WeaponInfo weapon) {
     }
 
     private final List<Entry> entries;
@@ -33,7 +33,7 @@ public final class Legendaries {
 
     /** Adds a weapon (done for you by WeaponManager.register). Every weapon added here counts for the weapon limit, death notice and dropped-item beacon. */
     public void register(NamespacedKey key, String id, String name, TextColor color) {
-        entries.add(new Entry(key, new Weapon(id, name, color)));
+        entries.add(new Entry(key, new WeaponInfo(id, name, color)));
     }
 
     /** Colored names of the distinct custom weapons anywhere in the player's inventory, armor and offhand included. */
@@ -59,7 +59,7 @@ public final class Legendaries {
     }
 
     /** The registered weapon with this id, or null. */
-    public Weapon byId(String id) {
+    public WeaponInfo byId(String id) {
         for (Entry entry : entries) {
             if (entry.weapon().id().equals(id)) return entry.weapon();
         }
@@ -71,13 +71,13 @@ public final class Legendaries {
      * looks like. This is what the weapon limit counts; everything that reads or rewrites the item itself (lore,
      * model, enchantments) keeps using {@link #identify}.
      */
-    public Weapon identifyCounted(ItemStack stack) {
+    public WeaponInfo identifyCounted(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
         if (!standIns.isEmpty()) {
             PersistentDataContainer data = stack.getItemMeta().getPersistentDataContainer();
             for (Map.Entry<NamespacedKey, String> standIn : standIns.entrySet()) {
                 if (!data.has(standIn.getKey(), PersistentDataType.LONG)) continue;
-                Weapon counted = byId(standIn.getValue());
+                WeaponInfo counted = byId(standIn.getValue());
                 if (counted != null) return counted;
             }
         }
@@ -85,7 +85,7 @@ public final class Legendaries {
     }
 
     /** Which custom weapon this stack is, or null if it is not one. */
-    public Weapon identify(ItemStack stack) {
+    public WeaponInfo identify(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
         for (Entry entry : entries) {
             if (has(stack, entry.key())) return entry.weapon();

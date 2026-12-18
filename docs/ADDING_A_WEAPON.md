@@ -113,7 +113,7 @@ Reach for these before writing the same thing again:
 
 | Class              | What it does                                                                                    |
 |--------------------|-------------------------------------------------------------------------------------------------|
-| `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `consume` + `startCooldown` / `restore` when the action can fail. |
+| `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `disarm` + `startCooldown` / `rearm` when the action can fail. |
 | `RightClick`       | `isUse(event)` and `yieldsToBlock(event)` for right-click handlers (chests and doors keep working). |
 | `HeldWeapon`       | Take the weapon out of a hand to throw it, and put it back if the throw fails.                  |
 | `Aim` (api/target)     | `crosshairTarget`, `crosshairTargetOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
