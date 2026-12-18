@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
@@ -62,7 +61,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
 
         petals.cancel(player);
         cooldowns.unprime(player, PETALS_ID);
-        cooldowns.start(player, PETALS_ID, "Petal Blade", BossBar.Color.PINK, PETALS_COOLDOWN_MS);
+        cooldowns.start(player, PETALS_ID, "Petal Blade", PETALS_COOLDOWN_MS);
     }
 
     /** Leaving with petals out still costs the cooldown, so a relog can't be used to skip it. */
@@ -70,7 +69,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
     protected void onPlayerQuit(Player player) {
         if (petals.isActive(player)) {
             petals.cancel(player);
-            cooldowns.start(player, PETALS_ID, "Petal Blade", BossBar.Color.PINK, PETALS_COOLDOWN_MS);
+            cooldowns.start(player, PETALS_ID, "Petal Blade", PETALS_COOLDOWN_MS);
         }
     }
 
@@ -82,7 +81,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
     @Override
     public void onSwarmEnded(Player owner) {
         cooldowns.unprime(owner, PETALS_ID);
-        cooldowns.start(owner, PETALS_ID, "Petal Blade", BossBar.Color.PINK, PETALS_COOLDOWN_MS);
+        cooldowns.start(owner, PETALS_ID, "Petal Blade", PETALS_COOLDOWN_MS);
     }
 
     private void summon(Player player) {
@@ -90,7 +89,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         if (petals.isActive(player)) return;
 
         petals.summon(player, this);
-        cooldowns.prime(player, PETALS_ID, "Petal Blade", BossBar.Color.PINK);
+        cooldowns.prime(player, PETALS_ID, "Petal Blade");
         cooldowns.updatePrimed(player, PETALS_ID, primedTitle(PetalEffect.PETAL_COUNT), 1f);
     }
 

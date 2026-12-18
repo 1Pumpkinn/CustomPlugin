@@ -8,7 +8,6 @@ import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -98,7 +97,7 @@ public final class HatListener extends AbilityListener<Hat> {
             taken.restoreAfterFailure(player, plugin, "Hat", t);
             return;
         }
-        cooldowns.start(player, PAD_ID, "Bounce Hat", BossBar.Color.GREEN, PAD_COOLDOWN_MS);
+        cooldowns.start(player, PAD_ID, "Bounce Hat", PAD_COOLDOWN_MS);
     }
 
     private void throwRazor(Player player) {
@@ -107,12 +106,12 @@ public final class HatListener extends AbilityListener<Hat> {
         if (taken == null) return;
         try {
             effects.throwRazor(player, taken.item(), taken.slot(), () ->
-                    cooldowns.start(player, RAZOR_ID, "Razor Hat", BossBar.Color.RED, RAZOR_MISS_COOLDOWN_MS));
+                    cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_MISS_COOLDOWN_MS));
         } catch (Throwable t) {
             taken.restoreAfterFailure(player, plugin, "Hat", t);
             return;
         }
-        cooldowns.start(player, RAZOR_ID, "Razor Hat", BossBar.Color.RED, RAZOR_COOLDOWN_MS);
+        cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_COOLDOWN_MS);
     }
 
     /** Whoever the bounce hat launched takes no fall damage when they come back down. */

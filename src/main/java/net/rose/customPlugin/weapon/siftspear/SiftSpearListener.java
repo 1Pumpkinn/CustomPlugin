@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.siftspear;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -48,7 +47,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         }
         if (!ready(player, RECALL_ID)) return;
 
-        cooldowns.prime(player, RECALL_ID, RECALL_LABEL, BossBar.Color.BLUE);
+        cooldowns.prime(player, RECALL_ID, RECALL_LABEL);
         recall.anchor(player,
                 seconds -> cooldowns.updatePrimed(player, RECALL_ID,
                         Component.text(RECALL_LABEL + " - return within " + seconds + "s", NamedTextColor.WHITE),
@@ -59,7 +58,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     private void endRecall(Player player) {
         recall.clear(player);
         cooldowns.unprime(player, RECALL_ID);
-        startCooldown(player, RECALL_ID, RECALL_LABEL, BossBar.Color.BLUE, RECALL_COOLDOWN_MS);
+        startCooldown(player, RECALL_ID, RECALL_LABEL, RECALL_COOLDOWN_MS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
@@ -64,7 +63,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
 
     public TricksterBowListener(WeaponContext context, TricksterBow bow) {
         super(context, bow);
-        this.shot = primedAbility("trickster_shot", "Trickster Shot", BossBar.Color.RED, SHOT_COOLDOWN_MS);
+        this.shot = primedAbility("trickster_shot", "Trickster Shot", SHOT_COOLDOWN_MS);
         this.primedKey = key("trickster_primed_arrow");
         this.swapKey = key("trickster_swap_arrow");
     }

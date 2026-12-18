@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
@@ -103,7 +102,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         if (cooldowns.isOnCooldown(player, SWEEP_ID)) return; // boss bar already shows the time left
         if (!sweep.cast(player)) return; // nobody in the arc, so no cooldown spent
 
-        cooldowns.start(player, SWEEP_ID, "Vampire Sweep", BossBar.Color.RED, SWEEP_COOLDOWN_MS);
+        cooldowns.start(player, SWEEP_ID, "Vampire Sweep", SWEEP_COOLDOWN_MS);
     }
 
     private void consumeHearts(Player player) {
@@ -122,7 +121,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.heal(hp, EntityRegainHealthEvent.RegainReason.CUSTOM);
         long tenths = Math.round(healed / 2.0 * 10.0); // HP -> hearts -> tenths of a heart
         if (tenths > 0) {
-            cooldowns.start(player, HEAL_ID, "Blood Spend", BossBar.Color.RED, tenths * HEAL_COOLDOWN_MS_PER_TENTH_HEART);
+            cooldowns.start(player, HEAL_ID, "Blood Spend", tenths * HEAL_COOLDOWN_MS_PER_TENTH_HEART);
         }
 
         Location at = player.getLocation().add(0, 1.0, 0);
@@ -143,7 +142,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
             return;
         }
         if (barShown.add(id)) {
-            cooldowns.prime(player, STORE_ID, "Bloodthirst", BossBar.Color.RED);
+            cooldowns.prime(player, STORE_ID, "Bloodthirst");
         }
         cooldowns.updatePrimed(player, STORE_ID,
                 Component.text(String.format("Bloodthirst - %.1f/%.0f hearts", hp / 2.0, MAX_STORED_HP / 2.0),

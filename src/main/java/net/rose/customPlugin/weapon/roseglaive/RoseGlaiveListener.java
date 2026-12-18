@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.roseglaive;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.DeathMessages;
@@ -99,7 +98,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, SWEEP_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, SWEEP_ID, "Thorn Sweep", BossBar.Color.RED, SWEEP_COOLDOWN_MS);
+        startCooldown(player, SWEEP_ID, "Thorn Sweep", SWEEP_COOLDOWN_MS);
         player.swingMainHand();
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 0.7f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_BREAK, 1f, 0.6f);

@@ -11,7 +11,6 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.DiscHooks;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -63,7 +62,7 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
         super(context, disc);
         this.deaths = context.deaths();
-        this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BossBar.Color.RED, BIND_COOLDOWN_MS);
+        this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BIND_COOLDOWN_MS);
     }
 
     /** F with the disc primes the next throw. */

@@ -1,7 +1,6 @@
 package net.rose.customPlugin.weapon.collar;
 
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -367,7 +366,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         World world = target.getWorld();
         world.playSound(target.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 1.0f, 0.7f);
         drawLine(owner, target);
-        startCooldown(owner, TUG_ID, "Leash Tug", BossBar.Color.RED, TUG_COOLDOWN_MS);
+        startCooldown(owner, TUG_ID, "Leash Tug", TUG_COOLDOWN_MS);
         debugLog("tug " + nameOf(target) + " velocity " + debugXyz(velocity.toLocation(target.getWorld())));
     }
 

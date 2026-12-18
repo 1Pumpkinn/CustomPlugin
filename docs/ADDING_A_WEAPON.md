@@ -87,7 +87,7 @@ public final class MyBowListener extends AbilityListener<MyBow> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, PULSE_ID)) return;            // the boss bar already shows the time left
         // ... do the thing ...
-        startCooldown(player, PULSE_ID, "My Pulse", BossBar.Color.GREEN, 30_000);
+        startCooldown(player, PULSE_ID, "My Pulse", 30_000);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

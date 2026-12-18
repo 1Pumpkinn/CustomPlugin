@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.limit.WeaponLimit;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor.Piece;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
@@ -272,7 +271,7 @@ public final class TurtleArmorListener implements Listener {
                 || cooldowns.isOnCooldown(player, TURTLE_ID)) {
             return;
         }
-        cooldowns.start(player, TURTLE_ID, "Turtle Shell", BossBar.Color.GREEN,
+        cooldowns.start(player, TURTLE_ID, "Turtle Shell",
                 TurtleArmor.TURTLE_COOLDOWN_SECONDS * 1000L);
         // The hit is still being applied: the effects go on once it is done.
         plugin.getServer().getScheduler().runTask(plugin, () -> {

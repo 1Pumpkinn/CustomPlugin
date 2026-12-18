@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.peppermintcutlass;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
@@ -47,7 +46,7 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, RUSH_TICKS, RUSH_SPEED_AMPLIFIER, false, true, true));
         player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, RUSH_TICKS, RUSH_REGENERATION_AMPLIFIER, false, true, true));
 
-        startCooldown(player, RUSH_ID, "Sugar Rush", BossBar.Color.RED, RUSH_COOLDOWN_MS);
+        startCooldown(player, RUSH_ID, "Sugar Rush", RUSH_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_BURP, 0.7f, 1.6f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.5f);
         player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.1);

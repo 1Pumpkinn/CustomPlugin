@@ -6,7 +6,6 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.damage.DamageType;
@@ -39,7 +38,7 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     public TideBladeListener(WeaponContext context, TideBlade tideBlade) {
         super(context, tideBlade);
         this.deaths = context.deaths();
-        this.drown = primedAbility("drown", "Drown", BossBar.Color.BLUE, DROWN_COOLDOWN_MS);
+        this.drown = primedAbility("drown", "Drown", DROWN_COOLDOWN_MS);
     }
 
     /** Offhand key (F) while holding the Tide Blade: arms Drown. */

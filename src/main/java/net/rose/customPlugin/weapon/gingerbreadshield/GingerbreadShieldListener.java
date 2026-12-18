@@ -1,7 +1,6 @@
 package net.rose.customPlugin.weapon.gingerbreadshield;
 
 import io.papermc.paper.event.player.PlayerItemCooldownEvent;
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
@@ -119,7 +118,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
     private void placeWall(Player player) {
         if (!ready(player, WALL_ID)) return;
         walls.place(player);
-        startCooldown(player, WALL_ID, "Gingerbread Wall", BossBar.Color.YELLOW, WALL_COOLDOWN_MS);
+        startCooldown(player, WALL_ID, "Gingerbread Wall", WALL_COOLDOWN_MS);
     }
 
     /**

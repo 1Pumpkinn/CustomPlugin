@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.inventory.EquipmentSlot;
@@ -161,7 +160,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
             player.sendActionBar(Component.text("No room to trap them there", NamedTextColor.RED));
             return;
         }
-        startCooldown(player, TRAP_ID, "Mole Trap", BossBar.Color.PURPLE, TRAP_COOLDOWN_MS);
+        startCooldown(player, TRAP_ID, "Mole Trap", TRAP_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ROOTED_DIRT_BREAK, 1f, 0.7f);
     }
 

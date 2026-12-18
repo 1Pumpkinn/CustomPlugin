@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.harpoon;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
@@ -89,7 +88,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         if (!ready(player, NET_ID)) return;
 
         nets.launch(player);
-        startCooldown(player, NET_ID, "Net", BossBar.Color.GREEN, NET_COOLDOWN_MS);
+        startCooldown(player, NET_ID, "Net", NET_COOLDOWN_MS);
     }
 
     /** A Harpoon thrown while the ability is ready becomes the leashing harpoon; on cooldown it is a plain trident throw. */
@@ -104,7 +103,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
                 ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
         if (limitDisabled(player, hand)) return;
 
-        startCooldown(player, HARPOON_ID, "Harpoon", BossBar.Color.BLUE, HARPOON_COOLDOWN_MS);
+        startCooldown(player, HARPOON_ID, "Harpoon", HARPOON_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.8f);
 
         Flight flight = new Flight(player, thrown, chains.createLink(ChainEffects.LinkStyle.LEAD));

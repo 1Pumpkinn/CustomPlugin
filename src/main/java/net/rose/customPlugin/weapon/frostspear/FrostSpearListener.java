@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.frostspear;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -108,7 +107,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private void dash(Player player) {
         if (cooldowns.isOnCooldown(player, DASH_ID)) return; // boss bar already shows the time left
 
-        cooldowns.start(player, DASH_ID, "Dash", BossBar.Color.BLUE, DASH_COOLDOWN_MS);
+        cooldowns.start(player, DASH_ID, "Dash", DASH_COOLDOWN_MS);
 
         Vector direction = player.getEyeLocation().getDirection().normalize();
         World world = player.getWorld();

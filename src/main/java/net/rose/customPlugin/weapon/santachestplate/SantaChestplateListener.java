@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.santachestplate;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -108,7 +107,7 @@ public final class SantaChestplateListener implements Listener {
         player.setHealth(Math.min(max, SantaChestplate.SAVED_HEALTH));
         player.setFireTicks(0);
         player.setFreezeTicks(0);
-        cooldowns.start(player, SAVE_ID, "Santa's Last Gift", BossBar.Color.RED, SantaChestplate.COOLDOWN_SECONDS * 1000L);
+        cooldowns.start(player, SAVE_ID, "Santa's Last Gift", SantaChestplate.COOLDOWN_SECONDS * 1000L);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 0.8f, 1.4f);
         player.getWorld().spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.1);
         stopStorm(player.getUniqueId());

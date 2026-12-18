@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.energyblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.DeathMessages;
@@ -120,7 +119,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, BEAM_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, BEAM_ID, "Light Beam", BossBar.Color.BLUE, BEAM_COOLDOWN_MS);
+        startCooldown(player, BEAM_ID, "Light Beam", BEAM_COOLDOWN_MS);
         player.swingMainHand();
         fire(player);
     }

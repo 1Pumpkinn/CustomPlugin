@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.titanaxe;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.DeathMessages;
@@ -52,7 +51,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, SLAM_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, SLAM_ID, "Titan Slam", BossBar.Color.RED, SLAM_COOLDOWN_MS);
+        startCooldown(player, SLAM_ID, "Titan Slam", SLAM_COOLDOWN_MS);
         player.swingMainHand();
 
         // The weight of the swing: slows the user, whether or not anything was hit. It is given first so nothing in

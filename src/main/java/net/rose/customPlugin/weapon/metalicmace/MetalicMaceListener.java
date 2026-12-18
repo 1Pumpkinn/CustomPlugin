@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.FluidCollisionMode;
@@ -117,7 +116,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
             return;
         }
 
-        cooldowns.start(player, PULL_ID, "Chain Pull", BossBar.Color.PURPLE, PULL_COOLDOWN_MS);
+        cooldowns.start(player, PULL_ID, "Chain Pull", PULL_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.8f);
         player.getWorld().playSound(point, Sound.BLOCK_ANVIL_LAND, 0.6f, 1.2f);
 
@@ -166,7 +165,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     }
 
     private void pullTarget(Player player, LivingEntity target) {
-        cooldowns.start(player, PULL_ID, "Chain Pull", BossBar.Color.PURPLE, PULL_COOLDOWN_MS);
+        cooldowns.start(player, PULL_ID, "Chain Pull", PULL_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.8f);
 
         ChainEffects.Link link = chains.createLink();

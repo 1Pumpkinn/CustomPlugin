@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.darkmatterblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.DeathMessages;
@@ -198,7 +197,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         if (!ready(player, FORM_ID)) return; // the boss bar already shows the time left
         if (player.getGameMode() == GameMode.SPECTATOR) return;
 
-        startCooldown(player, FORM_ID, "Black Matter", BossBar.Color.PURPLE, FORM_COOLDOWN_MS);
+        startCooldown(player, FORM_ID, "Black Matter", FORM_COOLDOWN_MS);
         startForm(player);
     }
 

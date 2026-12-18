@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.copperblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -107,7 +106,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         Oxidation stage = Oxidation.of(hits(blade));
         // Reset before any damage is dealt, so the blade is already clean if a strike has side effects.
         setHits(blade, 0);
-        startCooldown(player, ABILITY_ID, "Discharge", BossBar.Color.YELLOW, COOLDOWN_MS);
+        startCooldown(player, ABILITY_ID, "Discharge", COOLDOWN_MS);
 
         for (LivingEntity target : targets) strike(player, target, stage);
 

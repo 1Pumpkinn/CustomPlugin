@@ -274,7 +274,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             hideFormBar(player);
             restoreCooldowns(player);
             if (cooldown) {
-                startCooldown(player, COOLDOWN_ID, "Mimic", BossBar.Color.PURPLE, COOLDOWN_MS);
+                startCooldown(player, COOLDOWN_ID, "Mimic", COOLDOWN_MS);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE,
                         SoundCategory.PLAYERS, 0.8f, 0.7f);
             }

@@ -2,7 +2,6 @@ package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -116,15 +115,14 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
      * An ability armed first and spent by the next hit, shot or throw (see {@link PrimedAbility}). Make it in the
      * constructor; its lifecycle (drop, death, quit) is handled by this class.
      */
-    protected final PrimedAbility primedAbility(String id, String label, BossBar.Color color, long cooldownMs) {
-        PrimedAbility ability = new PrimedAbility(cooldowns, id, label, color, cooldownMs);
+    protected final PrimedAbility primedAbility(String id, String label, long cooldownMs) {
+        PrimedAbility ability = new PrimedAbility(cooldowns, id, label, cooldownMs);
         primedAbilities.add(ability);
         return ability;
     }
 
-    protected final void startCooldown(Player player, String cooldownId, String label, BossBar.Color color,
-                                       long durationMs) {
-        cooldowns.start(player, cooldownId, label, color, durationMs);
+    protected final void startCooldown(Player player, String cooldownId, String label, long durationMs) {
+        cooldowns.start(player, cooldownId, label, durationMs);
     }
 
     // ------------------------------------------------------------- Boilerplate

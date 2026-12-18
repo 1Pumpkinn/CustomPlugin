@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.rapier;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
@@ -64,7 +63,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         if (!ready(player, FLURRY_ID)) return; // the boss bar already shows the time left
         if (flurries.containsKey(player.getUniqueId())) return;
 
-        startCooldown(player, FLURRY_ID, "Flurry", BossBar.Color.RED, FLURRY_COOLDOWN_MS);
+        startCooldown(player, FLURRY_ID, "Flurry", FLURRY_COOLDOWN_MS);
 
         UUID id = player.getUniqueId();
         BukkitRunnable flurry = new BukkitRunnable() {

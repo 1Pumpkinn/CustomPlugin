@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.queenbeecrossbow;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
@@ -44,7 +43,7 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, SWARM_ID)) return; // the boss bar already shows the time left
         swarm.launch(player);
-        startCooldown(player, SWARM_ID, "Stinger Swarm", BossBar.Color.YELLOW, SWARM_COOLDOWN_MS);
+        startCooldown(player, SWARM_ID, "Stinger Swarm", SWARM_COOLDOWN_MS);
     }
 
     /** Arrows shot from the crossbow are tagged, so the passive knows them when they land. */

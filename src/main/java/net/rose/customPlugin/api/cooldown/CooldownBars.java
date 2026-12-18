@@ -28,7 +28,7 @@ public final class CooldownBars {
 
     private static final long UPDATE_TICKS = 2L;
 
-    /** Every ability boss bar (cooldown and "ready") is this colour; the colour callers pass in is ignored. */
+    /** Every ability boss bar (cooldown and "ready") is this colour. */
     private static final BossBar.Color BAR_COLOR = BossBar.Color.RED;
 
     private final JavaPlugin plugin;
@@ -71,7 +71,7 @@ public final class CooldownBars {
     }
 
     /** Starts (or restarts) a cooldown and shows its boss bar. Creative players never get one. */
-    public void start(Player player, String id, String label, BossBar.Color color, long durationMs) {
+    public void start(Player player, String id, String label, long durationMs) {
         recordUse(player);
         if (onUse != null) onUse.accept(player, id);
         if (bypasses(player) || durationMs <= 0) return; // nothing to wait for (and 0 would make the bar's progress NaN)
@@ -80,7 +80,7 @@ public final class CooldownBars {
         Cooldown previous = perPlayer.remove(id);
         if (previous != null) hide(player, previous);
 
-        Cooldown cooldown = new Cooldown(id, label, BAR_COLOR, durationMs, System.currentTimeMillis() + durationMs);
+        Cooldown cooldown = new Cooldown(id, label, durationMs, System.currentTimeMillis() + durationMs);
         perPlayer.put(id, cooldown);
         show(player, cooldown);
     }
@@ -169,7 +169,7 @@ public final class CooldownBars {
     }
 
     /** Shows a full "ready" boss bar for an ability that is primed and waiting to be used. */
-    public void prime(Player player, String id, String label, BossBar.Color color) {
+    public void prime(Player player, String id, String label) {
         recordUse(player);
         if (onUse != null) onUse.accept(player, id);
         unprime(player, id);
@@ -275,7 +275,7 @@ public final class CooldownBars {
 
         long remaining = Math.max(0, cooldown.endsAt - System.currentTimeMillis());
         cooldown.bar = BossBar.bossBar(title(cooldown, remaining), progress(cooldown, remaining),
-                cooldown.color, BossBar.Overlay.PROGRESS);
+                BAR_COLOR, BossBar.Overlay.PROGRESS);
         player.showBossBar(cooldown.bar);
 
         cooldown.task = new BukkitRunnable() {
@@ -328,16 +328,14 @@ public final class CooldownBars {
     private static final class Cooldown {
         private final String id;
         private final String label;
-        private final BossBar.Color color;
         private final long totalMs;
         private final long endsAt;
         private BossBar bar;
         private BukkitTask task;
 
-        private Cooldown(String id, String label, BossBar.Color color, long totalMs, long endsAt) {
+        private Cooldown(String id, String label, long totalMs, long endsAt) {
             this.id = id;
             this.label = label;
-            this.color = color;
             this.totalMs = totalMs;
             this.endsAt = endsAt;
         }

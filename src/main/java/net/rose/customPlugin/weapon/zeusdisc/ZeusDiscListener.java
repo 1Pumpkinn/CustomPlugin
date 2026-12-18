@@ -9,7 +9,6 @@ import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -31,7 +30,7 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
         super(context, disc);
         this.lightning = lightning;
         this.deaths = context.deaths();
-        this.strike = primedAbility("zeus_strike", "Zeus Strike", BossBar.Color.YELLOW, STRIKE_COOLDOWN_MS);
+        this.strike = primedAbility("zeus_strike", "Zeus Strike", STRIKE_COOLDOWN_MS);
     }
 
     /** Offhand key (F) while holding the Zeus Disc primes the next throw. The swap itself is always cancelled. */

@@ -7,7 +7,6 @@ import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
@@ -143,7 +142,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         if (direction.lengthSquared() < 1.0E-6) return;
         direction.normalize();
 
-        startCooldown(player, DASH_ID, "Skull Bash", BossBar.Color.WHITE, DASH_COOLDOWN_MS);
+        startCooldown(player, DASH_ID, "Skull Bash", DASH_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.7f, 1.4f);
         dash(player, direction);
     }

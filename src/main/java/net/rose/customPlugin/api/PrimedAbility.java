@@ -1,7 +1,6 @@
 package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;
@@ -20,15 +19,13 @@ public final class PrimedAbility {
     private final CooldownBars cooldowns;
     private final String id;
     private final String label;
-    private final BossBar.Color color;
     private final long cooldownMs;
     private final Set<UUID> armed = new HashSet<>();
 
-    PrimedAbility(CooldownBars cooldowns, String id, String label, BossBar.Color color, long cooldownMs) {
+    PrimedAbility(CooldownBars cooldowns, String id, String label, long cooldownMs) {
         this.cooldowns = cooldowns;
         this.id = id;
         this.label = label;
-        this.color = color;
         this.cooldownMs = cooldownMs;
     }
 
@@ -39,7 +36,7 @@ public final class PrimedAbility {
     public boolean prime(Player player) {
         if (cooldowns.isOnCooldown(player, id)) return false;
         if (!armed.add(player.getUniqueId())) return false;
-        cooldowns.prime(player, id, label, color);
+        cooldowns.prime(player, id, label);
         return true;
     }
 
@@ -65,13 +62,13 @@ public final class PrimedAbility {
     }
 
     public void startCooldown(Player player) {
-        cooldowns.start(player, id, label, color, cooldownMs);
+        cooldowns.start(player, id, label, cooldownMs);
     }
 
     /** Puts the arming back after {@link #consume}, because the action it was spent on did not happen. */
     public void restore(Player player) {
         if (!armed.add(player.getUniqueId())) return;
-        cooldowns.prime(player, id, label, color);
+        cooldowns.prime(player, id, label);
     }
 
     /** Drops the arming and its bar without a cooldown (the weapon was dropped, or the player died). */

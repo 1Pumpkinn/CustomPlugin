@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.unoreverseshield;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -157,7 +156,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (!HEAL_LOWER_TARGETS && newHealth >= target.getHealth()) return;
 
         target.setHealth(newHealth);
-        startCooldown(player, REVERSE_ID, "Uno Reverse", BossBar.Color.RED, COOLDOWN_MS);
+        startCooldown(player, REVERSE_ID, "Uno Reverse", COOLDOWN_MS);
 
         effects(player, target);
     }

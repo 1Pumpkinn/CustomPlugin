@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.volcanicaxe;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Aim;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.LivingEntity;
@@ -62,14 +61,14 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
             return; // failed cast stays free (no cooldown)
         }
 
-        cooldowns.start(player, ERUPTION_ID, "Eruption", BossBar.Color.RED, ERUPTION_COOLDOWN_MS);
+        cooldowns.start(player, ERUPTION_ID, "Eruption", ERUPTION_COOLDOWN_MS);
         eruption.cast(player, EruptionEffect.groundBelow(target.getLocation()));
     }
 
     private void useSpin(Player player) {
         if (cooldowns.isOnCooldown(player, SPIN_ID)) return;
 
-        cooldowns.start(player, SPIN_ID, "Spinning Axe", BossBar.Color.YELLOW, SPIN_COOLDOWN_MS);
+        cooldowns.start(player, SPIN_ID, "Spinning Axe", SPIN_COOLDOWN_MS);
         spin.start(player);
     }
 }

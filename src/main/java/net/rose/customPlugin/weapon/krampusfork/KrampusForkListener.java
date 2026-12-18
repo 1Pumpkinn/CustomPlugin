@@ -1,7 +1,6 @@
 package net.rose.customPlugin.weapon.krampusfork;
 
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
@@ -70,7 +69,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         super(context, fork);
         this.locks = locks;
         this.visual = visual;
-        this.lock = primedAbility("krampus_lock", "Krampus Lock", BossBar.Color.RED, LOCK_COOLDOWN_MS);
+        this.lock = primedAbility("krampus_lock", "Krampus Lock", LOCK_COOLDOWN_MS);
     }
 
     // ------------------------------------------------------------------ The fork's own abilities

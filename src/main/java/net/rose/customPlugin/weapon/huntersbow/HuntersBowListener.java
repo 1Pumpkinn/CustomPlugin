@@ -5,7 +5,6 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
@@ -92,7 +91,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
             }
         }
 
-        cooldowns.start(player, PULSE_ID, "Hunter's Sight", BossBar.Color.YELLOW, PULSE_COOLDOWN_MS);
+        cooldowns.start(player, PULSE_ID, "Hunter's Sight", PULSE_COOLDOWN_MS);
         player.playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
         player.getWorld().spawnParticle(Particle.CRIT, player.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.2);
     }
