@@ -97,7 +97,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         if (TrueDamage.isTrueDamage(event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         // A hit stopped by a shield doesn't cut anyone: the bleed stays ready.
         if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
                 && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0) return;

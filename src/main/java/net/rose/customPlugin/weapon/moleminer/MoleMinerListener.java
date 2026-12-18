@@ -151,7 +151,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, TRAP_ID)) return;
 
-        LivingEntity target = Aim.lookedAt(player, TRAP_RANGE, AIM_RAY_SIZE);
+        LivingEntity target = Aim.crosshairTarget(player, TRAP_RANGE, AIM_RAY_SIZE);
         if (target == null) {
             player.sendActionBar(Component.text("Aim at a player to trap them", NamedTextColor.RED));
             return;

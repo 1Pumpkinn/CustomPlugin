@@ -65,8 +65,8 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     /** Where the axe lands: on the target being looked at, else the ground in front of the player. */
     private Location impactPoint(Player player) {
-        LivingEntity target = Aim.lookedAt(player, REACH, RAY_SIZE);
-        if (target != null && Targets.isValidTarget(player, target)) {
+        LivingEntity target = Aim.crosshairTarget(player, REACH, RAY_SIZE);
+        if (target != null && Targets.canTarget(player, target)) {
             return target.getLocation().add(0, target.getHeight() / 2, 0);
         }
 
@@ -100,7 +100,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         world.playSound(impact, Sound.ITEM_MACE_SMASH_GROUND, 0.6f, 1.2f);
 
         for (LivingEntity entity : impact.getNearbyLivingEntities(BLAST_RADIUS, BLAST_HEIGHT, BLAST_RADIUS)) {
-            if (!Targets.isValidTarget(caster, entity)) continue;
+            if (!Targets.canTarget(caster, entity)) continue;
             deaths.mark(entity, caster, DeathMessages.TITAN_AXE);
             TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_EXPLOSION).apply(entity);
         }

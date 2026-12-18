@@ -71,7 +71,7 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
 
         Player thrower = plugin.getServer().getPlayer(entry.thrower());
         Entity hit = event.getHitEntity();
-        if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.isValidTarget(thrower, victim)) return;
+        if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.canTarget(thrower, victim)) return;
 
         thrown.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack returned = thrown.getItemStack().clone();

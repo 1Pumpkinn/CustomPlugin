@@ -116,11 +116,11 @@ Reach for these before writing the same thing again:
 | `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `consume` + `startCooldown` / `restore` when the action can fail. |
 | `RightClick`       | `isUse(event)` and `yieldsToBlock(event)` for right-click handlers (chests and doors keep working). |
 | `HeldWeapon`       | Take the weapon out of a hand to throw it, and put it back if the throw fails.                  |
-| `Aim` (api/target)     | `lookedAt`, `lookedAtOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
+| `Aim` (api/target)     | `crosshairTarget`, `crosshairTargetOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
 | `ArrowHoming` (api/target)| Steer an arrow onto a target, or assist its aim.                                              |
 | `DiscFlights` (weapon/disc) | The discs in the air, one per player, for throw-and-return weapons.                         |
 | `TrueDamage` (api/damage) | Ability damage that ignores armor, enchants and resistance (`TrueDamage.apply(target, hearts * 2, attacker)`). Normal weapon hits stay normal damage. |
-| `Targets` (api/target) | `isValidTarget`, `isValidPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
+| `Targets` (api/target) | `canTarget`, `canTargetPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
 
 Every `AbilityListener` gets its own view of the cooldowns: starting a cooldown or priming an ability through
 `cooldowns`/`startCooldown`/`primedAbility` also records the weapon as the player's last used one

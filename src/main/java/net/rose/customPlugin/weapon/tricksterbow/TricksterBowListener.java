@@ -93,7 +93,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         if (!arrow.getPersistentDataContainer().has(primedKey, PersistentDataType.BYTE)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (!Targets.isValidTarget(shooter, victim)) return;
+        if (!Targets.canTarget(shooter, victim)) return;
 
         // One effect per arrow: unmark it so a piercing or re-hitting arrow does not curse twice.
         arrow.getPersistentDataContainer().remove(primedKey);
@@ -111,7 +111,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
         LivingEntity victim = (LivingEntity) event.getEntity();
-        if (!Targets.isValidTarget(shooter, victim)) return;
+        if (!Targets.canTarget(shooter, victim)) return;
 
         // One roll per arrow, so a piercing arrow does not get several chances.
         arrow.getPersistentDataContainer().remove(swapKey);

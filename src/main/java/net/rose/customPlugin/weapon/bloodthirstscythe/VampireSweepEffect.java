@@ -51,7 +51,7 @@ public final class VampireSweepEffect {
         Location origin = player.getLocation();
         List<LivingEntity> targets = new ArrayList<>();
         for (Entity entity : player.getNearbyEntities(RANGE + 1, MAX_VERTICAL + 1, RANGE + 1)) {
-            if (!Targets.isValidTarget(player, entity)) continue;
+            if (!Targets.canTarget(player, entity)) continue;
             LivingEntity living = (LivingEntity) entity;
 
             Vector to = living.getLocation().toVector().subtract(origin.toVector());

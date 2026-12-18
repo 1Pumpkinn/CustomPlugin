@@ -166,7 +166,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
                 player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 3, 0.3, 0.1, 0.3, 0.02);
 
                 for (Entity entity : player.getNearbyEntities(HIT_RADIUS, 1.3, HIT_RADIUS)) {
-                    if (!Targets.isValidTarget(player, entity) || !hit.add(entity.getUniqueId())) continue;
+                    if (!Targets.canTarget(player, entity) || !hit.add(entity.getUniqueId())) continue;
                     bash(player, (LivingEntity) entity, direction);
                 }
                 ticks++;

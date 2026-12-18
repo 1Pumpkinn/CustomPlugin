@@ -132,7 +132,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             for (LivingEntity target : world.getNearbyLivingEntities(center, EXPLOSION_RADIUS)) {
                 if (target.equals(victim) || target.equals(killer)) continue;
                 if (!(target instanceof Player || target instanceof Mannequin)) continue; // players (and test dummies)
-                if (!Targets.isValidTarget(killer, target)) continue;
+                if (!Targets.canTarget(killer, target)) continue;
                 Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
                 if (offset.length() > EXPLOSION_RADIUS) continue;
 

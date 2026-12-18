@@ -141,7 +141,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
     private void reverse(Player player) {
         if (!ready(player, REVERSE_ID)) return;
 
-        LivingEntity target = Aim.lookedAtOrNear(player, RANGE, RAY_SIZE, AIM_CONE_DEGREES);
+        LivingEntity target = Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, AIM_CONE_DEGREES);
         if (target == null) return; // nobody in sight: nothing spent
 
         double mine = player.getHealth();
@@ -219,7 +219,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
         LivingEntity attacker = attackerOf(event.getDamager());
         if (attacker == null || attacker.equals(defender)) return;
-        if (!Targets.isValidTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
+        if (!Targets.canTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
 
         double hit = event.getDamage(DamageModifier.BASE);
         // What the same hit would do to the attacker wearing what they are wearing: naked they take all of it,

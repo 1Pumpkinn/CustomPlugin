@@ -213,7 +213,7 @@ public final class CustomPlugin extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         saveConfig();
         this.weaponReturns = new WeaponReturns(this); // a thrown disc that comes home to a full inventory waits for room
-        new TrueDamage(this); // registers its listener; ability damage ignores armor, enchants and resistance
+        TrueDamage.register(this); // registers its listener; ability damage ignores armor, enchants and resistance
         this.killToken = new KillToken(this);
         DeathMessages deathMessages = new DeathMessages();
         this.frostEffects = new FrostEffects(this, deathMessages); // shared by the Frost Spear and the stun listener

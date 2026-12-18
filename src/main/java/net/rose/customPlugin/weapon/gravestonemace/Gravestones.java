@@ -128,7 +128,7 @@ public final class Gravestones {
         World world = spot.getWorld();
         Location center = spot.clone().add(0, 1.0, 0);
         for (Entity entity : world.getNearbyEntities(center, IMPACT_RADIUS, IMPACT_RADIUS, IMPACT_RADIUS)) {
-            if (!Targets.isValidTarget(owner, entity)) continue;
+            if (!Targets.canTarget(owner, entity)) continue;
             LivingEntity target = (LivingEntity) entity;
 
             deaths.mark(target, owner, deathKey);

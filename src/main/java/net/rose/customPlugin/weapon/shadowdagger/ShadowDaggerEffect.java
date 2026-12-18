@@ -137,7 +137,7 @@ public final class ShadowDaggerEffect {
         double reach = blocks == null ? AIM_RANGE : blocks.getHitPosition().distance(eye.toVector());
 
         RayTraceResult entity = world.rayTraceEntities(eye, look, reach, AIM_RAY_SIZE,
-                e -> Targets.isValidTarget(owner, e));
+                e -> Targets.canTarget(owner, e));
         // The exact point under the crosshair, not the middle of whoever is there: the dagger flies straight at it.
         if (entity != null) return entity.getHitPosition();
         if (blocks != null) return blocks.getHitPosition();
@@ -193,7 +193,7 @@ public final class ShadowDaggerEffect {
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : from.getWorld().getNearbyLivingEntities(middle, reach / 2 + 2.0)) {
-            if (!Targets.isValidTarget(owner, candidate)) continue;
+            if (!Targets.canTarget(owner, candidate)) continue;
 
             BoundingBox box = candidate.getBoundingBox().expand(HIT_MARGIN);
             double distance;

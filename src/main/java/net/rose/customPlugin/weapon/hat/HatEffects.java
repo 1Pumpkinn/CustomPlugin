@@ -437,7 +437,7 @@ public final class HatEffects {
             velocity.setY(velocity.getY() - RAZOR_GRAVITY);
             double distance = velocity.length();
             RayTraceResult hit = world.rayTrace(pos, velocity.clone().normalize(), distance,
-                    FluidCollisionMode.NEVER, true, RAZOR_RAY_SIZE, e -> Targets.isValidTarget(owner, e));
+                    FluidCollisionMode.NEVER, true, RAZOR_RAY_SIZE, e -> Targets.canTarget(owner, e));
 
             if (hit != null) {
                 if (hit.getHitEntity() instanceof LivingEntity living) {

@@ -75,7 +75,7 @@ final class SnowStorm extends BukkitRunnable {
 
     private void damage(double radius) {
         for (LivingEntity victim : center.getWorld().getNearbyLivingEntities(center, radius, HEIGHT)) {
-            if (!Targets.isValidTarget(owner, victim)) continue;
+            if (!Targets.canTarget(owner, victim)) continue;
             double dx = victim.getX() - center.getX();
             double dz = victim.getZ() - center.getZ();
             if (dx * dx + dz * dz > radius * radius) continue;

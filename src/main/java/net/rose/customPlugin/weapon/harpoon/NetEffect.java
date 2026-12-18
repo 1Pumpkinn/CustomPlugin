@@ -105,7 +105,7 @@ public final class NetEffect {
                 World flightWorld = at.getWorld();
 
                 for (LivingEntity candidate : at.getNearbyLivingEntities(CATCH_RADIUS, CATCH_RADIUS, CATCH_RADIUS)) {
-                    if (!Targets.isValidTarget(caster, candidate)) continue;
+                    if (!Targets.canTarget(caster, candidate)) continue;
                     flight.end();
                     land(caster, groundBelow(candidate.getLocation()));
                     return;
@@ -182,7 +182,7 @@ public final class NetEffect {
                 }
 
                 for (LivingEntity entity : centre.getNearbyLivingEntities(NET_RADIUS, NET_HEIGHT, NET_RADIUS)) {
-                    if (!Targets.isValidTarget(caster, entity)) continue;
+                    if (!Targets.canTarget(caster, entity)) continue;
                     Location feet = entity.getLocation();
                     double dx = feet.getX() - centre.getX();
                     double dz = feet.getZ() - centre.getZ();

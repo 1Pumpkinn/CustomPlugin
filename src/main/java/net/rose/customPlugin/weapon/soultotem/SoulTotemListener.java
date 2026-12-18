@@ -109,7 +109,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         long until = System.currentTimeMillis() + DRAIN_DURATION_MS;
         int drained = 0;
         for (Entity entity : player.getNearbyEntities(DRAIN_RADIUS, DRAIN_RADIUS, DRAIN_RADIUS)) {
-            if (!Targets.isValidTarget(player, entity)) continue; // players, mobs and mannequins
+            if (!Targets.canTarget(player, entity)) continue; // players, mobs and mannequins
             LivingEntity victim = (LivingEntity) entity;
             AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
             if (health == null || health.getValue() < MIN_VICTIM_HEALTH) continue;

@@ -75,7 +75,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // an ability's damage, not a stab
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (ThreadLocalRandom.current().nextDouble() >= ROOT_CHANCE) return;
 
         root.root((LivingEntity) event.getEntity(), ROOT_TICKS);
@@ -186,7 +186,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
         for (LivingEntity entity : origin.getNearbyLivingEntities(REACH + 1.0, VERTICAL_REACH, REACH + 1.0)) {
             if (hit.contains(entity.getUniqueId())) continue;
-            if (!Targets.isValidTarget(caster, entity)) continue;
+            if (!Targets.canTarget(caster, entity)) continue;
 
             Location middle = entity.getLocation().add(0, entity.getHeight() / 2, 0);
             Vector flat = middle.toVector().subtract(origin.toVector());

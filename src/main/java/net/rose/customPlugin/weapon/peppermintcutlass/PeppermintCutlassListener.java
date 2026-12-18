@@ -59,7 +59,7 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (AbilityZone.blocks(attacker, event.getEntity())) return;
 
         LivingEntity victim = (LivingEntity) event.getEntity();

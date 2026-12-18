@@ -83,7 +83,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     private void pull(Player player) {
         if (cooldowns.isOnCooldown(player, PULL_ID)) return; // boss bar already shows the time left
 
-        LivingEntity target = Aim.lookedAt(player, PULL_RANGE, AIM_RAY_SIZE);
+        LivingEntity target = Aim.crosshairTarget(player, PULL_RANGE, AIM_RAY_SIZE);
         if (target != null) {
             pullTarget(player, target);
             return;

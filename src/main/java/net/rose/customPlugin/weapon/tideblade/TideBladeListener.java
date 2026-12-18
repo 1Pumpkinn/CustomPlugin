@@ -51,7 +51,7 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         LivingEntity victim = (LivingEntity) event.getEntity();
         if (!drown.isPrimed(attacker)) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;

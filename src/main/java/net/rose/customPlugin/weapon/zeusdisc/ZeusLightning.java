@@ -67,7 +67,7 @@ public final class ZeusLightning {
         Location centre = origin.getLocation();
         for (LivingEntity candidate : centre.getWorld().getNearbyLivingEntities(centre, CHAIN_RANGE)) {
             if (candidate.getUniqueId().equals(origin.getUniqueId())) continue;
-            if (!Targets.isValidTarget(owner, candidate)) continue;
+            if (!Targets.canTarget(owner, candidate)) continue;
             if (centre.distanceSquared(candidate.getLocation()) > CHAIN_RANGE * CHAIN_RANGE) continue;
             return true;
         }
@@ -83,7 +83,7 @@ public final class ZeusLightning {
             Location centre = from.getLocation();
             for (LivingEntity candidate : centre.getWorld().getNearbyLivingEntities(centre, CHAIN_RANGE)) {
                 if (reached.size() > CHAIN_MAX_TARGETS) break;
-                if (reached.contains(candidate.getUniqueId()) || !Targets.isValidTarget(owner, candidate)) continue;
+                if (reached.contains(candidate.getUniqueId()) || !Targets.canTarget(owner, candidate)) continue;
                 if (centre.distanceSquared(candidate.getLocation()) > CHAIN_RANGE * CHAIN_RANGE) continue;
 
                 reached.add(candidate.getUniqueId());

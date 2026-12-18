@@ -246,7 +246,7 @@ public final class PetalEffect {
         double reach = blocks == null ? AIM_RANGE : blocks.getHitPosition().distance(eye.toVector());
 
         RayTraceResult entity = world.rayTraceEntities(eye, look, reach, AIM_RAY_SIZE,
-                e -> Targets.isValidTarget(owner, e));
+                e -> Targets.canTarget(owner, e));
         if (entity != null && entity.getHitEntity() instanceof LivingEntity target) {
             return target.getLocation().toVector().add(new Vector(0, target.getHeight() * 0.55, 0));
         }
@@ -307,7 +307,7 @@ public final class PetalEffect {
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : from.getWorld().getNearbyLivingEntities(middle, reach / 2 + 2.0)) {
-            if (!Targets.isValidTarget(owner, candidate)) continue;
+            if (!Targets.canTarget(owner, candidate)) continue;
 
             BoundingBox box = candidate.getBoundingBox().expand(HIT_MARGIN);
             double distance;

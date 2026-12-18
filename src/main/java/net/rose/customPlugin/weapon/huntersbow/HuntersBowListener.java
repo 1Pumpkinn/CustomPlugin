@@ -68,7 +68,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         if (!arrow.getPersistentDataContainer().has(arrowKey, PersistentDataType.BYTE)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.isValidTarget(shooter, victim)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         highlight(victim, HIT_HIGHLIGHT_TICKS);
         shooter.playSound(shooter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 0.7f);
@@ -78,7 +78,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         if (cooldowns.isOnCooldown(player, PULSE_ID)) return; // boss bar already shows the time left
 
         List<LivingEntity> nearby = player.getWorld().getNearbyLivingEntities(player.getLocation(), PULSE_RANGE).stream()
-                .filter(other -> Targets.isValidTarget(player, other))
+                .filter(other -> Targets.canTarget(player, other))
                 .toList();
         if (nearby.isEmpty()) {
             return;

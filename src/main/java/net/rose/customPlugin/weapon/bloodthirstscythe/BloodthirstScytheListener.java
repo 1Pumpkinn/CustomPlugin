@@ -71,7 +71,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // ability damage is not a melee hit
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (cooldowns.isOnCooldown(attacker, HEAL_ID)) return; // no new blood while the heal is on cooldown
 

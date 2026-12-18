@@ -157,7 +157,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         RayTraceResult blocks = world.rayTraceBlocks(eye, direction, RANGE, FluidCollisionMode.NEVER, true);
         double reach = blocks == null ? RANGE : blocks.getHitPosition().distance(eye.toVector());
         RayTraceResult hit = world.rayTraceEntities(eye, direction, reach, RAY_SIZE,
-                entity -> (entity instanceof Player || entity instanceof Mannequin) && Targets.isValidTarget(player, entity));
+                entity -> (entity instanceof Player || entity instanceof Mannequin) && Targets.canTarget(player, entity));
         return hit != null && hit.getHitEntity() instanceof LivingEntity target ? target : null;
     }
 

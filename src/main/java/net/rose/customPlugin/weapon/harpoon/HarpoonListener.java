@@ -144,7 +144,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
 
         Player thrower = flight.thrower;
         Entity hit = event.getHitEntity();
-        LivingEntity victim = hit instanceof LivingEntity living && Targets.isValidTarget(thrower, living) ? living : null;
+        LivingEntity victim = hit instanceof LivingEntity living && Targets.canTarget(thrower, living) ? living : null;
 
         thrown.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack returned = thrown.getItemStack().clone();

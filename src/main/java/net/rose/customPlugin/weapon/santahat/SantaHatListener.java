@@ -62,13 +62,13 @@ public final class SantaHatListener implements Listener {
         for (Player wearer : plugin.getServer().getOnlinePlayers()) {
             if (!active(wearer)) continue;
             for (Player other : wearer.getWorld().getNearbyPlayers(wearer.getLocation(), SantaHat.RADIUS)) {
-                if (!other.isSneaking() || !Targets.isValidPlayer(wearer, other)) continue;
+                if (!other.isSneaking() || !Targets.canTargetPlayer(wearer, other)) continue;
                 if (other.getLocation().distanceSquared(wearer.getLocation()) > radiusSquared) continue;
                 crouching.put(other.getUniqueId(), other);
             }
             // A mannequin crouches by being posed that way (it has no sneak key).
             for (Mannequin mannequin : wearer.getWorld().getNearbyEntitiesByType(Mannequin.class, wearer.getLocation(), SantaHat.RADIUS)) {
-                if (mannequin.getPose() != Pose.SNEAKING || !Targets.isValidTarget(wearer, mannequin)) continue;
+                if (mannequin.getPose() != Pose.SNEAKING || !Targets.canTarget(wearer, mannequin)) continue;
                 if (mannequin.getLocation().distanceSquared(wearer.getLocation()) > radiusSquared) continue;
                 crouching.put(mannequin.getUniqueId(), mannequin);
             }

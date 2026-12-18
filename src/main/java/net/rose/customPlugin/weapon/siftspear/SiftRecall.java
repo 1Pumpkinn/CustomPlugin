@@ -82,7 +82,7 @@ final class SiftRecall {
         if (anchor == null) return false;
         Location target = anchor.location();
         List<LivingEntity> pulled = marks.markedTargets(player.getUniqueId()).stream()
-                .filter(marked -> Targets.isValidTarget(player, marked))
+                .filter(marked -> Targets.canTarget(player, marked))
                 .toList();
 
         // This is an ability, not an escape command, so it works in combat.
@@ -130,7 +130,7 @@ final class SiftRecall {
     private static void knockback(Player caster, Location center, List<LivingEntity> excluded) {
         if (AbilityZone.contains(center)) return;
         for (Entity entity : center.getWorld().getNearbyEntities(center, KNOCKBACK_RADIUS, KNOCKBACK_RADIUS, KNOCKBACK_RADIUS)) {
-            if (excluded.contains(entity) || !Targets.isValidTarget(caster, entity)) continue;
+            if (excluded.contains(entity) || !Targets.canTarget(caster, entity)) continue;
             LivingEntity victim = (LivingEntity) entity;
 
             Vector away = victim.getLocation().toVector().subtract(center.toVector()).setY(0);

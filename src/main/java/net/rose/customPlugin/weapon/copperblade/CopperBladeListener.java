@@ -62,7 +62,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         ItemStack blade = attacker.getInventory().getItemInMainHand();
         if (!weapon.isWeapon(blade)) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
 
         int hits = hits(blade);
         if (hits >= Oxidation.MAX_HITS) return; // fully oxidized
@@ -94,7 +94,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         // has always been a player-only discharge.
         List<LivingEntity> targets = player.getWorld().getNearbyLivingEntities(player.getLocation(), RADIUS).stream()
                 .filter(target -> target instanceof Player || target instanceof Mannequin)
-                .filter(target -> Targets.isValidTarget(player, target))
+                .filter(target -> Targets.canTarget(player, target))
                 .filter(target -> target.getLocation().distanceSquared(player.getLocation()) <= RADIUS * RADIUS)
                 .toList();
         if (targets.isEmpty()) {

@@ -240,7 +240,7 @@ public final class CollarListener extends AbilityListener<Collar> {
     }
 
     private void leash(Player owner, LivingEntity target) {
-        if (!Targets.isValidTarget(owner, target)) return;
+        if (!Targets.canTarget(owner, target)) return;
         if (!owner.getWorld().equals(target.getWorld())) return;
 
         release(byOwner.get(owner.getUniqueId()), false); // one leash per owner...
@@ -405,7 +405,7 @@ public final class CollarListener extends AbilityListener<Collar> {
             LivingEntity target = leash.target;
             if (owner == null || !owner.isOnline() || owner.isDead() || Targets.isGone(target)
                     || !leash.anchor.isValid() || !owner.getWorld().equals(target.getWorld())
-                    || !Targets.isValidTarget(owner, target) || AbilityZone.contains(owner)) {
+                    || !Targets.canTarget(owner, target) || AbilityZone.contains(owner)) {
                 release(leash, true);
                 continue;
             }

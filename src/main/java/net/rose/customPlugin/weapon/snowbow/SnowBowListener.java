@@ -79,7 +79,7 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
         if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!arrow.getPersistentDataContainer().has(snowKey, PersistentDataType.BYTE)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.isValidTarget(shooter, victim)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         chill(victim);
 

@@ -76,7 +76,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // an ability's damage, not a swing
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (ThreadLocalRandom.current().nextDouble() >= ZAP_CHANCE) return;
 
         LivingEntity victim = (LivingEntity) event.getEntity();

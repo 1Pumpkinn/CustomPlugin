@@ -71,7 +71,7 @@ public final class PlagueTether {
 
     /** Tethers the valid player or mob under the owner's crosshair. False (nothing happens) if there is none. */
     public boolean start(Player owner) {
-        LivingEntity victim = Aim.lookedAt(owner, AIM_RANGE, AIM_RAY_SIZE);
+        LivingEntity victim = Aim.crosshairTarget(owner, AIM_RANGE, AIM_RAY_SIZE);
         if (victim == null) return false;
 
         Tether old = tethers.get(owner.getUniqueId());
@@ -123,7 +123,7 @@ public final class PlagueTether {
         public void run() {
             if (ticks++ >= DURATION_TICKS
                     || !owner.isOnline() || owner.isDead()
-                    || Targets.isGone(victim) || !Targets.isValidTarget(owner, victim)
+                    || Targets.isGone(victim) || !Targets.canTarget(owner, victim)
                     || !owner.getWorld().equals(victim.getWorld())) {
                 end();
                 return;

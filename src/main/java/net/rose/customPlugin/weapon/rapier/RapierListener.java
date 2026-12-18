@@ -96,8 +96,8 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
         player.swingMainHand();
 
-        LivingEntity target = Aim.lookedAt(player, REACH, RAY_SIZE);
-        boolean hit = target != null && Targets.isValidTarget(player, target);
+        LivingEntity target = Aim.crosshairTarget(player, REACH, RAY_SIZE);
+        boolean hit = target != null && Targets.canTarget(player, target);
 
         // The thrust: a short line of sparks in front of the blade, longer the further the target is.
         double length = hit ? Math.min(REACH, eye.distance(target.getLocation().add(0, target.getHeight() / 2, 0))) : REACH * 0.75;
@@ -132,7 +132,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         if (TrueDamage.isTrueDamage(victim)) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
         if (ThreadLocalRandom.current().nextInt(100) >= DOUBLE_HIT_PERCENT) return;
 
         deaths.mark(victim, attacker, DeathMessages.RAPIER);

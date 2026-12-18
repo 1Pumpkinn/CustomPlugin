@@ -61,7 +61,7 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
         if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         if (!arrow.getPersistentDataContainer().has(poisonKey, PersistentDataType.BYTE)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.isValidTarget(shooter, victim)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         arrow.getPersistentDataContainer().remove(poisonKey);
         if (ThreadLocalRandom.current().nextInt(100) >= POISON_CHANCE_PERCENT) return;

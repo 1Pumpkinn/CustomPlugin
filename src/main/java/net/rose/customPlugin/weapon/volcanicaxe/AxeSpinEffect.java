@@ -198,7 +198,7 @@ public final class AxeSpinEffect {
 
     private void hitAround(Player caster, Location at, Map<UUID, Integer> lastHit, int ticks) {
         for (LivingEntity entity : at.getNearbyLivingEntities(HIT_RADIUS, HIT_RADIUS, HIT_RADIUS)) {
-            if (!Targets.isValidTarget(caster, entity)) continue;
+            if (!Targets.canTarget(caster, entity)) continue;
 
             Integer last = lastHit.get(entity.getUniqueId());
             if (last != null && ticks - last < HIT_INTERVAL_TICKS) continue;

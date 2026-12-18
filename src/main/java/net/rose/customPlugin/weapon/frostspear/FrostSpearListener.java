@@ -61,7 +61,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         if (frost.isApplyingDamage()) return; // the freeze's own damage pulse must not re-freeze (it can be reported as ENTITY_ATTACK)
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
 
         frost.chill((LivingEntity) event.getEntity(), PASSIVE_FREEZE_TICKS);
@@ -135,7 +135,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
 
                 BoundingBox box = player.getBoundingBox().expand(DASH_HIT_EXPAND);
                 for (Entity entity : player.getWorld().getNearbyEntities(box)) {
-                    if (!Targets.isValidTarget(player, entity)) continue;
+                    if (!Targets.canTarget(player, entity)) continue;
                     if (!hit.add(entity.getUniqueId())) continue;
 
                     LivingEntity victim = (LivingEntity) entity;

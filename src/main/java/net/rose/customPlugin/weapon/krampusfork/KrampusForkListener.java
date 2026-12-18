@@ -89,7 +89,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         if (TrueDamage.isTrueDamage(victim)) return; // another ability's damage, not a stab
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
         if (AbilityZone.blocks(attacker, victim)) return;
 
         // Passive: the armor wears down faster, whether or not the lock is armed.

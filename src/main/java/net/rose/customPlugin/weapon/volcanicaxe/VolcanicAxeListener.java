@@ -55,7 +55,7 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
     private void useEruption(Player player) {
         if (cooldowns.isOnCooldown(player, ERUPTION_ID)) return; // boss bar already shows the time left
 
-        LivingEntity target = Aim.lookedAt(player, ERUPTION_RANGE, RAY_SIZE);
+        LivingEntity target = Aim.crosshairTarget(player, ERUPTION_RANGE, RAY_SIZE);
         if (target == null) {
             player.sendActionBar(Component.text("Look at a target to use Eruption", NamedTextColor.RED));
             return; // failed cast stays free (no cooldown)
