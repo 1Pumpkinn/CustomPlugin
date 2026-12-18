@@ -358,6 +358,11 @@ public abstract class CustomWeapon {
         return color;
     }
 
+    /** The vanilla item this weapon is built on. */
+    public final Material baseMaterial() {
+        return material;
+    }
+
     public final NamespacedKey key() {
         return key;
     }

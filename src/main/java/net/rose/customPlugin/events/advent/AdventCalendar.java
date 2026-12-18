@@ -18,6 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -51,11 +52,17 @@ public final class AdventCalendar {
     private final Map<Integer, Reward> rewards = new TreeMap<>();
     private final File claimsFile;
     private final YamlConfiguration claims;
+    private BiConsumer<Player, ItemStack> claimListener;
 
     public AdventCalendar(JavaPlugin plugin) {
         this.plugin = plugin;
         this.claimsFile = new File(plugin.getDataFolder(), "advent-claims.yml");
         this.claims = YamlConfiguration.loadConfiguration(claimsFile);
+    }
+
+    /** Called with the player and the reward every time a door is opened (the season carryover writes it down). */
+    public void onClaim(BiConsumer<Player, ItemStack> listener) {
+        this.claimListener = listener;
     }
 
     /** Writes the claimed doors to disk. Called after every change and when the plugin shuts down. */
@@ -166,6 +173,7 @@ public final class AdventCalendar {
             setMask(player, before);
             return Result.INVENTORY_FULL;
         }
+        if (claimListener != null) claimListener.accept(player, item.clone());
         return Result.OPENED;
     }
 

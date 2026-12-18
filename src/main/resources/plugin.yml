@@ -38,6 +38,11 @@ commands:
     aliases: [ removeweapons ]
     permission: customplugin.weapon.remove
 
+  season:
+    description: Keep the limited weapons of every player across a season reset (snapshot, list, add, remove, start)
+    usage: /season <status|snapshot|end|unlock|list [player]|add <player> <weapon>|remove <player> <weapon>|start <number>>
+    permission: customplugin.season.admin
+
   weaponpack:
     description: Get the weapon texture pack (status shows the pack server, reload rebuilds it)
     usage: /weaponpack [status|reload]
@@ -178,6 +183,9 @@ permissions:
     default: op
   customplugin.weapon.remove:
     description: Allows /removeweapon
+    default: op
+  customplugin.season.admin:
+    description: Allows /season (the limited weapon carryover between seasons)
     default: op
   customplugin.weaponpack:
     description: Allows /weaponpack

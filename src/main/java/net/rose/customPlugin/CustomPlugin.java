@@ -51,6 +51,8 @@ import net.rose.customPlugin.events.advent.AdventNpc;
 import net.rose.customPlugin.events.advent.AdventNpcCommand;
 import net.rose.customPlugin.events.advent.PeppermintCandy;
 import net.rose.customPlugin.events.advent.PeppermintCandyListener;
+import net.rose.customPlugin.season.SeasonCarryover;
+import net.rose.customPlugin.season.SeasonCommand;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.glow.GlowTeams;
@@ -172,6 +174,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SantaLeggingsListener santaLeggingsListener;
     private SantaChestplateListener santaChestplateListener;
     private AdventCalendar adventCalendar;
+    private SeasonCarryover seasonCarryover;
     private ContractManager contractManager;
     private EventManager eventManager;
     private KillTokenRain killTokenRain;
@@ -460,6 +463,17 @@ public final class CustomPlugin extends JavaPlugin {
         advent.addReward(24, "Santa Chestplate", () -> weaponRegistry.create("santachestplate"));
         advent.addReward(25, "Christmas Tree Mace", () -> weaponRegistry.create("christmastreemace"));
 
+        SeasonCarryover seasonCarryover = new SeasonCarryover(this, weaponManager, weaponRegistry);
+        this.seasonCarryover = seasonCarryover;
+        advent.onClaim(seasonCarryover::recordClaim);
+        getServer().getPluginManager().registerEvents(seasonCarryover, this);
+        PluginCommand seasonCommand = getCommand("season");
+        if (seasonCommand != null) {
+            SeasonCommand seasonExecutor = new SeasonCommand(seasonCarryover);
+            seasonCommand.setExecutor(seasonExecutor);
+            seasonCommand.setTabCompleter(seasonExecutor);
+        }
+
 
 
 
@@ -641,6 +655,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (packManager != null) packManager.stop();
         // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
         if (adventCalendar != null) adventCalendar.save();
+        if (seasonCarryover != null) seasonCarryover.save();
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
