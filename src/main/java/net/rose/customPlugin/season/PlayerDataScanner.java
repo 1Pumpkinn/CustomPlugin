@@ -7,10 +7,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -30,7 +28,7 @@ final class PlayerDataScanner {
     private PlayerDataScanner() {
     }
 
-    static Set<String> scan(File file, List<Probe> probes) throws IOException {
+    static Map<String, Integer> scan(File file, List<Probe> probes) throws IOException {
         Object root;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream(file))))) {
             int type = in.readUnsignedByte();
@@ -39,51 +37,59 @@ final class PlayerDataScanner {
             root = readTag(in, type, 0);
         }
 
-        Set<String> found = new LinkedHashSet<>();
+        Map<String, Integer> found = new LinkedHashMap<>();
         if (!(root instanceof Map<?, ?> player)) return found;
-        scanItems(player.get("Inventory"), probes, found, 0);
-        scanItems(player.get("EnderItems"), probes, found, 0);
+        scanItems(player.get("Inventory"), probes, found, 0, 1);
+        scanItems(player.get("EnderItems"), probes, found, 0, 1);
         if (player.get("equipment") instanceof Map<?, ?> equipment) {
-            for (Object item : equipment.values()) scanItem(item, probes, found, 0);
+            for (Object item : equipment.values()) scanItem(item, probes, found, 0, 1);
         }
         return found;
     }
 
-    private static void scanItems(Object list, List<Probe> probes, Set<String> found, int depth) {
+    private static void scanItems(Object list, List<Probe> probes, Map<String, Integer> found, int depth, int multiplier) {
         if (!(list instanceof List<?> items)) return;
-        for (Object item : items) scanItem(item, probes, found, depth);
+        for (Object item : items) scanItem(item, probes, found, depth, multiplier);
     }
 
-    private static void scanItem(Object node, List<Probe> probes, Set<String> found, int depth) {
+    private static void scanItem(Object node, List<Probe> probes, Map<String, Integer> found, int depth, int multiplier) {
         if (depth > MAX_NESTED_ITEMS || !(node instanceof Map<?, ?> item)) return;
         Map<?, ?> components = item.get("components") instanceof Map<?, ?> c ? c : null;
         Map<?, ?> tag = item.get("tag") instanceof Map<?, ?> t ? t : null;
 
+        int amount = countOf(item);
         if (item.get("id") instanceof String material) {
             Map<?, ?> marked = markers(components, tag);
             if (marked != null) {
                 for (Probe probe : probes) {
-                    if (probe.material().equals(material) && marked.containsKey(probe.key())) found.add(probe.id());
+                    if (probe.material().equals(material) && marked.containsKey(probe.key())) {
+                        found.merge(probe.id(), amount * multiplier, Integer::sum);
+                    }
                 }
             }
         }
 
         if (components != null) {
-            scanContainer(components.get("minecraft:container"), probes, found, depth + 1);
-            scanItems(components.get("minecraft:bundle_contents"), probes, found, depth + 1);
+            scanContainer(components.get("minecraft:container"), probes, found, depth + 1, amount * multiplier);
+            scanItems(components.get("minecraft:bundle_contents"), probes, found, depth + 1, amount * multiplier);
         }
         if (tag != null && tag.get("BlockEntityTag") instanceof Map<?, ?> blockEntity) {
-            scanContainer(blockEntity.get("Items"), probes, found, depth + 1);
+            scanContainer(blockEntity.get("Items"), probes, found, depth + 1, amount * multiplier);
         }
     }
 
-    private static void scanContainer(Object list, List<Probe> probes, Set<String> found, int depth) {
+    private static void scanContainer(Object list, List<Probe> probes, Map<String, Integer> found, int depth, int multiplier) {
         if (!(list instanceof List<?> entries)) return;
         for (Object entry : entries) {
             if (!(entry instanceof Map<?, ?> slot)) continue;
-            scanItem(slot.get("item"), probes, found, depth);
-            scanItem(slot, probes, found, depth);
+            scanItem(slot.get("item"), probes, found, depth, multiplier);
+            scanItem(slot, probes, found, depth, multiplier);
         }
+    }
+
+    private static int countOf(Map<?, ?> item) {
+        Object count = item.get("count") != null ? item.get("count") : item.get("Count");
+        return count instanceof Number number ? Math.max(1, number.intValue()) : 1;
     }
 
     private static Map<?, ?> markers(Map<?, ?> components, Map<?, ?> tag) {

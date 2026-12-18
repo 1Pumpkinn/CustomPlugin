@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -63,9 +64,9 @@ import java.util.function.Consumer;
  *   &lt;uuid&gt;:
  *     name: Tyrone
  *     season: 1        (the season the weapons were recorded in; only an older season than the current one is handed back)
- *     extra: []        (weapons added by hand with /season add)
+ *     extra: {}        (weapons added by hand with /season add, with how many)
  *     granted: 2       (the last season the weapons were handed back for)
- *     weapons: [santahat, krampusfork]
+ *     weapons: {santahat: 1, peppermintcutlass: 5}
  * </pre>
  */
 public final class SeasonCarryover implements Listener {
@@ -108,17 +109,39 @@ public final class SeasonCarryover implements Listener {
         return players == null ? 0 : players.getKeys(false).size();
     }
 
-    /** Everything that will come back for the player: what they were seen carrying plus what an admin added by hand. */
-    public List<String> weaponsOf(UUID uuid) {
-        List<String> ids = seenOf(uuid);
-        for (String id : data.getStringList(path(uuid) + ".extra")) {
-            if (!ids.contains(id)) ids.add(id);
+    /** Everything that will come back for the player, with how many of each: what they were seen carrying plus what an admin added by hand. */
+    public Map<String, Integer> weaponsOf(UUID uuid) {
+        Map<String, Integer> all = seenOf(uuid);
+        for (Map.Entry<String, Integer> extra : extraOf(uuid).entrySet()) {
+            all.merge(extra.getKey(), extra.getValue(), Integer::sum);
         }
-        return ids;
+        return all;
     }
 
-    private List<String> seenOf(UUID uuid) {
-        return new ArrayList<>(data.getStringList(path(uuid) + ".weapons"));
+    private Map<String, Integer> seenOf(UUID uuid) {
+        return countsAt(path(uuid) + ".weapons");
+    }
+
+    private Map<String, Integer> extraOf(UUID uuid) {
+        return countsAt(path(uuid) + ".extra");
+    }
+
+    private Map<String, Integer> countsAt(String at) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        ConfigurationSection section = data.getConfigurationSection(at);
+        if (section == null) return counts;
+        for (String id : section.getKeys(false)) {
+            int amount = section.getInt(id);
+            if (amount > 0) counts.put(id, amount);
+        }
+        return counts;
+    }
+
+    private void setCounts(String at, Map<String, Integer> counts) {
+        data.set(at, null);
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            if (entry.getValue() > 0) data.set(at + "." + entry.getKey(), entry.getValue());
+        }
     }
 
     public String nameOf(UUID uuid) {
@@ -197,7 +220,7 @@ public final class SeasonCarryover implements Listener {
         List<File> files = playerDataFiles(live);
         List<PlayerDataScanner.Probe> probes = probes();
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-            Map<UUID, Set<String>> results = new LinkedHashMap<>();
+            Map<UUID, Map<String, Integer>> results = new LinkedHashMap<>();
             int failed = 0;
             for (File playerFile : files) {
                 UUID uuid = uuidOf(playerFile);
@@ -212,7 +235,7 @@ public final class SeasonCarryover implements Listener {
             int unreadable = failed;
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 int offlineChanges = 0;
-                for (Map.Entry<UUID, Set<String>> result : results.entrySet()) {
+                for (Map.Entry<UUID, Map<String, Integer>> result : results.entrySet()) {
                     if (Bukkit.getPlayer(result.getKey()) != null) continue;
                     offlineChanges += apply(result.getKey(), null, result.getValue());
                 }
@@ -228,22 +251,21 @@ public final class SeasonCarryover implements Listener {
         snapshotAll(done);
     }
 
-    private int apply(UUID uuid, String name, Set<String> found) {
+    private int apply(UUID uuid, String name, Map<String, Integer> found) {
         if (isDue(uuid)) return 0;
-        List<String> before = seenOf(uuid);
+        Map<String, Integer> before = seenOf(uuid);
         if (found.isEmpty() && before.isEmpty()) return 0;
 
+        Set<String> ids = new LinkedHashSet<>(found.keySet());
+        ids.addAll(before.keySet());
         int changes = 0;
-        for (String id : found) {
-            if (!before.contains(id)) changes++;
-        }
-        for (String id : before) {
-            if (!found.contains(id)) changes++;
+        for (String id : ids) {
+            if (!found.getOrDefault(id, 0).equals(before.getOrDefault(id, 0))) changes++;
         }
         if (changes == 0) return 0;
 
         String base = path(uuid);
-        data.set(base + ".weapons", new ArrayList<>(found));
+        setCounts(base + ".weapons", found);
         String shown = name != null ? name : Bukkit.getOfflinePlayer(uuid).getName();
         if (shown != null) data.set(base + ".name", shown);
         if (!data.contains(base + ".season")) data.set(base + ".season", season());
@@ -287,33 +309,39 @@ public final class SeasonCarryover implements Listener {
     public record Snapshot(int online, int files, int changes, int unreadable) {
     }
 
-    /** Puts a weapon on a player's list by hand. It stays until it is removed by hand. Returns false if it was already there. */
-    public boolean addManual(UUID uuid, String name, String id) {
+    /** Adds copies of a weapon to a player's list by hand. They stay until removed by hand. Returns how many the player has by hand now. */
+    public int addManual(UUID uuid, String name, String id, int amount) {
         id = id.toLowerCase(Locale.ROOT);
-        if (weaponsOf(uuid).contains(id)) return false;
         String base = path(uuid);
-        List<String> extra = new ArrayList<>(data.getStringList(base + ".extra"));
-        extra.add(id);
-        data.set(base + ".extra", extra);
+        Map<String, Integer> extra = extraOf(uuid);
+        extra.merge(id, Math.max(1, amount), Integer::sum);
+        setCounts(base + ".extra", extra);
         if (name != null) data.set(base + ".name", name);
         if (!data.contains(base + ".season")) data.set(base + ".season", season());
         save();
-        return true;
+        return extra.get(id);
     }
 
-    /** Takes a weapon off a player's list, whichever way it got there. Returns false if it was not there. */
-    public boolean remove(UUID uuid, String id) {
+    /**
+     * Takes copies of a weapon off a player's list, the ones added by hand first. An amount of 0 or less takes them all
+     * off. Returns how many were taken off.
+     */
+    public int remove(UUID uuid, String id, int amount) {
         id = id.toLowerCase(Locale.ROOT);
         String base = path(uuid);
-        List<String> seen = seenOf(uuid);
-        List<String> extra = new ArrayList<>(data.getStringList(base + ".extra"));
-        boolean removed = seen.remove(id);
-        removed |= extra.remove(id);
-        if (!removed) return false;
-        data.set(base + ".weapons", seen);
-        data.set(base + ".extra", extra);
+        Map<String, Integer> extra = extraOf(uuid);
+        Map<String, Integer> seen = seenOf(uuid);
+        int have = extra.getOrDefault(id, 0) + seen.getOrDefault(id, 0);
+        int toRemove = amount <= 0 ? have : Math.min(amount, have);
+        if (toRemove == 0) return 0;
+
+        int fromExtra = Math.min(toRemove, extra.getOrDefault(id, 0));
+        extra.merge(id, -fromExtra, Integer::sum);
+        seen.merge(id, -(toRemove - fromExtra), Integer::sum);
+        setCounts(base + ".extra", extra);
+        setCounts(base + ".weapons", seen);
         save();
-        return true;
+        return toRemove;
     }
 
     /**
@@ -345,11 +373,10 @@ public final class SeasonCarryover implements Listener {
         String id = idOf(item);
         if (id == null) return;
         UUID uuid = player.getUniqueId();
-        List<String> seen = seenOf(uuid);
-        if (seen.contains(id)) return;
-        seen.add(id);
+        Map<String, Integer> seen = seenOf(uuid);
+        seen.merge(id, Math.max(1, item.getAmount()), Integer::sum);
         String base = path(uuid);
-        data.set(base + ".weapons", seen);
+        setCounts(base + ".weapons", seen);
         data.set(base + ".name", player.getName());
         if (!data.contains(base + ".season")) data.set(base + ".season", season());
         save();
@@ -392,16 +419,23 @@ public final class SeasonCarryover implements Listener {
         UUID uuid = player.getUniqueId();
         if (!isDue(uuid)) return;
 
-        Set<String> alreadyCarried = carriedBy(player);
+        Map<String, Integer> alreadyCarried = carriedBy(player);
         List<ItemStack> items = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        for (String id : weaponsOf(uuid)) {
-            if (alreadyCarried.contains(id)) continue;
-            ItemStack item = registry.create(id);
-            if (item == null) continue;
-            items.add(item);
+        for (Map.Entry<String, Integer> owned : weaponsOf(uuid).entrySet()) {
+            String id = owned.getKey();
+            int missing = owned.getValue() - alreadyCarried.getOrDefault(id, 0);
+            int given = 0;
+            for (int i = 0; i < missing; i++) {
+                ItemStack item = registry.create(id);
+                if (item == null) break;
+                items.add(item);
+                given++;
+            }
+            if (given == 0) continue;
             CustomWeapon weapon = weapons.byId(id);
-            names.add(weapon == null ? id : weapon.displayName());
+            String display = weapon == null ? id : weapon.displayName();
+            names.add(given > 1 ? display + " x" + given : display);
         }
 
         String base = path(uuid);
@@ -444,25 +478,31 @@ public final class SeasonCarryover implements Listener {
         return boxes;
     }
 
-    private Set<String> carriedBy(Player player) {
-        Set<String> found = new LinkedHashSet<>();
-        scan(player.getInventory(), found);
-        scan(player.getEnderChest(), found);
-        ItemStack cursor = player.getItemOnCursor();
-        String onCursor = idOf(cursor);
-        if (onCursor != null) found.add(onCursor);
+    private Map<String, Integer> carriedBy(Player player) {
+        Map<String, Integer> found = new LinkedHashMap<>();
+        scan(player.getInventory(), found, 1);
+        scan(player.getEnderChest(), found, 1);
+        scanStack(player.getItemOnCursor(), found, 1);
         return found;
     }
 
-    private void scan(Inventory inventory, Set<String> found) {
-        for (ItemStack stack : inventory.getContents()) {
-            String id = idOf(stack);
-            if (id != null) {
-                found.add(id);
-            } else if (stack != null && stack.hasItemMeta() && stack.getItemMeta() instanceof BlockStateMeta box
-                    && box.getBlockState() instanceof ShulkerBox shulker) {
-                scan(shulker.getInventory(), found);
-            }
+    private void scan(Inventory inventory, Map<String, Integer> found, int multiplier) {
+        for (ItemStack stack : inventory.getContents()) scanStack(stack, found, multiplier);
+    }
+
+    private void scanStack(ItemStack stack, Map<String, Integer> found, int multiplier) {
+        if (stack == null || stack.isEmpty()) return;
+        String id = idOf(stack);
+        if (id != null) {
+            found.merge(id, stack.getAmount() * multiplier, Integer::sum);
+            return;
+        }
+        if (!stack.hasItemMeta()) return;
+        int inside = stack.getAmount() * multiplier;
+        if (stack.getItemMeta() instanceof BlockStateMeta box && box.getBlockState() instanceof ShulkerBox shulker) {
+            scan(shulker.getInventory(), found, inside);
+        } else if (stack.getItemMeta() instanceof BundleMeta bundle) {
+            for (ItemStack inBundle : bundle.getItems()) scanStack(inBundle, found, inside);
         }
     }
 

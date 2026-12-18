@@ -40,7 +40,7 @@ commands:
 
   season:
     description: Keep the limited weapons of every player across a season reset (snapshot, list, add, remove, start)
-    usage: /season <status|snapshot|end|unlock|list [player]|add <player> <weapon>|remove <player> <weapon>|start <number>>
+    usage: /season <status|snapshot|end|unlock|list [player]|add <player> <weapon> [amount]|remove <player> <weapon> [amount]|start <number>>
     permission: customplugin.season.admin
 
   weaponpack:

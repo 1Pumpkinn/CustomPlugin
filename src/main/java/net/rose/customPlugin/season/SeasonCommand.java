@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -88,22 +89,30 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
                 send(sender, "Player not found: " + args[1], NamedTextColor.RED);
                 return;
             }
-            List<String> ids = carryover.weaponsOf(uuid);
-            send(sender, args[1] + ": " + (ids.isEmpty() ? "nothing on the list" : String.join(", ", ids)), NamedTextColor.YELLOW);
+            Map<String, Integer> owned = carryover.weaponsOf(uuid);
+            List<String> parts = new ArrayList<>();
+            for (Map.Entry<String, Integer> entry : owned.entrySet()) parts.add(entry.getKey() + " x" + entry.getValue());
+            send(sender, args[1] + ": " + (parts.isEmpty() ? "nothing on the list" : String.join(", ", parts)), NamedTextColor.YELLOW);
             return;
         }
         for (String id : carryover.carriedIds()) {
             int owners = 0;
+            int copies = 0;
             for (UUID uuid : carryover.recordedUuids()) {
-                if (carryover.weaponsOf(uuid).contains(id)) owners++;
+                int count = carryover.weaponsOf(uuid).getOrDefault(id, 0);
+                if (count > 0) {
+                    owners++;
+                    copies += count;
+                }
             }
-            send(sender, id + ": " + owners + " player(s)", NamedTextColor.YELLOW);
+            send(sender, id + ": " + copies + " copies with " + owners + " player(s)", NamedTextColor.YELLOW);
         }
     }
 
     private void change(CommandSender sender, String[] args, boolean add) {
         if (args.length < 3) {
-            send(sender, "Usage: /season " + (add ? "add" : "remove") + " <player> <weapon>", NamedTextColor.RED);
+            send(sender, "Usage: /season " + (add ? "add <player> <weapon> [amount]" : "remove <player> <weapon> [amount]"),
+                    NamedTextColor.RED);
             return;
         }
         UUID uuid = resolve(args[1]);
@@ -112,19 +121,31 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String id = args[2].toLowerCase(Locale.ROOT);
+        int amount = add ? 1 : 0;
+        if (args.length >= 4) {
+            try {
+                amount = Integer.parseInt(args[3]);
+            } catch (NumberFormatException e) {
+                send(sender, "That is not a number: " + args[3], NamedTextColor.RED);
+                return;
+            }
+            if (add && amount < 1) {
+                send(sender, "The amount has to be at least 1.", NamedTextColor.RED);
+                return;
+            }
+        }
         if (add) {
             if (!carryover.isCarried(id)) {
                 send(sender, id + " is not a limited weapon. Carried weapons: " + String.join(", ", carryover.carriedIds()),
                         NamedTextColor.RED);
                 return;
             }
-            boolean added = carryover.addManual(uuid, args[1], id);
-            send(sender, added ? args[1] + " will keep " + id + "." : args[1] + " already had " + id + " on the list.",
-                    added ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+            int total = carryover.addManual(uuid, args[1], id, amount);
+            send(sender, args[1] + " will keep " + amount + " more " + id + " (" + total + " added by hand in total).", NamedTextColor.GREEN);
         } else {
-            boolean removed = carryover.remove(uuid, id);
-            send(sender, removed ? id + " taken off " + args[1] + "'s list." : args[1] + " did not have " + id + " on the list.",
-                    removed ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+            int removed = carryover.remove(uuid, id, amount);
+            send(sender, removed > 0 ? removed + " " + id + " taken off " + args[1] + "'s list."
+                    : args[1] + " did not have " + id + " on the list.", removed > 0 ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
         }
     }
 
@@ -159,7 +180,7 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
     }
 
     private static void usage(CommandSender sender, String label) {
-        send(sender, "Usage: /" + label + " <status|snapshot|end|unlock|list [player]|add <player> <weapon>|remove <player> <weapon>|start <number>>",
+        send(sender, "Usage: /" + label + " <status|snapshot|end|unlock|list [player]|add <player> <weapon> [amount]|remove <player> <weapon> [amount]|start <number>>",
                 NamedTextColor.YELLOW);
     }
 

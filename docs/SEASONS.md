@@ -28,8 +28,9 @@ the whole server is covered, not only the people online.
    right away, everyone else gets theirs the first time they join (a couple of seconds after joining). If an ender chest
    is full the shulker box is given to the player directly.
 
-The weapons that come back are fresh copies, one of each weapon the player owned (upgrades or damage on the old item
-are not copied).
+The weapons that come back are fresh copies (upgrades or damage on the old item are not copied), and the count carries
+over too: a player with 5 Peppermint Cutlasses gets 5 back. Stacks, shulker boxes and bundles are counted by what is
+inside them.
 
 While the list is locked nothing changes it, so players joining after the wipe (before `/season start`) can't overwrite
 it with an empty inventory. `/season start` refuses to run unless the list is locked. If you run `/season end` and
@@ -44,8 +45,8 @@ not rejoined since the season started are left as they were. The list keeps carr
 - `/season snapshot` reads every player (online and offline) without locking.
 - `/season end` locks the list and reads every player. Run it right before the wipe.
 - `/season unlock` unlocks the list without starting a new season.
-- `/season list [player]` shows one player's list, or how many players have each weapon.
-- `/season add <player> <weapon>` / `/season remove <player> <weapon>` fix the list by hand. Added weapons are kept apart
+- `/season list [player]` shows one player's list with how many of each (`peppermintcutlass x5`), or the total copies and players for each weapon.
+- `/season add <player> <weapon> [amount]` / `/season remove <player> <weapon> [amount]` fix the list by hand (remove with no amount takes them all off). Added weapons are kept apart
   from what players are seen carrying, so they are not dropped by the next check.
 - `/season start <number>` starts the new season.
 
