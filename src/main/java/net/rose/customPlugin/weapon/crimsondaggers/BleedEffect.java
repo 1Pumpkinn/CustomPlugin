@@ -91,7 +91,7 @@ public final class BleedEffect {
         int noDamageTicks = victim.getNoDamageTicks();
         double lastDamage = victim.getLastDamage();
 
-        deaths.mark(victim, owner, weapon.key().getKey());
+        deaths.mark(victim, owner, weapon);
         TrueDamage.of(DAMAGE_PER_PULSE).attacker(owner).type(DamageType.MAGIC).apply(victim);
 
         if (!victim.isDead()) {

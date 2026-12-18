@@ -87,7 +87,7 @@ public final class FlurryEffect {
         LivingEntity victim = Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES);
         if (victim == null || Targets.isGone(victim)) return;
 
-        deaths.mark(victim, player, weapon.key().getKey());
+        deaths.mark(victim, player, weapon);
         if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) return;
 
         if (!victim.isDead()) {

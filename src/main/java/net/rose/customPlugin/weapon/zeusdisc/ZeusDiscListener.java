@@ -74,7 +74,7 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, lightning, deaths, onEnd,
                     player, held.item(), held.slot(), primed, weapon.key().getKey(), false, 1.0, null));
         } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, "Zeus Disc", t);
+            held.restoreAfterFailure(player, plugin, t);
             if (primed) strike.rearm(player);
             return;
         }

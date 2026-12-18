@@ -69,6 +69,11 @@ public final class DeathMessages implements Listener {
         styles.put(weaponKey, new Style(name, color, List.copyOf(templates)));
     }
 
+    /** Call right before dealing ability damage to {@code victim} with this weapon's ability. */
+    public void mark(LivingEntity victim, Player killer, CustomWeapon weapon) {
+        mark(victim, killer, weapon.key().getKey());
+    }
+
     /** Call right before dealing ability damage to {@code victim}. Only players have death messages, so mobs are ignored. */
     public void mark(LivingEntity victim, Player killer, String weapon) {
         if (!(victim instanceof Player)) return;
