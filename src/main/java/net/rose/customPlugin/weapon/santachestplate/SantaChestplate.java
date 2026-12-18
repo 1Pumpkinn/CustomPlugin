@@ -69,7 +69,7 @@ public final class SantaChestplate extends CustomWeapon {
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.CHEST).assetId(ASSET_ID).build());
     }
 

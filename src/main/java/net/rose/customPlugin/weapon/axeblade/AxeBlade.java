@@ -55,7 +55,7 @@ public final class AxeBlade extends CustomWeapon {
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         addCobwebRule(item);
     }
 

@@ -106,7 +106,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
      * between the main hand and the offhand instead (no message).
      */
     private void tap(Player player, EquipmentSlot hand) {
-        consumedOffhand(player); // the press is spent here, so a weapon in the other hand stays out of it
+        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
         Taps state = taps.computeIfAbsent(player.getUniqueId(), id -> new Taps());
         if (state.wait != null) state.wait.cancel();
         state.count++;

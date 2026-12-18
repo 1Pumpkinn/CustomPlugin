@@ -129,7 +129,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         held.put(player.getUniqueId(), new Held(used, cooldowns.stash(player, ids)));
         ItemStack form = weapon.makeForm(used, player, wand, System.currentTimeMillis() + FORM_MS);
         inventory.setItem(slot, form);
-        cooldowns.markActivity(player); // the F press was used, even though the form's bar is not a cooldown
+        cooldowns.recordUse(player); // the F press was used, even though the form's bar is not a cooldown
         updateFormBar(player);
 
         Location at = player.getLocation().add(0, 1.0, 0);

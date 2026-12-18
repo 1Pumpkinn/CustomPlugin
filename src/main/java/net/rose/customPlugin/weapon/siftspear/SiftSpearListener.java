@@ -43,7 +43,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (recall.isAnchored(player)) {
             if (recall.activate(player)) endRecall(player);
-            else consumedOffhand(player); // the teleport was refused: keep the anchor
+            else markOffhandUsed(player); // the teleport was refused: keep the anchor
             return;
         }
         if (!ready(player, RECALL_ID)) return;

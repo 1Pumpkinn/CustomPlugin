@@ -147,7 +147,7 @@ public final class CollarListener extends AbilityListener<Collar> {
     protected void onOffhand(Player player, boolean sneaking) {
         Leash own = byOwner.get(player.getUniqueId());
         if (own == null) return;
-        consumedOffhand(player);
+        markOffhandUsed(player);
         release(own, true);
     }
 

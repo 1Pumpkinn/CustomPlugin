@@ -191,7 +191,7 @@ public abstract class CustomWeapon {
     }
 
     /** Last chance to change the item's meta (attributes, flags, unbreakable...) before it is finished. */
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
     }
 
     /**
@@ -200,11 +200,6 @@ public abstract class CustomWeapon {
      */
     protected Integer maxDurability() {
         return null;
-    }
-
-    /** What {@link #maxDurability()} is for this weapon (null if it never breaks). */
-    public final Integer durability() {
-        return maxDurability();
     }
 
     /**
@@ -226,7 +221,7 @@ public abstract class CustomWeapon {
      * Either can be 0 to leave that one alone.
      *
      * <p>{@link #create} calls this with {@link #meleeDamage()} and {@link #attackSpeed()}, so most weapons only need
-     * those two. Call it yourself from {@link #customize} for anything less usual (or on a meta you build by hand, the
+     * those two. Call it yourself from {@link #customizeMeta} for anything less usual (or on a meta you build by hand, the
      * Mimic Wand does this for its copies). Both modifiers are keyed to the weapon, so changing the numbers later
      * reaches weapons players already hold.
      */
@@ -246,11 +241,11 @@ public abstract class CustomWeapon {
     }
 
     /** Runs once the item is complete: for what the meta can't reach (data components such as the jukebox one). */
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
     }
 
     /**
-     * Version of what a new copy gets beyond its lore and attributes (the max enchants and whatever {@link #finish}
+     * Version of what a new copy gets beyond its lore and attributes (the max enchants and whatever {@link #finishItem}
      * sets). Raise it when that changes and every older copy is brought up to date once, as its owner joins or picks
      * it up (see {@link #upgrade}). 0 (the default) never upgrades.
      */
@@ -258,7 +253,7 @@ public abstract class CustomWeapon {
         return 0;
     }
 
-    /** The data components an older copy lacks (what {@link #finish} sets on new ones). */
+    /** The data components an older copy lacks (what {@link #finishItem} sets on new ones). */
     protected void upgradeComponents(ItemStack stack) {
     }
 
@@ -321,9 +316,9 @@ public abstract class CustomWeapon {
                 .map(ability -> ability.toLore(color)).toList());
         meta.setItemModel(key); // resource pack model: customplugin:<keyName>
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-        meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
+        meta.setUnbreakable(true); // every weapon never breaks (customizeMeta() can still change it)
         applyMelee(meta, meleeDamage(), attackSpeed()); // the weapon's own numbers, if it set any
-        customize(meta);
+        customizeMeta(meta);
         Integer durability = maxDurability();
         if (durability != null) {
             meta.setUnbreakable(false);
@@ -331,7 +326,7 @@ public abstract class CustomWeapon {
         }
         item.setItemMeta(meta);
         if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants(), enchantLevels()); // weapons always come fully enchanted
-        finish(item);
+        finishItem(item);
         return item;
     }
 

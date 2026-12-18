@@ -55,12 +55,12 @@ public final class Hat extends CustomWeapon {
     }
 
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         // No jukebox use, and no music disc line in the tooltip.
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE);
     }

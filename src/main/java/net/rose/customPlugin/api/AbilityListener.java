@@ -55,14 +55,14 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     /**
      * F pressed with the weapon in the main hand (or in the offhand, when the main-hand weapon could not use it).
      * The swap is cancelled for you. An ability that ran must start a cooldown or prime itself, which is how the
-     * offhand weapon knows to stay out of it; call {@link #consumedOffhand} if the press was spent on something else.
+     * offhand weapon knows to stay out of it; call {@link #markOffhandUsed} if the press was spent on something else.
      */
     protected void onOffhand(Player player, boolean sneaking) {
     }
 
     /** Marks the F press as used, for a weapon that spent it without starting a cooldown (e.g. counting taps). */
-    protected final void consumedOffhand(Player player) {
-        cooldowns.markActivity(player);
+    protected final void markOffhandUsed(Player player) {
+        cooldowns.recordUse(player);
     }
 
     /** Whether F with the weapon in hand is used by this weapon (and so cancelled). Default true. */
@@ -139,9 +139,9 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
         boolean sneaking = player.isSneaking();
 
-        int before = cooldowns.activity(player);
+        int before = cooldowns.useCount(player);
         onOffhand(player, sneaking);
-        if (cooldowns.activity(player) != before) return; // the main-hand weapon used its ability
+        if (cooldowns.useCount(player) != before) return; // the main-hand weapon used its ability
 
         // It could not (on cooldown...): the weapon in the offhand gets the key.
         if (router.isOffhandBlocked(player)) return;

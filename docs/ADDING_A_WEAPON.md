@@ -61,8 +61,8 @@ public final class MyBow extends CustomWeapon {
 | `createListener(ctx)`          | Your abilities. Return `null` if the weapon has none.                         |
 | `defaultTier()` / `defaultPrice()` / `defaultPoints()` | The weapon's defaults live here, not in the jar's `weapons.yml`. They are copied into the server's `weapons.yml` wherever it has no value (defaults: tier 2, price 32, points -1 = what the tier costs), and the server owner edits them there afterwards; their value always wins. |
 | `meleeDamage()` / `attackSpeed()` | The weapon's hit and swing speed, replacing whatever the base item had (a netherite axe is 10 damage, a sword 1.6 attacks/s). Leave both out to keep the base item's. `applyMelee(meta, damage, speed)` does the same on a meta you build yourself. |
-| `customize(ItemMeta)`          | Attributes, flags, unbreakable, etc.                                          |
-| `finish(ItemStack)`            | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
+| `customizeMeta(ItemMeta)`      | Attributes, flags, unbreakable, etc.                                          |
+| `finishItem(ItemStack)`        | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
 | `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
@@ -163,9 +163,9 @@ the item: they are read from `weapons.yml` every time, so the weapon limit and t
 unbreakable flag, the resource pack model and the skipped enchantments are re-synced by `WeaponLoreRefresher`: when a
 player joins, picks the weapon up or opens a chest, barrel, shulker box, ender chest or hopper, and for everything
 online and loaded on `/customplugin reload`. For anything else a new copy gets (max enchants, data components set in
-`finish`), raise `upgradeVersion()` and put the missing parts in `upgradeComponents`, and old copies get it once.
+`finishItem`), raise `upgradeVersion()` and put the missing parts in `upgradeComponents`, and old copies get it once.
 Behavior that lives in a listener reads the item in hand each time, so it already applies to every copy. A data
-component (like the Axe Blade's cobweb mining rule) is set in `finish` and added to old copies with an upgrade version.
+component (like the Axe Blade's cobweb mining rule) is set in `finishItem` and added to old copies with an upgrade version.
 
 If you change a weapon's `defaultTier()`, `defaultPrice()` or `defaultPoints()`, `WeaponDefaultsSync` moves a server's
 value along with it, unless the server owner set a different value. There is nothing to change in the jar's

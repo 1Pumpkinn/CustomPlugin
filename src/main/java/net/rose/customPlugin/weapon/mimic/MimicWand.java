@@ -67,7 +67,7 @@ public final class MimicWand extends CustomWeapon {
 
     /** A stick would stack; the wand never does. Its melee hits are weak and slow. */
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
         applyMelee(meta, MELEE_DAMAGE, MELEE_SPEED);
     }

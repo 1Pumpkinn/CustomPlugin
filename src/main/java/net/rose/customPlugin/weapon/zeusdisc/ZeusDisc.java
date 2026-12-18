@@ -52,12 +52,12 @@ public final class ZeusDisc extends CustomWeapon {
     }
 
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setEnchantmentGlintOverride(false); // no enchant glint on any weapon
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         // No jukebox use, and no "C418 - 13" line in the tooltip.
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE);
     }

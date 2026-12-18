@@ -57,7 +57,7 @@ public final class SantaBoots extends CustomWeapon {
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.FEET).assetId(ASSET_ID).build());
     }
 
