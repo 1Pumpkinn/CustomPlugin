@@ -36,7 +36,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
-    // --- Thorn Sweep ---
     private static final String SWEEP_ID = "thorn_sweep";
     private static final long SWEEP_COOLDOWN_MS = 25_000;
     private static final double DAMAGE = 6.0;                // 3 hearts, true damage
@@ -47,7 +46,6 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     private static final double VERTICAL_REACH = 1.6;        // above and below chest height
     private static final double KNOCKBACK = 0.45;
 
-    // --- Passive ---
     private static final double ROOT_CHANCE = 0.25;
     private static final int ROOT_TICKS = 40;                // 2s
 
@@ -61,8 +59,6 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         super(context, glaive);
         this.root = root;
     }
-
-    // ----------------------------------------------------------------- Passive
 
     /** MONITOR, so only a hit that really landed can root. The sweep's own true damage must not roll for a root. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -88,8 +84,6 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     protected void onPlayerQuit(Player player) {
         root.clear(player);
     }
-
-    // ------------------------------------------------------------- Thorn Sweep
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

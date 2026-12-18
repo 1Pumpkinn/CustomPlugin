@@ -138,8 +138,6 @@ public final class SnowmanEffect implements KillEffect {
         running.clear();
     }
 
-    // ------------------------------------------------------------------ Parts
-
     private static void remove(List<Spawned> parts) {
         for (Spawned part : parts) {
             if (part.display().isValid()) part.display().remove();
@@ -166,8 +164,6 @@ public final class SnowmanEffect implements KillEffect {
         Vector3f translation = new Vector3f(piece.x(), piece.y(), piece.z()).sub(new Vector3f(size).mul(0.5f));
         return new Transformation(translation, new AxisAngle4f(), size, new AxisAngle4f());
     }
-
-    // ------------------------------------------------------------------ Particles and sound
 
     private static void sparkle(World world, Location base, int ticks) {
         Particle.DustOptions red = new Particle.DustOptions(Color.fromRGB(0xD42426), 1.2f);

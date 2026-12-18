@@ -35,14 +35,11 @@ import java.util.UUID;
  */
 public final class BloodthirstScytheListener extends AbilityListener<BloodthirstScythe> {
 
-    // --- Passive: stored hearts ---
     private static final double HP_PER_HIT = 0.6;           // 0.3 hearts
     private static final double MAX_STORED_HP = 8.0;        // 4 hearts
 
-    // --- Offhand: vampire sweep ---
     private static final long SWEEP_COOLDOWN_MS = 30_000;
 
-    // --- Crouch + offhand: spend the stored hearts ---
     /** The cooldown scales with what was healed: every 0.1 hearts healed is 1 second (4 hearts healed = 40s). */
     private static final long HEAL_COOLDOWN_MS_PER_TENTH_HEART = 1_000;
 
@@ -62,8 +59,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         super(context, scythe);
         this.sweep = sweep;
     }
-
-    // ------------------------------------------------------------------ Passive
 
     /** Melee hits with the scythe store health, unless the heal is on cooldown. Only real melee counts, so sweeps and ability damage don't. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -85,8 +80,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         stored.put(attacker.getUniqueId(), after);
         refreshBar(attacker);
     }
-
-    // ------------------------------------------------------------------ Offhand
 
     /** Offhand key (F) while holding the scythe: vampire sweep, or heal when crouching. The swap itself is always cancelled. */
     @Override
@@ -131,8 +124,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.getWorld().playSound(at, Sound.BLOCK_SOUL_SAND_BREAK, 0.8f, 1.4f);
     }
 
-    // ------------------------------------------------------------------ Boss bar
-
     /** Shows the stored hearts as a primed boss bar, or hides it when nothing is stored. */
     private void refreshBar(Player player) {
         UUID id = player.getUniqueId();
@@ -166,8 +157,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
             hideBar(player);
         }
     }
-
-    // ------------------------------------------------------------------ Lifecycle
 
     @Override
     protected void onWeaponDropped(Player player) {

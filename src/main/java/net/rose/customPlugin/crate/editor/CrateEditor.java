@@ -66,8 +66,6 @@ public final class CrateEditor implements Listener {
         }
     }
 
-    // ---- clicks ------------------------------------------------------------------------------------------------------
-
     /** Nothing can be taken out of, or put into, an editor screen. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent event) {

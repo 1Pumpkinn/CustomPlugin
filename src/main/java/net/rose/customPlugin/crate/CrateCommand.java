@@ -107,8 +107,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    // ---- crates -----------------------------------------------------------------------------------------------------
-
     private void create(CommandSender sender, String[] args) {
         if (args.length < 2) {
             send(sender, "Usage: /crate create <id>", NamedTextColor.YELLOW);
@@ -190,8 +188,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         crates.changed(crate);
         sender.sendMessage(Component.text(key ? "Key name: " : "Crate name: ", NamedTextColor.GREEN).append(ColorText.parse(text)));
     }
-
-    // ---- rewards ----------------------------------------------------------------------------------------------------
 
     private void addReward(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
@@ -278,8 +274,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    // ---- animation and hologram -------------------------------------------------------------------------------------
-
     private void setAnimation(CommandSender sender, String[] args) {
         Crate crate = args.length < 3 ? null : crates.get(args[1]);
         if (crate == null || !CrateAnimations.exists(args[2])) {
@@ -326,8 +320,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         send(sender, crate.hologram().isEmpty() ? "Hologram off for " + crate.id() + "." : "Hologram updated for " + crate.id() + ".",
                 NamedTextColor.GREEN);
     }
-
-    // ---- guaranteed rewards -----------------------------------------------------------------------------------------
 
     /** /crate addguarantee <id> <opens> [repeat] with the reward in hand. */
     private void addGuarantee(CommandSender sender, String[] args) {
@@ -400,8 +392,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         send(sender, "Reset " + target.getName() + "'s opens of " + crate.id() + ".", NamedTextColor.GREEN);
     }
 
-    // ---- blocks -----------------------------------------------------------------------------------------------------
-
     private void bindBlock(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             send(sender, "Only a player can do that.", NamedTextColor.RED);
@@ -435,8 +425,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         }
         send(sender, "That block no longer opens " + crate.id() + ".", NamedTextColor.GREEN);
     }
-
-    // ---- keys and preview -------------------------------------------------------------------------------------------
 
     private void give(CommandSender sender, String[] args) {
         Player target = args.length < 3 ? null : Bukkit.getPlayerExact(args[1]);
@@ -497,8 +485,6 @@ public final class CrateCommand implements CommandExecutor, TabCompleter {
         }
         opener.preview(player, crate);
     }
-
-    // ---- helpers ----------------------------------------------------------------------------------------------------
 
     private static String trim(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.2f", value);

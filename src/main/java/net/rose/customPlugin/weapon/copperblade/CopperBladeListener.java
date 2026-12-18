@@ -47,8 +47,6 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         this.hitsKey = key("copper_blade_hits");
     }
 
-    // ---------------------------------------------------------------- Passive
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
@@ -75,8 +73,6 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         } else {
         }
     }
-
-    // ---------------------------------------------------------------- Ability
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
@@ -124,8 +120,6 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         markDeath(target, owner);
         TrueDamage.of(LIGHTNING_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target);
     }
-
-    // ---------------------------------------------------------------- State on the item
 
     private int hits(ItemStack blade) {
         return blade.getItemMeta().getPersistentDataContainer().getOrDefault(hitsKey, PersistentDataType.INTEGER, 0);

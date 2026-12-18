@@ -64,8 +64,6 @@ public final class FrostEffects {
         return harmlessFreeze.contains(player.getUniqueId());
     }
 
-    // ------------------------------------------------------------------ Stun
-
     public void stun(LivingEntity victim, int ticks) {
         stunnedUntil.put(victim.getUniqueId(), Bukkit.getCurrentTick() + ticks);
         if (victim instanceof Mob mob) {
@@ -88,8 +86,6 @@ public final class FrostEffects {
         }
         return true;
     }
-
-    // ---------------------------------------------------------------- Freeze
 
     /**
      * Freezes the victim: the frost overlay is held at max every tick, they are slowed, and they
@@ -158,8 +154,6 @@ public final class FrostEffects {
         task.cancel();
         if (victim.isValid()) victim.setFreezeTicks(0);
     }
-
-    // --------------------------------------------------------------- Cleanup
 
     /** Clears all frost state for a player (e.g. on quit). */
     public void clear(Player player) {

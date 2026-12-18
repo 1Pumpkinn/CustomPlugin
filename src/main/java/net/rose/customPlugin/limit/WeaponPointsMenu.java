@@ -136,8 +136,6 @@ public final class WeaponPointsMenu implements Listener {
         }
     }
 
-    // ---- items ----------------------------------------------------------------------------------------------------
-
     /** The weapon as the player has it, with what it costs and whether it is active. */
     private ItemStack icon(Player player, WeaponLimit.Carried carried) {
         ItemStack item = player.getInventory().getItem(carried.slot());

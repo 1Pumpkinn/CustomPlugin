@@ -82,8 +82,6 @@ public final class CrateManager {
         claims.save();
     }
 
-    // ---- storage ----------------------------------------------------------------------------------------------------
-
     public void load() {
         readFile();
         if (display != null) display.refreshAll();
@@ -206,8 +204,6 @@ public final class CrateManager {
         }
     }
 
-    // ---- crates -----------------------------------------------------------------------------------------------------
-
     public static boolean validId(String id) {
         return VALID_ID.matcher(id).matches();
     }
@@ -241,8 +237,6 @@ public final class CrateManager {
         save();
         return true;
     }
-
-    // ---- crate blocks -----------------------------------------------------------------------------------------------
 
     /** The crate that opens at this block, or null. */
     public Crate at(Block block) {
@@ -278,8 +272,6 @@ public final class CrateManager {
         save();
         return crate;
     }
-
-    // ---- keys -------------------------------------------------------------------------------------------------------
 
     public ItemStack createKey(Crate crate, int amount) {
         ItemStack item = new ItemStack(Material.TRIPWIRE_HOOK, Math.max(1, Math.min(64, amount)));

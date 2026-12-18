@@ -83,8 +83,6 @@ public final class CrateClaimMenu implements Listener, CommandExecutor {
         player.openInventory(screen.inventory);
     }
 
-    // ---- drawing ----------------------------------------------------------------------------------------------------
-
     private void render(Player player, Screen screen) {
         Inventory inventory = screen.inventory;
         inventory.clear();
@@ -145,8 +143,6 @@ public final class CrateClaimMenu implements Listener, CommandExecutor {
         return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
     }
 
-    // ---- claiming ---------------------------------------------------------------------------------------------------
-
     /** Moves as much of the waiting item as fits into the inventory; the rest stays waiting. Returns how many items moved. */
     private int give(Player player, CrateClaims.Entry entry) {
         ItemStack item = entry.item();
@@ -188,8 +184,6 @@ public final class CrateClaimMenu implements Listener, CommandExecutor {
         player.sendMessage(Component.text("Your inventory is full. Make some room and try again.", NamedTextColor.RED));
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
     }
-
-    // ---- events -----------------------------------------------------------------------------------------------------
 
     /** Nothing can be put into or moved around in the menu; the buttons and items run from here. */
     @EventHandler(priority = EventPriority.HIGH)

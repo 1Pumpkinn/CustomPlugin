@@ -82,8 +82,6 @@ abstract class Menu implements InventoryHolder {
     protected void onBottom(InventoryClickEvent event) {
     }
 
-    // ---- item helpers -----------------------------------------------------------------------------------------------
-
     static Component line(String text, NamedTextColor color) {
         return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
     }

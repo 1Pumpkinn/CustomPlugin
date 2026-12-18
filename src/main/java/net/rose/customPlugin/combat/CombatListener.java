@@ -70,8 +70,6 @@ public final class CombatListener implements Listener {
         lastTarget.clear();
     }
 
-    // ---- state ------------------------------------------------------------------------------------------------------
-
     private boolean isEnabled() {
         return plugin.getConfig().getBoolean("combat.enabled", true);
     }
@@ -143,8 +141,6 @@ public final class CombatListener implements Listener {
     private void end(Player player) {
         if (combatEnds.remove(player.getUniqueId()) != null) announceEnd(player);
     }
-
-    // ---- tagging ----------------------------------------------------------------------------------------------------
 
     /**
      * MONITOR, so only hits that really landed count (a hit another plugin or the weapon limit cancelled does not).
@@ -236,8 +232,6 @@ public final class CombatListener implements Listener {
 
         player.setHealth(0.0);
     }
-
-    // ---- blocking ---------------------------------------------------------------------------------------------------
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {

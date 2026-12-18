@@ -54,8 +54,6 @@ public final class CrateDisplay implements Listener {
         removeAll();
     }
 
-    // ---- holograms --------------------------------------------------------------------------------------------------
-
     /** Draws every crate's hologram again (after /crate reload, for example). */
     public void refreshAll() {
         removeAll();
@@ -149,8 +147,6 @@ public final class CrateDisplay implements Listener {
             }
         });
     }
-
-    // ---- idle particles ---------------------------------------------------------------------------------------------
 
     private void idleParticles() {
         Particle particle = particle(plugin.getConfig().getString("crates.idle-particle", "end_rod"));

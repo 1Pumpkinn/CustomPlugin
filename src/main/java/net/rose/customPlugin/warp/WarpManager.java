@@ -59,8 +59,6 @@ public final class WarpManager {
         load();
     }
 
-    // ---- storage ----------------------------------------------------------------------------------------------------
-
     public void load() {
         warps.clear();
         if (!file.exists()) return;
@@ -97,8 +95,6 @@ public final class WarpManager {
             plugin.getLogger().warning("Could not save warps.yml: " + e.getMessage());
         }
     }
-
-    // ---- warps ------------------------------------------------------------------------------------------------------
 
     public static boolean validName(String name) {
         return VALID_NAME.matcher(name).matches();
@@ -137,8 +133,6 @@ public final class WarpManager {
         if (world == null) return null;
         return new Location(world, warp.x(), warp.y(), warp.z(), warp.yaw(), warp.pitch());
     }
-
-    // ---- warping ----------------------------------------------------------------------------------------------------
 
     public int delaySeconds() {
         return Math.max(0, plugin.getConfig().getInt("warp.delay-seconds", DEFAULT_DELAY_SECONDS));

@@ -89,8 +89,6 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------- what is worn
-
     /** Worn, and not disabled by the weapon limit. */
     private boolean active(Player player, Piece piece) {
         return armor.isWearing(player, piece) && !limit.disabledSlots(player).containsKey(piece.inventorySlot());
@@ -105,8 +103,6 @@ public final class TurtleArmorListener implements Listener {
         }
         return true;
     }
-
-    // ------------------------------------------------------------------------------------- the chestplate's effects
 
     private void sweepAll() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
@@ -248,8 +244,6 @@ public final class TurtleArmorListener implements Listener {
         if (AbilityZone.contains(player) || !activeSet(player)) return;
         event.setCancelled(true);
     }
-
-    // ---------------------------------------------------------------------------------------------------- abilities
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSuffocate(EntityDamageEvent event) {

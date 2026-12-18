@@ -179,7 +179,6 @@ public final class BountyManager {
         return given;
     }
 
-
     private void load() {
         if (!file.exists()) return;
         YamlConfiguration yaml = new YamlConfiguration();

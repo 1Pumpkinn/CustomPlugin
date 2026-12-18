@@ -103,8 +103,6 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected void onPlayerQuit(Player player) {
     }
 
-    // ---------------------------------------------------------------- Helpers
-
     /** Whether the weapon limit has disabled the weapon in this hand: its passives must not run either. */
     protected final boolean limitDisabled(Player player, EquipmentSlot hand) {
         return router.isDisabledIn(player, hand);
@@ -133,8 +131,6 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected final void startCooldown(Player player, String cooldownId, String label, long durationMs) {
         cooldowns.start(player, cooldownId, label, durationMs);
     }
-
-    // ------------------------------------------------------------- Boilerplate
 
     @EventHandler(ignoreCancelled = true)
     public final void onSwapHand(PlayerSwapHandItemsEvent event) {

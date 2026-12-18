@@ -125,8 +125,6 @@ public final class GlowTeams implements Listener {
         update(id, state, Bukkit.getCurrentTick());
     }
 
-    // ------------------------------------------------------------------ Internals
-
     private void scan() {
         int now = Bukkit.getCurrentTick();
         for (Map.Entry<UUID, State> entry : new ArrayList<>(states.entrySet())) {

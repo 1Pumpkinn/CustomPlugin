@@ -94,8 +94,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
     }
 
-    // ------------------------------------------------------------------ The ability
-
     /** F with the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
@@ -179,8 +177,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         if (was == null) return;
         cooldowns.restore(player, was.stash());
     }
-
-    // ------------------------------------------------------------------ Turning back
 
     private void sweepAll() {
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -290,8 +286,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             hideFormBar(player);
         }
     }
-
-    // ------------------------------------------------------------------ Keeping the copy with its owner
 
     /** The copy can't be dropped. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

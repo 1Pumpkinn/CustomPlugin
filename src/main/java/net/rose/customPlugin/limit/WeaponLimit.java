@@ -93,8 +93,6 @@ public final class WeaponLimit {
     public record SetBonus(String name, List<Carried> pieces, int points, int separately) {
     }
 
-    // ---- config -----------------------------------------------------------------------------------------------------
-
     /** Tier, points and price of every weapon, straight from config.yml ({@code weapons.<id>}). */
     public WeaponSettings settings() {
         return settings;
@@ -165,8 +163,6 @@ public final class WeaponLimit {
     public Legendaries.WeaponInfo identify(ItemStack stack) {
         return legendaries.identify(stack);
     }
-
-    // ---- what a player carries ----------------------------------------------------------------------------------------
 
     public Summary summarize(Player player) {
         boolean limited = isLimited(player);
@@ -364,8 +360,6 @@ public final class WeaponLimit {
         return disabledCarried(player).get(slot);
     }
 
-    // ---- worn armor ---------------------------------------------------------------------------------------------------
-
     /**
      * A worn weapon that the limit has disabled would still give its vanilla armor and toughness, so it is taken off:
      * it goes into the inventory (or drops at the player's feet when that is full) and stays disabled there until
@@ -413,8 +407,6 @@ public final class WeaponLimit {
             }
         });
     }
-
-    // ---- lifecycle ----------------------------------------------------------------------------------------------------
 
     /** The player left: their pickup order is remembered for a while, then dropped. */
     public void onQuit(UUID player) {

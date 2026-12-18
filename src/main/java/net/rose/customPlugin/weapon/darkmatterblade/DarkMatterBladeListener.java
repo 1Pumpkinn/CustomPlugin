@@ -53,7 +53,6 @@ import java.util.UUID;
  */
 public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBlade> {
 
-    // --- Black matter form ---
     private static final String FORM_ID = "black_matter";
     static final int FORM_SECONDS = 3;
     private static final int FORM_TICKS = FORM_SECONDS * 20;
@@ -62,7 +61,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
-    // --- Passive: dark explosion ---
     private static final double EXPLOSION_RADIUS = 6.0;
     private static final double EXPLOSION_HEARTS = 4;
     private static final double EXPLOSION_DAMAGE = EXPLOSION_HEARTS * 2.0; // true damage at the centre, 0 at the edge
@@ -94,8 +92,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     public DarkMatterBladeListener(WeaponContext context, DarkMatterBlade blade) {
         super(context, blade);
     }
-
-    // ----------------------------------------------------------------- Passive
 
     /**
      * MONITOR, so it only fires for a kill that really happened (a totem that saved the victim is not a death). Only a
@@ -185,8 +181,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }
-
-    // ------------------------------------------------------------ Black matter
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
@@ -290,8 +284,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             }
         }
     }
-
-    // ---------------------------------------------------------------- Clean-up
 
     @Override
     protected void onWeaponDropped(Player player) {

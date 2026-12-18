@@ -150,8 +150,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         release(own, true);
     }
 
-    // ------------------------------------------------------------------ Right-click
-
     /** Right-click on a player or mob with the leash: collar and leash them, pet them if already leashed, or (sneaking) tug. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onClickEntity(PlayerInteractEntityEvent event) {
@@ -192,8 +190,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         Leash own = byOwner.get(player.getUniqueId());
         if (own != null) tug(player, own);
     }
-
-    // ------------------------------------------------------------------ Leashing
 
     /**
      * /mutecollar: turns the collar's jingle off (or back on) for everyone. Only someone wearing a collar can; the
@@ -319,8 +315,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         }
     }
 
-    // ------------------------------------------------------------------ The collar on their head
-
     /**
      * Shows the collar on the victim's head to everyone nearby, the victim included (they see it on themselves in
      * third person). It is only sent as an equipment packet: the victim's real helmet is never touched, so nothing
@@ -343,8 +337,6 @@ public final class CollarListener extends AbilityListener<Collar> {
             viewer.sendEquipmentChange(target, EquipmentSlot.HEAD, shown);
         }
     }
-
-    // ------------------------------------------------------------------ Tugging
 
     private void tug(Player owner, Leash leash) {
         if (!ready(owner, TUG_ID)) return; // the boss bar already shows the time left
@@ -395,8 +387,6 @@ public final class CollarListener extends AbilityListener<Collar> {
     private static Location center(LivingEntity entity) {
         return entity.getLocation().add(0, entity.getHeight() / 2, 0);
     }
-
-    // ------------------------------------------------------------------ Keeping the leash tight
 
     private void tick() {
         boolean refresh = ++ticks % 10 == 0; // equipment packets are overwritten whenever the victim's gear is resent
@@ -557,7 +547,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         }
     }
 
-    // ------------------------------------------------------------------ The helper mob can't be used to get out
+    // The helper mob can't be used to get out.
 
     /** Nobody can take the helper's lead off: clicking it does nothing (the collar's own click is handled above). */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -672,8 +662,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         if (last == null || !last.getWorld().equals(now.getWorld())) return 0;
         return Math.hypot(now.getX() - last.getX(), now.getZ() - last.getZ());
     }
-
-    // ------------------------------------------------------------------ Lifecycle
 
     @Override
     protected void onWeaponDropped(Player player) {

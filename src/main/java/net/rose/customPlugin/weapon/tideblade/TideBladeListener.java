@@ -22,7 +22,6 @@ import java.util.UUID;
 
 public final class TideBladeListener extends AbilityListener<TideBlade> {
 
-    // --- Drown ---
     private static final int DROWN_DURATION_TICKS = 160;     // 8s total
     private static final int AIR_DRAIN_TICKS = 60;           // air bar empties over the first 3s
     private static final int DROWN_DAMAGE_INTERVAL = 20;     // then damage once per second
@@ -61,8 +60,6 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     protected void onPlayerQuit(Player player) {
         stopDrowning(player);
     }
-
-    // ------------------------------------------------------------------ Drown
 
     private void startDrowning(Player attacker, LivingEntity victim) {
         stopDrowning(victim);

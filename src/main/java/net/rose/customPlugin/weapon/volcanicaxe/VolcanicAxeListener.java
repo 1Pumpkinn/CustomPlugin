@@ -50,8 +50,6 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
         spin.stop(player);
     }
 
-    // ---------------------------------------------------------------- Abilities
-
     private void useEruption(Player player) {
         if (cooldowns.isOnCooldown(player, ERUPTION_ID)) return; // boss bar already shows the time left
 

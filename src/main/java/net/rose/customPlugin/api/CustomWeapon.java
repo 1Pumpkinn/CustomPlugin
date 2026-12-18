@@ -307,8 +307,6 @@ public abstract class CustomWeapon {
     public void onDisable() {
     }
 
-    // ------------------------------------------------------------------ Item
-
     /** A fresh copy of the weapon. */
     public final ItemStack create() {
         ItemStack item = new ItemStack(material);
@@ -342,8 +340,6 @@ public abstract class CustomWeapon {
         if (item == null || item.getType() != material || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
-
-    // --------------------------------------------------------------- Identity
 
     public final String id() {
         return id;

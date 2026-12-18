@@ -162,8 +162,6 @@ public final class ShopMenu implements Listener {
         inventory.setItem(bottom + 8, balanceItem(tokens, summary, limited));
     }
 
-    // ---- clicks ---------------------------------------------------------------------------------------------------
-
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof Holder holder) || holder.owner != this) return;
@@ -249,8 +247,6 @@ public final class ShopMenu implements Listener {
     private static boolean owns(WeaponLimit.Summary summary, String id) {
         return summary.weapons().stream().anyMatch(carried -> carried.weapon().id().equals(id));
     }
-
-    // ---- items ----------------------------------------------------------------------------------------------------
 
     private ItemStack icon(String id, int tokens, WeaponLimit.Summary summary, boolean limited, boolean noDuplicates) {
         ItemStack item = weapons.create(id);

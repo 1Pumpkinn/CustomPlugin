@@ -98,8 +98,6 @@ public final class MimicWand extends CustomWeapon {
         return 64;
     }
 
-    // ------------------------------------------------------------------ The copy
-
     /** The tag every copy carries (a LONG: when it runs out). The weapon limit counts anything with it as this wand. */
     public NamespacedKey formKey() {
         return formUntil;

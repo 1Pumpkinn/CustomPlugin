@@ -90,7 +90,7 @@ public final class CrateListener implements Listener {
         }
     }
 
-    // ---- crate blocks stay where they are ---------------------------------------------------------------------------
+    // Crate blocks stay where they are.
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {

@@ -268,8 +268,6 @@ public final class CooldownBars {
         }
     }
 
-    // ---------------------------------------------------------------- Internals
-
     private void show(Player player, Cooldown cooldown) {
         hide(player, cooldown);
 

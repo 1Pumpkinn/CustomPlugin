@@ -81,8 +81,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         this.router = context.offhand();
     }
 
-    // ------------------------------------------------------------ Ability 1
-
     /**
      * F with the shield in the MAIN hand, or F with another weapon in the main hand that could not use it (then the
      * shield is in the offhand and just fires the ability). In the main hand it goes through the same tap counting
@@ -194,8 +192,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (limitDisabled(player, EquipmentSlot.OFF_HAND)) return;
         tap(player, EquipmentSlot.OFF_HAND);
     }
-
-    // -------------------------------------------------------------- Passive
 
     /**
      * A hit the shield actually blocked (vanilla's blocking modifier is only set when the shield was up, facing the

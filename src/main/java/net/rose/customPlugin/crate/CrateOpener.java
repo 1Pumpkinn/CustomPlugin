@@ -104,8 +104,6 @@ public final class CrateOpener implements Listener {
         this.crates = crates;
     }
 
-    // ---- preview ----------------------------------------------------------------------------------------------------
-
     public void preview(Player player, Crate crate) {
         preview(player, crate, 0);
     }
@@ -192,8 +190,6 @@ public final class CrateOpener implements Listener {
         item.setItemMeta(meta);
         return item;
     }
-
-    // ---- opening ----------------------------------------------------------------------------------------------------
 
     public boolean isOpening(Player player) {
         return spins.containsKey(player.getUniqueId());
@@ -319,8 +315,6 @@ public final class CrateOpener implements Listener {
         if (item.getAmount() > 1) name = name.append(Component.text(" x" + item.getAmount(), NamedTextColor.GRAY));
         return name.hoverEvent(item.asHoverEvent());
     }
-
-    // ---- events -----------------------------------------------------------------------------------------------------
 
     /** Nothing can be taken from, put in or moved around in either screen. */
     @EventHandler(priority = EventPriority.HIGH)

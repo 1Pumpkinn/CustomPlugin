@@ -60,7 +60,6 @@ public final class BountyMenu implements Listener {
         this.combat = combat;
     }
 
-
     public void open(Player player) {
         openBoard(player, 0);
     }
@@ -198,7 +197,6 @@ public final class BountyMenu implements Listener {
         openBoard(player, 0);
     }
 
-
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Screen screen)) return;
@@ -225,7 +223,6 @@ public final class BountyMenu implements Listener {
     public void onDrag(InventoryDragEvent event) {
         if (event.getView().getTopInventory().getHolder(false) instanceof Screen) event.setCancelled(true);
     }
-
 
     private interface PageOpener {
         void open(int page);

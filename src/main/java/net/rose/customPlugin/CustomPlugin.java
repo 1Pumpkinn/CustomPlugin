@@ -478,14 +478,6 @@ public final class CustomPlugin extends JavaPlugin {
             seasonCommand.setTabCompleter(seasonExecutor);
         }
 
-
-
-
-
-
-
-
-
         AdventMenu adventMenu = new AdventMenu(this, advent);
         getServer().getPluginManager().registerEvents(adventMenu, this);
         // The calendar is only opened by the gingerbread house NPC: /advent can't be typed, same as /shop.

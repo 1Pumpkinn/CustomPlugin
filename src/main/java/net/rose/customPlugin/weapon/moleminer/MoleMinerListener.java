@@ -72,8 +72,6 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         this.moleKey = key("mole_mining");
     }
 
-    // ------------------------------------------------------------------ Passive: 1x2
-
     /** Flips 1x2 mining for the player (kept on the player). Returns the new state. */
     public boolean toggle(Player player) {
         boolean on = !isMole(player);
@@ -144,8 +142,6 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         BlockState state = block.getState();
         return !(state instanceof TileState); // chests, spawners, signs... are left alone
     }
-
-    // ------------------------------------------------------------------ Offhand: trap
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

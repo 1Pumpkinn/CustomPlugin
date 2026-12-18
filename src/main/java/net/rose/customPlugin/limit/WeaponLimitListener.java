@@ -51,8 +51,6 @@ public final class WeaponLimitListener implements Listener {
                 + maxPoints + (maxPoints == 1 ? " point)" : " points)"), NamedTextColor.RED));
     }
 
-    // ---- blocking ---------------------------------------------------------------------------------------------------
-
     /**
      * Only the item use is denied (blocks like chests still work). Listeners that don't use ignoreCancelled already
      * check {@code useItemInHand() == DENY}.

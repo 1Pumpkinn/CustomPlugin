@@ -26,7 +26,6 @@ import java.util.UUID;
 
 public final class FrostSpearListener extends AbilityListener<FrostSpear> {
 
-    // --- Dash ---
     private static final long DASH_COOLDOWN_MS = 20_000;
     private static final int DASH_TICKS = 8;
     private static final double DASH_SPEED = 1.2;           // blocks per tick, ~9 blocks total
@@ -37,7 +36,6 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private static final int TRAIL_LINGER_TICKS = 30;       // how long the stun area stays marked after the dash
     private static final int TRAIL_REFRESH_TICKS = 2;
 
-    // --- Passive ---
     private static final int PASSIVE_FREEZE_TICKS = 20;     // 1s
 
     private static final String DASH_ID = "frost_dash";
@@ -75,8 +73,6 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         if (frost.isApplyingDamage()) return;
         if (frost.isHarmlessFreeze(living)) event.setCancelled(true);
     }
-
-    // ------------------------------------------------------------------ Dash
 
     /** Leaves snowflakes along the whole dash path for a moment, showing where players get stunned. */
     private void markStunArea(World world, List<Location> trail) {
