@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.energyblade;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -56,11 +55,8 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
     private static final Particle.DustOptions BEAM_EDGE = new Particle.DustOptions(Color.fromRGB(0x5C, 0xC8, 0xFF), 1.0f);
 
-    private final DeathMessages deaths;
-
     public EnergyBladeListener(WeaponContext context, EnergyBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
     }
 
     // ----------------------------------------------------------------- Passive
@@ -80,7 +76,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         if (ThreadLocalRandom.current().nextDouble() >= ZAP_CHANCE) return;
 
         LivingEntity victim = (LivingEntity) event.getEntity();
-        deaths.mark(victim, attacker, DeathMessages.ENERGY_BLADE);
+        markDeath(victim, attacker);
         if (TrueDamage.of(ZAP_DAMAGE).attacker(attacker).type(DamageType.MAGIC).apply(victim)) {
             zapEffect(attacker, victim);
         }
@@ -148,7 +144,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         drawBeam(world, tip(player).toVector(), end);
 
         if (target == null) return;
-        deaths.mark(target, player, DeathMessages.ENERGY_BLADE);
+        markDeath(target, player);
         boolean hurt = TrueDamage.of(BEAM_DAMAGE).attacker(player).type(DamageType.MAGIC)
                 .blockableByShield(direction).apply(target);
         Location impact = end.toLocation(world);

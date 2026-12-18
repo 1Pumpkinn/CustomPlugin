@@ -5,7 +5,6 @@ import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
@@ -22,14 +21,12 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
     private static final long STRIKE_COOLDOWN_MS = 20_000;
 
     private final ZeusLightning lightning;
-    private final DeathMessages deaths;
     private final PrimedAbility strike;
     private final DiscFlights flights = new DiscFlights();
 
     public ZeusDiscListener(WeaponContext context, ZeusDisc disc, ZeusLightning lightning) {
         super(context, disc);
         this.lightning = lightning;
-        this.deaths = context.deaths();
         this.strike = primedAbility("zeus_strike", "Zeus Strike", STRIKE_COOLDOWN_MS);
     }
 
@@ -75,7 +72,7 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
         boolean primed = strike.disarm(player);
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, lightning, deaths, onEnd,
-                    player, held.item(), held.slot(), primed, DeathMessages.ZEUS_DISC, false, 1.0, null));
+                    player, held.item(), held.slot(), primed, weapon.key().getKey(), false, 1.0, null));
         } catch (Throwable t) {
             held.restoreAfterFailure(player, plugin, t);
             if (primed) strike.rearm(player);

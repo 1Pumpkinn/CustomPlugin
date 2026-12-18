@@ -1,8 +1,10 @@
 package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.event.EventHandler;
@@ -38,6 +40,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
 
     protected final JavaPlugin plugin;
     protected final CooldownBars cooldowns;
+    protected final DeathMessages deaths;
     protected final W weapon;
     private final OffhandRouter router;
     private final List<PrimedAbility> primedAbilities = new ArrayList<>();
@@ -46,6 +49,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         this.plugin = context.plugin();
         // The weapon's own view of the cooldowns: every ability it starts also counts as the player having used it.
         this.cooldowns = context.cooldowns().tracking((player, id) -> context.lastUsed().record(player, weapon, id));
+        this.deaths = context.deaths();
         this.weapon = weapon;
         this.router = context.offhand();
         this.router.register(this);
@@ -62,6 +66,11 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     /** Marks the F press as used, for a weapon that spent it without starting a cooldown (e.g. counting taps). */
     protected final void markOffhandUsed(Player player) {
         cooldowns.recordUse(player);
+    }
+
+    /** Marks {@code victim}'s death as this weapon's doing, so the kill shows one of its death messages. */
+    protected final void markDeath(LivingEntity victim, Player killer) {
+        deaths.mark(victim, killer, weapon);
     }
 
     /** Whether F with the weapon in hand is used by this weapon (and so cancelled). Default true. */

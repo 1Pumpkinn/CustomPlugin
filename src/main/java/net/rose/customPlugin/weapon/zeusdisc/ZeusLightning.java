@@ -33,10 +33,12 @@ public final class ZeusLightning {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
 
-    public ZeusLightning(JavaPlugin plugin, DeathMessages deaths) {
+    public ZeusLightning(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     /** A real lightning bolt on the target, visual only (no fire, no vanilla damage); the damage is dealt here so it is credited to the thrower. */
@@ -110,14 +112,14 @@ public final class ZeusLightning {
 
     /** A normal hit from the thrower: armor, enchantments, resistance, absorption and i-frames all apply. */
     private void hit(Player owner, LivingEntity target, double damage) {
-        deaths.mark(target, owner, DeathMessages.ZEUS_DISC);
+        deaths.mark(target, owner, deathKey);
         DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
                 .withCausingEntity(owner).withDirectEntity(owner).build();
         target.damage(damage, source);
     }
 
     private void zap(Player owner, LivingEntity target, double damage, DamageType type) {
-        deaths.mark(target, owner, DeathMessages.ZEUS_DISC);
+        deaths.mark(target, owner, deathKey);
         // True damage; lands even right after the disc hit (ignores i-frames).
         TrueDamage.of(damage).attacker(owner).type(type).apply(target);
     }

@@ -476,7 +476,7 @@ public final class HatEffects {
             display.teleport(head);
 
             if ((stuckTicks - 1) % RAZOR_HIT_INTERVAL == 0) {
-                deaths.mark(victim, owner, DeathMessages.HAT);
+                deaths.mark(victim, owner, hat);
                 TrueDamage.of(RAZOR_DAMAGE).attacker(owner).apply(victim);
                 world.playSound(head, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
                 world.spawnParticle(Particle.CRIT, head, 8, 0.3, 0.2, 0.3, 0.2);

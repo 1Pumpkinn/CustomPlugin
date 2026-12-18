@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.darkmatterblade;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -74,7 +73,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     private static final Particle.DustTransition VOID_FADE =
             new Particle.DustTransition(Color.fromRGB(0, 0, 0), Color.fromRGB(110, 40, 190), 2.0f);
 
-    private final DeathMessages deaths;
     private final Map<UUID, Form> forms = new HashMap<>();
     /** Attackers whose explosion is being dealt right now, so a kill made by the blast can't chain another one. */
     private final Set<UUID> exploding = new HashSet<>();
@@ -95,7 +93,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
 
     public DarkMatterBladeListener(WeaponContext context, DarkMatterBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
     }
 
     // ----------------------------------------------------------------- Passive
@@ -138,7 +135,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
 
                 double falloff = 1.0 - offset.length() / EXPLOSION_RADIUS;
                 if (falloff <= 0) continue;
-                deaths.mark(target, killer, DeathMessages.DARK_MATTER_BLADE);
+                markDeath(target, killer);
                 if (TrueDamage.of(EXPLOSION_DAMAGE * falloff).attacker(killer).type(DamageType.MAGIC).apply(target)) {
                     Vector push = offset.clone().setY(0);
                     push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(EXPLOSION_PUSH * falloff);

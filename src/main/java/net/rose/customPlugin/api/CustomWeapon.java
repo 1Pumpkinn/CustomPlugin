@@ -17,6 +17,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -79,6 +80,7 @@ public abstract class CustomWeapon {
      * The listener that implements the abilities, or null if the weapon has none (a plain stat stick).
      * Called once, when the weapon is registered. Extend {@link AbilityListener} to skip the boilerplate.
      */
+    @Nullable
     public Listener createListener(WeaponContext context) {
         return null;
     }
@@ -138,9 +140,11 @@ public abstract class CustomWeapon {
 
     /**
      * Death messages for players killed by this weapon's abilities, one picked at random. They use the placeholders
-     * {@code <victim>}, {@code <killer>} and {@code <weapon>}. Abilities call
-     * {@code deaths.mark(victim, killer, weapon)} right before they deal damage. Empty (the default)
-     * means the generic "killed by X using Y" message.
+     * {@code <victim>}, {@code <killer>} and {@code <weapon>}. Right before an ability deals its killing blow, call
+     * {@link AbilityListener#markDeath(org.bukkit.entity.LivingEntity, org.bukkit.entity.Player)} (or
+     * {@code deaths.mark(victim, killer, this)}); assist kills made some other way with
+     * {@code deaths.mark(victim, killer, partyWeapon)}. Empty (the default) means the generic "killed by X using Y"
+     * message.
      */
     public List<String> deathMessages() {
         return List.of();
@@ -334,7 +338,7 @@ public abstract class CustomWeapon {
      * Whether the stack is this weapon. Safe to call with null or air. The type is checked first because some
      * weapons are asked about every tick for every online player, and getItemMeta() copies the meta.
      */
-    public final boolean isWeapon(ItemStack item) {
+    public final boolean isWeapon(@Nullable ItemStack item) {
         if (item == null || item.getType() != material || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }

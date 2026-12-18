@@ -7,6 +7,7 @@ import net.rose.customPlugin.api.registry.WeaponRegistry;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,7 +40,7 @@ public final class WeaponManager {
         this.plugin = plugin;
         this.legendaries = legendaries;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, this::all);
+        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry);
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 
@@ -55,7 +56,7 @@ public final class WeaponManager {
 
         legendaries.register(weapon.key(), id, weapon.displayName(), weapon.color());
         context.deaths().register(weapon.key().getKey(), weapon.displayName(), weapon.color(), weapon.deathMessages());
-        registry.register(id, weapon::create);
+        registry.register(weapon);
         fillConfigDefaults(weapon);
 
         Listener listener = weapon.createListener(context);
@@ -82,6 +83,7 @@ public final class WeaponManager {
     }
 
     /** The registered weapon with this id, or null. */
+    @Nullable
     public CustomWeapon byId(String id) {
         for (CustomWeapon weapon : weapons) {
             if (weapon.id().equals(id)) return weapon;

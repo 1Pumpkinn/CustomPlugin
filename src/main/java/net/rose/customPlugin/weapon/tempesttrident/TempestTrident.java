@@ -39,7 +39,7 @@ public final class TempestTrident extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.spin = new TempestSpinEffect(plugin, context.deaths());
+        this.spin = new TempestSpinEffect(plugin, context.deaths(), key().getKey());
         return new TempestTridentListener(context, this, spin);
     }
 

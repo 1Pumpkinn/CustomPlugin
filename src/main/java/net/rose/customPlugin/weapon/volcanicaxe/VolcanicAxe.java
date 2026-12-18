@@ -38,8 +38,8 @@ public final class VolcanicAxe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.eruption = new EruptionEffect(plugin, context.deaths());
-        this.spin = new AxeSpinEffect(plugin, context.deaths());
+        this.eruption = new EruptionEffect(plugin, context.deaths(), key().getKey());
+        this.spin = new AxeSpinEffect(plugin, context.deaths(), key().getKey());
         return new VolcanicAxeListener(context, this, eruption, spin);
     }
 

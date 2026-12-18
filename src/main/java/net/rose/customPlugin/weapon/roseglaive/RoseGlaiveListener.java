@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.roseglaive;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Color;
@@ -56,12 +55,10 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     private static final Particle.DustOptions THORN_DARK = new Particle.DustOptions(Color.fromRGB(0x5A, 0x0A, 0x16), 1.0f);
     private static final BlockData THORN_BLOCK = Material.CRIMSON_ROOTS.createBlockData();
 
-    private final DeathMessages deaths;
     private final RootEffect root;
 
     public RoseGlaiveListener(WeaponContext context, RoseGlaive glaive, RootEffect root) {
         super(context, glaive);
-        this.deaths = context.deaths();
         this.root = root;
     }
 
@@ -203,7 +200,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (length > 0.01 && world.rayTraceBlocks(origin, toEntity.normalize(), length, FluidCollisionMode.NEVER, true) != null) continue;
 
             hit.add(entity.getUniqueId());
-            deaths.mark(entity, caster, weapon);
+            markDeath(entity, caster);
             if (!TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity)) continue;
 
             Vector push = flat.lengthSquared() > 0.0001 ? flat.normalize() : forward.clone();

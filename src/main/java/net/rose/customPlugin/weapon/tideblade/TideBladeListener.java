@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.tideblade;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Particle;
@@ -30,14 +29,12 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     private static final double DROWN_DAMAGE = 1.5;          // 5 ticks of damage = 7.5 HP total
     private static final long DROWN_COOLDOWN_MS = 30_000;
 
-    private final DeathMessages deaths;
     private final PrimedAbility drown;
 
     private final Map<UUID, BukkitTask> drowning = new HashMap<>();
 
     public TideBladeListener(WeaponContext context, TideBlade tideBlade) {
         super(context, tideBlade);
-        this.deaths = context.deaths();
         this.drown = primedAbility("drown", "Drown", DROWN_COOLDOWN_MS);
     }
 
@@ -87,7 +84,7 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
                 if (ticks >= AIR_DRAIN_TICKS && (ticks - AIR_DRAIN_TICKS) % DROWN_DAMAGE_INTERVAL == 0) {
                     // Drowning damage credited to the attacker, so kills count as theirs.
                     // The DROWN damage type already plays the drowning hurt sound itself.
-                    deaths.mark(victim, attacker, DeathMessages.TIDE_BLADE);
+                    markDeath(victim, attacker);
                     TrueDamage.of(DROWN_DAMAGE).attacker(attacker).type(DamageType.DROWN).apply(victim);
                 }
 

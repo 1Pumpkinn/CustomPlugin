@@ -42,7 +42,7 @@ public final class ZeusDisc extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new ZeusDiscListener(context, this, new ZeusLightning(plugin, context.deaths()));
+        this.listener = new ZeusDiscListener(context, this, new ZeusLightning(plugin, context.deaths(), key().getKey()));
         return listener;
     }
 

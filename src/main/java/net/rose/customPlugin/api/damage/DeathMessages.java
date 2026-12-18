@@ -33,21 +33,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class DeathMessages implements Listener {
 
-    // The key of each weapon (its CustomWeapon key name), which is what abilities pass to mark().
-    public static final String TIDE_BLADE = "tide_blade";
-    public static final String FROST_SPEAR = "frost_spear";
-    public static final String VOLCANIC_AXE = "volcanic_axe";
-    public static final String TITAN_AXE = "titan_axe";
-    public static final String RAPIER = "rapier";
-    public static final String ZEUS_DISC = "zeus_disc";
-    public static final String PETAL_BLADE = "petal_blade";
-    public static final String SHADOW_DAGGER = "shadow_dagger";
-    public static final String TEMPEST_TRIDENT = "tempest_trident";
-    public static final String HAT = "hat";
-    public static final String BLOODTHIRST_SCYTHE = "bloodthirst_scythe";
-    public static final String ENERGY_BLADE = "energy_blade";
-    public static final String DARK_MATTER_BLADE = "dark_matter_blade";
-
     private static final long MARK_WINDOW_MS = 1_000;
     /** Above this many pending marks, the ones whose victim survived are swept out. */
     private static final int MARK_PRUNE_SIZE = 64;
@@ -97,6 +82,11 @@ public final class DeathMessages implements Listener {
             marks.values().removeIf(mark -> now - mark.at() > MARK_WINDOW_MS);
         }
         marks.put(victim.getUniqueId(), new Mark(killer.getUniqueId(), weapon, now));
+    }
+
+    /** Like {@link #mark(LivingEntity, Player, String)}, with {@code weapon} supplying its own key. */
+    public void mark(LivingEntity victim, Player killer, CustomWeapon weapon) {
+        mark(victim, killer, weapon.key().getKey());
     }
 
     @EventHandler(priority = EventPriority.HIGH)

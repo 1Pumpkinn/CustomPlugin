@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.rapier;
 import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -49,13 +48,11 @@ public final class RapierListener extends AbilityListener<Rapier> {
     private static final int DOUBLE_HIT_PERCENT = 5;
     private static final long DOUBLE_HIT_DELAY_TICKS = 4;
 
-    private final DeathMessages deaths;
     /** The flurry each player is in the middle of. Cleared when it ends, and on quit, death and drop. */
     private final Map<UUID, BukkitRunnable> flurries = new HashMap<>();
 
     public RapierListener(WeaponContext context, Rapier rapier) {
         super(context, rapier);
-        this.deaths = context.deaths();
     }
 
     @Override
@@ -115,7 +112,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         world.spawnParticle(Particle.CRIT, chest, 6, 0.2, 0.2, 0.2, 0.2);
         world.playSound(chest, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.6f, pitch);
 
-        deaths.mark(target, player, DeathMessages.RAPIER);
+        markDeath(target, player);
         TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(target);
         if (ThreadLocalRandom.current().nextInt(100) < DOUBLE_HIT_PERCENT) doubleHit(player, target, DAMAGE);
     }
@@ -135,7 +132,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         if (!Targets.canTarget(attacker, victim)) return;
         if (ThreadLocalRandom.current().nextInt(100) >= DOUBLE_HIT_PERCENT) return;
 
-        deaths.mark(victim, attacker, DeathMessages.RAPIER);
+        markDeath(victim, attacker);
         doubleHit(attacker, victim, event.getFinalDamage());
     }
 
@@ -146,7 +143,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
     private void doubleHit(Player attacker, LivingEntity victim, double damage) {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (!victim.isValid() || victim.isDead() || !attacker.isOnline()) return;
-            deaths.mark(victim, attacker, DeathMessages.RAPIER);
+            markDeath(victim, attacker);
             if (!TrueDamage.of(damage).attacker(attacker).type(DamageType.PLAYER_ATTACK).apply(victim)) return;
 
             World world = victim.getWorld();

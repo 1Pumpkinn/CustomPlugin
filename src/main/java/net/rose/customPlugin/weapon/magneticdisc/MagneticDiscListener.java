@@ -5,7 +5,6 @@ import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
@@ -52,7 +51,6 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     private static final double PULL_STRENGTH = 0.9;
     private static final double PULL_LIFT = 0.25;
 
-    private final DeathMessages deaths;
     private final PrimedAbility bind;
     private final DiscFlights flights = new DiscFlights();
     private final Set<BukkitTask> bindTasks = new HashSet<>();
@@ -61,7 +59,6 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
         super(context, disc);
-        this.deaths = context.deaths();
         this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BIND_COOLDOWN_MS);
     }
 
