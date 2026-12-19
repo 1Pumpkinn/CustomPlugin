@@ -15,6 +15,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -31,24 +34,69 @@ import java.util.function.Predicate;
  *
  * <p>If it is ever left behind (a crash, another plugin), {@link #sync} removes it again: on join, and every
  * {@link #CHECK_TICKS} ticks for every online player.
+ *
+ * <p>The class is not tied to the daggers: the Bonegrinder uses it too, with its own tag, item and name, to hide the
+ * offhand item while it is held. Every instance remembers its tag in {@link #ALL_KEYS}, and an instance never hides
+ * another instance's placeholder (it waits until that one is taken out), so swapping straight from one of the weapons to
+ * the other can't leave a placeholder stored as somebody's "hidden item".
  */
 public final class OffhandBlade {
 
     private static final long CHECK_TICKS = 10L;
+
+    /** The tag of every placeholder in use, see {@link #isOtherPlaceholder}. */
+    private static final Set<NamespacedKey> ALL_KEYS = ConcurrentHashMap.newKeySet();
 
     private final JavaPlugin plugin;
     /** Both the item's tag and its resource pack model (customplugin:crimson_daggers_offhand). */
     private final NamespacedKey key;
     /** Player data holding the offhand item the blade is covering. */
     private final NamespacedKey hiddenKey;
+    private final Material material;
+    private final Component displayName;
+    private final Component lore;
+    /** The tag that says which weapon a placeholder covers, see {@link #countHiddenAs}. Null: it covers nothing. */
+    private NamespacedKey coverTag;
+    private Function<ItemStack, String> coverId = item -> null;
     private Predicate<ItemStack> neverHide = item -> false;
     private Predicate<Player> wanted = player -> false;
     private BukkitTask task;
 
+    /** The Crimson Daggers' second dagger. */
     public OffhandBlade(JavaPlugin plugin) {
+        this(plugin, "crimson_daggers_offhand", "crimson_daggers_hidden", Material.NETHERITE_SWORD,
+                Component.text("Crimson Daggers", CrimsonDaggers.BLOOD).decoration(TextDecoration.ITALIC, false),
+                Component.text("The second blade, for show", NamedTextColor.GRAY)
+                        .decoration(TextDecoration.ITALIC, false));
+    }
+
+    /**
+     * A placeholder of your own.
+     *
+     * @param tagName    the placeholder's tag and resource pack model (customplugin:&lt;tagName&gt;)
+     * @param hiddenName the player data entry that holds the item it covers
+     * @param material   the vanilla item it is built on (pick one that does nothing when used)
+     */
+    public OffhandBlade(JavaPlugin plugin, String tagName, String hiddenName, Material material,
+                        Component displayName, Component lore) {
         this.plugin = plugin;
-        this.key = new NamespacedKey(plugin, "crimson_daggers_offhand");
-        this.hiddenKey = new NamespacedKey(plugin, "crimson_daggers_hidden");
+        this.key = new NamespacedKey(plugin, tagName);
+        this.hiddenKey = new NamespacedKey(plugin, hiddenName);
+        this.material = material;
+        this.displayName = displayName;
+        this.lore = lore;
+        ALL_KEYS.add(key);
+    }
+
+    /**
+     * Makes a placeholder remember the weapon it hides: when the hidden item is a custom weapon, {@code weaponIdOf}
+     * gives its id (or null for anything else) and the placeholder carries it under {@code tag}, with the same amount.
+     * The tag has to be registered with {@code Legendaries.registerCoverTag}, so the weapon limit keeps counting
+     * the hidden weapon.
+     */
+    public void countHiddenAs(NamespacedKey tag, Function<ItemStack, String> weaponIdOf) {
+        this.coverTag = tag;
+        this.coverId = weaponIdOf;
     }
 
     /**
@@ -72,8 +120,18 @@ public final class OffhandBlade {
     }
 
     public boolean isBlade(ItemStack item) {
-        if (item == null || item.getType() != Material.NETHERITE_SWORD || !item.hasItemMeta()) return false;
+        if (item == null || item.getType() != material || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+    }
+
+    /** A placeholder of a different instance (the other weapon's): not ours to hide, and not ours to remove. */
+    private boolean isOtherPlaceholder(ItemStack item) {
+        if (item == null || item.isEmpty() || !item.hasItemMeta()) return false;
+        var data = item.getItemMeta().getPersistentDataContainer();
+        for (NamespacedKey other : ALL_KEYS) {
+            if (!other.equals(key) && data.has(other, PersistentDataType.BYTE)) return true;
+        }
+        return false;
     }
 
     /** Puts the blade in the offhand if the player should have it, hiding what was there; takes it out if not. */
@@ -87,13 +145,13 @@ public final class OffhandBlade {
         if (!wanted.test(player)) {
             clear(player);
         } else if (!isBlade(offhand)) {
-            if (!offhand.isEmpty() && neverHide.test(offhand)) return;
+            if (!offhand.isEmpty() && (neverHide.test(offhand) || isOtherPlaceholder(offhand))) return;
             if (!offhand.isEmpty()) {
                 restore(player); // only matters if something is somehow still hidden: never overwrite it
                 player.getPersistentDataContainer()
                         .set(hiddenKey, PersistentDataType.BYTE_ARRAY, offhand.serializeAsBytes());
             }
-            inventory.setItemInOffHand(create());
+            inventory.setItemInOffHand(create(offhand));
         }
     }
 
@@ -138,16 +196,21 @@ public final class OffhandBlade {
         if (isBlade(player.getItemOnCursor())) player.setItemOnCursor(null);
     }
 
-    private ItemStack create() {
-        ItemStack item = new ItemStack(Material.NETHERITE_SWORD);
+    /** A new placeholder over {@code covered} (the item it is about to hide; empty if none). */
+    private ItemStack create(ItemStack covered) {
+        ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text("Crimson Daggers", CrimsonDaggers.BLOOD).decoration(TextDecoration.ITALIC, false));
-        meta.lore(List.of(Component.text("The second blade, for show", NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false)));
+        meta.displayName(displayName);
+        meta.lore(List.of(lore));
         meta.setItemModel(key);
         meta.setUnbreakable(true);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+        String weaponId = coverTag == null || covered == null || covered.isEmpty() ? null : coverId.apply(covered);
+        if (weaponId != null) {
+            meta.getPersistentDataContainer().set(coverTag, PersistentDataType.STRING, weaponId);
+        }
         item.setItemMeta(meta);
+        if (weaponId != null) item.setAmount(Math.max(1, Math.min(covered.getAmount(), item.getMaxStackSize())));
         return item;
     }
 }

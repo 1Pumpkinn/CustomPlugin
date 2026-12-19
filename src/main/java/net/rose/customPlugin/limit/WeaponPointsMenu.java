@@ -138,8 +138,7 @@ public final class WeaponPointsMenu implements Listener {
 
     /** The weapon as the player has it, with what it costs and whether it is active. */
     private ItemStack icon(Player player, WeaponLimit.Carried carried) {
-        ItemStack item = player.getInventory().getItem(carried.slot());
-        item = item == null ? new ItemStack(Material.BARRIER) : item.clone();
+        ItemStack item = shown(player.getInventory().getItem(carried.slot()), carried);
 
         List<Component> lore = new ArrayList<>();
         if (item.lore() != null) lore.addAll(item.lore());
@@ -164,16 +163,34 @@ public final class WeaponPointsMenu implements Listener {
         return item;
     }
 
+    /**
+     * A copy of the item to show for a carried weapon. A weapon that is hidden (the Bonegrinder's placeholder stands in
+     * for it, see Legendaries.registerCoverTag) is not itself a weapon item and has no model, so it is shown as a
+     * plain item with the weapon's name.
+     */
+    private ItemStack shown(ItemStack item, WeaponLimit.Carried carried) {
+        if (item == null) return new ItemStack(Material.BARRIER);
+        ItemStack copy = item.clone();
+        if (limit.identify(copy) != null) return copy;
+        copy.editMeta(meta -> {
+            meta.setItemModel(null);
+            meta.displayName(Component.text(carried.weapon().name(), carried.weapon().color())
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(Component.text("Hidden while using a two handed weapon", NamedTextColor.GRAY)
+                    .decoration(TextDecoration.ITALIC, false)));
+        });
+        return copy;
+    }
+
     /** A complete set as one item: the pieces it is made of and the points the whole set costs. */
     private ItemStack setIcon(Player player, WeaponLimit.SetBonus set) {
-        ItemStack first = player.getInventory().getItem(set.pieces().get(0).slot());
-        ItemStack item = first == null ? new ItemStack(Material.BARRIER) : first.clone();
+        ItemStack item = shown(player.getInventory().getItem(set.pieces().get(0).slot()), set.pieces().get(0));
         item.setAmount(1);
 
         List<Component> lore = new ArrayList<>();
         for (WeaponLimit.Carried piece : set.pieces()) {
             ItemStack stack = player.getInventory().getItem(piece.slot());
-            Component name = stack == null ? Component.text(piece.weapon().name()) : stack.effectiveName();
+            Component name = stack == null ? Component.text(piece.weapon().name()) : shown(stack, piece).effectiveName();
             lore.add(line("- ", NamedTextColor.GRAY).append(name.decoration(TextDecoration.ITALIC, false)));
         }
         lore.add(Component.empty());
