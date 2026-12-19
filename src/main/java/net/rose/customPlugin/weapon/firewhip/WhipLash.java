@@ -99,7 +99,7 @@ public final class WhipLash {
     private void damageTargets(Player player, World world, Vector origin, Vector direction, double length,
                                Location eye, Location end) {
         BoundingBox sweep = BoundingBox.of(eye, end).expand(HIT_MARGIN + 1.0);
-        for (Entity entity : world.getNearbyEntities(sweep, e -> Targets.isValidTarget(player, e))) {
+        for (Entity entity : world.getNearbyEntities(sweep, e -> Targets.canTarget(player, e))) {
             if (!(entity instanceof LivingEntity victim)) continue;
             RayTraceResult line = victim.getBoundingBox().expand(HIT_MARGIN).rayTrace(origin, direction, length);
             if (line == null) continue;

@@ -1,6 +1,6 @@
 package net.rose.customPlugin.weapon.siftspear;
 
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customPlugin.api.glow.GlowSource;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -19,51 +19,52 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Who is marked by whom, and the light blue (aqua) glow that shows it. The color is handled by {@link GlowTeams}.
+ * Who is marked by whom, and the light blue (aqua) glow that shows it ({@link GlowSource#SIFT_SPEAR}, drawn by {@link GlowTeams}).
  * A mark lasts {@link #MARK_TICKS} (5s) from the last hit, or until its owner uses Sift Recall, or the marked
  * entity dies, leaves or enters the spawn zone.
  */
 final class SiftMarks {
 
     private static final int MARK_TICKS = 100; // 5s
-    private static final int SCAN_TICKS = 5;
+    private static final int EXPIRE_CHECK_TICKS = 5;
 
-    private final GlowTeams glow;
-    private final BukkitTask scan;
+    private final GlowTeams glowTeams;
+    private final BukkitTask expireTask;
     /** For every marked entity, when each owner's mark runs out. */
     private final Map<UUID, Map<UUID, Integer>> marked = new HashMap<>();
 
     SiftMarks(JavaPlugin plugin) {
-        this.glow = GlowTeams.get(plugin);
-        this.scan = plugin.getServer().getScheduler().runTaskTimer(plugin, this::scan, SCAN_TICKS, SCAN_TICKS);
+        this.glowTeams = GlowTeams.get(plugin);
+        this.expireTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::expireMarks, EXPIRE_CHECK_TICKS, EXPIRE_CHECK_TICKS);
     }
 
     void mark(Player owner, LivingEntity target) {
         marked.computeIfAbsent(target.getUniqueId(), id -> new HashMap<>())
                 .put(owner.getUniqueId(), Bukkit.getCurrentTick() + MARK_TICKS);
-        glow.glow(target, NamedTextColor.AQUA, GlowTeams.PRIORITY_SIFT, MARK_TICKS);
+        glowTeams.showGlow(target, GlowSource.SIFT_SPEAR, MARK_TICKS);
     }
 
     /** The players, mobs and mannequins this owner currently has marked. */
-    List<LivingEntity> markedTargets(UUID owner) {
-        List<LivingEntity> players = new ArrayList<>();
+    List<LivingEntity> targetsMarkedBy(UUID owner) {
+        List<LivingEntity> targets = new ArrayList<>();
         int now = Bukkit.getCurrentTick();
         marked.forEach((id, owners) -> {
             if (owners.getOrDefault(owner, 0) > now && Bukkit.getEntity(id) instanceof LivingEntity target
                     && !Targets.isGone(target)) {
-                players.add(target);
+                targets.add(target);
             }
         });
-        return players;
+        return targets;
     }
 
-    void forgetTarget(UUID target) {
-        if (marked.remove(target) != null) unglow(target);
+    /** Removes every mark on this entity (it died, left or was cleared). */
+    void clearMarksOn(UUID target) {
+        if (marked.remove(target) != null) removeMarkGlow(target);
     }
 
     /** Ends the spear's glow on an entity now, and takes the Glowing effect off too if it is the short one the spear put on. */
-    private void unglow(UUID id) {
-        glow.clear(id, GlowTeams.PRIORITY_SIFT);
+    private void removeMarkGlow(UUID id) {
+        glowTeams.stopGlow(id, GlowSource.SIFT_SPEAR);
         if (Bukkit.getEntity(id) instanceof LivingEntity entity) {
             PotionEffect effect = entity.getPotionEffect(PotionEffectType.GLOWING);
             // The spear never applies more than MARK_TICKS; a longer Glowing belongs to something else.
@@ -74,19 +75,19 @@ final class SiftMarks {
     }
 
     /** Ends every mark this owner has (they used the recall, died or left). */
-    void forgetOwner(UUID owner) {
+    void clearMarksBy(UUID owner) {
         marked.values().forEach(owners -> owners.remove(owner));
-        scan();
+        expireMarks();
     }
 
     void shutdown() {
-        scan.cancel();
-        for (UUID id : new ArrayList<>(marked.keySet())) glow.clear(id, GlowTeams.PRIORITY_SIFT);
+        expireTask.cancel();
+        for (UUID id : new ArrayList<>(marked.keySet())) glowTeams.stopGlow(id, GlowSource.SIFT_SPEAR);
         marked.clear();
     }
 
     /** Drops marks that ran out, or whose entity died, left or went to spawn. */
-    private void scan() {
+    private void expireMarks() {
         int now = Bukkit.getCurrentTick();
         marked.entrySet().removeIf(entry -> {
             UUID id = entry.getKey();
@@ -97,7 +98,7 @@ final class SiftMarks {
                 empty = true;
             }
             if (!empty) return false; // (a mob in an unloaded chunk keeps its mark until it runs out)
-            unglow(id);
+            removeMarkGlow(id);
             return true;
         });
     }

@@ -178,7 +178,7 @@ public final class WeaponLoreRefresher implements Listener {
     }
 
     private boolean refreshWeapon(ItemStack stack) {
-        Legendaries.Weapon weapon = legendaries.identify(stack);
+        Legendaries.WeaponInfo weapon = legendaries.identify(stack);
         if (weapon == null) return false;
 
         ItemStack fresh = registry.create(weapon.id());

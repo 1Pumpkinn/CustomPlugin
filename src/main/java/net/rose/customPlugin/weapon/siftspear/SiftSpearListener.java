@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.siftspear;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -43,12 +42,12 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (recall.isAnchored(player)) {
             if (recall.activate(player)) endRecall(player);
-            else consumedOffhand(player); // the teleport was refused: keep the anchor
+            else markOffhandUsed(player); // the teleport was refused: keep the anchor
             return;
         }
         if (!ready(player, RECALL_ID)) return;
 
-        cooldowns.prime(player, RECALL_ID, RECALL_LABEL, BossBar.Color.BLUE);
+        cooldowns.prime(player, RECALL_ID, RECALL_LABEL);
         recall.anchor(player,
                 seconds -> cooldowns.updatePrimed(player, RECALL_ID,
                         Component.text(RECALL_LABEL + " - return within " + seconds + "s", NamedTextColor.WHITE),
@@ -59,7 +58,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     private void endRecall(Player player) {
         recall.clear(player);
         cooldowns.unprime(player, RECALL_ID);
-        startCooldown(player, RECALL_ID, RECALL_LABEL, BossBar.Color.BLUE, RECALL_COOLDOWN_MS);
+        startCooldown(player, RECALL_ID, RECALL_LABEL, RECALL_COOLDOWN_MS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -67,7 +66,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // another ability's damage, not a stab
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
 
@@ -80,14 +79,14 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
 
     @EventHandler
     public void onTargetDeath(EntityDeathEvent event) {
-        marks.forgetTarget(event.getEntity().getUniqueId());
+        marks.clearMarksOn(event.getEntity().getUniqueId());
     }
 
     /** A mob that despawned or was removed loses its mark; one that only unloaded with its chunk keeps it. */
     @EventHandler
     public void onTargetRemoved(EntityRemoveEvent event) {
         if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD || event.getCause() == EntityRemoveEvent.Cause.PLAYER_QUIT) return;
-        marks.forgetTarget(event.getEntity().getUniqueId());
+        marks.clearMarksOn(event.getEntity().getUniqueId());
     }
 
     @Override
@@ -103,12 +102,12 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     @Override
     protected void onPlayerQuit(Player player) {
         forget(player);
-        marks.forgetTarget(player.getUniqueId()); // team entries are saved by name, so never leave one behind
+        marks.clearMarksOn(player.getUniqueId()); // team entries are saved by name, so never leave one behind
     }
 
     private void forget(Player player) {
         if (recall.isAnchored(player)) endRecall(player); // dying or relogging doesn't skip the cooldown
         hits.remove(player.getUniqueId());
-        marks.forgetOwner(player.getUniqueId());
+        marks.clearMarksBy(player.getUniqueId());
     }
 }

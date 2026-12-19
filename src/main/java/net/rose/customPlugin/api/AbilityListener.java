@@ -1,9 +1,10 @@
 package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.event.EventHandler;
@@ -39,6 +40,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
 
     protected final JavaPlugin plugin;
     protected final CooldownBars cooldowns;
+    protected final DeathMessages deaths;
     protected final W weapon;
     private final OffhandRouter router;
     private final List<PrimedAbility> primedAbilities = new ArrayList<>();
@@ -47,6 +49,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         this.plugin = context.plugin();
         // The weapon's own view of the cooldowns: every ability it starts also counts as the player having used it.
         this.cooldowns = context.cooldowns().tracking((player, id) -> context.lastUsed().record(player, weapon, id));
+        this.deaths = context.deaths();
         this.weapon = weapon;
         this.router = context.offhand();
         this.router.register(this);
@@ -55,14 +58,19 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     /**
      * F pressed with the weapon in the main hand (or in the offhand, when the main-hand weapon could not use it).
      * The swap is cancelled for you. An ability that ran must start a cooldown or prime itself, which is how the
-     * offhand weapon knows to stay out of it; call {@link #consumedOffhand} if the press was spent on something else.
+     * offhand weapon knows to stay out of it; call {@link #markOffhandUsed} if the press was spent on something else.
      */
     protected void onOffhand(Player player, boolean sneaking) {
     }
 
     /** Marks the F press as used, for a weapon that spent it without starting a cooldown (e.g. counting taps). */
-    protected final void consumedOffhand(Player player) {
-        cooldowns.markActivity(player);
+    protected final void markOffhandUsed(Player player) {
+        cooldowns.recordUse(player);
+    }
+
+    /** Marks {@code victim}'s death as this weapon's doing, so the kill shows one of its death messages. */
+    protected final void markDeath(LivingEntity victim, Player killer) {
+        deaths.mark(victim, killer, weapon);
     }
 
     /** Whether F with the weapon in hand is used by this weapon (and so cancelled). Default true. */
@@ -95,8 +103,6 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected void onPlayerQuit(Player player) {
     }
 
-    // ---------------------------------------------------------------- Helpers
-
     /** Whether the weapon limit has disabled the weapon in this hand: its passives must not run either. */
     protected final boolean limitDisabled(Player player, EquipmentSlot hand) {
         return router.isDisabledIn(player, hand);
@@ -116,18 +122,15 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
      * An ability armed first and spent by the next hit, shot or throw (see {@link PrimedAbility}). Make it in the
      * constructor; its lifecycle (drop, death, quit) is handled by this class.
      */
-    protected final PrimedAbility primedAbility(String id, String label, BossBar.Color color, long cooldownMs) {
-        PrimedAbility ability = new PrimedAbility(cooldowns, id, label, color, cooldownMs);
+    protected final PrimedAbility primedAbility(String id, String label, long cooldownMs) {
+        PrimedAbility ability = new PrimedAbility(cooldowns, id, label, cooldownMs);
         primedAbilities.add(ability);
         return ability;
     }
 
-    protected final void startCooldown(Player player, String cooldownId, String label, BossBar.Color color,
-                                       long durationMs) {
-        cooldowns.start(player, cooldownId, label, color, durationMs);
+    protected final void startCooldown(Player player, String cooldownId, String label, long durationMs) {
+        cooldowns.start(player, cooldownId, label, durationMs);
     }
-
-    // ------------------------------------------------------------- Boilerplate
 
     @EventHandler(ignoreCancelled = true)
     public final void onSwapHand(PlayerSwapHandItemsEvent event) {
@@ -139,9 +142,9 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
         boolean sneaking = player.isSneaking();
 
-        int before = cooldowns.activity(player);
+        int before = cooldowns.useCount(player);
         onOffhand(player, sneaking);
-        if (cooldowns.activity(player) != before) return; // the main-hand weapon used its ability
+        if (cooldowns.useCount(player) != before) return; // the main-hand weapon used its ability
 
         // It could not (on cooldown...): the weapon in the offhand gets the key.
         if (router.isOffhandBlocked(player)) return;

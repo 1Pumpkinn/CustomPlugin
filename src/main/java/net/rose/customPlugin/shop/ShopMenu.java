@@ -97,7 +97,7 @@ public final class ShopMenu implements Listener {
     }
 
     /** What a weapon costs in kill tokens (see the class comment for where the price comes from). */
-    public int priceOf(Legendaries.Weapon weapon) {
+    public int priceOf(Legendaries.WeaponInfo weapon) {
         return limit.settings().price(weapon.id());
     }
 
@@ -105,7 +105,7 @@ public final class ShopMenu implements Listener {
         Holder holder = new Holder(this);
         for (String id : weapons.ids()) {
             if (!include.test(id)) continue;
-            Legendaries.Weapon weapon = limit.identify(weapons.create(id));
+            Legendaries.WeaponInfo weapon = limit.identify(weapons.create(id));
             if (weapon != null) holder.tierOf.put(id, limit.tierOf(weapon));
         }
         for (int tier : new TreeSet<>(holder.tierOf.values())) {
@@ -137,7 +137,7 @@ public final class ShopMenu implements Listener {
         Map<String, Integer> prices = new HashMap<>();
         for (Map.Entry<String, Integer> entry : holder.tierOf.entrySet()) {
             if (entry.getValue() != holder.tier) continue;
-            Legendaries.Weapon weapon = limit.identify(weapons.create(entry.getKey()));
+            Legendaries.WeaponInfo weapon = limit.identify(weapons.create(entry.getKey()));
             if (weapon != null) prices.put(entry.getKey(), priceOf(weapon));
         }
         List<String> page = new ArrayList<>();
@@ -161,8 +161,6 @@ public final class ShopMenu implements Listener {
         }
         inventory.setItem(bottom + 8, balanceItem(tokens, summary, limited));
     }
-
-    // ---- clicks ---------------------------------------------------------------------------------------------------
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
@@ -205,7 +203,7 @@ public final class ShopMenu implements Listener {
             return;
         }
         ItemStack weapon = weapons.create(id);
-        Legendaries.Weapon info = limit.identify(weapon);
+        Legendaries.WeaponInfo info = limit.identify(weapon);
         if (weapon == null || info == null) return;
 
         if (limit.blocksDuplicates(player) && owns(limit.summarize(player), id)) {
@@ -250,11 +248,9 @@ public final class ShopMenu implements Listener {
         return summary.weapons().stream().anyMatch(carried -> carried.weapon().id().equals(id));
     }
 
-    // ---- items ----------------------------------------------------------------------------------------------------
-
     private ItemStack icon(String id, int tokens, WeaponLimit.Summary summary, boolean limited, boolean noDuplicates) {
         ItemStack item = weapons.create(id);
-        Legendaries.Weapon weapon = limit.identify(item);
+        Legendaries.WeaponInfo weapon = limit.identify(item);
 
         List<Component> lore = new ArrayList<>();
         if (item.lore() != null) lore.addAll(item.lore());

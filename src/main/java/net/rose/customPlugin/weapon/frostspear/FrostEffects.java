@@ -39,6 +39,7 @@ public final class FrostEffects {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Map<UUID, BukkitTask> freezing = new HashMap<>();
     /** Game tick (see {@link Bukkit#getCurrentTick()}) at which each stun ends. */
     private final Map<UUID, Integer> stunnedUntil = new HashMap<>();
@@ -47,9 +48,10 @@ public final class FrostEffects {
     /** True while our own freeze damage is being dealt, so listeners can tell it apart from a real stab. */
     private boolean applyingDamage = false;
 
-    public FrostEffects(JavaPlugin plugin, DeathMessages deaths) {
+    public FrostEffects(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     /** Whether the damage event currently being handled is the freeze's own damage pulse. */
@@ -61,8 +63,6 @@ public final class FrostEffects {
     public boolean isHarmlessFreeze(LivingEntity player) {
         return harmlessFreeze.contains(player.getUniqueId());
     }
-
-    // ------------------------------------------------------------------ Stun
 
     public void stun(LivingEntity victim, int ticks) {
         stunnedUntil.put(victim.getUniqueId(), Bukkit.getCurrentTick() + ticks);
@@ -86,8 +86,6 @@ public final class FrostEffects {
         }
         return true;
     }
-
-    // ---------------------------------------------------------------- Freeze
 
     /**
      * Freezes the victim: the frost overlay is held at max every tick, they are slowed, and they
@@ -130,7 +128,7 @@ public final class FrostEffects {
                 if (damaging && ticks >= FREEZE_FIRST_PULSE && (ticks - FREEZE_FIRST_PULSE) % FREEZE_PULSE_INTERVAL == 0) {
                     applyingDamage = true;
                     try {
-                        deaths.mark(victim, attacker, DeathMessages.FROST_SPEAR);
+                        deaths.mark(victim, attacker, deathKey);
                         TrueDamage.of(FREEZE_DAMAGE).attacker(attacker).type(DamageType.FREEZE).apply(victim);
                     } finally {
                         applyingDamage = false;
@@ -156,8 +154,6 @@ public final class FrostEffects {
         task.cancel();
         if (victim.isValid()) victim.setFreezeTicks(0);
     }
-
-    // --------------------------------------------------------------- Cleanup
 
     /** Clears all frost state for a player (e.g. on quit). */
     public void clear(Player player) {

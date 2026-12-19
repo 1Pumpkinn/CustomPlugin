@@ -5,11 +5,9 @@ import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -23,15 +21,13 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
     private static final long STRIKE_COOLDOWN_MS = 20_000;
 
     private final ZeusLightning lightning;
-    private final DeathMessages deaths;
     private final PrimedAbility strike;
     private final DiscFlights flights = new DiscFlights();
 
     public ZeusDiscListener(WeaponContext context, ZeusDisc disc, ZeusLightning lightning) {
         super(context, disc);
         this.lightning = lightning;
-        this.deaths = context.deaths();
-        this.strike = primedAbility("zeus_strike", "Zeus Strike", BossBar.Color.YELLOW, STRIKE_COOLDOWN_MS);
+        this.strike = primedAbility("zeus_strike", "Zeus Strike", STRIKE_COOLDOWN_MS);
     }
 
     /** Offhand key (F) while holding the Zeus Disc primes the next throw. The swap itself is always cancelled. */
@@ -73,13 +69,13 @@ public final class ZeusDiscListener extends AbilityListener<ZeusDisc> {
         HeldWeapon held = HeldWeapon.take(player, hand, weapon);
         if (held == null) return;
 
-        boolean primed = strike.consume(player);
+        boolean primed = strike.disarm(player);
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, lightning, deaths, onEnd,
-                    player, held.item(), held.slot(), primed, DeathMessages.ZEUS_DISC, false, 1.0, null));
+                    player, held.item(), held.slot(), primed, weapon.key().getKey(), false, 1.0, null));
         } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, "Zeus Disc", t);
-            if (primed) strike.restore(player);
+            held.restoreAfterFailure(player, plugin, t);
+            if (primed) strike.rearm(player);
             return;
         }
         if (primed) strike.startCooldown(player);

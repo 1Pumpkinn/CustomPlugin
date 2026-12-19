@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.firewhip;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.entity.Player;
 
 public final class FireWhipListener extends AbilityListener<FireWhip> {
@@ -23,6 +22,6 @@ public final class FireWhipListener extends AbilityListener<FireWhip> {
         if (!ready(player, LASH_ID)) return; // the boss bar already shows the time left
 
         lash.crack(player);
-        startCooldown(player, LASH_ID, "Fire Whip", BossBar.Color.RED, LASH_COOLDOWN_MS);
+        startCooldown(player, LASH_ID, "Fire Whip", LASH_COOLDOWN_MS);
     }
 }

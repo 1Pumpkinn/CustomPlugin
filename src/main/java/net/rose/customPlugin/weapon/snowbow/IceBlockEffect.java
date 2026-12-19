@@ -148,8 +148,6 @@ final class IceBlockEffect {
         encased.clear();
     }
 
-    // ---------------------------------------------------------------- Internals
-
     private void ensureTask() {
         if (task != null) return;
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);

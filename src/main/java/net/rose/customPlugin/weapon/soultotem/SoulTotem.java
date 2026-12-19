@@ -43,11 +43,11 @@ public final class SoulTotem extends CustomWeapon {
     }
 
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
     }
 
-    // No finish() override: the item keeps the totem's own death protection, so when its holder would die while
+    // No finishItem() override: the item keeps the totem's own death protection, so when its holder would die while
     // holding it (main hand or offhand) it pops like a normal Totem of Undying and is used up.
 
     /** 1: copies made while it never popped had the death protection removed; give it back. */

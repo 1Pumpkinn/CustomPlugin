@@ -51,8 +51,6 @@ public final class ContractListener implements Listener {
         contracts.onQuit(event.getPlayer());
     }
 
-    // ------------------------------------------------------------------ Kills
-
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
@@ -60,8 +58,6 @@ public final class ContractListener implements Listener {
         if (killer != null && !killer.equals(victim) && killer.isOnline()) contracts.recordKill(killer);
         contracts.recordDeath(victim); // after the kill, so killing someone while dying still counts for the killer only
     }
-
-    // ------------------------------------------------------------------ Damage
 
     /** Damage dealt: only hits that land on another player count, by hand or with arrows, tridents and abilities. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -95,8 +91,6 @@ public final class ContractListener implements Listener {
         return null;
     }
 
-    // ------------------------------------------------------------------ Totems, blocks, fishing, shots
-
     /** A player's totem popped (the event is not cancelled, so it really saved them). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTotem(EntityResurrectEvent event) {
@@ -127,8 +121,6 @@ public final class ContractListener implements Listener {
         contracts.add(player, ContractType.BOW_SHOTS, 1);
     }
 
-    // ------------------------------------------------------------------ Shields
-
     /**
      * A shield is broken when an axe hits a player who is blocking and the shield goes on cooldown. The cooldown is
      * looked at a tick later, once vanilla has had its say, and only a shield that was ready before the hit counts.
@@ -147,8 +139,6 @@ public final class ContractListener implements Listener {
             }
         });
     }
-
-    // ------------------------------------------------------------------ Shop
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPurchase(WeaponPurchaseEvent event) {

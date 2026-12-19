@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.santaleggings;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.limit.WeaponLimit;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -164,7 +163,7 @@ public final class SantaLeggingsListener implements Listener {
         smokePuff(start);
         player.getWorld().playSound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0f, 0.6f);
 
-        cooldowns.start(player, DASH_ID, "Santa Dash", BossBar.Color.RED, SantaLeggings.COOLDOWN_SECONDS * 1000L);
+        cooldowns.start(player, DASH_ID, "Santa Dash", SantaLeggings.COOLDOWN_SECONDS * 1000L);
         java.util.Arrays.fill(state.pressedAt, 0);
         run(player, direction);
     }

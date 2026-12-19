@@ -10,10 +10,12 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredListener;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -29,7 +31,7 @@ import java.util.UUID;
  * animation and sound play, totems still trigger, other plugins can still cancel it, and kill credit and
  * death messages work when an attacker is supplied.
  *
- * <p>Setup (once, in onEnable, before any effect that uses it): {@code new TrueDamage(this);}
+ * <p>Setup (once, in onEnable, before any effect that uses it): {@code TrueDamage.register(this);}
  *
  * <p>Usage:
  * <pre>
@@ -44,9 +46,18 @@ public final class TrueDamage implements Listener {
     private record Pending(double amount, boolean bypassAbsorption) {
     }
 
-    /** Creates the instance and registers its listener (auto-unregistered when the plugin disables). */
-    public TrueDamage(Plugin plugin) {
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    private TrueDamage() {
+    }
+
+    /**
+     * Registers the listener that makes the damage true (auto-unregistered when the plugin disables). Safe to call more
+     * than once: a second call for a plugin that already has it does nothing, so a feature can register it defensively.
+     */
+    public static void register(Plugin plugin) {
+        for (RegisteredListener registered : HandlerList.getRegisteredListeners(plugin)) {
+            if (registered.getListener() instanceof TrueDamage) return;
+        }
+        plugin.getServer().getPluginManager().registerEvents(new TrueDamage(), plugin);
     }
 
     public static boolean apply(LivingEntity target, double amount, Entity attacker) {
@@ -156,14 +167,7 @@ public final class TrueDamage implements Listener {
         makeTrue(event, pending.amount(), pending.bypassAbsorption());
     }
 
-    /**
-     * Turns an event that is being processed into true damage that still gets soaked by absorption hearts:
-     * the base damage is whatever the event already carries, everything that would reduce it is zeroed.
-     */
-    public static void makeTrue(EntityDamageEvent event) {
-        makeTrue(event, event.getDamage(DamageModifier.BASE), false);
-    }
-
+    /** Sets the event's base damage to {@code amount} and zeroes everything that would reduce it (armor, enchants, resistance). */
     @SuppressWarnings("deprecation")
     private static void makeTrue(EntityDamageEvent event, double amount, boolean bypassAbsorption) {
         for (DamageModifier modifier : DamageModifier.values()) {

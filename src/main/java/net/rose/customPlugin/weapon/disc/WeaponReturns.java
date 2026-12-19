@@ -102,8 +102,6 @@ public final class WeaponReturns implements Listener {
         }
     }
 
-    // ------------------------------------------------------------------ Persistence
-
     private void store(Player player) {
         List<ItemStack> items = pending.remove(player.getUniqueId());
         if (items == null || items.isEmpty()) return;

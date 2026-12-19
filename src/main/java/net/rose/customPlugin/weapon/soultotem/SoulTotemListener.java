@@ -5,7 +5,6 @@ import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.inventory.EquipmentSlot;
@@ -110,7 +109,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         long until = System.currentTimeMillis() + DRAIN_DURATION_MS;
         int drained = 0;
         for (Entity entity : player.getNearbyEntities(DRAIN_RADIUS, DRAIN_RADIUS, DRAIN_RADIUS)) {
-            if (!Targets.isValidTarget(player, entity)) continue; // players, mobs and mannequins
+            if (!Targets.canTarget(player, entity)) continue; // players, mobs and mannequins
             LivingEntity victim = (LivingEntity) entity;
             AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
             if (health == null || health.getValue() < MIN_VICTIM_HEALTH) continue;
@@ -136,7 +135,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         AttributeInstance own = player.getAttribute(Attribute.MAX_HEALTH);
         if (own != null) player.setHealth(Math.min(own.getValue(), player.getHealth() + HEART * drained));
 
-        startCooldown(player, DRAIN_ID, "Soul Drain", BossBar.Color.BLUE, DRAIN_COOLDOWN_MS);
+        startCooldown(player, DRAIN_ID, "Soul Drain", DRAIN_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.PARTICLE_SOUL_ESCAPE, 1.0f, 0.8f);
         player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, player.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5, 0.05);
     }

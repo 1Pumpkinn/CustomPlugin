@@ -289,8 +289,6 @@ public final class CapturePoint implements ServerEvent, Listener {
         }
     }
 
-    // ------------------------------------------------------------------ Running
-
     private Point launch(Location spot) {
         // No yaw or pitch: a point started with "here" would carry the admin's look direction, and the prize display
         // (which is not a billboard) would be tilted by it, so its spin would wobble instead of turning on its axis.
@@ -599,8 +597,6 @@ public final class CapturePoint implements ServerEvent, Listener {
         clear(made);
     }
 
-    // ------------------------------------------------------------------ No digging, no building
-
     /** While the point is up, nothing inside its circle (at any height) can be broken: no digging down into it. */
     @EventHandler(ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
@@ -642,8 +638,6 @@ public final class CapturePoint implements ServerEvent, Listener {
     private static void warn(Player player) {
         player.sendActionBar(Component.text("You can't dig or build on the capture point", NamedTextColor.RED));
     }
-
-    // ------------------------------------------------------------------ Misc
 
     /** 300 -> "5:00". */
     private static String format(int seconds) {

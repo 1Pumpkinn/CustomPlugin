@@ -1,12 +1,10 @@
 package net.rose.customPlugin.weapon.unoreverseshield;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -67,7 +65,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
      */
     private static final boolean HEAL_LOWER_TARGETS = true;
 
-    private final DeathMessages deaths;
     private final OffhandRouter router;
     /** Attackers whose reflected damage is being dealt right now (stops two Uno shields reflecting forever). */
     private final Set<UUID> reflecting = new HashSet<>();
@@ -81,11 +78,8 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
     public UnoReverseShieldListener(WeaponContext context, UnoReverseShield weapon) {
         super(context, weapon);
-        this.deaths = context.deaths();
         this.router = context.offhand();
     }
-
-    // ------------------------------------------------------------ Ability 1
 
     /**
      * F with the shield in the MAIN hand, or F with another weapon in the main hand that could not use it (then the
@@ -108,7 +102,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
      * swap the shield between the main hand and the offhand instead (no message).
      */
     private void tap(Player player, EquipmentSlot hand) {
-        consumedOffhand(player); // the press is spent here, so a weapon in the other hand stays out of it
+        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
         Taps state = taps.computeIfAbsent(player.getUniqueId(), id -> new Taps());
         if (state.wait != null) state.wait.cancel();
         state.count++;
@@ -142,7 +136,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
     private void reverse(Player player) {
         if (!ready(player, REVERSE_ID)) return;
 
-        LivingEntity target = Aim.lookedAtOrNear(player, RANGE, RAY_SIZE, AIM_CONE_DEGREES);
+        LivingEntity target = Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, AIM_CONE_DEGREES);
         if (target == null) return; // nobody in sight: nothing spent
 
         double mine = player.getHealth();
@@ -157,7 +151,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         if (!HEAL_LOWER_TARGETS && newHealth >= target.getHealth()) return;
 
         target.setHealth(newHealth);
-        startCooldown(player, REVERSE_ID, "Uno Reverse", BossBar.Color.RED, COOLDOWN_MS);
+        startCooldown(player, REVERSE_ID, "Uno Reverse", COOLDOWN_MS);
 
         effects(player, target);
     }
@@ -199,8 +193,6 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
         tap(player, EquipmentSlot.OFF_HAND);
     }
 
-    // -------------------------------------------------------------- Passive
-
     /**
      * A hit the shield actually blocked (vanilla's blocking modifier is only set when the shield was up, facing the
      * attacker and not disabled) is partly sent back: the attacker takes half of the damage the hit would have
@@ -220,7 +212,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
         LivingEntity attacker = attackerOf(event.getDamager());
         if (attacker == null || attacker.equals(defender)) return;
-        if (!Targets.isValidTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
+        if (!Targets.canTarget(defender, attacker) || reflecting.contains(attacker.getUniqueId())) return;
 
         double hit = event.getDamage(DamageModifier.BASE);
         // What the same hit would do to the attacker wearing what they are wearing: naked they take all of it,
@@ -238,7 +230,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
         reflecting.add(attacker.getUniqueId());
         try {
-            deaths.mark(attacker, defender, weapon.key().getKey());
+            markDeath(attacker, defender);
             TrueDamage.of(reflected).attacker(defender).apply(attacker);
         } finally {
             reflecting.remove(attacker.getUniqueId());

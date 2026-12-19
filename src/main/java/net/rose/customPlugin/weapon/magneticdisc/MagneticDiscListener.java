@@ -5,13 +5,11 @@ import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.DiscHooks;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -53,7 +51,6 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     private static final double PULL_STRENGTH = 0.9;
     private static final double PULL_LIFT = 0.25;
 
-    private final DeathMessages deaths;
     private final PrimedAbility bind;
     private final DiscFlights flights = new DiscFlights();
     private final Set<BukkitTask> bindTasks = new HashSet<>();
@@ -62,8 +59,7 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
 
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
         super(context, disc);
-        this.deaths = context.deaths();
-        this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BossBar.Color.RED, BIND_COOLDOWN_MS);
+        this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BIND_COOLDOWN_MS);
     }
 
     /** F with the disc primes the next throw. */
@@ -118,14 +114,14 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         HeldWeapon held = HeldWeapon.take(player, hand, weapon);
         if (held == null) return;
 
-        boolean primed = bind.consume(player);
+        boolean primed = bind.disarm(player);
         Throw hooks = new Throw(primed);
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
                     player, held.item(), held.slot(), false, weapon.key().getKey(), false, 1.0, hooks));
         } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, "Magnetic Disc", t);
-            if (primed) bind.restore(player);
+            held.restoreAfterFailure(player, plugin, t);
+            if (primed) bind.rearm(player);
             return;
         }
         if (primed) bind.startCooldown(player);

@@ -5,7 +5,7 @@ main: net.rose.customPlugin.CustomPlugin
 paper-plugin-loader: net.rose.customPlugin.CustomPluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
-softdepend: [ WorldGuard ]
+softdepend: [ WorldGuard, TAB ]
 
 authors: [ PumpkinDev ]
 contributors:

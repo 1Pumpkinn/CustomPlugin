@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.gravestonemace;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
@@ -50,20 +49,20 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
             if (slam.isActive(player) || !ready(player, SLAM_ID)) return;
 
             slam.start(player);
-            startCooldown(player, SLAM_ID, "Grave Slam", BossBar.Color.PURPLE, SLAM_COOLDOWN_MS);
+            startCooldown(player, SLAM_ID, "Grave Slam", SLAM_COOLDOWN_MS);
             return;
         }
         if (!ready(player, GRAVESTONE_ID)) return;
 
         gravestones.throwStone(player);
-        startCooldown(player, GRAVESTONE_ID, "Gravestone", BossBar.Color.WHITE, GRAVESTONE_COOLDOWN_MS);
+        startCooldown(player, GRAVESTONE_ID, "Gravestone", GRAVESTONE_COOLDOWN_MS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMaceHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
 

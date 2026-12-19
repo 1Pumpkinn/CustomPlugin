@@ -43,14 +43,13 @@ public final class SantaHat extends CustomWeapon {
         return Set.of("thorns");
     }
 
-
     @Override
     protected Integer maxDurability() {
         return ArmorDurability.forSlot(EquipmentSlot.HEAD);
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.HEAD).assetId(ASSET_ID).build());
     }
 

@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.inventory.EquipmentSlot;
@@ -72,8 +71,6 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         super(context, weapon);
         this.moleKey = key("mole_mining");
     }
-
-    // ------------------------------------------------------------------ Passive: 1x2
 
     /** Flips 1x2 mining for the player (kept on the player). Returns the new state. */
     public boolean toggle(Player player) {
@@ -146,13 +143,11 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         return !(state instanceof TileState); // chests, spawners, signs... are left alone
     }
 
-    // ------------------------------------------------------------------ Offhand: trap
-
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, TRAP_ID)) return;
 
-        LivingEntity target = Aim.lookedAt(player, TRAP_RANGE, AIM_RAY_SIZE);
+        LivingEntity target = Aim.crosshairTarget(player, TRAP_RANGE, AIM_RAY_SIZE);
         if (target == null) {
             player.sendActionBar(Component.text("Aim at a player to trap them", NamedTextColor.RED));
             return;
@@ -161,7 +156,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
             player.sendActionBar(Component.text("No room to trap them there", NamedTextColor.RED));
             return;
         }
-        startCooldown(player, TRAP_ID, "Mole Trap", BossBar.Color.PURPLE, TRAP_COOLDOWN_MS);
+        startCooldown(player, TRAP_ID, "Mole Trap", TRAP_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ROOTED_DIRT_BREAK, 1f, 0.7f);
     }
 

@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.frostspear;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -27,7 +26,6 @@ import java.util.UUID;
 
 public final class FrostSpearListener extends AbilityListener<FrostSpear> {
 
-    // --- Dash ---
     private static final long DASH_COOLDOWN_MS = 20_000;
     private static final int DASH_TICKS = 8;
     private static final double DASH_SPEED = 1.2;           // blocks per tick, ~9 blocks total
@@ -38,7 +36,6 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private static final int TRAIL_LINGER_TICKS = 30;       // how long the stun area stays marked after the dash
     private static final int TRAIL_REFRESH_TICKS = 2;
 
-    // --- Passive ---
     private static final int PASSIVE_FREEZE_TICKS = 20;     // 1s
 
     private static final String DASH_ID = "frost_dash";
@@ -62,7 +59,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         if (frost.isApplyingDamage()) return; // the freeze's own damage pulse must not re-freeze (it can be reported as ENTITY_ATTACK)
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
 
         frost.chill((LivingEntity) event.getEntity(), PASSIVE_FREEZE_TICKS);
@@ -76,8 +73,6 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         if (frost.isApplyingDamage()) return;
         if (frost.isHarmlessFreeze(living)) event.setCancelled(true);
     }
-
-    // ------------------------------------------------------------------ Dash
 
     /** Leaves snowflakes along the whole dash path for a moment, showing where players get stunned. */
     private void markStunArea(World world, List<Location> trail) {
@@ -108,7 +103,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private void dash(Player player) {
         if (cooldowns.isOnCooldown(player, DASH_ID)) return; // boss bar already shows the time left
 
-        cooldowns.start(player, DASH_ID, "Dash", BossBar.Color.BLUE, DASH_COOLDOWN_MS);
+        cooldowns.start(player, DASH_ID, "Dash", DASH_COOLDOWN_MS);
 
         Vector direction = player.getEyeLocation().getDirection().normalize();
         World world = player.getWorld();
@@ -136,7 +131,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
 
                 BoundingBox box = player.getBoundingBox().expand(DASH_HIT_EXPAND);
                 for (Entity entity : player.getWorld().getNearbyEntities(box)) {
-                    if (!Targets.isValidTarget(player, entity)) continue;
+                    if (!Targets.canTarget(player, entity)) continue;
                     if (!hit.add(entity.getUniqueId())) continue;
 
                     LivingEntity victim = (LivingEntity) entity;

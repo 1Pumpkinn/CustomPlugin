@@ -4,11 +4,9 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -31,13 +29,11 @@ public final class HatListener extends AbilityListener<Hat> {
     private static final String RAZOR_ID = "hat_razor";
 
     private final HatEffects effects;
-    private final DeathMessages deaths;
     private final DiscFlights flights = new DiscFlights();
 
     public HatListener(WeaponContext context, Hat hat, HatEffects effects) {
         super(context, hat);
         this.effects = effects;
-        this.deaths = context.deaths();
     }
 
     /** Offhand key (F) while holding the Hat: throw the bounce hat, or the razor hat when crouching. The swap is always cancelled. */
@@ -77,9 +73,9 @@ public final class HatListener extends AbilityListener<Hat> {
         if (held == null) return;
         try {
             flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
-                    player, held.item(), held.slot(), false, DeathMessages.HAT, true, FLIGHT_SPEED_SCALE, null));
+                    player, held.item(), held.slot(), false, weapon.key().getKey(), true, FLIGHT_SPEED_SCALE, null));
         } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, "Hat", t);
+            held.restoreAfterFailure(player, plugin, t);
         }
     }
 
@@ -95,10 +91,10 @@ public final class HatListener extends AbilityListener<Hat> {
         try {
             effects.throwPad(player, taken.item(), taken.slot());
         } catch (Throwable t) {
-            taken.restoreAfterFailure(player, plugin, "Hat", t);
+            taken.restoreAfterFailure(player, plugin, t);
             return;
         }
-        cooldowns.start(player, PAD_ID, "Bounce Hat", BossBar.Color.GREEN, PAD_COOLDOWN_MS);
+        cooldowns.start(player, PAD_ID, "Bounce Hat", PAD_COOLDOWN_MS);
     }
 
     private void throwRazor(Player player) {
@@ -107,12 +103,12 @@ public final class HatListener extends AbilityListener<Hat> {
         if (taken == null) return;
         try {
             effects.throwRazor(player, taken.item(), taken.slot(), () ->
-                    cooldowns.start(player, RAZOR_ID, "Razor Hat", BossBar.Color.RED, RAZOR_MISS_COOLDOWN_MS));
+                    cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_MISS_COOLDOWN_MS));
         } catch (Throwable t) {
-            taken.restoreAfterFailure(player, plugin, "Hat", t);
+            taken.restoreAfterFailure(player, plugin, t);
             return;
         }
-        cooldowns.start(player, RAZOR_ID, "Razor Hat", BossBar.Color.RED, RAZOR_COOLDOWN_MS);
+        cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_COOLDOWN_MS);
     }
 
     /** Whoever the bounce hat launched takes no fall damage when they come back down. */

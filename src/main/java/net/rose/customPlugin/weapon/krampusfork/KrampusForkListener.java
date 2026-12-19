@@ -1,7 +1,6 @@
 package net.rose.customPlugin.weapon.krampusfork;
 
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
@@ -70,10 +69,8 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         super(context, fork);
         this.locks = locks;
         this.visual = visual;
-        this.lock = primedAbility("krampus_lock", "Krampus Lock", BossBar.Color.RED, LOCK_COOLDOWN_MS);
+        this.lock = primedAbility("krampus_lock", "Krampus Lock", LOCK_COOLDOWN_MS);
     }
-
-    // ------------------------------------------------------------------ The fork's own abilities
 
     /** F with the fork in hand arms the next hit. */
     @Override
@@ -90,7 +87,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         if (TrueDamage.isTrueDamage(victim)) return; // another ability's damage, not a stab
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
         if (AbilityZone.blocks(attacker, victim)) return;
 
         // Passive: the armor wears down faster, whether or not the lock is armed.
@@ -150,8 +147,6 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    // ------------------------------------------------------------------ What a locked item can't do
-    //
     // LOWEST, so the other weapons' handlers (which skip cancelled events) never see the use either.
 
     /** Right/left click with the locked item in hand does nothing (blocks still open and press). */
@@ -233,8 +228,6 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    // ------------------------------------------------------------------ A thrown fork's model
-
     /** Every throw of the fork is drawn with the fork model; the trident entity still flies and hits as usual. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onThrown(ProjectileLaunchEvent event) {
@@ -291,8 +284,6 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         locks.denied(player);
         return true;
     }
-
-    // ------------------------------------------------------------------ Clean-up
 
     /** A lock does not survive death or leaving. */
     @Override

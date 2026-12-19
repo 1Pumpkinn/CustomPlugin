@@ -105,7 +105,7 @@ public final class DroppedItemGlowListener implements Listener {
         ItemStack stack = item.getItemStack();
         if (!isPluginItem(stack) || killToken.isKillToken(stack)) return;
 
-        Legendaries.Weapon weapon = legendaries.identify(stack);
+        Legendaries.WeaponInfo weapon = legendaries.identify(stack);
         int rgb = weapon == null ? NamedTextColor.WHITE.value() : weapon.color().value();
         beacons.put(item, new Particle.DustOptions(Color.fromRGB(rgb), particleSize));
     }

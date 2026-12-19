@@ -52,11 +52,13 @@ public final class ShadowDaggerEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Set<ItemDisplay> flying = new HashSet<>();
 
-    public ShadowDaggerEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public ShadowDaggerEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public void throwDagger(Player owner, ItemStack weaponItem) {
@@ -137,7 +139,7 @@ public final class ShadowDaggerEffect {
         double reach = blocks == null ? AIM_RANGE : blocks.getHitPosition().distance(eye.toVector());
 
         RayTraceResult entity = world.rayTraceEntities(eye, look, reach, AIM_RAY_SIZE,
-                e -> Targets.isValidTarget(owner, e));
+                e -> Targets.canTarget(owner, e));
         // The exact point under the crosshair, not the middle of whoever is there: the dagger flies straight at it.
         if (entity != null) return entity.getHitPosition();
         if (blocks != null) return blocks.getHitPosition();
@@ -193,7 +195,7 @@ public final class ShadowDaggerEffect {
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : from.getWorld().getNearbyLivingEntities(middle, reach / 2 + 2.0)) {
-            if (!Targets.isValidTarget(owner, candidate)) continue;
+            if (!Targets.canTarget(owner, candidate)) continue;
 
             BoundingBox box = candidate.getBoundingBox().expand(HIT_MARGIN);
             double distance;
@@ -213,7 +215,7 @@ public final class ShadowDaggerEffect {
     }
 
     private void hit(Player owner, LivingEntity victim) {
-        deaths.mark(victim, owner, DeathMessages.SHADOW_DAGGER);
+        deaths.mark(victim, owner, deathKey);
         boolean damaged = TrueDamage.of(DAMAGE).attacker(owner).type(DamageType.MAGIC).apply(victim);
         if (damaged && !victim.isDead()) {
             victim.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, BLINDNESS_TICKS, 0, false, true, true));

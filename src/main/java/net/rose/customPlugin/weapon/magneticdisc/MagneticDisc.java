@@ -52,13 +52,13 @@ public final class MagneticDisc extends CustomWeapon {
     }
 
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setEnchantmentGlintOverride(false);
         meta.setMaxStackSize(1);
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE); // no jukebox use, no "C418" tooltip line
     }
 

@@ -19,7 +19,7 @@ public final class EnderHooks {
      * @return whether the swap happened (false if either side is not a valid target or is in the spawn zone)
      */
     public boolean swap(Player player, LivingEntity victim) {
-        if (!player.isOnline() || player.isDead() || !Targets.isValidTarget(player, victim)) return false;
+        if (!player.isOnline() || player.isDead() || !Targets.canTarget(player, victim)) return false;
         if (AbilityZone.contains(victim.getLocation())) return false;
 
         Location mine = player.getLocation();

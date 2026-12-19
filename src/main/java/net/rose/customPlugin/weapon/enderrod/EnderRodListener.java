@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Sound;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.LivingEntity;
@@ -30,7 +29,7 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
     public EnderRodListener(WeaponContext context, EnderRod rod, EnderHooks hooks) {
         super(context, rod);
         this.hooks = hooks;
-        this.swap = primedAbility("ender_rod", "Ender Rod", BossBar.Color.PURPLE, SWAP_COOLDOWN_MS);
+        this.swap = primedAbility("ender_rod", "Ender Rod", SWAP_COOLDOWN_MS);
     }
 
     /** F with the rod primes the next bobber. Right-click is left to vanilla: it casts a normal fishing line. */
@@ -71,12 +70,12 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
 
     /** Spends the prime for the swap; if the swap could not happen the prime is put back. */
     private boolean trySwap(Player player, LivingEntity victim) {
-        if (AbilityZone.contains(player) || !swap.consume(player)) return false;
+        if (AbilityZone.contains(player) || !swap.disarm(player)) return false;
         if (hooks.swap(player, victim)) {
             swap.startCooldown(player);
             return true;
         }
-        swap.restore(player);
+        swap.rearm(player);
         return false;
     }
 

@@ -46,7 +46,6 @@ import java.util.UUID;
  */
 public final class HatEffects {
 
-    // --- Bounce hat ---
     private static final double PAD_SPEED = 0.9;
     private static final double PAD_GRAVITY = 0.035;
     private static final int PAD_MAX_FLIGHT_TICKS = 80;
@@ -71,7 +70,6 @@ public final class HatEffects {
     /** After a bounce, the fall that ends it (however long the flight) does no damage for this long. */
     private static final int BOUNCE_NO_FALL_TICKS = 200;
 
-    // --- Razor hat ---
     private static final double RAZOR_SPEED = 1.3;
     private static final double RAZOR_GRAVITY = 0.01;
     private static final int RAZOR_MAX_FLIGHT_TICKS = 25;
@@ -132,8 +130,6 @@ public final class HatEffects {
         return until != null && Bukkit.getCurrentTick() <= until;
     }
 
-    // ------------------------------------------------------------------ Throws
-
     /**
      * @param stack    the hat item, already taken out of the owner's inventory; it is handed back when the hat ends
      * @param homeSlot the slot it was taken from
@@ -161,8 +157,6 @@ public final class HatEffects {
         new RazorJob(owner, spawnDisplay(start), stack, homeSlot, start, velocity, onMiss).begin();
     }
 
-    // ----------------------------------------------------------------- Display
-
     private ItemDisplay spawnDisplay(Location at) {
         return at.getWorld().spawn(at, ItemDisplay.class, display -> {
             display.setItemStack(hat.create());
@@ -184,8 +178,6 @@ public final class HatEffects {
         display.setTransformation(new Transformation(offset, rotation, scale, new Quaternionf()));
     }
 
-    // ------------------------------------------------------------ Returning the hat
-
     /** Back into the slot it came from if that is free, else anywhere in the inventory, else held until there is room. */
     private static void giveBack(Player owner, ItemStack item, int homeSlot) {
         WeaponReturns.give(owner, item, homeSlot);
@@ -195,8 +187,6 @@ public final class HatEffects {
     private static void drop(Location at, ItemStack item, Player owner) {
         SafeDrop.drop(at, item, owner);
     }
-
-    // -------------------------------------------------------------------- Jobs
 
     private abstract class Job extends BukkitRunnable {
         final Player owner;
@@ -437,7 +427,7 @@ public final class HatEffects {
             velocity.setY(velocity.getY() - RAZOR_GRAVITY);
             double distance = velocity.length();
             RayTraceResult hit = world.rayTrace(pos, velocity.clone().normalize(), distance,
-                    FluidCollisionMode.NEVER, true, RAZOR_RAY_SIZE, e -> Targets.isValidTarget(owner, e));
+                    FluidCollisionMode.NEVER, true, RAZOR_RAY_SIZE, e -> Targets.canTarget(owner, e));
 
             if (hit != null) {
                 if (hit.getHitEntity() instanceof LivingEntity living) {
@@ -476,7 +466,7 @@ public final class HatEffects {
             display.teleport(head);
 
             if ((stuckTicks - 1) % RAZOR_HIT_INTERVAL == 0) {
-                deaths.mark(victim, owner, DeathMessages.HAT);
+                deaths.mark(victim, owner, hat);
                 TrueDamage.of(RAZOR_DAMAGE).attacker(owner).apply(victim);
                 world.playSound(head, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
                 world.spawnParticle(Particle.CRIT, head, 8, 0.3, 0.2, 0.3, 0.2);

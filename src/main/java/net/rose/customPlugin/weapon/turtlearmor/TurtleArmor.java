@@ -146,7 +146,7 @@ public final class TurtleArmor {
         }
 
         @Override
-        protected void customize(ItemMeta meta) {
+        protected void customizeMeta(ItemMeta meta) {
             // Setting any attribute modifier replaces the base item's own, so diamond armor's are given in full.
             EquipmentSlotGroup group = switch (piece) {
                 case HELMET -> EquipmentSlotGroup.HEAD;
@@ -181,7 +181,7 @@ public final class TurtleArmor {
         }
 
         @Override
-        protected void finish(ItemStack item) {
+        protected void finishItem(ItemStack item) {
             // Enchantable like diamond armor (table level 10); anvils and /enchant take Protection IV and the rest.
             item.setData(DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(ENCHANTABILITY));
             // The helmet is the vanilla turtle shell helmet and keeps its own worn model; the rest wear the pack's.

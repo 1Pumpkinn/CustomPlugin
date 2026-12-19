@@ -90,8 +90,6 @@ public final class ContractMenu implements Listener {
         inventory.setItem(INFO_SLOT, info(daily));
     }
 
-    // ---- clicks ---------------------------------------------------------------------------------------------------
-
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof Holder holder) || holder.owner != this) return;
@@ -143,8 +141,6 @@ public final class ContractMenu implements Listener {
             }
         }
     }
-
-    // ---- items ----------------------------------------------------------------------------------------------------
 
     private ItemStack icon(ContractManager.Active active) {
         ContractType type = active.type();

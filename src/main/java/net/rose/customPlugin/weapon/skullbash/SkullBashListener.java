@@ -3,11 +3,9 @@ package net.rose.customPlugin.weapon.skullbash;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
@@ -51,7 +49,6 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private static final int TAP_WINDOW_TICKS = 6;
     private static final int TAPS_TO_SWAP = 2;
 
-    private final DeathMessages deaths;
     private final OffhandRouter router;
     private final Map<UUID, BukkitTask> dashes = new HashMap<>();
     private final Map<UUID, Taps> taps = new HashMap<>();
@@ -64,7 +61,6 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     public SkullBashListener(WeaponContext context, SkullBash weapon) {
         super(context, weapon);
-        this.deaths = context.deaths();
         this.router = context.offhand();
     }
 
@@ -106,7 +102,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
      * between the main hand and the offhand instead (no message).
      */
     private void tap(Player player, EquipmentSlot hand) {
-        consumedOffhand(player); // the press is spent here, so a weapon in the other hand stays out of it
+        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
         Taps state = taps.computeIfAbsent(player.getUniqueId(), id -> new Taps());
         if (state.wait != null) state.wait.cancel();
         state.count++;
@@ -143,7 +139,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         if (direction.lengthSquared() < 1.0E-6) return;
         direction.normalize();
 
-        startCooldown(player, DASH_ID, "Skull Bash", BossBar.Color.WHITE, DASH_COOLDOWN_MS);
+        startCooldown(player, DASH_ID, "Skull Bash", DASH_COOLDOWN_MS);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.7f, 1.4f);
         dash(player, direction);
     }
@@ -167,7 +163,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
                 player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 3, 0.3, 0.1, 0.3, 0.02);
 
                 for (Entity entity : player.getNearbyEntities(HIT_RADIUS, 1.3, HIT_RADIUS)) {
-                    if (!Targets.isValidTarget(player, entity) || !hit.add(entity.getUniqueId())) continue;
+                    if (!Targets.canTarget(player, entity) || !hit.add(entity.getUniqueId())) continue;
                     bash(player, (LivingEntity) entity, direction);
                 }
                 ticks++;
@@ -177,7 +173,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     }
 
     private void bash(Player player, LivingEntity victim, Vector direction) {
-        deaths.mark(victim, player, weapon.key().getKey());
+        markDeath(victim, player);
         TrueDamage.of(DASH_DAMAGE).attacker(player).apply(victim);
 
         if (!Targets.isGone(victim)) {

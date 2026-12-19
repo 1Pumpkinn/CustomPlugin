@@ -1,9 +1,7 @@
 package net.rose.customPlugin.weapon.energyblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -38,7 +36,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
 
-    // --- Light Beam ---
     private static final String BEAM_ID = "light_beam";
     private static final long BEAM_COOLDOWN_MS = 15_000;
     static final int BEAM_HEARTS = 2;
@@ -47,7 +44,6 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final double BEAM_WIDTH = 0.35;                 // how fat the ray is when looking for a target
     private static final double BEAM_STEP = 0.3;                   // distance between particles
 
-    // --- Passive: Zap ---
     static final int ZAP_PERCENT = 5;
     private static final double ZAP_CHANCE = ZAP_PERCENT / 100.0;
     static final int ZAP_HEARTS = 1;
@@ -57,14 +53,9 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
     private static final Particle.DustOptions BEAM_EDGE = new Particle.DustOptions(Color.fromRGB(0x5C, 0xC8, 0xFF), 1.0f);
 
-    private final DeathMessages deaths;
-
     public EnergyBladeListener(WeaponContext context, EnergyBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
     }
-
-    // ----------------------------------------------------------------- Passive
 
     /**
      * MONITOR, so only a hit that really landed can zap. Only a plain melee hit rolls: not a sweep, and not the
@@ -77,11 +68,11 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // an ability's damage, not a swing
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (ThreadLocalRandom.current().nextDouble() >= ZAP_CHANCE) return;
 
         LivingEntity victim = (LivingEntity) event.getEntity();
-        deaths.mark(victim, attacker, DeathMessages.ENERGY_BLADE);
+        markDeath(victim, attacker);
         if (TrueDamage.of(ZAP_DAMAGE).attacker(attacker).type(DamageType.MAGIC).apply(victim)) {
             zapEffect(attacker, victim);
         }
@@ -114,13 +105,11 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         world.playSound(tip, Sound.ITEM_TRIDENT_THUNDER, 0.5f, 1.9f);
     }
 
-    // -------------------------------------------------------------- Light Beam
-
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, BEAM_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, BEAM_ID, "Light Beam", BossBar.Color.BLUE, BEAM_COOLDOWN_MS);
+        startCooldown(player, BEAM_ID, "Light Beam", BEAM_COOLDOWN_MS);
         player.swingMainHand();
         fire(player);
     }
@@ -149,7 +138,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         drawBeam(world, tip(player).toVector(), end);
 
         if (target == null) return;
-        deaths.mark(target, player, DeathMessages.ENERGY_BLADE);
+        markDeath(target, player);
         boolean hurt = TrueDamage.of(BEAM_DAMAGE).attacker(player).type(DamageType.MAGIC)
                 .blockableByShield(direction).apply(target);
         Location impact = end.toLocation(world);
@@ -173,8 +162,6 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
             point.add(step);
         }
     }
-
-    // ------------------------------------------------------------------- Tip
 
     /**
      * About where the point of the blade is: just ahead of the eyes, a little to the side of the hand holding it and

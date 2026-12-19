@@ -37,7 +37,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class EruptionEffect {
 
-    // --- Gameplay ---
     private static final int WARNING_TICKS = 6;
     private static final double RADIUS = 6.0;
     // Damage falls off linearly with distance from the centre: 2 hearts in the middle, 1 heart at the edge.
@@ -47,7 +46,6 @@ public final class EruptionEffect {
     private static final double LAUNCH_VELOCITY = 1.0;
     private static final int BURN_TICKS = 80;
 
-    // --- Visuals ---
     private static final int CRACKS = 9;
     private static final int RING_POINTS = (int) Math.round(RADIUS * 11);
 
@@ -84,11 +82,13 @@ public final class EruptionEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Set<BlockDisplay> activeSlabs = new HashSet<>();
 
-    public EruptionEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public EruptionEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     /** The point on the floor below {@code from}, a hair above the surface. */
@@ -110,8 +110,6 @@ public final class EruptionEffect {
         }
         activeSlabs.clear();
     }
-
-    // ---------------------------------------------------------------- Warning phase
 
     public void cast(Player caster, Location center) {
         World world = center.getWorld();
@@ -186,8 +184,6 @@ public final class EruptionEffect {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    // ---------------------------------------------------------------- Eruption
-
     private void erupt(Player caster, Location center) {
         List<Location> tips = spawnSpikeRing(center);
         spawnFountain(center, tips);
@@ -197,7 +193,7 @@ public final class EruptionEffect {
         Location column = center.clone().add(0, COLUMN_HEIGHT / 2, 0);
         for (LivingEntity e : column.getNearbyLivingEntities(
                 RADIUS + 1.0, COLUMN_HEIGHT / 2 + 1.0, RADIUS + 1.0)) {
-            if (!Targets.isValidTarget(caster, e)) continue;
+            if (!Targets.canTarget(caster, e)) continue;
             if (!insideBlast(center, e)) continue;
 
             double dx = e.getLocation().getX() - center.getX();
@@ -205,7 +201,7 @@ public final class EruptionEffect {
             double falloff = Math.min(1.0, Math.sqrt(dx * dx + dz * dz) / RADIUS);
             double damage = CENTER_DAMAGE + (EDGE_DAMAGE - CENTER_DAMAGE) * falloff;
 
-            deaths.mark(e, caster, DeathMessages.VOLCANIC_AXE);
+            deaths.mark(e, caster, deathKey);
             TrueDamage.of(damage).attacker(caster).type(DamageType.MAGIC).apply(e);
             e.setFireTicks(BURN_TICKS);
             e.setVelocity(new Vector(0, LAUNCH_VELOCITY, 0));
@@ -221,8 +217,6 @@ public final class EruptionEffect {
         BoundingBox box = entity.getBoundingBox();
         return box.getMaxY() >= center.getY() && box.getMinY() <= center.getY() + COLUMN_HEIGHT;
     }
-
-    // ---------------------------------------------------------------- Fountain
 
     private void spawnFountain(Location center, List<Location> tips) {
         World world = center.getWorld();
@@ -354,8 +348,6 @@ public final class EruptionEffect {
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }
-
-    // ---------------------------------------------------------------- Basalt slabs
 
     /**
      * Concentric rings of leaning basalt slabs (plus a small cluster in the middle) so the whole

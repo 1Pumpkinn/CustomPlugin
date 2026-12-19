@@ -21,7 +21,7 @@ public final class Targets {
     }
 
     /** A living, non-creative/spectator player who is not the caster. */
-    public static boolean isValidPlayer(Player caster, Entity entity) {
+    public static boolean canTargetPlayer(Player caster, Entity entity) {
         if (!(entity instanceof Player player)) return false;
         if (player.equals(caster) || player.isDead()) return false;
         if (AbilityZone.blocks(caster, player)) return false; // abilities are off in the spawn zone
@@ -36,9 +36,9 @@ public final class Targets {
         return !entity.isValid() || entity.isDead();
     }
 
-    /** Like {@link #isValidPlayer}, but mobs count too (not armor stands, and not the caster's own tamed pets). */
-    public static boolean isValidTarget(Player caster, Entity entity) {
-        if (entity instanceof Player player) return isValidPlayer(caster, player);
+    /** Like {@link #canTargetPlayer}, but mobs count too (not armor stands, and not the caster's own tamed pets). */
+    public static boolean canTarget(Player caster, Entity entity) {
+        if (entity instanceof Player player) return canTargetPlayer(caster, player);
         if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand) return false;
         if (living.getScoreboardTags().contains(HELPER_TAG)) return false; // a weapon's own helper entity
         if (AbilityZone.blocks(caster, entity)) return false; // abilities are off in the spawn zone

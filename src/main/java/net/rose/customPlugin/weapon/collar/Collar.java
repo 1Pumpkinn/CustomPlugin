@@ -48,7 +48,7 @@ public final class Collar extends CustomWeapon {
 
     /** A lead would stack; the leash never does. */
     @Override
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
     }
 

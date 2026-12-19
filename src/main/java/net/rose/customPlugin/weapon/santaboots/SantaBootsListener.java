@@ -130,7 +130,7 @@ public final class SantaBootsListener implements Listener {
             Location at = it.next().location();
             for (LivingEntity entity : at.getWorld().getNearbyLivingEntities(at, HIT_RADIUS, HIT_HEIGHT, HIT_RADIUS)) {
                 if (!(entity instanceof Player) && !(entity instanceof Mannequin)) continue;
-                if (!Targets.isValidTarget(wearer, entity)) continue;
+                if (!Targets.canTarget(wearer, entity)) continue;
                 PotionEffect current = entity.getPotionEffect(PotionEffectType.BLINDNESS);
                 // Never shorten a longer Blindness that comes from somewhere else; just keep ours topped up.
                 if (current != null && current.getDuration() > blindness.getDuration()) continue;

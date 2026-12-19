@@ -3,10 +3,8 @@ package net.rose.customPlugin.weapon.tideblade;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.damage.DamageType;
@@ -24,22 +22,19 @@ import java.util.UUID;
 
 public final class TideBladeListener extends AbilityListener<TideBlade> {
 
-    // --- Drown ---
     private static final int DROWN_DURATION_TICKS = 160;     // 8s total
     private static final int AIR_DRAIN_TICKS = 60;           // air bar empties over the first 3s
     private static final int DROWN_DAMAGE_INTERVAL = 20;     // then damage once per second
     private static final double DROWN_DAMAGE = 1.5;          // 5 ticks of damage = 7.5 HP total
     private static final long DROWN_COOLDOWN_MS = 30_000;
 
-    private final DeathMessages deaths;
     private final PrimedAbility drown;
 
     private final Map<UUID, BukkitTask> drowning = new HashMap<>();
 
     public TideBladeListener(WeaponContext context, TideBlade tideBlade) {
         super(context, tideBlade);
-        this.deaths = context.deaths();
-        this.drown = primedAbility("drown", "Drown", BossBar.Color.BLUE, DROWN_COOLDOWN_MS);
+        this.drown = primedAbility("drown", "Drown", DROWN_COOLDOWN_MS);
     }
 
     /** Offhand key (F) while holding the Tide Blade: arms Drown. */
@@ -52,7 +47,7 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         LivingEntity victim = (LivingEntity) event.getEntity();
         if (!drown.isPrimed(attacker)) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
@@ -65,8 +60,6 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     protected void onPlayerQuit(Player player) {
         stopDrowning(player);
     }
-
-    // ------------------------------------------------------------------ Drown
 
     private void startDrowning(Player attacker, LivingEntity victim) {
         stopDrowning(victim);
@@ -88,7 +81,7 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
                 if (ticks >= AIR_DRAIN_TICKS && (ticks - AIR_DRAIN_TICKS) % DROWN_DAMAGE_INTERVAL == 0) {
                     // Drowning damage credited to the attacker, so kills count as theirs.
                     // The DROWN damage type already plays the drowning hurt sound itself.
-                    deaths.mark(victim, attacker, DeathMessages.TIDE_BLADE);
+                    markDeath(victim, attacker);
                     TrueDamage.of(DROWN_DAMAGE).attacker(attacker).type(DamageType.DROWN).apply(victim);
                 }
 

@@ -50,14 +50,13 @@ public final class SantaBoots extends CustomWeapon {
         return Set.of("thorns");
     }
 
-
     @Override
     protected Integer maxDurability() {
         return ArmorDurability.forSlot(EquipmentSlot.FEET);
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.FEET).assetId(ASSET_ID).build());
     }
 

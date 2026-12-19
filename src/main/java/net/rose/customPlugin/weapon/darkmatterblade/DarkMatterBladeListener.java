@@ -1,9 +1,7 @@
 package net.rose.customPlugin.weapon.darkmatterblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -55,7 +53,6 @@ import java.util.UUID;
  */
 public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBlade> {
 
-    // --- Black matter form ---
     private static final String FORM_ID = "black_matter";
     static final int FORM_SECONDS = 3;
     private static final int FORM_TICKS = FORM_SECONDS * 20;
@@ -64,7 +61,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
-    // --- Passive: dark explosion ---
     private static final double EXPLOSION_RADIUS = 6.0;
     private static final double EXPLOSION_HEARTS = 4;
     private static final double EXPLOSION_DAMAGE = EXPLOSION_HEARTS * 2.0; // true damage at the centre, 0 at the edge
@@ -75,7 +71,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     private static final Particle.DustTransition VOID_FADE =
             new Particle.DustTransition(Color.fromRGB(0, 0, 0), Color.fromRGB(110, 40, 190), 2.0f);
 
-    private final DeathMessages deaths;
     private final Map<UUID, Form> forms = new HashMap<>();
     /** Attackers whose explosion is being dealt right now, so a kill made by the blast can't chain another one. */
     private final Set<UUID> exploding = new HashSet<>();
@@ -96,10 +91,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
 
     public DarkMatterBladeListener(WeaponContext context, DarkMatterBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
     }
-
-    // ----------------------------------------------------------------- Passive
 
     /**
      * MONITOR, so it only fires for a kill that really happened (a totem that saved the victim is not a death). Only a
@@ -133,13 +125,13 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             for (LivingEntity target : world.getNearbyLivingEntities(center, EXPLOSION_RADIUS)) {
                 if (target.equals(victim) || target.equals(killer)) continue;
                 if (!(target instanceof Player || target instanceof Mannequin)) continue; // players (and test dummies)
-                if (!Targets.isValidTarget(killer, target)) continue;
+                if (!Targets.canTarget(killer, target)) continue;
                 Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
                 if (offset.length() > EXPLOSION_RADIUS) continue;
 
                 double falloff = 1.0 - offset.length() / EXPLOSION_RADIUS;
                 if (falloff <= 0) continue;
-                deaths.mark(target, killer, DeathMessages.DARK_MATTER_BLADE);
+                markDeath(target, killer);
                 if (TrueDamage.of(EXPLOSION_DAMAGE * falloff).attacker(killer).type(DamageType.MAGIC).apply(target)) {
                     Vector push = offset.clone().setY(0);
                     push = push.lengthSquared() < 1.0e-4 ? new Vector(0, 0, 0) : push.normalize().multiply(EXPLOSION_PUSH * falloff);
@@ -190,15 +182,13 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    // ------------------------------------------------------------ Black matter
-
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (forms.containsKey(player.getUniqueId())) return;
         if (!ready(player, FORM_ID)) return; // the boss bar already shows the time left
         if (player.getGameMode() == GameMode.SPECTATOR) return;
 
-        startCooldown(player, FORM_ID, "Black Matter", BossBar.Color.PURPLE, FORM_COOLDOWN_MS);
+        startCooldown(player, FORM_ID, "Black Matter", FORM_COOLDOWN_MS);
         startForm(player);
     }
 
@@ -294,8 +284,6 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             }
         }
     }
-
-    // ---------------------------------------------------------------- Clean-up
 
     @Override
     protected void onWeaponDropped(Player player) {

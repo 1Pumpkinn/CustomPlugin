@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
@@ -64,7 +63,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
 
     public TricksterBowListener(WeaponContext context, TricksterBow bow) {
         super(context, bow);
-        this.shot = primedAbility("trickster_shot", "Trickster Shot", BossBar.Color.RED, SHOT_COOLDOWN_MS);
+        this.shot = primedAbility("trickster_shot", "Trickster Shot", SHOT_COOLDOWN_MS);
         this.primedKey = key("trickster_primed_arrow");
         this.swapKey = key("trickster_swap_arrow");
     }
@@ -94,7 +93,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         if (!arrow.getPersistentDataContainer().has(primedKey, PersistentDataType.BYTE)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (!Targets.isValidTarget(shooter, victim)) return;
+        if (!Targets.canTarget(shooter, victim)) return;
 
         // One effect per arrow: unmark it so a piercing or re-hitting arrow does not curse twice.
         arrow.getPersistentDataContainer().remove(primedKey);
@@ -112,7 +111,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
         LivingEntity victim = (LivingEntity) event.getEntity();
-        if (!Targets.isValidTarget(shooter, victim)) return;
+        if (!Targets.canTarget(shooter, victim)) return;
 
         // One roll per arrow, so a piercing arrow does not get several chances.
         arrow.getPersistentDataContainer().remove(swapKey);

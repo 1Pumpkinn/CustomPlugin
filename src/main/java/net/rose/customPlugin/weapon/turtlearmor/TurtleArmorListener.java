@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.limit.WeaponLimit;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor.Piece;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
@@ -90,8 +89,6 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------- what is worn
-
     /** Worn, and not disabled by the weapon limit. */
     private boolean active(Player player, Piece piece) {
         return armor.isWearing(player, piece) && !limit.disabledSlots(player).containsKey(piece.inventorySlot());
@@ -106,8 +103,6 @@ public final class TurtleArmorListener implements Listener {
         }
         return true;
     }
-
-    // ------------------------------------------------------------------------------------- the chestplate's effects
 
     private void sweepAll() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
@@ -250,8 +245,6 @@ public final class TurtleArmorListener implements Listener {
         event.setCancelled(true);
     }
 
-    // ---------------------------------------------------------------------------------------------------- abilities
-
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSuffocate(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION) return;
@@ -272,7 +265,7 @@ public final class TurtleArmorListener implements Listener {
                 || cooldowns.isOnCooldown(player, TURTLE_ID)) {
             return;
         }
-        cooldowns.start(player, TURTLE_ID, "Turtle Shell", BossBar.Color.GREEN,
+        cooldowns.start(player, TURTLE_ID, "Turtle Shell",
                 TurtleArmor.TURTLE_COOLDOWN_SECONDS * 1000L);
         // The hit is still being applied: the effects go on once it is done.
         plugin.getServer().getScheduler().runTask(plugin, () -> {

@@ -159,8 +159,6 @@ public final class KillTokenRain implements ServerEvent, Listener {
         if (bar != null) event.getPlayer().showBossBar(bar);
     }
 
-    // ------------------------------------------------------------------ Rain
-
     private void rain() {
         World world = locations.world();
         if (world == null) return;
@@ -202,8 +200,6 @@ public final class KillTokenRain implements ServerEvent, Listener {
         }
         return null;
     }
-
-    // ------------------------------------------------------------------ Bar
 
     private void updateBar() {
         if (bar == null) return;

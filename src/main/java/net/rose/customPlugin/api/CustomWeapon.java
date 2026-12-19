@@ -17,6 +17,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -79,6 +80,7 @@ public abstract class CustomWeapon {
      * The listener that implements the abilities, or null if the weapon has none (a plain stat stick).
      * Called once, when the weapon is registered. Extend {@link AbilityListener} to skip the boilerplate.
      */
+    @Nullable
     public Listener createListener(WeaponContext context) {
         return null;
     }
@@ -138,9 +140,11 @@ public abstract class CustomWeapon {
 
     /**
      * Death messages for players killed by this weapon's abilities, one picked at random. They use the placeholders
-     * {@code <victim>}, {@code <killer>} and {@code <weapon>}. Abilities call
-     * {@code deaths.mark(victim, killer, weapon.key().getKey())} right before they deal damage. Empty (the default)
-     * means the generic "killed by X using Y" message.
+     * {@code <victim>}, {@code <killer>} and {@code <weapon>}. Right before an ability deals its killing blow, call
+     * {@link AbilityListener#markDeath(org.bukkit.entity.LivingEntity, org.bukkit.entity.Player)} (or
+     * {@code deaths.mark(victim, killer, this)}); assist kills made some other way with
+     * {@code deaths.mark(victim, killer, partyWeapon)}. Empty (the default) means the generic "killed by X using Y"
+     * message.
      */
     public List<String> deathMessages() {
         return List.of();
@@ -191,7 +195,7 @@ public abstract class CustomWeapon {
     }
 
     /** Last chance to change the item's meta (attributes, flags, unbreakable...) before it is finished. */
-    protected void customize(ItemMeta meta) {
+    protected void customizeMeta(ItemMeta meta) {
     }
 
     /**
@@ -200,11 +204,6 @@ public abstract class CustomWeapon {
      */
     protected Integer maxDurability() {
         return null;
-    }
-
-    /** What {@link #maxDurability()} is for this weapon (null if it never breaks). */
-    public final Integer durability() {
-        return maxDurability();
     }
 
     /**
@@ -226,7 +225,7 @@ public abstract class CustomWeapon {
      * Either can be 0 to leave that one alone.
      *
      * <p>{@link #create} calls this with {@link #meleeDamage()} and {@link #attackSpeed()}, so most weapons only need
-     * those two. Call it yourself from {@link #customize} for anything less usual (or on a meta you build by hand, the
+     * those two. Call it yourself from {@link #customizeMeta} for anything less usual (or on a meta you build by hand, the
      * Mimic Wand does this for its copies). Both modifiers are keyed to the weapon, so changing the numbers later
      * reaches weapons players already hold.
      */
@@ -246,11 +245,11 @@ public abstract class CustomWeapon {
     }
 
     /** Runs once the item is complete: for what the meta can't reach (data components such as the jukebox one). */
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
     }
 
     /**
-     * Version of what a new copy gets beyond its lore and attributes (the max enchants and whatever {@link #finish}
+     * Version of what a new copy gets beyond its lore and attributes (the max enchants and whatever {@link #finishItem}
      * sets). Raise it when that changes and every older copy is brought up to date once, as its owner joins or picks
      * it up (see {@link #upgrade}). 0 (the default) never upgrades.
      */
@@ -258,7 +257,7 @@ public abstract class CustomWeapon {
         return 0;
     }
 
-    /** The data components an older copy lacks (what {@link #finish} sets on new ones). */
+    /** The data components an older copy lacks (what {@link #finishItem} sets on new ones). */
     protected void upgradeComponents(ItemStack stack) {
     }
 
@@ -308,8 +307,6 @@ public abstract class CustomWeapon {
     public void onDisable() {
     }
 
-    // ------------------------------------------------------------------ Item
-
     /** A fresh copy of the weapon. */
     public final ItemStack create() {
         ItemStack item = new ItemStack(material);
@@ -321,9 +318,9 @@ public abstract class CustomWeapon {
                 .map(ability -> ability.toLore(color)).toList());
         meta.setItemModel(key); // resource pack model: customplugin:<keyName>
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-        meta.setUnbreakable(true); // every weapon never breaks (customize() can still change it)
+        meta.setUnbreakable(true); // every weapon never breaks (customizeMeta() can still change it)
         applyMelee(meta, meleeDamage(), attackSpeed()); // the weapon's own numbers, if it set any
-        customize(meta);
+        customizeMeta(meta);
         Integer durability = maxDurability();
         if (durability != null) {
             meta.setUnbreakable(false);
@@ -331,7 +328,7 @@ public abstract class CustomWeapon {
         }
         item.setItemMeta(meta);
         if (maxEnchanted()) MaxEnchants.apply(item, skippedEnchants(), enchantLevels()); // weapons always come fully enchanted
-        finish(item);
+        finishItem(item);
         return item;
     }
 
@@ -339,12 +336,10 @@ public abstract class CustomWeapon {
      * Whether the stack is this weapon. Safe to call with null or air. The type is checked first because some
      * weapons are asked about every tick for every online player, and getItemMeta() copies the meta.
      */
-    public final boolean isWeapon(ItemStack item) {
+    public final boolean isWeapon(@Nullable ItemStack item) {
         if (item == null || item.getType() != material || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
-
-    // --------------------------------------------------------------- Identity
 
     public final String id() {
         return id;

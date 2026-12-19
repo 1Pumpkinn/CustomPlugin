@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.shadowdagger;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import org.bukkit.entity.Player;
@@ -25,6 +24,6 @@ public final class ShadowDaggerListener extends AbilityListener<ShadowDagger> {
         if (!ready(player, THROW_ID)) return;
 
         effect.throwDagger(player, player.getInventory().getItemInMainHand());
-        startCooldown(player, THROW_ID, "Shadow Dagger", BossBar.Color.PURPLE, THROW_COOLDOWN_MS);
+        startCooldown(player, THROW_ID, "Shadow Dagger", THROW_COOLDOWN_MS);
     }
 }

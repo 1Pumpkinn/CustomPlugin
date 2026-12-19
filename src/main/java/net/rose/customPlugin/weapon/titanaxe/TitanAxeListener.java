@@ -1,9 +1,7 @@
 package net.rose.customPlugin.weapon.titanaxe;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
@@ -41,18 +39,15 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
     private static final int SLOW_TICKS = 60; // 3s
     private static final int SLOW_AMPLIFIER = 1; // Slowness II
 
-    private final DeathMessages deaths;
-
     public TitanAxeListener(WeaponContext context, TitanAxe axe) {
         super(context, axe);
-        this.deaths = context.deaths();
     }
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, SLAM_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, SLAM_ID, "Titan Slam", BossBar.Color.RED, SLAM_COOLDOWN_MS);
+        startCooldown(player, SLAM_ID, "Titan Slam", SLAM_COOLDOWN_MS);
         player.swingMainHand();
 
         // The weight of the swing: slows the user, whether or not anything was hit. It is given first so nothing in
@@ -66,8 +61,8 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     /** Where the axe lands: on the target being looked at, else the ground in front of the player. */
     private Location impactPoint(Player player) {
-        LivingEntity target = Aim.lookedAt(player, REACH, RAY_SIZE);
-        if (target != null && Targets.isValidTarget(player, target)) {
+        LivingEntity target = Aim.crosshairTarget(player, REACH, RAY_SIZE);
+        if (target != null && Targets.canTarget(player, target)) {
             return target.getLocation().add(0, target.getHeight() / 2, 0);
         }
 
@@ -101,8 +96,8 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         world.playSound(impact, Sound.ITEM_MACE_SMASH_GROUND, 0.6f, 1.2f);
 
         for (LivingEntity entity : impact.getNearbyLivingEntities(BLAST_RADIUS, BLAST_HEIGHT, BLAST_RADIUS)) {
-            if (!Targets.isValidTarget(caster, entity)) continue;
-            deaths.mark(entity, caster, DeathMessages.TITAN_AXE);
+            if (!Targets.canTarget(caster, entity)) continue;
+            markDeath(entity, caster);
             TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_EXPLOSION).apply(entity);
         }
     }

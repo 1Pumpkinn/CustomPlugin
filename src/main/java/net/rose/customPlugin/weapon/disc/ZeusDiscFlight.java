@@ -572,7 +572,7 @@ public final class ZeusDiscFlight {
 
         List<LivingEntity> candidates = new ArrayList<>();
         for (Entity entity : world.getNearbyEntities(sweep)) {
-            if (entity instanceof LivingEntity living && Targets.isValidTarget(owner, living)) {
+            if (entity instanceof LivingEntity living && Targets.canTarget(owner, living)) {
                 candidates.add(living);
             }
         }

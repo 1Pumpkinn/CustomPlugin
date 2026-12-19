@@ -56,7 +56,7 @@ public final class SantaLeggings extends CustomWeapon {
     }
 
     @Override
-    protected void finish(ItemStack item) {
+    protected void finishItem(ItemStack item) {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.LEGS).assetId(ASSET_ID).build());
     }
 

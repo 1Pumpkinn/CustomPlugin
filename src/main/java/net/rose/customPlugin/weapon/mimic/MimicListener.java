@@ -94,8 +94,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
     }
 
-    // ------------------------------------------------------------------ The ability
-
     /** F with the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
@@ -129,7 +127,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         held.put(player.getUniqueId(), new Held(used, cooldowns.stash(player, ids)));
         ItemStack form = weapon.makeForm(used, player, wand, System.currentTimeMillis() + FORM_MS);
         inventory.setItem(slot, form);
-        cooldowns.markActivity(player); // the F press was used, even though the form's bar is not a cooldown
+        cooldowns.recordUse(player); // the F press was used, even though the form's bar is not a cooldown
         updateFormBar(player);
 
         Location at = player.getLocation().add(0, 1.0, 0);
@@ -157,7 +155,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         RayTraceResult blocks = world.rayTraceBlocks(eye, direction, RANGE, FluidCollisionMode.NEVER, true);
         double reach = blocks == null ? RANGE : blocks.getHitPosition().distance(eye.toVector());
         RayTraceResult hit = world.rayTraceEntities(eye, direction, reach, RAY_SIZE,
-                entity -> (entity instanceof Player || entity instanceof Mannequin) && Targets.isValidTarget(player, entity));
+                entity -> (entity instanceof Player || entity instanceof Mannequin) && Targets.canTarget(player, entity));
         return hit != null && hit.getHitEntity() instanceof LivingEntity target ? target : null;
     }
 
@@ -179,8 +177,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         if (was == null) return;
         cooldowns.restore(player, was.stash());
     }
-
-    // ------------------------------------------------------------------ Turning back
 
     private void sweepAll() {
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -274,7 +270,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             hideFormBar(player);
             restoreCooldowns(player);
             if (cooldown) {
-                startCooldown(player, COOLDOWN_ID, "Mimic", BossBar.Color.PURPLE, COOLDOWN_MS);
+                startCooldown(player, COOLDOWN_ID, "Mimic", COOLDOWN_MS);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE,
                         SoundCategory.PLAYERS, 0.8f, 0.7f);
             }
@@ -290,8 +286,6 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             hideFormBar(player);
         }
     }
-
-    // ------------------------------------------------------------------ Keeping the copy with its owner
 
     /** The copy can't be dropped. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

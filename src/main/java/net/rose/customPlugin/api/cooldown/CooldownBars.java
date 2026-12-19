@@ -28,14 +28,14 @@ public final class CooldownBars {
 
     private static final long UPDATE_TICKS = 2L;
 
-    /** Every ability boss bar (cooldown and "ready") is this colour; the colour callers pass in is ignored. */
+    /** Every ability boss bar (cooldown and "ready") is this colour. */
     private static final BossBar.Color BAR_COLOR = BossBar.Color.RED;
 
     private final JavaPlugin plugin;
     private final Map<UUID, Map<String, Cooldown>> cooldowns;
     private final Map<UUID, Map<String, BossBar>> primed;
     /** Counts every cooldown started or ability primed per player, so callers can tell whether an ability fired. */
-    private final Map<UUID, Integer> activity;
+    private final Map<UUID, Integer> useCounts;
     /** Told whenever a cooldown starts or an ability is primed through this instance; null on the shared one. */
     private final BiConsumer<Player, String> onUse;
 
@@ -43,7 +43,7 @@ public final class CooldownBars {
         this.plugin = plugin;
         this.cooldowns = new HashMap<>();
         this.primed = new HashMap<>();
-        this.activity = new HashMap<>();
+        this.useCounts = new HashMap<>();
         this.onUse = null;
     }
 
@@ -52,7 +52,7 @@ public final class CooldownBars {
         this.plugin = shared.plugin;
         this.cooldowns = shared.cooldowns;
         this.primed = shared.primed;
-        this.activity = shared.activity;
+        this.useCounts = shared.useCounts;
         this.onUse = onUse;
     }
 
@@ -71,8 +71,8 @@ public final class CooldownBars {
     }
 
     /** Starts (or restarts) a cooldown and shows its boss bar. Creative players never get one. */
-    public void start(Player player, String id, String label, BossBar.Color color, long durationMs) {
-        markActivity(player);
+    public void start(Player player, String id, String label, long durationMs) {
+        recordUse(player);
         if (onUse != null) onUse.accept(player, id);
         if (bypasses(player) || durationMs <= 0) return; // nothing to wait for (and 0 would make the bar's progress NaN)
         Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
@@ -80,7 +80,7 @@ public final class CooldownBars {
         Cooldown previous = perPlayer.remove(id);
         if (previous != null) hide(player, previous);
 
-        Cooldown cooldown = new Cooldown(id, label, BAR_COLOR, durationMs, System.currentTimeMillis() + durationMs);
+        Cooldown cooldown = new Cooldown(id, label, durationMs, System.currentTimeMillis() + durationMs);
         perPlayer.put(id, cooldown);
         show(player, cooldown);
     }
@@ -89,13 +89,13 @@ public final class CooldownBars {
      * How many cooldowns were started or abilities primed for this player so far (creative players included, even
      * though they get no bar). If it is the same before and after an ability ran, the ability did nothing.
      */
-    public int activity(Player player) {
-        return activity.getOrDefault(player.getUniqueId(), 0);
+    public int useCount(Player player) {
+        return useCounts.getOrDefault(player.getUniqueId(), 0);
     }
 
     /** Counts as "an ability was used" without starting a cooldown (e.g. a key press spent on something else). */
-    public void markActivity(Player player) {
-        activity.merge(player.getUniqueId(), 1, Integer::sum);
+    public void recordUse(Player player) {
+        useCounts.merge(player.getUniqueId(), 1, Integer::sum);
     }
 
     /** Ends a running cooldown early and hides its bar, without counting as an ability use. Does nothing if it isn't running. */
@@ -169,8 +169,8 @@ public final class CooldownBars {
     }
 
     /** Shows a full "ready" boss bar for an ability that is primed and waiting to be used. */
-    public void prime(Player player, String id, String label, BossBar.Color color) {
-        markActivity(player);
+    public void prime(Player player, String id, String label) {
+        recordUse(player);
         if (onUse != null) onUse.accept(player, id);
         unprime(player, id);
         BossBar bar = BossBar.bossBar(Component.text(label + " - ready", NamedTextColor.WHITE), 1f,
@@ -200,7 +200,7 @@ public final class CooldownBars {
 
     /** Hides all of the player's bars (e.g. on quit) but keeps the cooldowns running. Primed bars are dropped. */
     public void hideAll(Player player) {
-        activity.remove(player.getUniqueId());
+        useCounts.remove(player.getUniqueId());
         UUID id = player.getUniqueId();
         Map<String, BossBar> primedBars = primed.remove(id);
         if (primedBars != null) {
@@ -268,14 +268,12 @@ public final class CooldownBars {
         }
     }
 
-    // ---------------------------------------------------------------- Internals
-
     private void show(Player player, Cooldown cooldown) {
         hide(player, cooldown);
 
         long remaining = Math.max(0, cooldown.endsAt - System.currentTimeMillis());
         cooldown.bar = BossBar.bossBar(title(cooldown, remaining), progress(cooldown, remaining),
-                cooldown.color, BossBar.Overlay.PROGRESS);
+                BAR_COLOR, BossBar.Overlay.PROGRESS);
         player.showBossBar(cooldown.bar);
 
         cooldown.task = new BukkitRunnable() {
@@ -328,16 +326,14 @@ public final class CooldownBars {
     private static final class Cooldown {
         private final String id;
         private final String label;
-        private final BossBar.Color color;
         private final long totalMs;
         private final long endsAt;
         private BossBar bar;
         private BukkitTask task;
 
-        private Cooldown(String id, String label, BossBar.Color color, long totalMs, long endsAt) {
+        private Cooldown(String id, String label, long totalMs, long endsAt) {
             this.id = id;
             this.label = label;
-            this.color = color;
             this.totalMs = totalMs;
             this.endsAt = endsAt;
         }

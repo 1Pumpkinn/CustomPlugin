@@ -98,7 +98,7 @@ public final class StingerSwarm {
         Vector look = eye.getDirection();
         double minDot = Math.cos(Math.toRadians(TARGET_CONE_DEGREES));
         return owner.getWorld().getNearbyLivingEntities(eye, TARGET_RANGE).stream()
-                .filter(e -> Targets.isValidTarget(owner, e))
+                .filter(e -> Targets.canTarget(owner, e))
                 .filter(e -> {
                     Vector to = centre(e).subtract(eye.toVector());
                     return to.lengthSquared() > 0.01 && to.normalize().dot(look) >= minDot;
@@ -170,7 +170,7 @@ public final class StingerSwarm {
             RayTraceResult block = world.rayTraceBlocks(here, direction, SPEED, FluidCollisionMode.NEVER, true);
             double reach = block == null ? SPEED : here.toVector().distance(block.getHitPosition());
             RayTraceResult entity = world.rayTraceEntities(here, direction, reach, HIT_RAY_SIZE,
-                    e -> e instanceof LivingEntity && Targets.isValidTarget(owner, e));
+                    e -> e instanceof LivingEntity && Targets.canTarget(owner, e));
             if (entity != null && entity.getHitEntity() instanceof LivingEntity victim) {
                 hit(victim, world);
                 end();
@@ -193,7 +193,7 @@ public final class StingerSwarm {
 
         private LivingEntity nearestTarget(World world) {
             return world.getNearbyLivingEntities(position.toLocation(world), REACQUIRE_RANGE).stream()
-                    .filter(e -> Targets.isValidTarget(owner, e))
+                    .filter(e -> Targets.canTarget(owner, e))
                     .min(Comparator.comparingDouble(e -> centre(e).distanceSquared(position)))
                     .orElse(null);
         }

@@ -230,8 +230,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
         starting = 0;
     }
 
-    // ------------------------------------------------------------------ Tiers
-
     /** The tiers in config.yml, in file order. */
     private List<Tier> tiers() {
         List<Tier> tiers = new ArrayList<>();
@@ -270,8 +268,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
         TextColor color = raw.startsWith("#") ? TextColor.fromHexString(raw) : NamedTextColor.NAMES.value(raw.toLowerCase(Locale.ROOT));
         return color != null ? color : NamedTextColor.GOLD;
     }
-
-    // ------------------------------------------------------------------ Falling
 
     private void launch(Location ground, Tier forced) {
         Tier tier = forced != null ? forced : pickTier();
@@ -487,8 +483,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 .append(Component.text((made.tier.hits() - made.hits) + " hits left", NamedTextColor.GRAY));
     }
 
-    // ------------------------------------------------------------------ Opening
-
     /** A right click on the crate is a hit. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEntityEvent event) {
@@ -609,8 +603,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
         return made.ground.clone().add(0, 0.5, 0);
     }
 
-    // ------------------------------------------------------------------ Loot
-
     /**
      * Everything one tier drops, listed in {@code loot}. An entry is a map with a {@code type} (tier-weapon, weapon,
      * kill-token or item) and a {@code count} (how many times it is given, default 1), plus {@code tier} (a weapon
@@ -667,8 +659,6 @@ public final class SupplyDrop implements ServerEvent, Listener {
         Object value = entry.get(key);
         return value instanceof Number number ? number.intValue() : fallback;
     }
-
-    // ------------------------------------------------------------------ Misc
 
     private String where(Location at) {
         if (!plugin.getConfig().getBoolean(PATH + "announce-coordinates", true)) return "";

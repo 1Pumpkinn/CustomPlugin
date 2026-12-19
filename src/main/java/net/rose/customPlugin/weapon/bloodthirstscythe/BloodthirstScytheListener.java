@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
@@ -36,14 +35,11 @@ import java.util.UUID;
  */
 public final class BloodthirstScytheListener extends AbilityListener<BloodthirstScythe> {
 
-    // --- Passive: stored hearts ---
     private static final double HP_PER_HIT = 0.6;           // 0.3 hearts
     private static final double MAX_STORED_HP = 8.0;        // 4 hearts
 
-    // --- Offhand: vampire sweep ---
     private static final long SWEEP_COOLDOWN_MS = 30_000;
 
-    // --- Crouch + offhand: spend the stored hearts ---
     /** The cooldown scales with what was healed: every 0.1 hearts healed is 1 second (4 hearts healed = 40s). */
     private static final long HEAL_COOLDOWN_MS_PER_TENTH_HEART = 1_000;
 
@@ -64,15 +60,13 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         this.sweep = sweep;
     }
 
-    // ------------------------------------------------------------------ Passive
-
     /** Melee hits with the scythe store health, unless the heal is on cooldown. Only real melee counts, so sweeps and ability damage don't. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // ability damage is not a melee hit
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (cooldowns.isOnCooldown(attacker, HEAL_ID)) return; // no new blood while the heal is on cooldown
 
@@ -86,8 +80,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         stored.put(attacker.getUniqueId(), after);
         refreshBar(attacker);
     }
-
-    // ------------------------------------------------------------------ Offhand
 
     /** Offhand key (F) while holding the scythe: vampire sweep, or heal when crouching. The swap itself is always cancelled. */
     @Override
@@ -103,7 +95,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         if (cooldowns.isOnCooldown(player, SWEEP_ID)) return; // boss bar already shows the time left
         if (!sweep.cast(player)) return; // nobody in the arc, so no cooldown spent
 
-        cooldowns.start(player, SWEEP_ID, "Vampire Sweep", BossBar.Color.RED, SWEEP_COOLDOWN_MS);
+        cooldowns.start(player, SWEEP_ID, "Vampire Sweep", SWEEP_COOLDOWN_MS);
     }
 
     private void consumeHearts(Player player) {
@@ -122,7 +114,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.heal(hp, EntityRegainHealthEvent.RegainReason.CUSTOM);
         long tenths = Math.round(healed / 2.0 * 10.0); // HP -> hearts -> tenths of a heart
         if (tenths > 0) {
-            cooldowns.start(player, HEAL_ID, "Blood Spend", BossBar.Color.RED, tenths * HEAL_COOLDOWN_MS_PER_TENTH_HEART);
+            cooldowns.start(player, HEAL_ID, "Blood Spend", tenths * HEAL_COOLDOWN_MS_PER_TENTH_HEART);
         }
 
         Location at = player.getLocation().add(0, 1.0, 0);
@@ -131,8 +123,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.getWorld().playSound(at, Sound.ENTITY_GENERIC_DRINK, 1f, 0.7f);
         player.getWorld().playSound(at, Sound.BLOCK_SOUL_SAND_BREAK, 0.8f, 1.4f);
     }
-
-    // ------------------------------------------------------------------ Boss bar
 
     /** Shows the stored hearts as a primed boss bar, or hides it when nothing is stored. */
     private void refreshBar(Player player) {
@@ -143,7 +133,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
             return;
         }
         if (barShown.add(id)) {
-            cooldowns.prime(player, STORE_ID, "Bloodthirst", BossBar.Color.RED);
+            cooldowns.prime(player, STORE_ID, "Bloodthirst");
         }
         cooldowns.updatePrimed(player, STORE_ID,
                 Component.text(String.format("Bloodthirst - %.1f/%.0f hearts", hp / 2.0, MAX_STORED_HP / 2.0),
@@ -167,8 +157,6 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
             hideBar(player);
         }
     }
-
-    // ------------------------------------------------------------------ Lifecycle
 
     @Override
     protected void onWeaponDropped(Player player) {

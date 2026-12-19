@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.plaguescythe;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -27,7 +26,7 @@ public final class PlagueScytheListener extends AbilityListener<PlagueScythe> {
         if (!tether.start(player)) {
             return;
         }
-        startCooldown(player, TETHER_ID, "Plague Tether", BossBar.Color.GREEN, COOLDOWN_MS);
+        startCooldown(player, TETHER_ID, "Plague Tether", COOLDOWN_MS);
         player.playSound(player.getLocation(), Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 0.7f);
     }
 

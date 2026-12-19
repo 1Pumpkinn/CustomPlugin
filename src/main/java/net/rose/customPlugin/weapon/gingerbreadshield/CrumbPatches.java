@@ -67,7 +67,7 @@ final class CrumbPatches {
 
     boolean isCrumbed(Player player) {
         for (Patch patch : patches) {
-            if (covers(patch, player) && Targets.isValidPlayer(patch.owner, player)) return true;
+            if (covers(patch, player) && Targets.canTargetPlayer(patch.owner, player)) return true;
         }
         return false;
     }
@@ -114,7 +114,7 @@ final class CrumbPatches {
             }
             for (Entity entity : world.getNearbyEntities(patch.center, patch.radius, ABOVE + 1, patch.radius)) {
                 if (!(entity instanceof LivingEntity living) || !covers(patch, living)) continue;
-                if (!Targets.isValidTarget(patch.owner, living)) continue; // players, mobs and mannequins
+                if (!Targets.canTarget(patch.owner, living)) continue; // players, mobs and mannequins
                 slow(living);
                 if (living instanceof Player player && player.isSprinting()) player.setSprinting(false);
             }

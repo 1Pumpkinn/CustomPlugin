@@ -1,7 +1,6 @@
 package net.rose.customPlugin.weapon.collar;
 
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -147,11 +146,9 @@ public final class CollarListener extends AbilityListener<Collar> {
     protected void onOffhand(Player player, boolean sneaking) {
         Leash own = byOwner.get(player.getUniqueId());
         if (own == null) return;
-        consumedOffhand(player);
+        markOffhandUsed(player);
         release(own, true);
     }
-
-    // ------------------------------------------------------------------ Right-click
 
     /** Right-click on a player or mob with the leash: collar and leash them, pet them if already leashed, or (sneaking) tug. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -193,8 +190,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         Leash own = byOwner.get(player.getUniqueId());
         if (own != null) tug(player, own);
     }
-
-    // ------------------------------------------------------------------ Leashing
 
     /**
      * /mutecollar: turns the collar's jingle off (or back on) for everyone. Only someone wearing a collar can; the
@@ -241,7 +236,7 @@ public final class CollarListener extends AbilityListener<Collar> {
     }
 
     private void leash(Player owner, LivingEntity target) {
-        if (!Targets.isValidTarget(owner, target)) return;
+        if (!Targets.canTarget(owner, target)) return;
         if (!owner.getWorld().equals(target.getWorld())) return;
 
         release(byOwner.get(owner.getUniqueId()), false); // one leash per owner...
@@ -320,8 +315,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         }
     }
 
-    // ------------------------------------------------------------------ The collar on their head
-
     /**
      * Shows the collar on the victim's head to everyone nearby, the victim included (they see it on themselves in
      * third person). It is only sent as an equipment packet: the victim's real helmet is never touched, so nothing
@@ -345,8 +338,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         }
     }
 
-    // ------------------------------------------------------------------ Tugging
-
     private void tug(Player owner, Leash leash) {
         if (!ready(owner, TUG_ID)) return; // the boss bar already shows the time left
         LivingEntity target = leash.target;
@@ -367,7 +358,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         World world = target.getWorld();
         world.playSound(target.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 1.0f, 0.7f);
         drawLine(owner, target);
-        startCooldown(owner, TUG_ID, "Leash Tug", BossBar.Color.RED, TUG_COOLDOWN_MS);
+        startCooldown(owner, TUG_ID, "Leash Tug", TUG_COOLDOWN_MS);
         debugLog("tug " + nameOf(target) + " velocity " + debugXyz(velocity.toLocation(target.getWorld())));
     }
 
@@ -397,8 +388,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         return entity.getLocation().add(0, entity.getHeight() / 2, 0);
     }
 
-    // ------------------------------------------------------------------ Keeping the leash tight
-
     private void tick() {
         boolean refresh = ++ticks % 10 == 0; // equipment packets are overwritten whenever the victim's gear is resent
         for (Leash leash : new ArrayList<>(byOwner.values())) {
@@ -406,7 +395,7 @@ public final class CollarListener extends AbilityListener<Collar> {
             LivingEntity target = leash.target;
             if (owner == null || !owner.isOnline() || owner.isDead() || Targets.isGone(target)
                     || !leash.anchor.isValid() || !owner.getWorld().equals(target.getWorld())
-                    || !Targets.isValidTarget(owner, target) || AbilityZone.contains(owner)) {
+                    || !Targets.canTarget(owner, target) || AbilityZone.contains(owner)) {
                 release(leash, true);
                 continue;
             }
@@ -558,7 +547,7 @@ public final class CollarListener extends AbilityListener<Collar> {
         }
     }
 
-    // ------------------------------------------------------------------ The helper mob can't be used to get out
+    // The helper mob can't be used to get out.
 
     /** Nobody can take the helper's lead off: clicking it does nothing (the collar's own click is handled above). */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -673,8 +662,6 @@ public final class CollarListener extends AbilityListener<Collar> {
         if (last == null || !last.getWorld().equals(now.getWorld())) return 0;
         return Math.hypot(now.getX() - last.getX(), now.getZ() - last.getZ());
     }
-
-    // ------------------------------------------------------------------ Lifecycle
 
     @Override
     protected void onWeaponDropped(Player player) {

@@ -1,9 +1,7 @@
 package net.rose.customPlugin.weapon.roseglaive;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Color;
@@ -38,7 +36,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
-    // --- Thorn Sweep ---
     private static final String SWEEP_ID = "thorn_sweep";
     private static final long SWEEP_COOLDOWN_MS = 25_000;
     private static final double DAMAGE = 6.0;                // 3 hearts, true damage
@@ -49,7 +46,6 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     private static final double VERTICAL_REACH = 1.6;        // above and below chest height
     private static final double KNOCKBACK = 0.45;
 
-    // --- Passive ---
     private static final double ROOT_CHANCE = 0.25;
     private static final int ROOT_TICKS = 40;                // 2s
 
@@ -57,16 +53,12 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     private static final Particle.DustOptions THORN_DARK = new Particle.DustOptions(Color.fromRGB(0x5A, 0x0A, 0x16), 1.0f);
     private static final BlockData THORN_BLOCK = Material.CRIMSON_ROOTS.createBlockData();
 
-    private final DeathMessages deaths;
     private final RootEffect root;
 
     public RoseGlaiveListener(WeaponContext context, RoseGlaive glaive, RootEffect root) {
         super(context, glaive);
-        this.deaths = context.deaths();
         this.root = root;
     }
-
-    // ----------------------------------------------------------------- Passive
 
     /** MONITOR, so only a hit that really landed can root. The sweep's own true damage must not roll for a root. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -76,7 +68,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         if (TrueDamage.isTrueDamage(event.getEntity())) return; // an ability's damage, not a stab
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         if (ThreadLocalRandom.current().nextDouble() >= ROOT_CHANCE) return;
 
         root.root((LivingEntity) event.getEntity(), ROOT_TICKS);
@@ -93,13 +85,11 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         root.clear(player);
     }
 
-    // ------------------------------------------------------------- Thorn Sweep
-
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, SWEEP_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, SWEEP_ID, "Thorn Sweep", BossBar.Color.RED, SWEEP_COOLDOWN_MS);
+        startCooldown(player, SWEEP_ID, "Thorn Sweep", SWEEP_COOLDOWN_MS);
         player.swingMainHand();
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 0.7f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_BREAK, 1f, 0.6f);
@@ -187,7 +177,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
         for (LivingEntity entity : origin.getNearbyLivingEntities(REACH + 1.0, VERTICAL_REACH, REACH + 1.0)) {
             if (hit.contains(entity.getUniqueId())) continue;
-            if (!Targets.isValidTarget(caster, entity)) continue;
+            if (!Targets.canTarget(caster, entity)) continue;
 
             Location middle = entity.getLocation().add(0, entity.getHeight() / 2, 0);
             Vector flat = middle.toVector().subtract(origin.toVector());
@@ -204,7 +194,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (length > 0.01 && world.rayTraceBlocks(origin, toEntity.normalize(), length, FluidCollisionMode.NEVER, true) != null) continue;
 
             hit.add(entity.getUniqueId());
-            deaths.mark(entity, caster, weapon.key().getKey());
+            markDeath(entity, caster);
             if (!TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity)) continue;
 
             Vector push = flat.lengthSquared() > 0.0001 ? flat.normalize() : forward.clone();

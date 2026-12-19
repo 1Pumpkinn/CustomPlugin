@@ -49,8 +49,6 @@ public final class FishingLoot {
         load();
     }
 
-    // ---- the table --------------------------------------------------------------------------------------------------
-
     public List<LootEntry> view() {
         return Collections.unmodifiableList(entries);
     }
@@ -126,8 +124,6 @@ public final class FishingLoot {
         return missing;
     }
 
-    // ---- rolling ----------------------------------------------------------------------------------------------------
-
     /** A random catch, or null if the table has nothing that can be caught (the vanilla catch is then left alone). */
     public ItemStack roll() {
         LootEntry picked = pick();
@@ -183,8 +179,6 @@ public final class FishingLoot {
             }
         }
     }
-
-    // ---- storage ----------------------------------------------------------------------------------------------------
 
     /** Reads fishing-loot.yml; writes the default table first if there is no file yet. */
     public void load() {
@@ -307,8 +301,6 @@ public final class FishingLoot {
             }
         }
     }
-
-    // ---- parsing ----------------------------------------------------------------------------------------------------
 
     private static String text(Object value) {
         return value == null ? null : String.valueOf(value);

@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.crimsondaggers;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
@@ -63,7 +62,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         this.bleed = bleed;
         this.flurry = flurry;
         this.blade = blade;
-        this.lacerate = primedAbility(BLEED_ID, "Lacerate", BossBar.Color.RED, BLEED_COOLDOWN_MS);
+        this.lacerate = primedAbility(BLEED_ID, "Lacerate", BLEED_COOLDOWN_MS);
     }
 
     /** F with the daggers in hand: ready the bleed. Sneaking: flurry. The swap itself is already cancelled. */
@@ -82,7 +81,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         if (!flurry.hasTarget(player)) return; // nobody in front, so no cooldown is spent
 
         flurry.start(player);
-        startCooldown(player, FLURRY_ID, "Flurry", BossBar.Color.RED, FLURRY_COOLDOWN_MS);
+        startCooldown(player, FLURRY_ID, "Flurry", FLURRY_COOLDOWN_MS);
     }
 
     /**
@@ -98,7 +97,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         if (TrueDamage.isTrueDamage(event.getEntity())) return;
         if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, event.getEntity())) return;
+        if (!Targets.canTarget(attacker, event.getEntity())) return;
         // A hit stopped by a shield doesn't cut anyone: the bleed stays ready.
         if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
                 && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0) return;

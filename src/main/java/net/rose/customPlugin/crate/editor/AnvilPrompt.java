@@ -109,8 +109,6 @@ public final class AnvilPrompt implements Listener {
         return item;
     }
 
-    // ---- events -----------------------------------------------------------------------------------------------------
-
     /** The result slot shows what the text would be, or what is wrong with it. */
     @EventHandler
     public void onPrepare(PrepareAnvilEvent event) {

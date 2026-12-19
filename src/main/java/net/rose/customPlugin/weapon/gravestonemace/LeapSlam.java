@@ -137,7 +137,7 @@ public final class LeapSlam {
                 Material.DEEPSLATE.createBlockData());
 
         for (Entity entity : world.getNearbyEntities(at, RADIUS, REACH_UP_DOWN, RADIUS)) {
-            if (!Targets.isValidTarget(owner, entity)) continue;
+            if (!Targets.canTarget(owner, entity)) continue;
             LivingEntity target = (LivingEntity) entity;
 
             deaths.mark(target, owner, deathKey);

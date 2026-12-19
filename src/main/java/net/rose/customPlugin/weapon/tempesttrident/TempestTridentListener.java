@@ -4,7 +4,6 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -41,7 +40,7 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
     public TempestTridentListener(WeaponContext context, TempestTrident trident, TempestSpinEffect spin) {
         super(context, trident);
         this.spin = spin;
-        this.throwing = primedAbility("tempest_throw", "Tempest", BossBar.Color.BLUE, THROW_COOLDOWN_MS);
+        this.throwing = primedAbility("tempest_throw", "Tempest", THROW_COOLDOWN_MS);
     }
 
     /** Offhand key (F) while holding the Tempest Trident primes the next throw. The swap itself is always cancelled. */
@@ -72,7 +71,7 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
 
         Player thrower = plugin.getServer().getPlayer(entry.thrower());
         Entity hit = event.getHitEntity();
-        if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.isValidTarget(thrower, victim)) return;
+        if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.canTarget(thrower, victim)) return;
 
         thrown.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack returned = thrown.getItemStack().clone();

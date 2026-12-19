@@ -36,7 +36,7 @@ public final class BloodthirstScythe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        return new BloodthirstScytheListener(context, this, new VampireSweepEffect(context.deaths()));
+        return new BloodthirstScytheListener(context, this, new VampireSweepEffect(context.deaths(), key().getKey()));
     }
 
     @Override

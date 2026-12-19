@@ -1,11 +1,9 @@
 package net.rose.customPlugin.weapon.copperblade;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
@@ -42,16 +40,12 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
     private static final double RADIUS = 8.0;
     private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts (as the Zeus Disc's strike)
 
-    private final DeathMessages deaths;
     private final NamespacedKey hitsKey;
 
     public CopperBladeListener(WeaponContext context, CopperBlade blade) {
         super(context, blade);
-        this.deaths = context.deaths();
         this.hitsKey = key("copper_blade_hits");
     }
-
-    // ---------------------------------------------------------------- Passive
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
@@ -63,7 +57,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         ItemStack blade = attacker.getInventory().getItemInMainHand();
         if (!weapon.isWeapon(blade)) return;
         if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.isValidTarget(attacker, victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
 
         int hits = hits(blade);
         if (hits >= Oxidation.MAX_HITS) return; // fully oxidized
@@ -80,8 +74,6 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         }
     }
 
-    // ---------------------------------------------------------------- Ability
-
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, ABILITY_ID)) return; // the boss bar already shows the time left
@@ -95,7 +87,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         // has always been a player-only discharge.
         List<LivingEntity> targets = player.getWorld().getNearbyLivingEntities(player.getLocation(), RADIUS).stream()
                 .filter(target -> target instanceof Player || target instanceof Mannequin)
-                .filter(target -> Targets.isValidTarget(player, target))
+                .filter(target -> Targets.canTarget(player, target))
                 .filter(target -> target.getLocation().distanceSquared(player.getLocation()) <= RADIUS * RADIUS)
                 .toList();
         if (targets.isEmpty()) {
@@ -107,7 +99,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         Oxidation stage = Oxidation.of(hits(blade));
         // Reset before any damage is dealt, so the blade is already clean if a strike has side effects.
         setHits(blade, 0);
-        startCooldown(player, ABILITY_ID, "Discharge", BossBar.Color.YELLOW, COOLDOWN_MS);
+        startCooldown(player, ABILITY_ID, "Discharge", COOLDOWN_MS);
 
         for (LivingEntity target : targets) strike(player, target, stage);
 
@@ -125,11 +117,9 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         }
         // The bolt is visual only (no fire); the damage is dealt here so the kill is credited to the owner.
         target.getWorld().strikeLightningEffect(target.getLocation());
-        deaths.mark(target, owner, weapon.key().getKey());
+        markDeath(target, owner);
         TrueDamage.of(LIGHTNING_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target);
     }
-
-    // ---------------------------------------------------------------- State on the item
 
     private int hits(ItemStack blade) {
         return blade.getItemMeta().getPersistentDataContainer().getOrDefault(hitsKey, PersistentDataType.INTEGER, 0);

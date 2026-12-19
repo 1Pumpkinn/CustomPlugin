@@ -95,12 +95,14 @@ public final class PetalEffect {
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
+    private final String deathKey;
     private final Map<UUID, Swarm> swarms = new HashMap<>();
     private final Set<ItemDisplay> flying = new HashSet<>();
 
-    public PetalEffect(JavaPlugin plugin, DeathMessages deaths) {
+    public PetalEffect(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
         this.deaths = deaths;
+        this.deathKey = deathKey;
     }
 
     public boolean isActive(Player owner) {
@@ -246,7 +248,7 @@ public final class PetalEffect {
         double reach = blocks == null ? AIM_RANGE : blocks.getHitPosition().distance(eye.toVector());
 
         RayTraceResult entity = world.rayTraceEntities(eye, look, reach, AIM_RAY_SIZE,
-                e -> Targets.isValidTarget(owner, e));
+                e -> Targets.canTarget(owner, e));
         if (entity != null && entity.getHitEntity() instanceof LivingEntity target) {
             return target.getLocation().toVector().add(new Vector(0, target.getHeight() * 0.55, 0));
         }
@@ -307,7 +309,7 @@ public final class PetalEffect {
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : from.getWorld().getNearbyLivingEntities(middle, reach / 2 + 2.0)) {
-            if (!Targets.isValidTarget(owner, candidate)) continue;
+            if (!Targets.canTarget(owner, candidate)) continue;
 
             BoundingBox box = candidate.getBoundingBox().expand(HIT_MARGIN);
             double distance;
@@ -327,7 +329,7 @@ public final class PetalEffect {
     }
 
     private void hit(Player owner, LivingEntity victim) {
-        deaths.mark(victim, owner, DeathMessages.PETAL_BLADE);
+        deaths.mark(victim, owner, deathKey);
         // True damage; ignores i-frames so each petal lands even right after another one.
         TrueDamage.of(PETAL_DAMAGE).attacker(owner).type(DamageType.MAGIC).apply(victim);
     }

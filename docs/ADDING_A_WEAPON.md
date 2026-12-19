@@ -13,18 +13,21 @@ the weapon) and the Zeus Disc (data components, a listener that needs shutting d
 Everything for one weapon sits in its own package, named after the weapon: `weapon/<weaponname>/` holds the item,
 its listener(s) and the effects it owns (`weapon/volcanicaxe`, `weapon/zeusdisc`, `weapon/huntersbow`, ...). A new
 weapon gets a new folder under `weapon/`. Code shared by several weapons lives in a folder of its own
-(`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; `weapon/misc` has the fishing and egap
-listeners).
+(`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; plugin-wide listeners that do not
+belong to one weapon — the fishing and egap listeners, the lore refresher — live in `listener/`).
 
 | Package                | What is in it                                                                      |
 |------------------------|------------------------------------------------------------------------------------|
 | `api`                  | The weapon framework: `CustomWeapon`, `AbilityListener`, `WeaponManager`, ...      |
 | `api/damage`           | `TrueDamage`, `ShieldBlocking`, `DeathMessages`                                    |
-| `api/target`           | `Targets`, `Aim`, `ArrowHoming`                                                    |
+| `api/target`           | `Targets`, `Aim`                                                                   |
 | `api/cooldown`         | `CooldownBars`                                                                     |
 | `api/enchant`          | `MaxEnchants`                                                                      |
-| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`                                  |
-| `weapon`               | Plugin-wide weapon systems: `/weapon`, lore refresh, dropped-item glow, `/enchant` |
+| `api/glow`             | `GlowTeams`                                                                        |
+| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
+| `weapon`               | One package per weapon (`weapon/<weaponname>/`) plus shared code (`weapon/disc`)   |
+| `command`              | `/weapon`, `/enchant`, `/customplugin reload`, ...                                  |
+| `listener`             | Plugin-wide listeners: lore refresh, dropped-item glow, fishing, egap, death       |
 | `limit`                | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
 | `combat`               | Combat tag, `/combattag`, container lock                                          |
 | `spawn`                | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
@@ -61,12 +64,12 @@ public final class MyBow extends CustomWeapon {
 | `createListener(ctx)`          | Your abilities. Return `null` if the weapon has none.                         |
 | `defaultTier()` / `defaultPrice()` / `defaultPoints()` | The weapon's defaults live here, not in the jar's `weapons.yml`. They are copied into the server's `weapons.yml` wherever it has no value (defaults: tier 2, price 32, points -1 = what the tier costs), and the server owner edits them there afterwards; their value always wins. |
 | `meleeDamage()` / `attackSpeed()` | The weapon's hit and swing speed, replacing whatever the base item had (a netherite axe is 10 damage, a sword 1.6 attacks/s). Leave both out to keep the base item's. `applyMelee(meta, damage, speed)` does the same on a meta you build yourself. |
-| `customize(ItemMeta)`          | Attributes, flags, unbreakable, etc.                                          |
-| `finish(ItemStack)`            | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
+| `customizeMeta(ItemMeta)`      | Attributes, flags, unbreakable, etc.                                          |
+| `finishItem(ItemStack)`        | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
 | `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
-| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Abilities call `deaths.mark(victim, killer, weapon.key().getKey())`. |
+| `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Call `markDeath(victim, killer)` in your listener right before the killing blow. |
 | `onDisable()`                  | End anything the weapon keeps running (displays, tasks, effects).             |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |
 
@@ -87,7 +90,7 @@ public final class MyBowListener extends AbilityListener<MyBow> {
     protected void onOffhand(Player player, boolean sneaking) {
         if (!ready(player, PULSE_ID)) return;            // the boss bar already shows the time left
         // ... do the thing ...
-        startCooldown(player, PULSE_ID, "My Pulse", BossBar.Color.GREEN, 30_000);
+        startCooldown(player, PULSE_ID, "My Pulse", 30_000);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -113,14 +116,13 @@ Reach for these before writing the same thing again:
 
 | Class              | What it does                                                                                    |
 |--------------------|-------------------------------------------------------------------------------------------------|
-| `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `consume` + `startCooldown` / `restore` when the action can fail. |
+| `PrimedAbility`    | "Press F to arm, the next hit/shot/throw spends it, then a cooldown": the armed set and the boss bar. Make one with `primedAbility(...)` in your listener's constructor and the base class cancels it on drop and death and forgets it on quit. `prime` / `spend`; `disarm` + `startCooldown` / `rearm` when the action can fail. |
 | `RightClick`       | `isUse(event)` and `yieldsToBlock(event)` for right-click handlers (chests and doors keep working). |
 | `HeldWeapon`       | Take the weapon out of a hand to throw it, and put it back if the throw fails.                  |
-| `Aim` (api/target)     | `lookedAt`, `lookedAtOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
-| `ArrowHoming` (api/target)| Steer an arrow onto a target, or assist its aim.                                              |
+| `Aim` (api/target)     | `crosshairTarget`, `crosshairTargetOrNear` and `firstTarget`: who the player or an arrow is aiming at.        |
 | `DiscFlights` (weapon/disc) | The discs in the air, one per player, for throw-and-return weapons.                         |
 | `TrueDamage` (api/damage) | Ability damage that ignores armor, enchants and resistance (`TrueDamage.apply(target, hearts * 2, attacker)`). Normal weapon hits stay normal damage. |
-| `Targets` (api/target) | `isValidTarget`, `isValidPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
+| `Targets` (api/target) | `canTarget`, `canTargetPlayer` and `isGone`: who an ability may hit, and when to stop following an entity. |
 
 Every `AbilityListener` gets its own view of the cooldowns: starting a cooldown or priming an ability through
 `cooldowns`/`startCooldown`/`primedAbility` also records the weapon as the player's last used one
@@ -163,9 +165,9 @@ the item: they are read from `weapons.yml` every time, so the weapon limit and t
 unbreakable flag, the resource pack model and the skipped enchantments are re-synced by `WeaponLoreRefresher`: when a
 player joins, picks the weapon up or opens a chest, barrel, shulker box, ender chest or hopper, and for everything
 online and loaded on `/customplugin reload`. For anything else a new copy gets (max enchants, data components set in
-`finish`), raise `upgradeVersion()` and put the missing parts in `upgradeComponents`, and old copies get it once.
+`finishItem`), raise `upgradeVersion()` and put the missing parts in `upgradeComponents`, and old copies get it once.
 Behavior that lives in a listener reads the item in hand each time, so it already applies to every copy. A data
-component (like the Axe Blade's cobweb mining rule) is set in `finish` and added to old copies with an upgrade version.
+component (like the Axe Blade's cobweb mining rule) is set in `finishItem` and added to old copies with an upgrade version.
 
 If you change a weapon's `defaultTier()`, `defaultPrice()` or `defaultPoints()`, `WeaponDefaultsSync` moves a server's
 value along with it, unless the server owner set a different value. There is nothing to change in the jar's

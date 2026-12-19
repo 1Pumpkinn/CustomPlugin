@@ -74,8 +74,6 @@ public final class SlurFilter implements Listener {
         this.plugin = plugin;
     }
 
-    // ---- events -----------------------------------------------------------------------------------------------
-
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         if (!enabled()) return;
@@ -109,8 +107,6 @@ public final class SlurFilter implements Listener {
         handling.remove(event.getPlayer().getUniqueId());
         fragments.remove(event.getPlayer().getUniqueId());
     }
-
-    // ---- detection and punishment ------------------------------------------------------------------------------
 
     /** Returns true when the message holds a slur and must be blocked (in dry-run mode it never blocks). */
     private boolean check(Player player, String text, String source) {
@@ -295,8 +291,6 @@ public final class SlurFilter implements Listener {
         return Character.toUpperCase(label.charAt(0)) + label.substring(1);
     }
 
-    // ---- evidence ---------------------------------------------------------------------------------------------
-
     private void remember(String line) {
         int keep = Math.max(1, plugin.getConfig().getInt(PATH + "evidence.chat-lines", 15));
         String stamped = "[" + new SimpleDateFormat("HH:mm:ss").format(new Date()) + "] " + line;
@@ -369,8 +363,6 @@ public final class SlurFilter implements Listener {
     private static String maskIps(String line) {
         return line.replaceAll("\\b\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?\\b", "x.x.x.x");
     }
-
-    // ---- config -----------------------------------------------------------------------------------------------
 
     private boolean enabled() {
         return plugin.getConfig().getBoolean(PATH + "enabled", true);

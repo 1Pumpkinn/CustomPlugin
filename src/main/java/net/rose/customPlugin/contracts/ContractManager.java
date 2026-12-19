@@ -218,8 +218,6 @@ public final class ContractManager {
         cache.clear();
     }
 
-    // ------------------------------------------------------------------ Settings
-
     public ZoneId zone() {
         String name = plugin.getConfig().getString("contracts.timezone", plugin.getConfig().getString("advent.timezone", "America/Toronto"));
         try {
@@ -260,8 +258,6 @@ public final class ContractManager {
     public boolean isDone(Active active) {
         return active.progress >= target(active.type);
     }
-
-    // ------------------------------------------------------------------ Per player
 
     /** Today's contracts for the player, dealt now if they have none yet today. */
     public Daily daily(Player player) {
@@ -313,8 +309,6 @@ public final class ContractManager {
         raise(player, active, target(active.type));
         return true;
     }
-
-    // ------------------------------------------------------------------ Progress
 
     /** Adds to every unfinished contract of the type the player has today. */
     public void add(Player player, ContractType type, double amount) {
@@ -399,8 +393,6 @@ public final class ContractManager {
                 + player.getStatistic(Statistic.SPRINT_ONE_CM)
                 + player.getStatistic(Statistic.CROUCH_ONE_CM);
     }
-
-    // ------------------------------------------------------------------ Rewards
 
     /** Hands over the reward of a finished contract. */
     public ClaimResult claim(Player player, int index) {
@@ -506,8 +498,6 @@ public final class ContractManager {
     public Component lastClaimed() {
         return lastClaimed;
     }
-
-    // ------------------------------------------------------------------ Saving
 
     /** Drops a player's contracts from memory (after saving them) when they leave. */
     public void onQuit(Player player) {

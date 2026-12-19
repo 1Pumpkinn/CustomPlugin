@@ -67,8 +67,6 @@ public final class TrustManager {
         return instance.untrustWaitRemaining(pa.getUniqueId(), pb.getUniqueId());
     }
 
-    // ---- state ------------------------------------------------------------------------------------------------------
-
     public boolean trusts(UUID player, UUID other) {
         Set<UUID> set = trusted.get(player);
         return set != null && set.contains(other);
@@ -134,8 +132,6 @@ public final class TrustManager {
         if (set.isEmpty()) trusted.remove(player);
         return true;
     }
-
-    // ---- storage ----------------------------------------------------------------------------------------------------
 
     private void load() {
         trusted.clear();

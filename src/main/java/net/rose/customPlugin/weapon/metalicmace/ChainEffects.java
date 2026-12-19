@@ -114,7 +114,7 @@ public final class ChainEffects {
 
     /** Stops the target jumping or using wind charges for 3 seconds. */
     public void bind(Player caster, LivingEntity target) {
-        if (!Targets.isValidTarget(caster, target)) return;
+        if (!Targets.canTarget(caster, target)) return;
         release(target);
 
         Bind bind = new Bind();

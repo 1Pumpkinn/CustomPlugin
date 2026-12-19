@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.snowbow;
 
-import net.kyori.adventure.bossbar.BossBar;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
@@ -51,7 +50,7 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
     public SnowBowListener(WeaponContext context, SnowBow bow, IceBlockEffect ice) {
         super(context, bow);
         this.ice = ice;
-        this.trap = primedAbility("snow_bow_ice", "Ice Block", BossBar.Color.BLUE, ICE_COOLDOWN_MS);
+        this.trap = primedAbility("snow_bow_ice", "Ice Block", ICE_COOLDOWN_MS);
         this.snowKey = key("snow_bow_arrow");
         this.primedKey = key("snow_bow_ice_arrow");
     }
@@ -80,7 +79,7 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
         if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!arrow.getPersistentDataContainer().has(snowKey, PersistentDataType.BYTE)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.isValidTarget(shooter, victim)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         chill(victim);
 

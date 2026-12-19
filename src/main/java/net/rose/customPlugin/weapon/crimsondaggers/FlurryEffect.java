@@ -45,7 +45,7 @@ public final class FlurryEffect {
 
     /** Whether someone is in front of the player right now; the flurry only starts (and costs a cooldown) if so. */
     public boolean hasTarget(Player player) {
-        return Aim.lookedAtOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES) != null;
+        return Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES) != null;
     }
 
     public void start(Player player) {
@@ -84,10 +84,10 @@ public final class FlurryEffect {
         player.getWorld().spawnParticle(Particle.SWEEP_ATTACK, sweepAt, 1, 0, 0, 0, 0);
         player.getWorld().playSound(eye, Sound.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.6f, 1.6f + 0.1f * (index % 3));
 
-        LivingEntity victim = Aim.lookedAtOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES);
+        LivingEntity victim = Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES);
         if (victim == null || Targets.isGone(victim)) return;
 
-        deaths.mark(victim, player, weapon.key().getKey());
+        deaths.mark(victim, player, weapon);
         if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) return;
 
         if (!victim.isDead()) {
