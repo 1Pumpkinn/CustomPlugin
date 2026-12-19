@@ -24,7 +24,12 @@ public final class WeaponRegistry {
 
     public void register(CustomWeapon weapon) {
         weapons.put(weapon.id().toLowerCase(Locale.ROOT), weapon);
-        byMaterial.computeIfAbsent(weapon.baseMaterial(), material -> new ArrayList<>()).add(weapon);
+        List<CustomWeapon> bucket = byMaterial.get(weapon.baseMaterial());
+        if (bucket == null) {
+            bucket = new ArrayList<>();
+            byMaterial.put(weapon.baseMaterial(), bucket);
+        }
+        bucket.add(weapon);
     }
 
     /** Command names in registration order. */

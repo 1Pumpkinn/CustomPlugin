@@ -144,6 +144,7 @@ import net.rose.customPlugin.weapon.santaboots.SantaBootsListener;
 import net.rose.customPlugin.weapon.santaleggings.SantaLeggings;
 import net.rose.customPlugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
+import net.rose.customPlugin.weapon.bonegrinder.Bonegrinder;
 import net.rose.customPlugin.weapon.crimsondaggers.CrimsonDaggers;
 import net.rose.customPlugin.weapon.roseglaive.RoseGlaive;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmorListener;
@@ -242,6 +243,7 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new PetalBlade(this));
         weaponManager.register(new ShadowDagger(this));
         weaponManager.register(new CrimsonDaggers(this, legendaries));
+        weaponManager.register(new Bonegrinder(this));
         weaponManager.register(new RoseGlaive(this));
         weaponManager.register(new BloodthirstScythe(this));
         weaponManager.register(new TempestTrident(this));

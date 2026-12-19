@@ -356,4 +356,9 @@ public abstract class CustomWeapon {
     public final NamespacedKey key() {
         return key;
     }
+
+    /** The vanilla item the weapon is built on. */
+    public final Material baseMaterial() {
+        return material;
+    }
 }
