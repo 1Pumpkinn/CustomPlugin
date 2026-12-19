@@ -1,4 +1,4 @@
-name: net.rose.customPlugin.CustomPlugin
+name: CustomPlugin
 version: '${version}'
 
 main: net.rose.customPlugin.CustomPlugin
