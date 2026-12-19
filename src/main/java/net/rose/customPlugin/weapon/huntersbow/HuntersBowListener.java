@@ -3,10 +3,10 @@ package net.rose.customPlugin.weapon.huntersbow;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.glow.GlowSource;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -41,6 +41,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     private static final String PULSE_ID = "hunters_pulse";
 
     private final NamespacedKey arrowKey = key("hunters_arrow");
+    private final GlowTeams glowTeams = GlowTeams.get(plugin);
 
     public HuntersBowListener(WeaponContext context, HuntersBow weapon) {
         super(context, weapon);
@@ -49,7 +50,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     /** F with the bow in hand: highlight everything nearby, and hurt what is close. The swap is already cancelled by the base class. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        pulse(player);
+        pulseHighlight(player);
     }
 
     /** Arrows shot from this bow are tagged, so the passive knows them when they land. */
@@ -70,11 +71,11 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
-        highlight(victim, HIT_HIGHLIGHT_TICKS);
+        showHunterGlow(victim, HIT_HIGHLIGHT_TICKS);
         shooter.playSound(shooter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 0.7f);
     }
 
-    private void pulse(Player player) {
+    private void pulseHighlight(Player player) {
         if (cooldowns.isOnCooldown(player, PULSE_ID)) return; // boss bar already shows the time left
 
         List<LivingEntity> nearby = player.getWorld().getNearbyLivingEntities(player.getLocation(), PULSE_RANGE).stream()
@@ -85,7 +86,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         }
 
         for (LivingEntity other : nearby) {
-            highlight(other, PULSE_HIGHLIGHT_TICKS);
+            showHunterGlow(other, PULSE_HIGHLIGHT_TICKS);
             if (other.getLocation().distanceSquared(player.getLocation()) <= CLOSE_RANGE * CLOSE_RANGE) {
                 TrueDamage.apply(other, PULSE_DAMAGE, player);
             }
@@ -97,7 +98,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     }
 
     /** Glowing in yellow: an outline everyone can see, even through walls. Never cuts a longer glow short. */
-    private void highlight(LivingEntity target, int ticks) {
-        GlowTeams.get(plugin).glow(target, NamedTextColor.YELLOW, GlowTeams.PRIORITY_HUNTER, ticks);
+    private void showHunterGlow(LivingEntity target, int ticks) {
+        glowTeams.showGlow(target, GlowSource.HUNTERS_BOW, ticks);
     }
 }

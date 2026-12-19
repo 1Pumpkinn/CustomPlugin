@@ -1,6 +1,6 @@
 package net.rose.customPlugin.weapon.santahat;
 
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customPlugin.api.glow.GlowSource;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.limit.WeaponLimit;
@@ -21,8 +21,8 @@ import java.util.UUID;
  * crouching within {@link SantaHat#RADIUS} blocks of the wearer glows red, outline and all, through walls, for as long
  * as they crouch.
  *
- * <p>Glowing is the vanilla effect; the red color comes from {@link GlowTeams}, which keeps the scoreboard teams for
- * every glowing weapon so their colors never fight. The effect is refreshed every few ticks for a short time, so it
+ * <p>Glowing is the vanilla effect; the red color is {@link GlowSource#SANTA_HAT}'s own, drawn by {@link GlowTeams},
+ * which keeps the scoreboard teams for every glowing weapon so their colors never fight (or get overridden by rank colors). The effect is refreshed every few ticks for a short time, so it
  * can never be left on someone. A longer Glowing that comes from somewhere else (the Hunter's Bow) is never cut short.
  */
 public final class SantaHatListener implements Listener {
@@ -35,32 +35,32 @@ public final class SantaHatListener implements Listener {
     private final JavaPlugin plugin;
     private final SantaHat hat;
     private final WeaponLimit limit;
-    private final GlowTeams glow;
-    private final BukkitTask scan;
+    private final GlowTeams glowTeams;
+    private final BukkitTask scanTask;
 
     public SantaHatListener(JavaPlugin plugin, SantaHat hat, WeaponLimit limit) {
         this.plugin = plugin;
         this.hat = hat;
         this.limit = limit;
-        this.glow = GlowTeams.get(plugin);
+        this.glowTeams = GlowTeams.get(plugin);
 
-        this.scan = plugin.getServer().getScheduler().runTaskTimer(plugin, this::scan, SCAN_TICKS, SCAN_TICKS);
+        this.scanTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::glowCrouchingNearWearers, SCAN_TICKS, SCAN_TICKS);
     }
 
     /** Stops the scan. The glow itself runs out on its own and the shared glow teams are removed with the plugin. */
     public void shutdown() {
-        scan.cancel();
+        scanTask.cancel();
     }
 
-    private boolean active(Player wearer) {
+    private boolean isHatActive(Player wearer) {
         return !wearer.isDead() && hat.isWorn(wearer) && !limit.disabledSlots(wearer).containsKey(HELMET_SLOT);
     }
 
-    private void scan() {
+    private void glowCrouchingNearWearers() {
         Map<UUID, LivingEntity> crouching = new HashMap<>();
         double radiusSquared = (double) SantaHat.RADIUS * SantaHat.RADIUS;
         for (Player wearer : plugin.getServer().getOnlinePlayers()) {
-            if (!active(wearer)) continue;
+            if (!isHatActive(wearer)) continue;
             for (Player other : wearer.getWorld().getNearbyPlayers(wearer.getLocation(), SantaHat.RADIUS)) {
                 if (!other.isSneaking() || !Targets.canTargetPlayer(wearer, other)) continue;
                 if (other.getLocation().distanceSquared(wearer.getLocation()) > radiusSquared) continue;
@@ -76,7 +76,7 @@ public final class SantaHatListener implements Listener {
 
         // Anyone who stopped crouching simply is not refreshed: the glow is only a few ticks long.
         for (LivingEntity entity : crouching.values()) {
-            glow.glow(entity, NamedTextColor.RED, GlowTeams.PRIORITY_SANTA, GLOW_TICKS);
+            glowTeams.showGlow(entity, GlowSource.SANTA_HAT, GLOW_TICKS);
         }
     }
 }

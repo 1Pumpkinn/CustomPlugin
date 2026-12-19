@@ -81,7 +81,7 @@ final class SiftRecall {
         Anchor anchor = anchors.get(player.getUniqueId());
         if (anchor == null) return false;
         Location target = anchor.location();
-        List<LivingEntity> pulled = marks.markedTargets(player.getUniqueId()).stream()
+        List<LivingEntity> pulled = marks.targetsMarkedBy(player.getUniqueId()).stream()
                 .filter(marked -> Targets.canTarget(player, marked))
                 .toList();
 
@@ -99,7 +99,7 @@ final class SiftRecall {
             to.setPitch(marked.getLocation().getPitch());
             teleport(marked, to);
         }
-        marks.forgetOwner(player.getUniqueId()); // the marks are spent once the ability is used
+        marks.clearMarksBy(player.getUniqueId()); // the marks are spent once the ability is used
 
         ring(target, KNOCKBACK_RADIUS);
         target.getWorld().playSound(target, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.3f);

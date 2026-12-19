@@ -84,11 +84,6 @@ public final class DeathMessages implements Listener {
         marks.put(victim.getUniqueId(), new Mark(killer.getUniqueId(), weapon, now));
     }
 
-    /** Like {@link #mark(LivingEntity, Player, String)}, with {@code weapon} supplying its own key. */
-    public void mark(LivingEntity victim, Player killer, CustomWeapon weapon) {
-        mark(victim, killer, weapon.key().getKey());
-    }
-
     @EventHandler(priority = EventPriority.HIGH)
     public void onDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();

@@ -79,14 +79,14 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
 
     @EventHandler
     public void onTargetDeath(EntityDeathEvent event) {
-        marks.forgetTarget(event.getEntity().getUniqueId());
+        marks.clearMarksOn(event.getEntity().getUniqueId());
     }
 
     /** A mob that despawned or was removed loses its mark; one that only unloaded with its chunk keeps it. */
     @EventHandler
     public void onTargetRemoved(EntityRemoveEvent event) {
         if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD || event.getCause() == EntityRemoveEvent.Cause.PLAYER_QUIT) return;
-        marks.forgetTarget(event.getEntity().getUniqueId());
+        marks.clearMarksOn(event.getEntity().getUniqueId());
     }
 
     @Override
@@ -102,12 +102,12 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     @Override
     protected void onPlayerQuit(Player player) {
         forget(player);
-        marks.forgetTarget(player.getUniqueId()); // team entries are saved by name, so never leave one behind
+        marks.clearMarksOn(player.getUniqueId()); // team entries are saved by name, so never leave one behind
     }
 
     private void forget(Player player) {
         if (recall.isAnchored(player)) endRecall(player); // dying or relogging doesn't skip the cooldown
         hits.remove(player.getUniqueId());
-        marks.forgetOwner(player.getUniqueId());
+        marks.clearMarksBy(player.getUniqueId());
     }
 }
