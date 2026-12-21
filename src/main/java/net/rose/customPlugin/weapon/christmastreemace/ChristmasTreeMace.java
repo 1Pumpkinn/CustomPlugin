@@ -37,7 +37,7 @@ public final class ChristmasTreeMace extends CustomWeapon {
         return List.of(
                 Ability.offhand("Pick a random gift, then press again to use it (" + ChristmasTreeMaceListener.COOLDOWN_MS / 1000 + "s cooldown, starts when used)"),
                 Ability.of("Movement", "Ornament chain: chains you to the block you look at and pulls you there"),
-                Ability.of("Damage", "Star: a massive star that explodes on impact, "
+                Ability.of("Damage", "North Star: a massive star that explodes on impact, "
                         + (int) (StarBlast.CENTER_DAMAGE / 2) + " hearts in the middle down to "
                         + (int) (StarBlast.EDGE_DAMAGE / 2) + " at the edge"),
                 Ability.of("Defensive", "Present: wraps you up for " + GiftWrap.DURATION_TICKS / 20
