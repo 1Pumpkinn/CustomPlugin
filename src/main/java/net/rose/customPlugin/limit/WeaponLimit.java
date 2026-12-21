@@ -49,6 +49,17 @@ public final class WeaponLimit {
 
     private static final int OFFHAND_SLOT = 40;
     private static final int STORAGE_SLOTS = 36;
+    /** The slots in the order their weapons are counted in: worn armor (36-39), the inventory (0-35), the offhand (40). */
+    private static final int[] COUNT_ORDER = countOrder();
+
+    private static int[] countOrder() {
+        int[] order = new int[OFFHAND_SLOT + 1];
+        int next = 0;
+        for (int slot = STORAGE_SLOTS; slot < OFFHAND_SLOT; slot++) order[next++] = slot;
+        for (int slot = 0; slot < STORAGE_SLOTS; slot++) order[next++] = slot;
+        order[next] = OFFHAND_SLOT;
+        return order;
+    }
 
     /** A weapon set ({@code weapon-limit.sets.<name>}): the weapons in it and how many points the whole set costs. */
     private record WeaponSet(String name, Set<String> weapons, int points) {
@@ -169,13 +180,16 @@ public final class WeaponLimit {
         boolean noDuplicates = blocksDuplicates(player);
         int maxPoints = maxPoints();
 
-        // Every weapon in slot order: hotbar, the rest of the inventory, the armor slots, then the offhand. Armor
-        // slots count like any other slot: whatever custom weapon is worn costs its points and can be disabled.
+        // Every weapon in COUNT_ORDER: the armor slots, then the hotbar and the rest of the inventory, then the offhand.
+        // Armor slots count like any other slot: whatever custom weapon is worn costs its points and can be disabled.
+        // The armor comes first so that, of two copies of a weapon, the worn one is the one that was there first: the
+        // copies are handed the pickup order in this order, and a second piece picked up while wearing the first must
+        // be the one that goes over the limit (or counts as the duplicate), not the one the player has on.
         List<WeaponSet> sets = sets();
         PlayerInventory inventory = player.getInventory();
         List<Carried> slotOrder = new ArrayList<>();
         List<Carried> switchedOff = new ArrayList<>(); // switched off by an admin: cost nothing, never active
-        for (int slot = 0; slot <= OFFHAND_SLOT; slot++) {
+        for (int slot : COUNT_ORDER) {
             ItemStack stack = inventory.getItem(slot);
             Customs.WeaponInfo weapon = customs.identifyCounted(stack); // a Mimic's copy counts as the Mimic Wand
             if (weapon == null) continue;
