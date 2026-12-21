@@ -12,17 +12,20 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /fishingarea pos1 | pos2 | radius &lt;blocks&gt; | clear | info - sets the only area where fishing works.
+ * /fishingarea pos1 | pos2 | radius &lt;blocks&gt; | show | clear | info - sets the only area where fishing works.
  * pos1 and pos2 use the block you stand in; radius makes a square area around you, from the bottom to the top of the world.
+ * show toggles particle walls that mark the area's edge (only you see them).
  */
 public final class FishingAreaCommand implements CommandExecutor, TabCompleter {
 
-    private static final List<String> ACTIONS = List.of("pos1", "pos2", "radius", "clear", "info");
+    private static final List<String> ACTIONS = List.of("pos1", "pos2", "radius", "show", "clear", "info");
 
     private final FishingArea area;
+    private final FishingAreaVisualizer visualizer;
 
-    public FishingAreaCommand(FishingArea area) {
+    public FishingAreaCommand(FishingArea area, FishingAreaVisualizer visualizer) {
         this.area = area;
+        this.visualizer = visualizer;
     }
 
     @Override
@@ -52,6 +55,17 @@ public final class FishingAreaCommand implements CommandExecutor, TabCompleter {
                 area.setCorner(1, player.getLocation());
                 send(sender, "Corner 2 set. " + area.describe(), NamedTextColor.GREEN);
             }
+            case "show" -> {
+                if (!area.isDefined()) {
+                    send(sender, "No fishing area is set yet. " + area.describe(), NamedTextColor.RED);
+                } else if (!player.getWorld().getName().equals(area.worldName())) {
+                    send(sender, "The fishing area is in " + area.worldName() + ", not this world.", NamedTextColor.RED);
+                } else if (visualizer.toggle(player)) {
+                    send(sender, "Showing the fishing area edge with particles (turns off after a minute, or run it again).", NamedTextColor.GREEN);
+                } else {
+                    send(sender, "Stopped showing the fishing area.", NamedTextColor.YELLOW);
+                }
+            }
             case "radius" -> {
                 int radius;
                 try {
@@ -66,7 +80,7 @@ public final class FishingAreaCommand implements CommandExecutor, TabCompleter {
                 area.setRadius(player.getLocation(), radius);
                 send(sender, "Fishing area set around you. " + area.describe(), NamedTextColor.GREEN);
             }
-            default -> send(sender, "Usage: /" + label + " <pos1|pos2|radius <blocks>|clear|info>", NamedTextColor.YELLOW);
+            default -> send(sender, "Usage: /" + label + " <pos1|pos2|radius <blocks>|show|clear|info>", NamedTextColor.YELLOW);
         }
         return true;
     }

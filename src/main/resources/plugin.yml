@@ -156,7 +156,7 @@ commands:
 
   fishingarea:
     description: Set the only area where fishing works (everywhere else the bobber is reeled in)
-    usage: /fishingarea <pos1|pos2|radius|clear|info>
+    usage: /fishingarea <pos1|pos2|radius|show|clear|info>
     aliases: [ fisharea ]
     permission: customplugin.fishingarea
 

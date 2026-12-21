@@ -106,6 +106,19 @@ public final class FishingArea {
                 && z >= Math.min(pos1[2], pos2[2]) && z < Math.max(pos1[2], pos2[2]) + 1;
     }
 
+    /** The name of the world the area is in, or null if no area is set. */
+    public String worldName() {
+        return isDefined() ? world : null;
+    }
+
+    /** The area's box as {minX, minY, minZ, maxX, maxY, maxZ}, where max is the far edge of the last block. Null if no area is set. */
+    public double[] bounds() {
+        if (!isDefined()) return null;
+        return new double[]{
+                Math.min(pos1[0], pos2[0]), Math.min(pos1[1], pos2[1]), Math.min(pos1[2], pos2[2]),
+                Math.max(pos1[0], pos2[0]) + 1, Math.max(pos1[1], pos2[1]) + 1, Math.max(pos1[2], pos2[2]) + 1};
+    }
+
     public String describe() {
         if (world == null || (pos1 == null && pos2 == null)) return "No fishing area is set, so fishing works everywhere.";
         String a = pos1 == null ? "not set" : pos1[0] + ", " + pos1[1] + ", " + pos1[2];
