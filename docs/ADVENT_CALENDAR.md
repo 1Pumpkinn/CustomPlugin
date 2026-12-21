@@ -20,7 +20,7 @@ door that has a reward, both for testing.
 
 ## Adding a day
 
-One line in `CustomPlugin.onEnable`, next to the others:
+One line in `AdventRewards.register` (`events/advent/AdventRewards.java`), next to the others:
 
 ```java
 advent.addReward(5, "Frost Spear", () -> weaponRegistry.create("frostspear"));

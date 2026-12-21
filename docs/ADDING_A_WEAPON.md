@@ -140,17 +140,18 @@ weapon-specific to start or stop. An effect that something other than the weapon
 
 ## 3. Register it
 
-One line in `CustomPlugin.onEnable`, next to the Hunter's Bow:
+One line in `WeaponCatalog.registerAll` (`weapon/WeaponCatalog.java`), next to the Hunter's Bow. Every weapon, with its
+tier and price, is listed there and nowhere else:
 
 ```java
-weaponManager.register(new MyBow(this));
+weapons.register(new MyBow(plugin).tier(3).price(16));
 ```
 
 A limited weapon (only named rewards like the advent calendar, a `weapon:<id>` contract or /weapon hand it out; random
 rewards and fishing never pick it) is tagged where it is registered, with `.limited()` or `.limited(false)`:
 
 ```java
-weaponManager.register(new MyBow(this).limited());
+weapons.register(new MyBow(plugin).limited());
 ```
 
 The other tags work the same way and can be chained: `.tier(n)`, `.price(n)` and `.points(n)` (the defaults written to
