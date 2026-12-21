@@ -46,12 +46,6 @@ public final class PeppermintCutlass extends CustomWeapon {
         return 3;
     }
 
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
     @Override
     public int defaultPrice() {
         return 16;

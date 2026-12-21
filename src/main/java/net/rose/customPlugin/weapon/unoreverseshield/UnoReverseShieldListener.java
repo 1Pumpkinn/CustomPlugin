@@ -93,7 +93,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
             return;
         }
         // Ability on cooldown and another weapon in the offhand: that weapon gets the key.
-        if (!ready(player, REVERSE_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
+        if (onCooldown(player, REVERSE_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
         tap(player, EquipmentSlot.HAND);
     }
 
@@ -134,7 +134,7 @@ public final class UnoReverseShieldListener extends AbilityListener<UnoReverseSh
 
     /** The ability itself: set the health of the enemy being looked at to the player's own. */
     private void reverse(Player player) {
-        if (!ready(player, REVERSE_ID)) return;
+        if (onCooldown(player, REVERSE_ID)) return;
 
         LivingEntity target = Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, AIM_CONE_DEGREES);
         if (target == null) return; // nobody in sight: nothing spent

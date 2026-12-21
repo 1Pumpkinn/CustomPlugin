@@ -42,18 +42,6 @@ public final class GingerbreadShield extends CustomWeapon {
         if (listener != null) listener.shutdown();
     }
 
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    /** Contracts and event loot can't give it out even when their config names it. */
-    @Override
-    public boolean namedRewardAllowed() {
-        return false;
-    }
-
     @Override
     public int defaultTier() {
         return 2;

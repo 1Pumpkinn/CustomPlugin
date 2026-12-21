@@ -65,7 +65,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
             return;
         }
         // Wall on cooldown and another weapon in the offhand: that weapon gets the key.
-        if (!ready(player, WALL_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
+        if (onCooldown(player, WALL_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
         tap(player, EquipmentSlot.HAND);
     }
 
@@ -116,7 +116,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
     }
 
     private void placeWall(Player player) {
-        if (!ready(player, WALL_ID)) return;
+        if (onCooldown(player, WALL_ID)) return;
         walls.place(player);
         startCooldown(player, WALL_ID, "Gingerbread Wall", WALL_COOLDOWN_MS);
     }

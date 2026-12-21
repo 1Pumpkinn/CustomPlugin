@@ -49,18 +49,6 @@ public final class SnowBow extends CustomWeapon {
         if (ice != null) ice.shutdown();
     }
 
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    /** Not even a contract or event that names it can hand it out: the advent calendar is the only source. */
-    @Override
-    public boolean namedRewardAllowed() {
-        return false;
-    }
-
     @Override
     public int defaultTier() {
         return 2;

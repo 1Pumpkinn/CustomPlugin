@@ -45,7 +45,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
             else markOffhandUsed(player); // the teleport was refused: keep the anchor
             return;
         }
-        if (!ready(player, RECALL_ID)) return;
+        if (onCooldown(player, RECALL_ID)) return;
 
         cooldowns.prime(player, RECALL_ID, RECALL_LABEL);
         recall.anchor(player,

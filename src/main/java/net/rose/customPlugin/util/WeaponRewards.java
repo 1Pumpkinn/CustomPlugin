@@ -93,7 +93,7 @@ public final class WeaponRewards {
     public ItemStack weapon(String id) {
         if (disabled.isDisabled(id)) return null; // switched off with /customweapon disable
         CustomWeapon weapon = weapons.byId(id);
-        if (weapon != null && !weapon.namedRewardAllowed()) return null;
+        if (weapon != null && !weapon.allowsNamedRewards()) return null;
         return registry.create(id);
     }
 

@@ -104,7 +104,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, DRAIN_ID)) return;
+        if (onCooldown(player, DRAIN_ID)) return;
 
         long until = System.currentTimeMillis() + DRAIN_DURATION_MS;
         int drained = 0;

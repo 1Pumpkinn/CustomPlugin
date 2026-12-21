@@ -145,7 +145,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, TRAP_ID)) return;
+        if (onCooldown(player, TRAP_ID)) return;
 
         LivingEntity target = Aim.crosshairTarget(player, TRAP_RANGE, AIM_RAY_SIZE);
         if (target == null) {

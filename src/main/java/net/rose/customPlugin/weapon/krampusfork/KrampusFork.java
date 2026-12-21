@@ -52,12 +52,6 @@ public final class KrampusFork extends CustomWeapon {
         if (visual != null) visual.removeAll();
     }
 
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
     @Override
     public int defaultTier() {
         return 3;

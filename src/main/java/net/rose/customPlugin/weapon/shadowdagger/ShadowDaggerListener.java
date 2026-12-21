@@ -21,7 +21,7 @@ public final class ShadowDaggerListener extends AbilityListener<ShadowDagger> {
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (limitDisabled(player, EquipmentSlot.HAND)) return; // the right-click it replaces had this check
-        if (!ready(player, THROW_ID)) return;
+        if (onCooldown(player, THROW_ID)) return;
 
         effect.throwDagger(player, player.getInventory().getItemInMainHand());
         startCooldown(player, THROW_ID, "Shadow Dagger", THROW_COOLDOWN_MS);

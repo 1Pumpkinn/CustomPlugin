@@ -56,6 +56,9 @@ public abstract class CustomWeapon {
     private final Material material;
     private final NamespacedKey key;
     private boolean limited;
+    private boolean soldInShop = true;
+    private boolean namedRewards = true;
+    private ShopCategory shopCategory = ShopCategory.WEAPON;
 
     /**
      * @param id          the /weapon name and the key under {@code weapons:} in config.yml, lower case, no spaces
@@ -104,16 +107,40 @@ public abstract class CustomWeapon {
     }
 
     /** Which shop sells this: the weapon shop (default) or the armor shop. Armor is never in the weapon shop. */
-    public ShopCategory shopCategory() {
-        return ShopCategory.WEAPON;
+    public final ShopCategory shopCategory() {
+        return shopCategory;
+    }
+
+    /** Sets which shop sells this, see {@link #shopCategory()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T shopCategory(ShopCategory category) {
+        this.shopCategory = category;
+        return (T) this;
+    }
+
+    /** Sells this in the armor shop instead of the weapon shop. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T armor() {
+        return shopCategory(ShopCategory.ARMOR);
     }
 
     /**
-     * Whether the shop lists this weapon. A weapon that returns false (seasonal weapons) is still given out by
+     * Whether the shop lists this weapon. A weapon the shop does not list (seasonal weapons) is still given out by
      * /weapon and, unless it is {@link #isLimited()}, can be a random reward.
      */
-    public boolean soldInShop() {
-        return true;
+    public final boolean isSoldInShop() {
+        return soldInShop;
+    }
+
+    /** Sets whether the shop lists this weapon, see {@link #isSoldInShop()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T soldInShop(boolean sold) {
+        this.soldInShop = sold;
+        return (T) this;
+    }
+
+    /** Keeps this out of the shop, see {@link #isSoldInShop()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T notInShop() {
+        return soldInShop(false);
     }
 
     /**
@@ -140,11 +167,23 @@ public abstract class CustomWeapon {
 
     /**
      * Whether a reward that names this weapon ({@code weapon:<id>} in a contract, a {@code weapon} entry in event loot)
-     * may hand it out. A weapon that returns false and is also {@link #isLimited()} and not {@link #soldInShop()} can only
-     * come from /weapon or the advent calendar.
+     * may hand it out. A weapon that does not allow it, is also {@link #isLimited()} and not {@link #isSoldInShop()} can
+     * only come from /weapon or the advent calendar.
      */
-    public boolean namedRewardAllowed() {
-        return true;
+    public final boolean allowsNamedRewards() {
+        return namedRewards;
+    }
+
+    /** Sets whether a reward that names this weapon may hand it out, see {@link #allowsNamedRewards()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T namedRewards(boolean allowed) {
+        this.namedRewards = allowed;
+        return (T) this;
+    }
+
+    /** Stops named rewards from handing this out, see {@link #allowsNamedRewards()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T noNamedRewards() {
+        return namedRewards(false);
     }
 
     /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */

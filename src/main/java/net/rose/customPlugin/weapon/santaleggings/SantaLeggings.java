@@ -6,7 +6,6 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.util.ArmorDurability;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -63,17 +62,6 @@ public final class SantaLeggings extends CustomWeapon {
     /** The leggings are on the player's legs (they may still be disabled by the weapon limit). */
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getLeggings());
-    }
-
-    @Override
-    public ShopCategory shopCategory() {
-        return ShopCategory.ARMOR;
-    }
-
-    /** Not sold in the armor shop. */
-    @Override
-    public boolean soldInShop() {
-        return false;
     }
 
     @Override

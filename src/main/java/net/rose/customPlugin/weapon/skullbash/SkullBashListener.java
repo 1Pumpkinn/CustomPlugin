@@ -76,7 +76,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
             return;
         }
         // Dash on cooldown and another weapon in the offhand: that weapon gets the key.
-        if (!ready(player, DASH_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
+        if (onCooldown(player, DASH_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
         tap(player, EquipmentSlot.HAND);
     }
 
@@ -133,7 +133,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     }
 
     private void startDash(Player player) {
-        if (!ready(player, DASH_ID) || dashes.containsKey(player.getUniqueId())) return;
+        if (onCooldown(player, DASH_ID) || dashes.containsKey(player.getUniqueId())) return;
 
         Vector direction = player.getLocation().getDirection().setY(0);
         if (direction.lengthSquared() < 1.0E-6) return;

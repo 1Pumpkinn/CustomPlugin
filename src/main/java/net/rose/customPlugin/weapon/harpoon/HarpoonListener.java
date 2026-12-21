@@ -85,7 +85,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (limitDisabled(player, EquipmentSlot.HAND)) return;
-        if (!ready(player, NET_ID)) return;
+        if (onCooldown(player, NET_ID)) return;
 
         nets.launch(player);
         startCooldown(player, NET_ID, "Net", NET_COOLDOWN_MS);
@@ -98,7 +98,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         if (!(thrown.getShooter() instanceof Player player)) return;
         if (!weapon.isWeapon(thrown.getItemStack())) return;
         visual.attach(thrown); // every Harpoon throw is drawn with the harpoon model, ability or not
-        if (AbilityZone.contains(player) || !ready(player, HARPOON_ID)) return;
+        if (AbilityZone.contains(player) || onCooldown(player, HARPOON_ID)) return;
         EquipmentSlot hand = weapon.isWeapon(player.getInventory().getItemInMainHand())
                 ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
         if (limitDisabled(player, hand)) return;

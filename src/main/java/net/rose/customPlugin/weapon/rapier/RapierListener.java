@@ -57,7 +57,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, FLURRY_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, FLURRY_ID)) return; // the boss bar already shows the time left
         if (flurries.containsKey(player.getUniqueId())) return;
 
         startCooldown(player, FLURRY_ID, "Flurry", FLURRY_COOLDOWN_MS);

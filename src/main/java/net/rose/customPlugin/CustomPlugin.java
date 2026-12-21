@@ -258,17 +258,17 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new PlagueScythe(this));
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new UnoReverseShield(this));
-        weaponManager.register(new GingerbreadShield(this).limited());
+        weaponManager.register(new GingerbreadShield(this).limited().notInShop().noNamedRewards());
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
         weaponManager.register(new AxeBlade(this));
         weaponManager.register(new FireWhip(this));
         weaponManager.register(new EnderRod(this));
-        weaponManager.register(new PeppermintCutlass(this).limited());
+        weaponManager.register(new PeppermintCutlass(this).limited().notInShop());
         weaponManager.register(new SiftSpear(this));
-        weaponManager.register(new KrampusFork(this).limited());
-        weaponManager.register(new SnowBow(this).limited());
+        weaponManager.register(new KrampusFork(this).limited().notInShop());
+        weaponManager.register(new SnowBow(this).limited().notInShop().noNamedRewards());
         weaponManager.register(new EnergyBlade(this));
         weaponManager.register(new DarkMatterBlade(this));
         weaponManager.register(new CopperBlade(this));
@@ -276,14 +276,14 @@ public final class CustomPlugin extends JavaPlugin {
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
         customs.registerStandIn(mimicWand.formKey(), mimicWand.id());
         // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
-        Collar collar = weaponManager.register(new Collar(this).limited());
+        Collar collar = weaponManager.register(new Collar(this).limited().notInShop());
         PluginCommand muteCollarCommand = getCommand("mutecollar");
         if (muteCollarCommand != null) muteCollarCommand.setExecutor(new MuteCollarCommand(collar));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
-        SantaHat santaHat = weaponManager.register(new SantaHat(this).limited());
-        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this).limited());
-        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this).limited());
+        SantaHat santaHat = weaponManager.register(new SantaHat(this).limited().notInShop().armor());
+        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this).limited().notInShop().armor());
+        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this).limited().notInShop().armor());
         // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
@@ -640,7 +640,7 @@ public final class CustomPlugin extends JavaPlugin {
     /** Whether the shop may list this id (seasonal weapons such as the Peppermint Cutlass are not sold). */
     private boolean soldInShop(String id) {
         CustomWeapon weapon = weaponManager.byId(id);
-        return weapon == null || weapon.soldInShop();
+        return weapon == null || weapon.isSoldInShop();
     }
 
     /** Which shop sells this registered id; anything unknown counts as a weapon. */

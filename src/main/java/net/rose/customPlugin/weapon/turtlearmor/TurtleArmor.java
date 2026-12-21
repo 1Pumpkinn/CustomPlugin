@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.turtlearmor;
 
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.util.ArmorDurability;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -97,7 +96,7 @@ public final class TurtleArmor {
 
     public TurtleArmor(JavaPlugin plugin) {
         for (Piece piece : Piece.values()) {
-            weapons.put(piece, new PieceWeapon(plugin, piece));
+            weapons.put(piece, new PieceWeapon(plugin, piece).armor());
         }
     }
 
@@ -189,11 +188,6 @@ public final class TurtleArmor {
                 item.setData(DataComponentTypes.EQUIPPABLE,
                         Equippable.equippable(piece.slot).assetId(ASSET_ID).build());
             }
-        }
-
-        @Override
-        public ShopCategory shopCategory() {
-            return ShopCategory.ARMOR;
         }
 
         @Override

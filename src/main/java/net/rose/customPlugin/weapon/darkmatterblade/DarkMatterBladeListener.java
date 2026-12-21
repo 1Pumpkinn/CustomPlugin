@@ -185,7 +185,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (forms.containsKey(player.getUniqueId())) return;
-        if (!ready(player, FORM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, FORM_ID)) return; // the boss bar already shows the time left
         if (player.getGameMode() == GameMode.SPECTATOR) return;
 
         startCooldown(player, FORM_ID, "Black Matter", FORM_COOLDOWN_MS);

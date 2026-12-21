@@ -88,7 +88,7 @@ public final class MyBowListener extends AbilityListener<MyBow> {
 
     @Override // F with the weapon in hand; the swap is already cancelled
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, PULSE_ID)) return;            // the boss bar already shows the time left
+        if (onCooldown(player, PULSE_ID)) return;           // the boss bar already shows the time left
         // ... do the thing ...
         startCooldown(player, PULSE_ID, "My Pulse", 30_000);
     }
@@ -107,7 +107,7 @@ The base class already handles: the offhand key, restoring cooldown boss bars on
 `onPlayerJoin(player)` runs right after the bars are restored, for anything else a weapon shows on join.
 `usesOffhand()` returns `false` if the weapon does not use F (so F is left alone).
 
-Helpers: `key(name)` (a namespaced key for tagging arrows or entities), `ready(player, id)`,
+Helpers: `key(name)` (a namespaced key for tagging arrows or entities), `onCooldown(player, id)`,
 `startCooldown(...)`. `cooldowns` (primed bars: `prime / updatePrimed / unprime`), `plugin` and `weapon` are fields.
 
 ### Helpers in the API
@@ -152,6 +152,10 @@ rewards and fishing never pick it) is tagged where it is registered, with `.limi
 ```java
 weaponManager.register(new MyBow(this).limited());
 ```
+
+The other tags work the same way and can be chained: `.notInShop()` (given out by /weapon and rewards but not listed in
+the shop), `.noNamedRewards()` (contracts and event loot cannot name it either) and `.armor()` (sold in the armor shop
+instead of the weapon shop).
 
 ## 4. Resource pack files
 
