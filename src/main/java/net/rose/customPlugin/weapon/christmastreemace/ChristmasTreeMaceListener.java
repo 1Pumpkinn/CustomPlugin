@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.AbilityListener;
+import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -13,14 +14,17 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * F with the Christmas Tree Mace unwraps a random gift: an ornament chain (movement), a massive star (damage) or a
- * present wrapped around you (defensive). One shared 120s cooldown. The movement gift needs a block to chain to, so
- * it is left out of the draw when there isn't one in sight (no cooldown is wasted on a gift that can't open).
+ * F with the Christmas Tree Mace is a two step ability. The first press only picks a random gift (an ornament chain
+ * for movement, a massive star for damage or a present wrapped around you for defence) and holds it. Nothing
+ * happens yet: the second press of F uses the gift you got, and only then does the 120s cooldown start. The movement
+ * gift needs a block to chain to, so if there isn't one in sight when you use it the gift is kept (no cooldown is
+ * wasted) and you can look at a block and press F again.
  */
 public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTreeMace> {
 
@@ -45,6 +49,9 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
     private final OrnamentChain ornament;
     private final StarBlast star;
     private final GiftWrap gift;
+    private final PrimedAbility unwrapped;
+    /** The gift each armed player rolled and has not used yet. */
+    private final Map<UUID, Gift> rolled = new HashMap<>();
 
     public ChristmasTreeMaceListener(WeaponContext context, ChristmasTreeMace mace,
                                      OrnamentChain ornament, StarBlast star, GiftWrap gift) {
@@ -52,17 +59,51 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
         this.ornament = ornament;
         this.star = star;
         this.gift = gift;
+        this.unwrapped = primedAbility(GIFT_ID, "Christmas Gift", COOLDOWN_MS);
     }
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, GIFT_ID)) return; // the boss bar already shows the time left
         if (gift.isWrapped(player)) return;
 
-        Location anchor = ornament.findAnchor(player);
-        List<Gift> options = new ArrayList<>(List.of(Gift.DAMAGE, Gift.DEFENSIVE));
-        if (anchor != null) options.add(Gift.MOVEMENT);
-        Gift picked = options.get(ThreadLocalRandom.current().nextInt(options.size()));
+        if (unwrapped.isPrimed(player)) {
+            useGift(player);
+            return;
+        }
+
+        // First press: only roll the gift, it is used with the next press
+        if (!unwrapped.prime(player)) return; // on cooldown: the boss bar already shows the time left
+        Gift picked = Gift.values()[ThreadLocalRandom.current().nextInt(Gift.values().length)];
+        rolled.put(player.getUniqueId(), picked);
+        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
+
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+        player.sendActionBar(Component.text("You got: ", NamedTextColor.GRAY)
+                .append(Component.text(picked.label, picked.color))
+                .append(Component.text(" - press F again to use it", NamedTextColor.GRAY)));
+    }
+
+    /** Second press: the rolled gift is opened and the cooldown starts. */
+    private void useGift(Player player) {
+        Gift picked = rolled.get(player.getUniqueId());
+        if (picked == null) { // armed without a gift (should not happen): start over
+            unwrapped.cancel(player);
+            return;
+        }
+
+        Location anchor = null;
+        if (picked == Gift.MOVEMENT) {
+            anchor = ornament.findAnchor(player);
+            if (anchor == null) { // nothing to chain to: keep the gift, no cooldown
+                markOffhandUsed(player);
+                player.sendActionBar(Component.text("Look at a block to use ", NamedTextColor.RED)
+                        .append(Component.text(picked.label, picked.color)));
+                return;
+            }
+        }
+
+        rolled.remove(player.getUniqueId());
+        unwrapped.spend(player); // starts the 120s cooldown
 
         switch (picked) {
             case MOVEMENT -> ornament.start(player, anchor);
@@ -70,8 +111,7 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
             case DEFENSIVE -> gift.wrap(player);
         }
 
-        startCooldown(player, GIFT_ID, "Christmas Gift", COOLDOWN_MS);
-        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.6f);
         player.sendActionBar(Component.text("You unwrapped: ", NamedTextColor.GRAY)
                 .append(Component.text(picked.label, picked.color)));
     }
@@ -90,13 +130,20 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
     }
 
     @Override
+    protected void onWeaponDropped(Player player) {
+        rolled.remove(player.getUniqueId()); // the primed bar is already cancelled by the base class
+    }
+
+    @Override
     protected void onPlayerDeath(Player player) {
+        rolled.remove(player.getUniqueId());
         gift.unwrap(player, false);
         ornament.cancel(player);
     }
 
     @Override
     protected void onPlayerQuit(Player player) {
+        rolled.remove(player.getUniqueId());
         gift.unwrap(player, false);
         ornament.cancel(player);
     }

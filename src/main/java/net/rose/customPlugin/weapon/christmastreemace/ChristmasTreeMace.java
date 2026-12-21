@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The day 25 advent calendar reward. Its offhand ability unwraps a random gift (movement, damage or defensive), 120s
- * cooldown: see {@link ChristmasTreeMaceListener}.
+ * The day 25 advent calendar reward. Its offhand ability picks a random gift (movement, damage or defensive); pressing it again
+ * uses the gift and starts the 120s cooldown: see {@link ChristmasTreeMaceListener}.
  */
 public final class ChristmasTreeMace extends CustomWeapon {
 
@@ -35,7 +35,7 @@ public final class ChristmasTreeMace extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Unwrap a random gift (" + ChristmasTreeMaceListener.COOLDOWN_MS / 1000 + "s cooldown)"),
+                Ability.offhand("Pick a random gift, then press again to use it (" + ChristmasTreeMaceListener.COOLDOWN_MS / 1000 + "s cooldown, starts when used)"),
                 Ability.of("Movement", "Ornament chain: chains you to the block you look at and pulls you there"),
                 Ability.of("Damage", "Star: a massive star that explodes on impact, "
                         + (int) (StarBlast.CENTER_DAMAGE / 2) + " hearts in the middle down to "
