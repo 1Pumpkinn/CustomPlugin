@@ -19,6 +19,9 @@ import net.rose.customPlugin.crate.editor.AnvilPrompt;
 import net.rose.customPlugin.crate.editor.ChatPrompt;
 import net.rose.customPlugin.crate.editor.CrateEditor;
 import net.rose.customPlugin.fishing.FishLootableCommand;
+import net.rose.customPlugin.fishing.FishingArea;
+import net.rose.customPlugin.fishing.FishingAreaCommand;
+import net.rose.customPlugin.fishing.FishingAreaListener;
 import net.rose.customPlugin.fishing.FishingLoot;
 import net.rose.customPlugin.contracts.ContractCommand;
 import net.rose.customPlugin.contracts.ContractListener;
@@ -600,6 +603,16 @@ public final class CustomPlugin extends JavaPlugin {
             CrateCommand crateExecutor = new CrateCommand(crateManager, crateOpener, crateEditor);
             crateCommand.setExecutor(crateExecutor);
             crateCommand.setTabCompleter(crateExecutor);
+        }
+
+        // Fishing area: fishing only works inside the area set with /fishingarea (fishing-area.yml).
+        FishingArea fishingArea = new FishingArea(this);
+        getServer().getPluginManager().registerEvents(new FishingAreaListener(this, fishingArea), this);
+        PluginCommand fishingAreaCommand = getCommand("fishingarea");
+        if (fishingAreaCommand != null) {
+            FishingAreaCommand fishingAreaExecutor = new FishingAreaCommand(fishingArea);
+            fishingAreaCommand.setExecutor(fishingAreaExecutor);
+            fishingAreaCommand.setTabCompleter(fishingAreaExecutor);
         }
 
         PluginCommand fishLootableCommand = getCommand("fishlootable");

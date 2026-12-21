@@ -154,6 +154,12 @@ commands:
     aliases: [ fishloot ]
     permission: customplugin.crate.admin
 
+  fishingarea:
+    description: Set the only area where fishing works (everywhere else the bobber is reeled in)
+    usage: /fishingarea <pos1|pos2|radius|clear|info>
+    aliases: [ fisharea ]
+    permission: customplugin.fishingarea
+
   claim:
     description: Collect crate rewards that did not fit in your inventory
     usage: /claim
@@ -173,6 +179,12 @@ permissions:
   customplugin.spawnzone:
     description: Allows /spawnzone
     default: op
+  customplugin.fishingarea:
+    description: Allows /fishingarea
+    default: op
+  customplugin.fishingarea.bypass:
+    description: Can fish anywhere, even outside the fishing area
+    default: false
   customplugin.reload:
     description: Allows /customplugin reload and reset
     default: op
