@@ -30,7 +30,7 @@ public final class SiftSpear extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        marks = new SiftMarks(context.plugin());
+        marks = new SiftMarks(context.plugin(), context.glow());
         recall = new SiftRecall(context.plugin(), marks);
         return new SiftSpearListener(context, this, marks, recall);
     }
@@ -39,15 +39,5 @@ public final class SiftSpear extends CustomWeapon {
     public void onDisable() {
         if (recall != null) recall.shutdown();
         if (marks != null) marks.shutdown();
-    }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
     }
 }

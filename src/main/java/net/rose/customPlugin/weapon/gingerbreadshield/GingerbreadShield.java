@@ -41,14 +41,4 @@ public final class GingerbreadShield extends CustomWeapon {
     public void onDisable() {
         if (listener != null) listener.shutdown();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
 }

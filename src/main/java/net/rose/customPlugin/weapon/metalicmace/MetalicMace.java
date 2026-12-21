@@ -49,14 +49,4 @@ public final class MetalicMace extends CustomWeapon {
     protected Map<String, Integer> enchantLevels() {
         return Map.of("wind_burst", 1); // wind burst I, not III
     }
-
-    @Override
-    public int defaultTier() {
-        return 1;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 80;
-    }
 }

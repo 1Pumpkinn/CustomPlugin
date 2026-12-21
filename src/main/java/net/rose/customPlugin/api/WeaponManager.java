@@ -2,6 +2,7 @@ package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
+import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -36,11 +37,11 @@ public final class WeaponManager {
     private boolean configDirty;
 
     public WeaponManager(JavaPlugin plugin, Customs customs, WeaponRegistry registry,
-                         CooldownBars cooldowns, DeathMessages deaths) {
+                         CooldownBars cooldowns, DeathMessages deaths, GlowTeams glow) {
         this.plugin = plugin;
         this.customs = customs;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry);
+        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry, glow);
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 

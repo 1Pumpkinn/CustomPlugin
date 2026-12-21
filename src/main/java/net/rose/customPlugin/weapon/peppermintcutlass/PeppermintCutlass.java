@@ -40,14 +40,4 @@ public final class PeppermintCutlass extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new PeppermintCutlassListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }

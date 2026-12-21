@@ -96,7 +96,7 @@ public final class TurtleArmor {
 
     public TurtleArmor(JavaPlugin plugin) {
         for (Piece piece : Piece.values()) {
-            weapons.put(piece, new PieceWeapon(plugin, piece).armor());
+            weapons.put(piece, new PieceWeapon(plugin, piece).armor().tier(2).price(48).points(1));
         }
     }
 
@@ -188,22 +188,6 @@ public final class TurtleArmor {
                 item.setData(DataComponentTypes.EQUIPPABLE,
                         Equippable.equippable(piece.slot).assetId(ASSET_ID).build());
             }
-        }
-
-        @Override
-        public int defaultTier() {
-            return 2;
-        }
-
-        @Override
-        public int defaultPrice() {
-            return 48;
-        }
-
-        /** One point per piece (the full set is cheaper, see weapon-limit.sets). */
-        @Override
-        public int defaultPoints() {
-            return 1;
         }
     }
 }

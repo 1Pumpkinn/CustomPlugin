@@ -48,14 +48,4 @@ public final class QueenBeeCrossbow extends CustomWeapon {
     public void onDisable() {
         if (swarm != null) swarm.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }

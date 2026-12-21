@@ -48,14 +48,4 @@ public final class SnowBow extends CustomWeapon {
     public void onDisable() {
         if (ice != null) ice.shutdown();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 20;
-    }
 }

@@ -37,14 +37,4 @@ public final class UnoReverseShield extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new UnoReverseShieldListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
 }

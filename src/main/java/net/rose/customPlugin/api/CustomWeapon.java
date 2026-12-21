@@ -56,6 +56,9 @@ public abstract class CustomWeapon {
     private final Material material;
     private final NamespacedKey key;
     private boolean limited;
+    private int tier = 2;
+    private int price = 32;
+    private int points = -1;
     private boolean soldInShop = true;
     private boolean namedRewards = true;
     private ShopCategory shopCategory = ShopCategory.WEAPON;
@@ -93,8 +96,15 @@ public abstract class CustomWeapon {
      * Tier written to weapons.yml when it has no tier for this weapon. The code is where a weapon's defaults live: weapons.yml
      * starts as a copy of them, and whatever the server owner changes there wins from then on.
      */
-    public int defaultTier() {
-        return 2;
+    public final int defaultTier() {
+        return tier;
+    }
+
+    /** Sets the tier, see {@link #defaultTier()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T tier(int tier) {
+        this.tier = tier;
+        return (T) this;
     }
 
     /**
@@ -102,8 +112,15 @@ public abstract class CustomWeapon {
      * costs what its tier costs ({@code weapon-limit.tier-points}); return a number for a weapon that costs something else
      * (armor pieces).
      */
-    public int defaultPoints() {
-        return -1;
+    public final int defaultPoints() {
+        return points;
+    }
+
+    /** Sets the weapon points, see {@link #defaultPoints()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T points(int points) {
+        this.points = points;
+        return (T) this;
     }
 
     /** Which shop sells this: the weapon shop (default) or the armor shop. Armor is never in the weapon shop. */
@@ -187,8 +204,15 @@ public abstract class CustomWeapon {
     }
 
     /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */
-    public int defaultPrice() {
-        return 32;
+    public final int defaultPrice() {
+        return price;
+    }
+
+    /** Sets the shop price, see {@link #defaultPrice()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T price(int price) {
+        this.price = price;
+        return (T) this;
     }
 
     /**

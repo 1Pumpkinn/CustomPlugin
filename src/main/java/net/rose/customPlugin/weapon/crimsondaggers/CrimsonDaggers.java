@@ -71,14 +71,4 @@ public final class CrimsonDaggers extends CustomWeapon {
         if (flurry != null) flurry.removeAll();
         if (offhandBlade != null) offhandBlade.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
 }

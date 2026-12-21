@@ -71,14 +71,4 @@ public final class Hat extends CustomWeapon {
         if (listener != null) listener.shutdown();
         if (effects != null) effects.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
 }

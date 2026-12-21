@@ -163,6 +163,7 @@ public final class CustomPlugin extends JavaPlugin {
 
     private KillToken killToken;
     private WeaponManager weaponManager;
+    private GlowTeams glowTeams;
     private ResourcePackManager packManager;
     private CooldownBars cooldownBars;
     private FrostEffects frostEffects;
@@ -231,59 +232,60 @@ public final class CustomPlugin extends JavaPlugin {
         // /weapon command, shop, weapon limit, beacon, lore, config entry and listener are all wired by register().
         // This has to come before the weapon limit, dropped-item beacon and shop, which look weapons up when they start.
         // The order is the order of /weapon, the shop and the weapon lists.
-        this.weaponManager = new WeaponManager(this, customs, weaponRegistry, cooldownBars, deathMessages);
+        this.glowTeams = new GlowTeams(this);
+        this.weaponManager = new WeaponManager(this, customs, weaponRegistry, cooldownBars, deathMessages, glowTeams);
         // Other plugins can reach the weapon API through Bukkit's services manager.
         getServer().getServicesManager().register(WeaponManager.class, weaponManager, this, ServicePriority.Normal);
         getServer().getServicesManager().register(WeaponRegistry.class, weaponRegistry, this, ServicePriority.Normal);
-        weaponManager.register(new TideBlade(this));
-        weaponManager.register(new VolcanicAxe(this));
-        weaponManager.register(new TitanAxe(this));
-        weaponManager.register(new Rapier(this));
-        weaponManager.register(new FrostSpear(this, frostEffects));
-        weaponManager.register(new MetalicMace(this));
-        weaponManager.register(new GravestoneMace(this));
-        weaponManager.register(new TricksterBow(this));
-        weaponManager.register(new ZeusDisc(this));
-        weaponManager.register(new PetalBlade(this));
-        weaponManager.register(new ShadowDagger(this));
-        weaponManager.register(new CrimsonDaggers(this, customs));
+        weaponManager.register(new TideBlade(this).tier(3).price(8));
+        weaponManager.register(new VolcanicAxe(this).tier(2).price(48));
+        weaponManager.register(new TitanAxe(this).tier(2).price(32));
+        weaponManager.register(new Rapier(this).tier(2).price(24));
+        weaponManager.register(new FrostSpear(this, frostEffects).tier(2).price(48));
+        weaponManager.register(new MetalicMace(this).tier(1).price(80));
+        weaponManager.register(new GravestoneMace(this).tier(1).price(128));
+        weaponManager.register(new TricksterBow(this).tier(3).price(16));
+        weaponManager.register(new ZeusDisc(this).tier(2).price(48));
+        weaponManager.register(new PetalBlade(this).tier(3).price(16));
+        weaponManager.register(new ShadowDagger(this).tier(3).price(8));
+        weaponManager.register(new CrimsonDaggers(this, customs).tier(2).price(32));
         weaponManager.register(new Bonegrinder(this, customs));
-        weaponManager.register(new RoseGlaive(this));
-        weaponManager.register(new BloodthirstScythe(this));
-        weaponManager.register(new TempestTrident(this));
-        weaponManager.register(new Harpoon(this));
-        weaponManager.register(new Hat(this));
-        weaponManager.register(new HuntersBow(this));
-        weaponManager.register(new QueenBeeCrossbow(this));
-        weaponManager.register(new PlagueScythe(this));
-        weaponManager.register(new SkullBash(this));
-        weaponManager.register(new UnoReverseShield(this));
-        weaponManager.register(new GingerbreadShield(this).limited().notInShop().noNamedRewards());
-        weaponManager.register(new SoulTotem(this));
-        MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
-        weaponManager.register(new MagneticDisc(this));
-        weaponManager.register(new AxeBlade(this));
-        weaponManager.register(new FireWhip(this));
-        weaponManager.register(new EnderRod(this));
-        weaponManager.register(new PeppermintCutlass(this).limited().notInShop());
-        weaponManager.register(new SiftSpear(this));
-        weaponManager.register(new KrampusFork(this).limited().notInShop());
-        weaponManager.register(new SnowBow(this).limited().notInShop().noNamedRewards());
-        weaponManager.register(new EnergyBlade(this));
-        weaponManager.register(new DarkMatterBlade(this));
-        weaponManager.register(new CopperBlade(this));
+        weaponManager.register(new RoseGlaive(this).tier(2).price(40));
+        weaponManager.register(new BloodthirstScythe(this).tier(1).price(72));
+        weaponManager.register(new TempestTrident(this).tier(2).price(24));
+        weaponManager.register(new Harpoon(this).tier(2).price(24));
+        weaponManager.register(new Hat(this).tier(2).price(32));
+        weaponManager.register(new HuntersBow(this).tier(3).price(16));
+        weaponManager.register(new QueenBeeCrossbow(this).tier(3).price(16));
+        weaponManager.register(new PlagueScythe(this).tier(3).price(16));
+        weaponManager.register(new SkullBash(this).tier(2).price(40));
+        weaponManager.register(new UnoReverseShield(this).tier(2).price(32));
+        weaponManager.register(new GingerbreadShield(this).limited().notInShop().noNamedRewards().tier(2).price(32));
+        weaponManager.register(new SoulTotem(this).tier(1).price(64));
+        MoleMiner moleMiner = weaponManager.register(new MoleMiner(this).tier(2).price(32));
+        weaponManager.register(new MagneticDisc(this).tier(2).price(48));
+        weaponManager.register(new AxeBlade(this).tier(2).price(24));
+        weaponManager.register(new FireWhip(this).tier(3).price(24));
+        weaponManager.register(new EnderRod(this).tier(3).price(24));
+        weaponManager.register(new PeppermintCutlass(this).limited().notInShop().tier(3).price(16));
+        weaponManager.register(new SiftSpear(this).tier(3).price(16));
+        weaponManager.register(new KrampusFork(this).limited().notInShop().tier(3).price(20));
+        weaponManager.register(new SnowBow(this).limited().notInShop().noNamedRewards().tier(2).price(20));
+        weaponManager.register(new EnergyBlade(this).tier(2).price(30));
+        weaponManager.register(new DarkMatterBlade(this).tier(2).price(24));
+        weaponManager.register(new CopperBlade(this).tier(2).price(32));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
-        MimicWand mimicWand = weaponManager.register(new MimicWand(this));
+        MimicWand mimicWand = weaponManager.register(new MimicWand(this).tier(1).price(64));
         customs.registerStandIn(mimicWand.formKey(), mimicWand.id());
         // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
-        Collar collar = weaponManager.register(new Collar(this).limited().notInShop());
+        Collar collar = weaponManager.register(new Collar(this).limited().notInShop().tier(3).points(0));
         PluginCommand muteCollarCommand = getCommand("mutecollar");
         if (muteCollarCommand != null) muteCollarCommand.setExecutor(new MuteCollarCommand(collar));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
-        SantaHat santaHat = weaponManager.register(new SantaHat(this).limited().notInShop().armor());
-        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this).limited().notInShop().armor());
-        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this).limited().notInShop().armor());
+        SantaHat santaHat = weaponManager.register(new SantaHat(this).limited().notInShop().armor().tier(2).price(32).points(1));
+        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this).limited().notInShop().armor().tier(2).price(32).points(1));
+        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this).limited().notInShop().armor().tier(2).price(32).points(1));
         // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
@@ -294,7 +296,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
         this.turtleListener = new TurtleArmorListener(this, turtleArmor, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(turtleListener, this);
-        this.santaListener = new SantaHatListener(this, santaHat, weaponLimit);
+        this.santaListener = new SantaHatListener(this, santaHat, weaponLimit, glowTeams);
         getServer().getPluginManager().registerEvents(santaListener, this);
         this.santaBootsListener = new SantaBootsListener(this, santaBoots, weaponLimit);
         getServer().getPluginManager().registerEvents(santaBootsListener, this);
@@ -676,7 +678,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.
         if (weaponManager != null) weaponManager.shutdown();
-        GlowTeams.shutdownAll(); // after the weapons, which may still clear their glows
+        if (glowTeams != null) glowTeams.shutdown(); // after the weapons, which may still clear their glows
         // After the weapons: discs that just came home to a full inventory are saved on their owners.
         if (weaponReturns != null) weaponReturns.shutdown();
         AbilityZone.shutdown();

@@ -66,15 +66,4 @@ public final class Collar extends CustomWeapon {
     public void onDisable() {
         if (listener != null) listener.shutdown();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    /** An admin weapon: it never uses up weapon points, so it can't disable the weapons a player really carries. */
-    @Override
-    public int defaultPoints() {
-        return 0;
-    }
 }

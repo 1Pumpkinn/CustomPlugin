@@ -47,14 +47,4 @@ public final class TempestTrident extends CustomWeapon {
     public void onDisable() {
         if (spin != null) spin.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 24;
-    }
 }

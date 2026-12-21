@@ -63,20 +63,4 @@ public final class SantaBoots extends CustomWeapon {
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getBoots());
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
-
-    /** One point per piece (the full set is cheaper, see weapon-limit.sets). */
-    @Override
-    public int defaultPoints() {
-        return 1;
-    }
 }

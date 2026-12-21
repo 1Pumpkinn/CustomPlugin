@@ -71,14 +71,4 @@ public final class SoulTotem extends CustomWeapon {
     public boolean mimickable() {
         return false;
     }
-
-    @Override
-    public int defaultTier() {
-        return 1;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 64;
-    }
 }

@@ -34,14 +34,4 @@ public final class TideBlade extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new TideBladeListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 8;
-    }
 }

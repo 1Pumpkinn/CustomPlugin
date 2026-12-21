@@ -51,14 +51,4 @@ public final class KrampusFork extends CustomWeapon {
         if (locks != null) locks.shutdown();
         if (visual != null) visual.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 20;
-    }
 }
