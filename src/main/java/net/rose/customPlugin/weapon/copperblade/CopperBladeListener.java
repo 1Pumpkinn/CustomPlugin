@@ -76,7 +76,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, ABILITY_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, ABILITY_ID)) return; // the boss bar already shows the time left
 
         // The blade is in the main hand, or in the offhand when the main-hand weapon passed the key on.
         ItemStack blade = player.getInventory().getItemInMainHand();

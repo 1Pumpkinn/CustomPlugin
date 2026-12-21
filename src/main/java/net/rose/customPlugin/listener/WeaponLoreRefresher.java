@@ -2,7 +2,7 @@ package net.rose.customPlugin.listener;
 
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import com.google.common.collect.Multimap;
 import net.kyori.adventure.text.Component;
@@ -60,12 +60,12 @@ public final class WeaponLoreRefresher implements Listener {
             InventoryType.DROPPER);
 
     private final WeaponRegistry registry;
-    private final Legendaries legendaries;
+    private final Customs customs;
     private final WeaponManager weapons;
 
-    public WeaponLoreRefresher(WeaponRegistry registry, Legendaries legendaries, WeaponManager weapons) {
+    public WeaponLoreRefresher(WeaponRegistry registry, Customs customs, WeaponManager weapons) {
         this.registry = registry;
-        this.legendaries = legendaries;
+        this.customs = customs;
         this.weapons = weapons;
     }
 
@@ -178,7 +178,7 @@ public final class WeaponLoreRefresher implements Listener {
     }
 
     private boolean refreshWeapon(ItemStack stack) {
-        Legendaries.WeaponInfo weapon = legendaries.identify(stack);
+        Customs.WeaponInfo weapon = customs.identify(stack);
         if (weapon == null) return false;
 
         ItemStack fresh = registry.create(weapon.id());

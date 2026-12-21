@@ -41,7 +41,7 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
     /** F with the cutlass in hand. The swap is already cancelled by the base class. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, RUSH_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, RUSH_ID)) return; // the boss bar already shows the time left
 
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, RUSH_TICKS, RUSH_SPEED_AMPLIFIER, false, true, true));
         player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, RUSH_TICKS, RUSH_REGENERATION_AMPLIFIER, false, true, true));

@@ -51,26 +51,4 @@ public final class KrampusFork extends CustomWeapon {
         if (locks != null) locks.shutdown();
         if (visual != null) visual.removeAll();
     }
-
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    /** Only named rewards (the advent calendar, /weapon) give it out: no random reward (events, contracts, fishing) can pick it. */
-    @Override
-    public boolean limited() {
-        return true;
-    }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 20;
-    }
 }

@@ -59,14 +59,4 @@ public final class VolcanicAxe extends CustomWeapon {
         if (eruption != null) eruption.removeAll();
         if (spin != null) spin.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 48;
-    }
 }

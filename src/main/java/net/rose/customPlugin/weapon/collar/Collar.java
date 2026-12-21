@@ -16,7 +16,7 @@ import java.util.List;
  * The Leash: an admin weapon. You hold a leash; right-click a player (or mob) to put a collar on them and leash them,
  * shift + right-click to tug them towards you, right-click again to pet them and F to let go (see {@link CollarListener}). The victim is the one who wears the
  * collar. It is only ever given out by {@code /weapon leash}: it is not in any shop, can't be fished up, and is not a
- * random event or contract reward ({@link #soldInShop()} and {@link #limited()}).
+ * random event or contract reward ({@link #isSoldInShop()} and {@link #isLimited()}).
  */
 public final class Collar extends CustomWeapon {
 
@@ -65,28 +65,5 @@ public final class Collar extends CustomWeapon {
     @Override
     public void onDisable() {
         if (listener != null) listener.shutdown();
-    }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    /** An admin weapon: it never uses up weapon points, so it can't disable the weapons a player really carries. */
-    @Override
-    public int defaultPoints() {
-        return 0;
-    }
-
-    /** Never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    /** Only /weapon gives it out: no random reward (events, contracts, fishing) can pick it. */
-    @Override
-    public boolean limited() {
-        return true;
     }
 }

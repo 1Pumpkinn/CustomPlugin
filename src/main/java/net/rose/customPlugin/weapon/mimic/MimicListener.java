@@ -97,7 +97,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
     /** F with the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, COOLDOWN_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, COOLDOWN_ID)) return; // the boss bar already shows the time left
 
         PlayerInventory inventory = player.getInventory();
         int slot;

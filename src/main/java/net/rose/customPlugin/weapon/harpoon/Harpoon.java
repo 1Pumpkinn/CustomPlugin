@@ -49,14 +49,4 @@ public final class Harpoon extends CustomWeapon {
         if (visual != null) visual.removeAll();
         if (chains != null) chains.shutdown();
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 24;
-    }
 }

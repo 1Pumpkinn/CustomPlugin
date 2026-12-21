@@ -29,14 +29,4 @@ public final class EnderRod extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new EnderRodListener(context, this, new EnderHooks());
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 24;
-    }
 }

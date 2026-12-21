@@ -55,6 +55,13 @@ public abstract class CustomWeapon {
     private final TextColor color;
     private final Material material;
     private final NamespacedKey key;
+    private boolean limited;
+    private int tier = 2;
+    private int price = 32;
+    private int points = -1;
+    private boolean soldInShop = true;
+    private boolean namedRewards = true;
+    private ShopCategory shopCategory = ShopCategory.WEAPON;
 
     /**
      * @param id          the /weapon name and the key under {@code weapons:} in config.yml, lower case, no spaces
@@ -89,8 +96,15 @@ public abstract class CustomWeapon {
      * Tier written to weapons.yml when it has no tier for this weapon. The code is where a weapon's defaults live: weapons.yml
      * starts as a copy of them, and whatever the server owner changes there wins from then on.
      */
-    public int defaultTier() {
-        return 2;
+    public final int defaultTier() {
+        return tier;
+    }
+
+    /** Sets the tier, see {@link #defaultTier()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T tier(int tier) {
+        this.tier = tier;
+        return (T) this;
     }
 
     /**
@@ -98,44 +112,107 @@ public abstract class CustomWeapon {
      * costs what its tier costs ({@code weapon-limit.tier-points}); return a number for a weapon that costs something else
      * (armor pieces).
      */
-    public int defaultPoints() {
-        return -1;
+    public final int defaultPoints() {
+        return points;
+    }
+
+    /** Sets the weapon points, see {@link #defaultPoints()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T points(int points) {
+        this.points = points;
+        return (T) this;
     }
 
     /** Which shop sells this: the weapon shop (default) or the armor shop. Armor is never in the weapon shop. */
-    public ShopCategory shopCategory() {
-        return ShopCategory.WEAPON;
+    public final ShopCategory shopCategory() {
+        return shopCategory;
+    }
+
+    /** Sets which shop sells this, see {@link #shopCategory()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T shopCategory(ShopCategory category) {
+        this.shopCategory = category;
+        return (T) this;
+    }
+
+    /** Sells this in the armor shop instead of the weapon shop. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T armor() {
+        return shopCategory(ShopCategory.ARMOR);
     }
 
     /**
-     * Whether the shop lists this weapon. A weapon that returns false (seasonal weapons) is still given out by
-     * /weapon and, unless it is {@link #limited()}, can be a random reward.
+     * Whether the shop lists this weapon. A weapon the shop does not list (seasonal weapons) is still given out by
+     * /weapon and, unless it is {@link #isLimited()}, can be a random reward.
      */
-    public boolean soldInShop() {
-        return true;
+    public final boolean isSoldInShop() {
+        return soldInShop;
+    }
+
+    /** Sets whether the shop lists this weapon, see {@link #isSoldInShop()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T soldInShop(boolean sold) {
+        this.soldInShop = sold;
+        return (T) this;
+    }
+
+    /** Keeps this out of the shop, see {@link #isSoldInShop()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T notInShop() {
+        return soldInShop(false);
     }
 
     /**
      * Whether this weapon is limited: only handed out by something that names it directly (the advent calendar, a
      * contract that says {@code weapon:<id>}, /weapon). Random pools never pick it: not the "random tier N weapon"
-     * rewards of events and contracts, nor fishing.
+     * rewards of events and contracts, nor fishing. Set it where the weapon is registered:
+     * {@code weapons.register(new SantaHat(this).limited())}.
      */
-    public boolean limited() {
-        return false;
+    public final boolean isLimited() {
+        return limited;
+    }
+
+    /** Marks this weapon as limited, see {@link #isLimited()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T limited() {
+        return limited(true);
+    }
+
+    /** Sets whether this weapon is limited, see {@link #isLimited()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T limited(boolean limited) {
+        this.limited = limited;
+        return (T) this;
     }
 
     /**
      * Whether a reward that names this weapon ({@code weapon:<id>} in a contract, a {@code weapon} entry in event loot)
-     * may hand it out. A weapon that returns false and is also {@link #limited()} and not {@link #soldInShop()} can only
-     * come from /weapon or the advent calendar.
+     * may hand it out. A weapon that does not allow it, is also {@link #isLimited()} and not {@link #isSoldInShop()} can
+     * only come from /weapon or the advent calendar.
      */
-    public boolean namedRewardAllowed() {
-        return true;
+    public final boolean allowsNamedRewards() {
+        return namedRewards;
+    }
+
+    /** Sets whether a reward that names this weapon may hand it out, see {@link #allowsNamedRewards()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T namedRewards(boolean allowed) {
+        this.namedRewards = allowed;
+        return (T) this;
+    }
+
+    /** Stops named rewards from handing this out, see {@link #allowsNamedRewards()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T noNamedRewards() {
+        return namedRewards(false);
     }
 
     /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */
-    public int defaultPrice() {
-        return 32;
+    public final int defaultPrice() {
+        return price;
+    }
+
+    /** Sets the shop price, see {@link #defaultPrice()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T price(int price) {
+        this.price = price;
+        return (T) this;
     }
 
     /**

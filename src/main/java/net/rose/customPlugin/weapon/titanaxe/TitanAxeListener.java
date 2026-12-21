@@ -45,7 +45,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, SLAM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, SLAM_ID)) return; // the boss bar already shows the time left
 
         startCooldown(player, SLAM_ID, "Titan Slam", SLAM_COOLDOWN_MS);
         player.swingMainHand();

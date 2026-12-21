@@ -113,9 +113,9 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         return new NamespacedKey(plugin, name);
     }
 
-    /** True if the ability is ready. The cooldown boss bar already shows the time left, so no message is needed. */
-    protected final boolean ready(Player player, String cooldownId) {
-        return !cooldowns.isOnCooldown(player, cooldownId);
+    /** True while the ability is on cooldown. The cooldown boss bar already shows the time left, so no message is needed. */
+    protected final boolean onCooldown(Player player, String cooldownId) {
+        return cooldowns.isOnCooldown(player, cooldownId);
     }
 
     /**

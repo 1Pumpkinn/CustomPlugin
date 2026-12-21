@@ -39,7 +39,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Keeps the limited weapons (the advent calendar and other seasonal weapons, see {@link CustomWeapon#limited()}) of
+ * Keeps the limited weapons (the advent calendar and other seasonal weapons, see {@link CustomWeapon#isLimited()}) of
  * every player across a season reset.
  *
  * <p>While a season runs, every limited weapon a player is seen with (inventory, armor, offhand, cursor and ender chest)
@@ -95,7 +95,7 @@ public final class SeasonCarryover implements Listener {
     public List<String> carriedIds() {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.limited()) ids.add(weapon.id());
+            if (weapon.isLimited()) ids.add(weapon.id());
         }
         return ids;
     }
@@ -275,7 +275,7 @@ public final class SeasonCarryover implements Listener {
     private List<PlayerDataScanner.Probe> probes() {
         List<PlayerDataScanner.Probe> probes = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (!weapon.limited()) continue;
+            if (!weapon.isLimited()) continue;
             probes.add(new PlayerDataScanner.Probe(weapon.id(), weapon.baseMaterial().getKey().toString(), weapon.key().toString()));
         }
         return probes;
@@ -509,7 +509,7 @@ public final class SeasonCarryover implements Listener {
     private String idOf(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.limited() && weapon.isWeapon(stack)) return weapon.id();
+            if (weapon.isLimited() && weapon.isWeapon(stack)) return weapon.id();
         }
         return null;
     }

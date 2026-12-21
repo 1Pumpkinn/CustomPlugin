@@ -40,16 +40,6 @@ public final class CopperBlade extends CustomWeapon {
     }
 
     @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 32;
-    }
-
-    @Override
     public Listener createListener(WeaponContext context) {
         return new CopperBladeListener(context, this);
     }

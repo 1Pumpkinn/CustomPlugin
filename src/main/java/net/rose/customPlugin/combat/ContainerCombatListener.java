@@ -1,6 +1,6 @@
 package net.rose.customPlugin.combat;
 
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -22,15 +22,15 @@ import org.bukkit.inventory.ItemStack;
 public final class ContainerCombatListener implements Listener {
 
     private final CombatListener combat;
-    private final Legendaries legendaries;
+    private final Customs customs;
 
-    public ContainerCombatListener(CombatListener combat, Legendaries legendaries) {
+    public ContainerCombatListener(CombatListener combat, Customs customs) {
         this.combat = combat;
-        this.legendaries = legendaries;
+        this.customs = customs;
     }
 
     private boolean isWeapon(ItemStack stack) {
-        return legendaries.identify(stack) != null;
+        return customs.identify(stack) != null;
     }
 
     /** Ender chests and shulker boxes are the inventories weapons can't be placed in (bundles are handled apart). */

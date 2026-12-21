@@ -1,7 +1,7 @@
 package net.rose.customPlugin.limit;
 
 import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.api.registry.WeaponSettings;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -55,16 +55,16 @@ public final class WeaponLimit {
     }
 
     private final JavaPlugin plugin;
-    private final Legendaries legendaries;
+    private final Customs customs;
     private final WeaponSettings settings;
     private final PickupOrder pickupOrder;
     private final DisabledWeapons adminDisabled;
     /** Players with a worn-armor check already queued for the next tick. */
     private final Set<UUID> queuedArmorChecks = new HashSet<>();
 
-    public WeaponLimit(JavaPlugin plugin, Legendaries legendaries, DisabledWeapons adminDisabled) {
+    public WeaponLimit(JavaPlugin plugin, Customs customs, DisabledWeapons adminDisabled) {
         this.plugin = plugin;
-        this.legendaries = legendaries;
+        this.customs = customs;
         this.adminDisabled = adminDisabled;
         this.settings = new WeaponSettings(plugin);
         this.pickupOrder = new PickupOrder(plugin);
@@ -75,7 +75,7 @@ public final class WeaponLimit {
      * they already carry another copy ({@code duplicate}) rather than because it goes over the points, or because an
      * admin switched the weapon off ({@code adminDisabled}, see {@link #isAdminDisabled}).
      */
-    public record Carried(Legendaries.WeaponInfo weapon, int slot, int cost, boolean disabled, boolean duplicate,
+    public record Carried(Customs.WeaponInfo weapon, int slot, int cost, boolean disabled, boolean duplicate,
                           boolean adminDisabled) {
     }
 
@@ -99,7 +99,7 @@ public final class WeaponLimit {
     }
 
     /** The tier a weapon is in ({@code weapons.<id>.tier}); weapons not listed use {@code weapon-limit.default-tier}. */
-    public int tierOf(Legendaries.WeaponInfo weapon) {
+    public int tierOf(Customs.WeaponInfo weapon) {
         return settings.tier(weapon.id());
     }
 
@@ -109,7 +109,7 @@ public final class WeaponLimit {
     }
 
     /** What one copy of the weapon costs in weapon points. */
-    public int pointsOf(Legendaries.WeaponInfo weapon) {
+    public int pointsOf(Customs.WeaponInfo weapon) {
         return settings.points(weapon.id());
     }
 
@@ -148,20 +148,20 @@ public final class WeaponLimit {
     }
 
     /** Whether an admin switched this weapon off with {@code /customweapon disable}. */
-    public boolean isAdminDisabled(Legendaries.WeaponInfo weapon) {
+    public boolean isAdminDisabled(Customs.WeaponInfo weapon) {
         return weapon != null && adminDisabled.isDisabled(weapon.id());
     }
 
-    /** As {@link #isAdminDisabled(Legendaries.WeaponInfo)}, but also for a Mimic Wand that is currently a copy of one. */
-    private boolean isAdminDisabled(ItemStack stack, Legendaries.WeaponInfo counted) {
+    /** As {@link #isAdminDisabled(Customs.WeaponInfo)}, but also for a Mimic Wand that is currently a copy of one. */
+    private boolean isAdminDisabled(ItemStack stack, Customs.WeaponInfo counted) {
         if (adminDisabled.all().isEmpty()) return false;
         if (isAdminDisabled(counted)) return true;
-        return isAdminDisabled(legendaries.identify(stack));
+        return isAdminDisabled(customs.identify(stack));
     }
 
     /** Which custom weapon a stack is, or null. */
-    public Legendaries.WeaponInfo identify(ItemStack stack) {
-        return legendaries.identify(stack);
+    public Customs.WeaponInfo identify(ItemStack stack) {
+        return customs.identify(stack);
     }
 
     public Summary summarize(Player player) {
@@ -177,7 +177,7 @@ public final class WeaponLimit {
         List<Carried> switchedOff = new ArrayList<>(); // switched off by an admin: cost nothing, never active
         for (int slot = 0; slot <= OFFHAND_SLOT; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            Legendaries.WeaponInfo weapon = legendaries.identifyCounted(stack); // a Mimic's copy counts as the Mimic Wand
+            Customs.WeaponInfo weapon = customs.identifyCounted(stack); // a Mimic's copy counts as the Mimic Wand
             if (weapon == null) continue;
             if (isAdminDisabled(stack, weapon)) {
                 switchedOff.add(new Carried(weapon, slot, 0, true, false, true));
@@ -335,8 +335,8 @@ public final class WeaponLimit {
     }
 
     /** Inventory slot -> weapon, for every weapon the player carries that is disabled. */
-    public Map<Integer, Legendaries.WeaponInfo> disabledSlots(Player player) {
-        Map<Integer, Legendaries.WeaponInfo> disabled = new LinkedHashMap<>();
+    public Map<Integer, Customs.WeaponInfo> disabledSlots(Player player) {
+        Map<Integer, Customs.WeaponInfo> disabled = new LinkedHashMap<>();
         for (Map.Entry<Integer, Carried> entry : disabledCarried(player).entrySet()) {
             disabled.put(entry.getKey(), entry.getValue().weapon());
         }
@@ -344,7 +344,7 @@ public final class WeaponLimit {
     }
 
     /** The weapon in that hand if it is disabled, otherwise null. */
-    public Legendaries.WeaponInfo disabledIn(Player player, EquipmentSlot hand) {
+    public Customs.WeaponInfo disabledIn(Player player, EquipmentSlot hand) {
         Carried carried = disabledCarriedIn(player, hand);
         return carried == null ? null : carried.weapon();
     }
@@ -356,7 +356,7 @@ public final class WeaponLimit {
         PlayerInventory inventory = player.getInventory();
         int slot = hand == EquipmentSlot.OFF_HAND ? OFFHAND_SLOT : inventory.getHeldItemSlot();
         // Cheap exit for the common case of a hand holding something that is not a weapon.
-        if (legendaries.identify(inventory.getItem(slot)) == null) return null;
+        if (customs.identify(inventory.getItem(slot)) == null) return null;
         return disabledCarried(player).get(slot);
     }
 
@@ -365,8 +365,8 @@ public final class WeaponLimit {
      * it goes into the inventory (or drops at the player's feet when that is full) and stays disabled there until
      * the player is back under the limit. Returns the weapons that were taken off.
      */
-    public List<Legendaries.WeaponInfo> removeDisabledArmor(Player player) {
-        List<Legendaries.WeaponInfo> removed = new ArrayList<>();
+    public List<Customs.WeaponInfo> removeDisabledArmor(Player player) {
+        List<Customs.WeaponInfo> removed = new ArrayList<>();
         Map<Integer, Carried> disabled = disabledCarried(player);
         if (disabled.isEmpty()) return removed;
 
@@ -400,7 +400,7 @@ public final class WeaponLimit {
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             queuedArmorChecks.remove(player.getUniqueId());
             if (!player.isOnline()) return;
-            for (Legendaries.WeaponInfo weapon : removeDisabledArmor(player)) {
+            for (Customs.WeaponInfo weapon : removeDisabledArmor(player)) {
                 player.sendActionBar(net.kyori.adventure.text.Component.text(weapon.name()
                         + (isAdminDisabled(weapon) ? " can't be worn: it is disabled" : " can't be worn: weapon limit reached"),
                         net.kyori.adventure.text.format.NamedTextColor.RED));

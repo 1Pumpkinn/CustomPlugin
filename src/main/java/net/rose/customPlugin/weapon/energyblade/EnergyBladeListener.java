@@ -107,7 +107,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, BEAM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, BEAM_ID)) return; // the boss bar already shows the time left
 
         startCooldown(player, BEAM_ID, "Light Beam", BEAM_COOLDOWN_MS);
         player.swingMainHand();

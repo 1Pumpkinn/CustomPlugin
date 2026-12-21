@@ -77,7 +77,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
     }
 
     private void flurry(Player player) {
-        if (!ready(player, FLURRY_ID)) return;
+        if (onCooldown(player, FLURRY_ID)) return;
         if (!flurry.hasTarget(player)) return; // nobody in front, so no cooldown is spent
 
         flurry.start(player);

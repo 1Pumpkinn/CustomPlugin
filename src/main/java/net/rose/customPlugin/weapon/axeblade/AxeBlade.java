@@ -100,14 +100,4 @@ public final class AxeBlade extends CustomWeapon {
                 "<killer> chopped <victim> down with the <weapon>",
                 "<victim> split like timber under <killer>'s <weapon>");
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 24;
-    }
 }

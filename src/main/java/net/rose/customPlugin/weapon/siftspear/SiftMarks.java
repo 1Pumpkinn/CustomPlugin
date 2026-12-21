@@ -33,8 +33,8 @@ final class SiftMarks {
     /** For every marked entity, when each owner's mark runs out. */
     private final Map<UUID, Map<UUID, Integer>> marked = new HashMap<>();
 
-    SiftMarks(JavaPlugin plugin) {
-        this.glowTeams = GlowTeams.get(plugin);
+    SiftMarks(JavaPlugin plugin, GlowTeams glowTeams) {
+        this.glowTeams = glowTeams;
         this.expireTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::expireMarks, EXPIRE_CHECK_TICKS, EXPIRE_CHECK_TICKS);
     }
 

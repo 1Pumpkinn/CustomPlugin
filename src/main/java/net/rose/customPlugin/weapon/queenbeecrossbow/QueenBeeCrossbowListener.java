@@ -41,7 +41,7 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, SWARM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, SWARM_ID)) return; // the boss bar already shows the time left
         swarm.launch(player);
         startCooldown(player, SWARM_ID, "Stinger Swarm", SWARM_COOLDOWN_MS);
     }

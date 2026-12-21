@@ -38,11 +38,11 @@ public final class SantaHatListener implements Listener {
     private final GlowTeams glowTeams;
     private final BukkitTask scanTask;
 
-    public SantaHatListener(JavaPlugin plugin, SantaHat hat, WeaponLimit limit) {
+    public SantaHatListener(JavaPlugin plugin, SantaHat hat, WeaponLimit limit, GlowTeams glowTeams) {
         this.plugin = plugin;
         this.hat = hat;
         this.limit = limit;
-        this.glowTeams = GlowTeams.get(plugin);
+        this.glowTeams = glowTeams;
 
         this.scanTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::glowCrouchingNearWearers, SCAN_TICKS, SCAN_TICKS);
     }

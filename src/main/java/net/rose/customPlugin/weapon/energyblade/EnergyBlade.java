@@ -39,14 +39,4 @@ public final class EnergyBlade extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new EnergyBladeListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 30;
-    }
 }

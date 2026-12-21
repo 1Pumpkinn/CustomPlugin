@@ -1,6 +1,6 @@
 package net.rose.customPlugin.command;
 
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.Component;
@@ -27,10 +27,10 @@ public final class WeaponEnchantCommand implements Listener {
 
     private static final int MAX_LEVEL = 255;
 
-    private final Legendaries legendaries;
+    private final Customs customs;
 
-    public WeaponEnchantCommand(Legendaries legendaries) {
-        this.legendaries = legendaries;
+    public WeaponEnchantCommand(Customs customs) {
+        this.customs = customs;
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -46,7 +46,7 @@ public final class WeaponEnchantCommand implements Listener {
         Player target = resolveTarget(sender, args[1]);
         if (target == null) return;
         ItemStack item = target.getInventory().getItemInMainHand();
-        if (legendaries.identify(item) == null) return; // not a custom weapon: vanilla handles it
+        if (customs.identify(item) == null) return; // not a custom weapon: vanilla handles it
 
         Enchantment enchantment = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT)
                 .get(args[2].contains(":") ? NamespacedKey.fromString(args[2].toLowerCase(Locale.ROOT))

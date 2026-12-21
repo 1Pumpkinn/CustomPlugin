@@ -27,14 +27,4 @@ public final class TricksterBow extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new TricksterBowListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }

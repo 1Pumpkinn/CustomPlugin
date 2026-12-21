@@ -47,14 +47,4 @@ public final class PetalBlade extends CustomWeapon {
     public void onDisable() {
         if (petals != null) petals.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }

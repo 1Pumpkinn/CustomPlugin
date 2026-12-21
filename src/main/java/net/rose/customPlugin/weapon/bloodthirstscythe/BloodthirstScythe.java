@@ -38,14 +38,4 @@ public final class BloodthirstScythe extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new BloodthirstScytheListener(context, this, new VampireSweepEffect(context.deaths(), key().getKey()));
     }
-
-    @Override
-    public int defaultTier() {
-        return 1;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 72;
-    }
 }

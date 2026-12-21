@@ -24,7 +24,7 @@ belong to one weapon — the fishing and egap listeners, the lore refresher — 
 | `api/cooldown`         | `CooldownBars`                                                                     |
 | `api/enchant`          | `MaxEnchants`                                                                      |
 | `api/glow`             | `GlowTeams`                                                                        |
-| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
+| `api/registry`         | `Customs`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
 | `weapon`               | One package per weapon (`weapon/<weaponname>/`) plus shared code (`weapon/disc`)   |
 | `command`              | `/weapon`, `/enchant`, `/customplugin reload`, ...                                  |
 | `listener`             | Plugin-wide listeners: lore refresh, dropped-item glow, fishing, egap, death       |
@@ -62,7 +62,7 @@ public final class MyBow extends CustomWeapon {
 |--------------------------------|-------------------------------------------------------------------------------|
 | `abilities()`                  | The lore lines. `Ability.offhand / passive / use / of(trigger, text)`.        |
 | `createListener(ctx)`          | Your abilities. Return `null` if the weapon has none.                         |
-| `defaultTier()` / `defaultPrice()` / `defaultPoints()` | The weapon's defaults live here, not in the jar's `weapons.yml`. They are copied into the server's `weapons.yml` wherever it has no value (defaults: tier 2, price 32, points -1 = what the tier costs), and the server owner edits them there afterwards; their value always wins. |
+| `.tier(n)` / `.price(n)` / `.points(n)` (set where the weapon is registered) | The weapon's defaults live in code, not in the jar's `weapons.yml`. They are copied into the server's `weapons.yml` wherever it has no value (defaults: tier 2, price 32, points -1 = what the tier costs), and the server owner edits them there afterwards; their value always wins. |
 | `meleeDamage()` / `attackSpeed()` | The weapon's hit and swing speed, replacing whatever the base item had (a netherite axe is 10 damage, a sword 1.6 attacks/s). Leave both out to keep the base item's. `applyMelee(meta, damage, speed)` does the same on a meta you build yourself. |
 | `customizeMeta(ItemMeta)`      | Attributes, flags, unbreakable, etc.                                          |
 | `finishItem(ItemStack)`        | Runs on the finished item, for what the meta can't reach (data components such as `JUKEBOX_PLAYABLE`). |
@@ -88,7 +88,7 @@ public final class MyBowListener extends AbilityListener<MyBow> {
 
     @Override // F with the weapon in hand; the swap is already cancelled
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, PULSE_ID)) return;            // the boss bar already shows the time left
+        if (onCooldown(player, PULSE_ID)) return;           // the boss bar already shows the time left
         // ... do the thing ...
         startCooldown(player, PULSE_ID, "My Pulse", 30_000);
     }
@@ -107,7 +107,7 @@ The base class already handles: the offhand key, restoring cooldown boss bars on
 `onPlayerJoin(player)` runs right after the bars are restored, for anything else a weapon shows on join.
 `usesOffhand()` returns `false` if the weapon does not use F (so F is left alone).
 
-Helpers: `key(name)` (a namespaced key for tagging arrows or entities), `ready(player, id)`,
+Helpers: `key(name)` (a namespaced key for tagging arrows or entities), `onCooldown(player, id)`,
 `startCooldown(...)`. `cooldowns` (primed bars: `prime / updatePrimed / unprime`), `plugin` and `weapon` are fields.
 
 ### Helpers in the API
@@ -140,11 +140,24 @@ weapon-specific to start or stop. An effect that something other than the weapon
 
 ## 3. Register it
 
-One line in `CustomPlugin.onEnable`, next to the Hunter's Bow:
+One line in `WeaponCatalog.registerAll` (`weapon/WeaponCatalog.java`), next to the Hunter's Bow. Every weapon, with its
+tier and price, is listed there and nowhere else:
 
 ```java
-weaponManager.register(new MyBow(this));
+weapons.register(new MyBow(plugin).tier(3).price(16));
 ```
+
+A limited weapon (only named rewards like the advent calendar, a `weapon:<id>` contract or /weapon hand it out; random
+rewards and fishing never pick it) is tagged where it is registered, with `.limited()` or `.limited(false)`:
+
+```java
+weapons.register(new MyBow(plugin).limited());
+```
+
+The other tags work the same way and can be chained: `.tier(n)`, `.price(n)` and `.points(n)` (the defaults written to
+`weapons.yml`; tier 2 and price 32 when not set), `.notInShop()` (given out by /weapon and rewards but not listed in
+the shop), `.noNamedRewards()` (contracts and event loot cannot name it either) and `.armor()` (sold in the armor shop
+instead of the weapon shop).
 
 ## 4. Resource pack files
 
@@ -169,7 +182,7 @@ online and loaded on `/customplugin reload`. For anything else a new copy gets (
 Behavior that lives in a listener reads the item in hand each time, so it already applies to every copy. A data
 component (like the Axe Blade's cobweb mining rule) is set in `finishItem` and added to old copies with an upgrade version.
 
-If you change a weapon's `defaultTier()`, `defaultPrice()` or `defaultPoints()`, `WeaponDefaultsSync` moves a server's
+If you change a weapon's `.tier()`, `.price()` or `.points()` where it is registered, `WeaponDefaultsSync` moves a server's
 value along with it, unless the server owner set a different value. There is nothing to change in the jar's
 `weapons.yml`: it holds no per-weapon entries.
 

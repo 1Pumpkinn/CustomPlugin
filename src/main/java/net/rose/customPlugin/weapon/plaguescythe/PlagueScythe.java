@@ -39,14 +39,4 @@ public final class PlagueScythe extends CustomWeapon {
     public void onDisable() {
         if (tether != null) tether.endAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }

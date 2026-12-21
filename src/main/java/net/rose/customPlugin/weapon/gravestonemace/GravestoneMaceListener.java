@@ -46,13 +46,13 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
     protected void onOffhand(Player player, boolean sneaking) {
         if (sneaking) {
             if (limitDisabled(player, EquipmentSlot.HAND)) return; // the right-click it replaces had this check
-            if (slam.isActive(player) || !ready(player, SLAM_ID)) return;
+            if (slam.isActive(player) || onCooldown(player, SLAM_ID)) return;
 
             slam.start(player);
             startCooldown(player, SLAM_ID, "Grave Slam", SLAM_COOLDOWN_MS);
             return;
         }
-        if (!ready(player, GRAVESTONE_ID)) return;
+        if (onCooldown(player, GRAVESTONE_ID)) return;
 
         gravestones.throwStone(player);
         startCooldown(player, GRAVESTONE_ID, "Gravestone", GRAVESTONE_COOLDOWN_MS);

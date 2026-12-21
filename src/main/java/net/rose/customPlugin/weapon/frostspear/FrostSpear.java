@@ -46,16 +46,6 @@ public final class FrostSpear extends CustomWeapon {
         return Set.of("fire_aspect"); // fully enchanted, but a frost spear never burns
     }
 
-    @Override
-    public int defaultTier() {
-        return 2;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 48;
-    }
-
     /** Netherite spear (1.21.11+), falling back to a trident on versions without spears. */
     private static Material spearMaterial() {
         Material spear = Material.matchMaterial("NETHERITE_SPEAR");

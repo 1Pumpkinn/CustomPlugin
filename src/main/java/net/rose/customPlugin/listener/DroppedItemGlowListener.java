@@ -1,6 +1,6 @@
 package net.rose.customPlugin.listener;
 
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -41,7 +41,7 @@ public final class DroppedItemGlowListener implements Listener {
 
     private final String namespace;
     private final KillToken killToken;
-    private final Legendaries legendaries;
+    private final Customs customs;
     private final boolean beaconEnabled;
     private final boolean blink;
     private final double beaconHeight;
@@ -57,10 +57,10 @@ public final class DroppedItemGlowListener implements Listener {
     /** Whether the beam is drawn on the current pulse. Flips every pulse while blinking. */
     private boolean lit = true;
 
-    public DroppedItemGlowListener(JavaPlugin plugin, KillToken killToken, Legendaries legendaries) {
+    public DroppedItemGlowListener(JavaPlugin plugin, KillToken killToken, Customs customs) {
         this.namespace = plugin.getName().toLowerCase(Locale.ROOT);
         this.killToken = killToken;
-        this.legendaries = legendaries;
+        this.customs = customs;
         this.beaconEnabled = plugin.getConfig().getBoolean("dropped-item-beacon.enabled", true);
         this.blink = plugin.getConfig().getBoolean("dropped-item-beacon.blink", true);
         this.beaconHeight = Math.max(1.0, plugin.getConfig().getDouble("dropped-item-beacon.height", 64.0));
@@ -105,7 +105,7 @@ public final class DroppedItemGlowListener implements Listener {
         ItemStack stack = item.getItemStack();
         if (!isPluginItem(stack) || killToken.isKillToken(stack)) return;
 
-        Legendaries.WeaponInfo weapon = legendaries.identify(stack);
+        Customs.WeaponInfo weapon = customs.identify(stack);
         int rgb = weapon == null ? NamedTextColor.WHITE.value() : weapon.color().value();
         beacons.put(item, new Particle.DustOptions(Color.fromRGB(rgb), particleSize));
     }

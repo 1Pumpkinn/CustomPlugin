@@ -339,7 +339,7 @@ public final class CollarListener extends AbilityListener<Collar> {
     }
 
     private void tug(Player owner, Leash leash) {
-        if (!ready(owner, TUG_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(owner, TUG_ID)) return; // the boss bar already shows the time left
         LivingEntity target = leash.target;
         if (Targets.isGone(target) || !owner.getWorld().equals(target.getWorld())) return;
 

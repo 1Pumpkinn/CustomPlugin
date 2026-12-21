@@ -37,14 +37,4 @@ public final class FireWhip extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new FireWhipListener(context, this, new WhipLash(context.deaths(), key().getKey()));
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 24;
-    }
 }

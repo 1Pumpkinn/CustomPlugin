@@ -41,10 +41,11 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     private static final String PULSE_ID = "hunters_pulse";
 
     private final NamespacedKey arrowKey = key("hunters_arrow");
-    private final GlowTeams glowTeams = GlowTeams.get(plugin);
+    private final GlowTeams glowTeams;
 
     public HuntersBowListener(WeaponContext context, HuntersBow weapon) {
         super(context, weapon);
+        this.glowTeams = context.glow();
     }
 
     /** F with the bow in hand: highlight everything nearby, and hurt what is close. The swap is already cancelled by the base class. */

@@ -88,16 +88,6 @@ public final class MimicWand extends CustomWeapon {
         if (listener != null) listener.shutdown();
     }
 
-    @Override
-    public int defaultTier() {
-        return 1;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 64;
-    }
-
     /** The tag every copy carries (a LONG: when it runs out). The weapon limit counts anything with it as this wand. */
     public NamespacedKey formKey() {
         return formUntil;

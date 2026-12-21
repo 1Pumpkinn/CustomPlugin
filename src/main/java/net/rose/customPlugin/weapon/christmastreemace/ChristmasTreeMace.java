@@ -71,21 +71,6 @@ public final class ChristmasTreeMace extends CustomWeapon {
     }
 
     @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    @Override
-    public boolean limited() {
-        return true;
-    }
-
-    @Override
-    public boolean namedRewardAllowed() {
-        return false;
-    }
-
-    @Override
     protected Set<String> skippedEnchants() {
         return Set.of("fire_aspect");
     }
@@ -93,10 +78,5 @@ public final class ChristmasTreeMace extends CustomWeapon {
     @Override
     protected Map<String, Integer> enchantLevels() {
         return Map.of("wind_burst", 1);
-    }
-
-    @Override
-    public int defaultTier() {
-        return 1;
     }
 }

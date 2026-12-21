@@ -43,21 +43,6 @@ public final class GlowTeams implements Listener {
     private static final int REFRESH_TICKS = 2;
     private static final int RESEND_TEAM_TICKS = 10;
 
-    private static GlowTeams instance;
-
-    /** The shared instance, made on first use. */
-    public static synchronized GlowTeams get(JavaPlugin plugin) {
-        if (instance == null) instance = new GlowTeams(plugin);
-        return instance;
-    }
-
-    /** Called when the plugin stops: every entity goes back to its own team and the glow teams are removed. */
-    public static synchronized void shutdownAll() {
-        if (instance == null) return;
-        instance.shutdown();
-        instance = null;
-    }
-
     /** One glowing entity: which weapons are lighting it, until when, and where it came from. */
     private static final class GlowedEntity {
         private final String scoreboardEntry;
@@ -85,7 +70,8 @@ public final class GlowTeams implements Listener {
     private TabNameTagBridge tabBridge;
     private boolean tabBridgeUnavailable;
 
-    private GlowTeams(JavaPlugin plugin) {
+    /** Make one when the plugin starts and hand it to the weapons through {@link net.rose.customPlugin.api.WeaponContext#glow()}. */
+    public GlowTeams(JavaPlugin plugin) {
         this.plugin = plugin;
         this.scoreboard = plugin.getServer().getScoreboardManager().getMainScoreboard();
         // Teams left over from a crash are thrown away; their members are in no team again.
@@ -241,7 +227,8 @@ public final class GlowTeams implements Listener {
         stopAllGlows(event.getEntity().getUniqueId());
     }
 
-    private void shutdown() {
+    /** Called when the plugin stops: every entity goes back to its own team and the glow teams are removed. */
+    public void shutdown() {
         refreshTask.cancel();
         for (UUID id : new ArrayList<>(glowedEntities.keySet())) stopAllGlows(id);
         for (Team team : glowTeamsByColor.values()) {

@@ -22,7 +22,7 @@ public final class PlagueScytheListener extends AbilityListener<PlagueScythe> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, TETHER_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, TETHER_ID)) return; // the boss bar already shows the time left
         if (!tether.start(player)) {
             return;
         }

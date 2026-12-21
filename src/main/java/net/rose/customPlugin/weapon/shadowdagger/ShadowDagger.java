@@ -46,14 +46,4 @@ public final class ShadowDagger extends CustomWeapon {
     public void onDisable() {
         if (effect != null) effect.removeAll();
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 8;
-    }
 }

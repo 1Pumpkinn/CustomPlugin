@@ -87,7 +87,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!ready(player, SWEEP_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, SWEEP_ID)) return; // the boss bar already shows the time left
 
         startCooldown(player, SWEEP_ID, "Thorn Sweep", SWEEP_COOLDOWN_MS);
         player.swingMainHand();

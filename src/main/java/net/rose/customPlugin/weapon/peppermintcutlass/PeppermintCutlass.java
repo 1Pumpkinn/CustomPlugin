@@ -40,26 +40,4 @@ public final class PeppermintCutlass extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         return new PeppermintCutlassListener(context, this);
     }
-
-    @Override
-    public int defaultTier() {
-        return 3;
-    }
-
-    /** A Christmas weapon: never sold. */
-    @Override
-    public boolean soldInShop() {
-        return false;
-    }
-
-    /** Only the advent calendar gives it out: no random reward (events, contracts, fishing) can pick it. */
-    @Override
-    public boolean limited() {
-        return true;
-    }
-
-    @Override
-    public int defaultPrice() {
-        return 16;
-    }
 }
