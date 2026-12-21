@@ -41,6 +41,11 @@ public final class AdventRewards {
         advent.addReward(20, "Snow Bow", () -> weaponRegistry.create("snowbow"));
         advent.addReward(21, "Bloodthirst Scythe", () -> weaponRegistry.create("bloodthirstscythe"));
         advent.addReward(22, "48 Kill Tokens", () -> killToken.create(48));
+        advent.addReward(23, "Metalic Mace", () -> weaponRegistry.create("metalicmace"));
+        // Master's days 24 and 25. Turn them on once season 2 has the weapons (santachestplate, christmastreemace);
+        // day 25 also needs AdventCalendar.DAYS = 25 and the day 25 door in AdventMenu.slotOf, or addReward throws.
+        // advent.addReward(24, "Santa Chestplate", () -> weaponRegistry.create("santachestplate"));
+        // advent.addReward(25, "Christmas Tree Mace", () -> weaponRegistry.create("christmastreemace"));
     }
 
     private static ItemStack coal() {
