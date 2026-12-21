@@ -55,6 +55,7 @@ public abstract class CustomWeapon {
     private final TextColor color;
     private final Material material;
     private final NamespacedKey key;
+    private boolean limited;
 
     /**
      * @param id          the /weapon name and the key under {@code weapons:} in config.yml, lower case, no spaces
@@ -109,7 +110,7 @@ public abstract class CustomWeapon {
 
     /**
      * Whether the shop lists this weapon. A weapon that returns false (seasonal weapons) is still given out by
-     * /weapon and, unless it is {@link #limited()}, can be a random reward.
+     * /weapon and, unless it is {@link #isLimited()}, can be a random reward.
      */
     public boolean soldInShop() {
         return true;
@@ -118,15 +119,28 @@ public abstract class CustomWeapon {
     /**
      * Whether this weapon is limited: only handed out by something that names it directly (the advent calendar, a
      * contract that says {@code weapon:<id>}, /weapon). Random pools never pick it: not the "random tier N weapon"
-     * rewards of events and contracts, nor fishing.
+     * rewards of events and contracts, nor fishing. Set it where the weapon is registered:
+     * {@code weapons.register(new SantaHat(this).limited())}.
      */
-    public boolean limited() {
-        return false;
+    public final boolean isLimited() {
+        return limited;
+    }
+
+    /** Marks this weapon as limited, see {@link #isLimited()}. Returns the weapon, so it can be chained into {@code register}. */
+    public final <T extends CustomWeapon> T limited() {
+        return limited(true);
+    }
+
+    /** Sets whether this weapon is limited, see {@link #isLimited()}. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T limited(boolean limited) {
+        this.limited = limited;
+        return (T) this;
     }
 
     /**
      * Whether a reward that names this weapon ({@code weapon:<id>} in a contract, a {@code weapon} entry in event loot)
-     * may hand it out. A weapon that returns false and is also {@link #limited()} and not {@link #soldInShop()} can only
+     * may hand it out. A weapon that returns false and is also {@link #isLimited()} and not {@link #soldInShop()} can only
      * come from /weapon or the advent calendar.
      */
     public boolean namedRewardAllowed() {

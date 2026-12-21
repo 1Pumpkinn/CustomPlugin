@@ -91,7 +91,7 @@ public final class OffhandBlade {
     /**
      * Makes a placeholder remember the weapon it hides: when the hidden item is a custom weapon, {@code weaponIdOf}
      * gives its id (or null for anything else) and the placeholder carries it under {@code tag}, with the same amount.
-     * The tag has to be registered with {@code Legendaries.registerCoverTag}, so the weapon limit keeps counting
+     * The tag has to be registered with {@code Customs.registerCoverTag}, so the weapon limit keeps counting
      * the hidden weapon.
      */
     public void countHiddenAs(NamespacedKey tag, Function<ItemStack, String> weaponIdOf) {

@@ -30,12 +30,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class FishingWeaponListener implements Listener {
 
-    /**
-     * Christmas items that must never be fished up, whatever else says about them. (The Peppermint Candy is not a
-     * registry weapon, so the weapon roll can never produce it; the two weapons below are also {@code limited()}.)
-     */
-    private static final java.util.Set<String> NEVER_FISHED = java.util.Set.of("peppermintcutlass", "santahat", "santaleggings", "santaboots", "gingerbreadshield", "krampusfork", "snowbow");
-
     private final JavaPlugin plugin;
     private final WeaponRegistry registry;
     private final java.util.function.Predicate<String> allowed;
@@ -119,7 +113,7 @@ public final class FishingWeaponListener implements Listener {
     }
 
     private ItemStack randomWeapon() {
-        List<String> ids = new ArrayList<>(registry.ids().stream().filter(id -> !NEVER_FISHED.contains(id)).filter(allowed).toList()); // limited and Christmas items are left out
+        List<String> ids = new ArrayList<>(registry.ids().stream().filter(allowed).toList()); // limited weapons are left out by the filter
         if (ids.isEmpty()) return null;
         // Try a few picks in case one weapon fails to build, instead of silently giving up.
         for (int attempt = 0; attempt < 3; attempt++) {

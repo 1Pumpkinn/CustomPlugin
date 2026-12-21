@@ -48,12 +48,6 @@ public final class GingerbreadShield extends CustomWeapon {
         return false;
     }
 
-    /** Only the advent calendar gives it out: no random reward (events, contracts, fishing) can pick it. */
-    @Override
-    public boolean limited() {
-        return true;
-    }
-
     /** Contracts and event loot can't give it out even when their config names it. */
     @Override
     public boolean namedRewardAllowed() {

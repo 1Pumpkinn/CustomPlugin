@@ -1,6 +1,6 @@
 package net.rose.customPlugin.limit;
 
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -57,7 +57,7 @@ public final class WeaponLimitNotifier {
             List<Component> duplicateNames = new ArrayList<>();
             List<Component> adminNames = new ArrayList<>();
             for (WeaponLimit.Carried carried : limit.disabledCarried(player).values()) {
-                Legendaries.WeaponInfo weapon = carried.weapon();
+                Customs.WeaponInfo weapon = carried.weapon();
                 Component name = Component.text(weapon.name(), weapon.color());
                 if (carried.adminDisabled()) {
                     ids.add("admin:" + weapon.id());

@@ -76,12 +76,6 @@ public final class SantaLeggings extends CustomWeapon {
         return false;
     }
 
-    /** Only the advent calendar (day 17) gives it out: no shop, contract, event or fishing reward can pick it. */
-    @Override
-    public boolean limited() {
-        return true;
-    }
-
     @Override
     public int defaultTier() {
         return 2;

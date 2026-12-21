@@ -24,7 +24,7 @@ belong to one weapon — the fishing and egap listeners, the lore refresher — 
 | `api/cooldown`         | `CooldownBars`                                                                     |
 | `api/enchant`          | `MaxEnchants`                                                                      |
 | `api/glow`             | `GlowTeams`                                                                        |
-| `api/registry`         | `Legendaries`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
+| `api/registry`         | `Customs`, `WeaponRegistry`, `WeaponSettings`, `DisabledWeapons`              |
 | `weapon`               | One package per weapon (`weapon/<weaponname>/`) plus shared code (`weapon/disc`)   |
 | `command`              | `/weapon`, `/enchant`, `/customplugin reload`, ...                                  |
 | `listener`             | Plugin-wide listeners: lore refresh, dropped-item glow, fishing, egap, death       |
@@ -144,6 +144,13 @@ One line in `CustomPlugin.onEnable`, next to the Hunter's Bow:
 
 ```java
 weaponManager.register(new MyBow(this));
+```
+
+A limited weapon (only named rewards like the advent calendar, a `weapon:<id>` contract or /weapon hand it out; random
+rewards and fishing never pick it) is tagged where it is registered, with `.limited()` or `.limited(false)`:
+
+```java
+weaponManager.register(new MyBow(this).limited());
 ```
 
 ## 4. Resource pack files

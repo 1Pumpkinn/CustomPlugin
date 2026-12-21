@@ -2,7 +2,7 @@ package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.Listener;
@@ -18,7 +18,7 @@ import java.util.Locale;
  * Registers {@link CustomWeapon}s. One call does everything a new weapon needs:
  * <ol>
  *   <li>/weapon command, shop and lore refresher ({@link WeaponRegistry});</li>
- *   <li>weapon limit, legendary death notice, dropped-item beacon ({@link Legendaries});</li>
+ *   <li>weapon limit, custom-weapon death notice, dropped-item beacon ({@link Customs});</li>
  *   <li>the weapon's {@code weapons.<id>} defaults (tier, price, points) in weapons.yml for whatever the server does not set;</li>
  *   <li>the weapon's listener, if it has one.</li>
  * </ol>
@@ -27,7 +27,7 @@ import java.util.Locale;
 public final class WeaponManager {
 
     private final JavaPlugin plugin;
-    private final Legendaries legendaries;
+    private final Customs customs;
     private final WeaponRegistry registry;
     private final WeaponContext context;
     private final OffhandRouter offhandRouter = new OffhandRouter();
@@ -35,10 +35,10 @@ public final class WeaponManager {
     private final List<CustomWeapon> weapons = new ArrayList<>();
     private boolean configDirty;
 
-    public WeaponManager(JavaPlugin plugin, Legendaries legendaries, WeaponRegistry registry,
+    public WeaponManager(JavaPlugin plugin, Customs customs, WeaponRegistry registry,
                          CooldownBars cooldowns, DeathMessages deaths) {
         this.plugin = plugin;
-        this.legendaries = legendaries;
+        this.customs = customs;
         this.registry = registry;
         this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry);
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
@@ -54,7 +54,7 @@ public final class WeaponManager {
             throw new IllegalArgumentException("A weapon with the id '" + id + "' is already registered");
         }
 
-        legendaries.register(weapon.key(), id, weapon.displayName(), weapon.color());
+        customs.register(weapon.key(), id, weapon.displayName(), weapon.color());
         context.deaths().register(weapon.key().getKey(), weapon.displayName(), weapon.color(), weapon.deathMessages());
         registry.register(weapon);
         fillConfigDefaults(weapon);

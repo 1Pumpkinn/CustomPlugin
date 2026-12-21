@@ -4,7 +4,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import org.bukkit.Material;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,11 +22,11 @@ public final class CrimsonDaggers extends CustomWeapon {
     private BleedEffect bleed;
     private FlurryEffect flurry;
     private OffhandBlade offhandBlade;
-    private final Legendaries legendaries;
+    private final Customs customs;
 
-    public CrimsonDaggers(JavaPlugin plugin, Legendaries legendaries) {
+    public CrimsonDaggers(JavaPlugin plugin, Customs customs) {
         super(plugin, "crimsondaggers", "crimson_daggers", "Crimson Daggers", BLOOD, Material.NETHERITE_SWORD);
-        this.legendaries = legendaries;
+        this.customs = customs;
     }
 
     /** Half of a netherite sword once both have Sharpness V. */
@@ -61,7 +61,7 @@ public final class CrimsonDaggers extends CustomWeapon {
         this.flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
         this.offhandBlade = new OffhandBlade(context.plugin());
         CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandBlade);
-        offhandBlade.start(listener::wantsBlade, stack -> legendaries.identifyCounted(stack) != null);
+        offhandBlade.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
         return listener;
     }
 

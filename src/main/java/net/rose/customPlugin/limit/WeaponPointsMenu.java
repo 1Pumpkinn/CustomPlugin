@@ -165,7 +165,7 @@ public final class WeaponPointsMenu implements Listener {
 
     /**
      * A copy of the item to show for a carried weapon. A weapon that is hidden (the Bonegrinder's placeholder stands in
-     * for it, see Legendaries.registerCoverTag) is not itself a weapon item and has no model, so it is shown as a
+     * for it, see Customs.registerCoverTag) is not itself a weapon item and has no model, so it is shown as a
      * plain item with the weapon's name.
      */
     private ItemStack shown(ItemStack item, WeaponLimit.Carried carried) {

@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Every custom weapon in the plugin (added by {@code WeaponManager.register}), so something can ask which of them a player is carrying. */
-public final class Legendaries {
+public final class Customs {
 
     /** A custom weapon: {@code id} is its /weapon name (also the key in config.yml), {@code color} its signature color. */
     public record WeaponInfo(String id, String name, TextColor color) {

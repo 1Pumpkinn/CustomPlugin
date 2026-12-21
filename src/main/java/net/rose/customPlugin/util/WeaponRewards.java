@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 /**
  * Picks the weapons that events and contracts hand out: "a random tier 2 weapon" and so on. Tiers are the ones in
  * config.yml ({@code weapons.<id>.tier}), so a weapon that is moved to another tier is rewarded from that tier at once.
- * Armor pieces are never picked, and neither are limited weapons (see {@link CustomWeapon#limited()}).
+ * Armor pieces are never picked, and neither are limited weapons (see {@link CustomWeapon#isLimited()}).
  */
 public final class WeaponRewards {
 
@@ -45,7 +45,7 @@ public final class WeaponRewards {
     public List<String> idsOfTier(int tier) {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.shopCategory() != ShopCategory.WEAPON || weapon.limited() || disabled.isDisabled(weapon.id())) continue;
+            if (weapon.shopCategory() != ShopCategory.WEAPON || weapon.isLimited() || disabled.isDisabled(weapon.id())) continue;
             if (limit.settings().tier(weapon.id()) == tier) ids.add(weapon.id());
         }
         return ids;

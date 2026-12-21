@@ -7,7 +7,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.weapon.crimsondaggers.OffhandBlade;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -31,13 +31,13 @@ public final class Bonegrinder extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD9D3C3);
 
-    private final Legendaries legendaries;
+    private final Customs customs;
     private ChainSpin chain;
     private OffhandBlade offhandLock;
 
-    public Bonegrinder(JavaPlugin plugin, Legendaries legendaries) {
+    public Bonegrinder(JavaPlugin plugin, Customs customs) {
         super(plugin, "bonegrinder", "bonegrinder", "Bonegrinder", COLOR, Material.NETHERITE_SWORD);
-        this.legendaries = legendaries;
+        this.customs = customs;
     }
 
     /** The saw does the work: swinging it is a clumsy bash. */
@@ -79,9 +79,9 @@ public final class Bonegrinder extends CustomWeapon {
         // Everything in the offhand is hidden, custom weapons too. A hidden weapon is remembered by the placeholder
         // (it carries the weapon's id) and still counts for the weapon limit until it is given back, or dropped on death.
         NamespacedKey coverTag = new NamespacedKey(context.plugin(), "bonegrinder_hidden_weapon");
-        legendaries.registerCoverTag(coverTag);
+        customs.registerCoverTag(coverTag);
         offhandLock.countHiddenAs(coverTag, stack -> {
-            Legendaries.WeaponInfo weapon = legendaries.identifyCounted(stack);
+            Customs.WeaponInfo weapon = customs.identifyCounted(stack);
             return weapon == null ? null : weapon.id();
         });
         offhandLock.start(listener::usesBothHands, stack -> false);

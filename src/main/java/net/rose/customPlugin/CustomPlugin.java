@@ -63,7 +63,7 @@ import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.Legendaries;
+import net.rose.customPlugin.api.registry.Customs;
 import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.combat.CombatListener;
 import net.rose.customPlugin.combat.CombatTeleportGuard;
@@ -93,7 +93,7 @@ import net.rose.customPlugin.util.ConfigFiles;
 import net.rose.customPlugin.util.ConfigMigrator;
 import net.rose.customPlugin.util.WeaponDefaultsSync;
 import net.rose.customPlugin.listener.DroppedItemGlowListener;
-import net.rose.customPlugin.listener.LegendaryDeathListener;
+import net.rose.customPlugin.listener.CustomDeathListener;
 import net.rose.customPlugin.command.WeaponCommand;
 import net.rose.customPlugin.command.WeaponEnchantCommand;
 import net.rose.customPlugin.listener.WeaponLoreRefresher;
@@ -223,7 +223,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new KillTokenListener(killToken,
                 () -> killTokenRain == null ? 1 : killTokenRain.tokensPerKill()), this);
         getServer().getPluginManager().registerEvents(deathMessages, this);
-        Legendaries legendaries = new Legendaries();
+        Customs customs = new Customs();
         WeaponRegistry weaponRegistry = new WeaponRegistry();
         this.disabledWeapons = new DisabledWeapons(this); // /customweapon disable: out of the shop, fishing and rewards
 
@@ -231,7 +231,7 @@ public final class CustomPlugin extends JavaPlugin {
         // /weapon command, shop, weapon limit, beacon, lore, config entry and listener are all wired by register().
         // This has to come before the weapon limit, dropped-item beacon and shop, which look weapons up when they start.
         // The order is the order of /weapon, the shop and the weapon lists.
-        this.weaponManager = new WeaponManager(this, legendaries, weaponRegistry, cooldownBars, deathMessages);
+        this.weaponManager = new WeaponManager(this, customs, weaponRegistry, cooldownBars, deathMessages);
         // Other plugins can reach the weapon API through Bukkit's services manager.
         getServer().getServicesManager().register(WeaponManager.class, weaponManager, this, ServicePriority.Normal);
         getServer().getServicesManager().register(WeaponRegistry.class, weaponRegistry, this, ServicePriority.Normal);
@@ -246,8 +246,8 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new ZeusDisc(this));
         weaponManager.register(new PetalBlade(this));
         weaponManager.register(new ShadowDagger(this));
-        weaponManager.register(new CrimsonDaggers(this, legendaries));
-        weaponManager.register(new Bonegrinder(this, legendaries));
+        weaponManager.register(new CrimsonDaggers(this, customs));
+        weaponManager.register(new Bonegrinder(this, customs));
         weaponManager.register(new RoseGlaive(this));
         weaponManager.register(new BloodthirstScythe(this));
         weaponManager.register(new TempestTrident(this));
@@ -258,39 +258,39 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.register(new PlagueScythe(this));
         weaponManager.register(new SkullBash(this));
         weaponManager.register(new UnoReverseShield(this));
-        weaponManager.register(new GingerbreadShield(this));
+        weaponManager.register(new GingerbreadShield(this).limited());
         weaponManager.register(new SoulTotem(this));
         MoleMiner moleMiner = weaponManager.register(new MoleMiner(this));
         weaponManager.register(new MagneticDisc(this));
         weaponManager.register(new AxeBlade(this));
         weaponManager.register(new FireWhip(this));
         weaponManager.register(new EnderRod(this));
-        weaponManager.register(new PeppermintCutlass(this));
+        weaponManager.register(new PeppermintCutlass(this).limited());
         weaponManager.register(new SiftSpear(this));
-        weaponManager.register(new KrampusFork(this));
-        weaponManager.register(new SnowBow(this));
+        weaponManager.register(new KrampusFork(this).limited());
+        weaponManager.register(new SnowBow(this).limited());
         weaponManager.register(new EnergyBlade(this));
         weaponManager.register(new DarkMatterBlade(this));
         weaponManager.register(new CopperBlade(this));
         // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
         MimicWand mimicWand = weaponManager.register(new MimicWand(this));
-        legendaries.registerStandIn(mimicWand.formKey(), mimicWand.id());
+        customs.registerStandIn(mimicWand.formKey(), mimicWand.id());
         // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
-        Collar collar = weaponManager.register(new Collar(this));
+        Collar collar = weaponManager.register(new Collar(this).limited());
         PluginCommand muteCollarCommand = getCommand("mutecollar");
         if (muteCollarCommand != null) muteCollarCommand.setExecutor(new MuteCollarCommand(collar));
         TurtleArmor turtleArmor = new TurtleArmor(this);
         turtleArmor.register(weaponManager);
-        SantaHat santaHat = weaponManager.register(new SantaHat(this));
-        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this));
-        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this));
+        SantaHat santaHat = weaponManager.register(new SantaHat(this).limited());
+        SantaBoots santaBoots = weaponManager.register(new SantaBoots(this).limited());
+        SantaLeggings santaLeggings = weaponManager.register(new SantaLeggings(this).limited());
         // weapons.yml starts as a copy of every weapon's own defaults; what the server owner changes there wins.
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
 
-        getServer().getPluginManager().registerEvents(new LegendaryDeathListener(this, legendaries), this);
-        this.weaponLimit = new WeaponLimit(this, legendaries, disabledWeapons);
+        getServer().getPluginManager().registerEvents(new CustomDeathListener(this, customs), this);
+        this.weaponLimit = new WeaponLimit(this, customs, disabledWeapons);
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
         this.turtleListener = new TurtleArmorListener(this, turtleArmor, weaponLimit, cooldownBars);
         getServer().getPluginManager().registerEvents(turtleListener, this);
@@ -308,7 +308,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.combat = new CombatListener(this);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new CombatTeleportGuard(combat), this); // no teleporting in combat
-        getServer().getPluginManager().registerEvents(new ContainerCombatListener(combat, legendaries), this);
+        getServer().getPluginManager().registerEvents(new ContainerCombatListener(combat, customs), this);
         TrustManager trustManager = new TrustManager(this);
         TrustManager.init(trustManager); // players who trust each other can't hurt each other with abilities and passives
         PluginCommand trustCommand = getCommand("trust");
@@ -331,7 +331,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StunListener(frostEffects), this);
         getServer().getPluginManager().registerEvents(new MaceDamageCap(), this);
         getServer().getPluginManager().registerEvents(new MaceHitCooldown(), this);
-        getServer().getPluginManager().registerEvents(new DroppedItemGlowListener(this, killToken, legendaries), this);
+        getServer().getPluginManager().registerEvents(new DroppedItemGlowListener(this, killToken, customs), this);
 
         // The pack is bundled in this jar and served by a built-in HTTP server (see resource-pack in config.yml).
         this.packManager = new ResourcePackManager(this, getFile());
@@ -345,7 +345,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
         // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
-        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(weaponRegistry, legendaries, weaponManager);
+        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(weaponRegistry, customs, weaponManager);
         getServer().getPluginManager().registerEvents(loreRefresher, this);
 
         PluginCommand reloadCommand = getCommand("customplugin");
@@ -369,7 +369,7 @@ public final class CustomPlugin extends JavaPlugin {
             customWeapon.setTabCompleter(customWeaponCommand);
         }
 
-        getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(legendaries), this);
+        getServer().getPluginManager().registerEvents(new WeaponEnchantCommand(customs), this);
 
         ShopMenu shopMenu = new ShopMenu(this, weaponRegistry, weaponLimit, killToken, "Weapon Shop", "weapon",
                 id -> shopCategoryOf(id) == ShopCategory.WEAPON && soldInShop(id) && !disabledWeapons.isDisabled(id));
@@ -586,7 +586,7 @@ public final class CustomPlugin extends JavaPlugin {
         FishingLoot fishingLoot = new FishingLoot(this, crateManager, killToken);
         getServer().getPluginManager().registerEvents(new FishingWeaponListener(this, weaponRegistry, fishingLoot, id -> {
             CustomWeapon weapon = weaponManager.byId(id);
-            return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.limited());
+            return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.isLimited());
         }), this);
         CrateEditor crateEditor = new CrateEditor(crateManager, crateOpener, chatPrompt, anvilPrompt, fishingLoot);
         getServer().getPluginManager().registerEvents(chatPrompt, this);
