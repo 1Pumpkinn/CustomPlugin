@@ -62,7 +62,7 @@ public final class CrimsonDaggers extends CustomWeapon {
                 Material.NETHERITE_SWORD,
                 Component.text("Crimson Daggers", BLOOD).decoration(TextDecoration.ITALIC, false),
                 Component.text("The second blade, for show", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandCover);
+        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry);
         offhandCover.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
         context.onDisable(bleed::removeAll);
         context.onDisable(flurry::removeAll);

@@ -131,6 +131,9 @@ Weapons need nothing extra for this, as long as their abilities go through the l
 
 Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped`, `onPlayerDeath`, `onPlayerQuit`.
 
+Two-handed weapons: call `denyOffhandWhile(predicate)` in the constructor to block offhand use. To also show (or
+hide) the offhand item, make an `OffhandCover` and `start` it; it protects its own placeholder.
+
 ### Effects the weapon owns
 
 A weapon that has an effect class (`EruptionEffect`, `PetalEffect`, ...) creates it in `createListener`, hands it to

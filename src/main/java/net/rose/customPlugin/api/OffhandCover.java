@@ -4,7 +4,25 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -21,8 +39,8 @@ import java.util.function.Predicate;
 /**
  * A placeholder item that covers the offhand slot while a weapon wants it: the Crimson Daggers' second blade, or the
  * empty slot of the two-handed Bonegrinder. It is a real item in the offhand slot, but only for show: it is tagged, it
- * can never be moved, dropped, stored or kept (the listener of the weapon cancels those, see
- * {@code CrimsonDaggersListener}), and {@link #sync} puts it in and takes it out as the weapon comes and goes.
+ * can never be moved, dropped, stored or kept (this class cancels those once {@link #start}ed), and {@link #sync} puts
+ * it in and takes it out as the weapon comes and goes.
  *
  * <p>It is never the weapon itself: it has its own tag, not the weapon's, so the weapon limit, shops, lore refreshing
  * and every other weapon system ignore it.
@@ -38,7 +56,7 @@ import java.util.function.Predicate;
  * (it waits until that one is taken out), so swapping straight from one weapon to another can't leave a placeholder
  * stored as somebody's "hidden item".
  */
-public final class OffhandCover {
+public final class OffhandCover implements Listener {
 
     private static final long CHECK_TICKS = 10L;
 
@@ -89,23 +107,132 @@ public final class OffhandCover {
     }
 
     /**
-     * Starts the safety check. {@code wanted} says whether this player should have the cover right now,
+     * Registers the protection handlers and starts the safety check. {@code wanted} says whether this player should have the cover right now,
      * {@code neverHide} which offhand items are left alone.
      */
     public void start(Predicate<Player> wanted, Predicate<ItemStack> neverHide) {
         this.wanted = wanted;
         this.neverHide = neverHide;
         if (task != null) task.cancel();
+        HandlerList.unregisterAll(this); // never registered twice
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) sync(player);
         }, CHECK_TICKS, CHECK_TICKS);
     }
 
-    /** Stops the check and takes the cover off every online player. */
+    /** Stops the check and the handlers, and takes the cover off every online player. */
     public void removeAll() {
         if (task != null) task.cancel();
         task = null;
+        HandlerList.unregisterAll(this);
         for (Player player : Bukkit.getOnlinePlayers()) clear(player);
+    }
+
+    /* ---- Keeping the placeholder in step, and keeping it where it is (registered by start) ---- */
+
+    /** Re-checks the placeholder a tick later, once whatever moved the weapon (a click, a pickup, a scroll) is done. */
+    private void syncSoon(Player player) {
+        plugin.getServer().getScheduler().runTask(plugin, () -> sync(player));
+    }
+
+    @EventHandler
+    public void onHeld(PlayerItemHeldEvent event) {
+        syncSoon(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        syncSoon(event.getPlayer()); // also removes a placeholder left behind by a crash
+    }
+
+    /** The placeholder never stays on a player who leaves, so it is never saved with them. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onQuit(PlayerQuitEvent event) {
+        clear(event.getPlayer());
+    }
+
+    /**
+     * The placeholder is never dropped or kept, and the item it was hiding dies with the player like the rest of
+     * their items: it is dropped (unless it has Curse of Vanishing), or stays in the offhand with keepInventory.
+     * Without keepInventory the placeholder is left in the (about to be emptied) inventory until the death notice has
+     * read it, so a hidden weapon is named there. HIGHEST, so a death another plugin cancelled is left alone.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        event.getDrops().removeIf(this::isCover);
+
+        ItemStack hidden = takeHidden(player);
+        if (event.getKeepInventory()) {
+            if (isCover(player.getInventory().getItemInOffHand())) player.getInventory().setItemInOffHand(null);
+            if (hidden != null) player.getInventory().setItemInOffHand(hidden);
+        } else if (hidden != null && !hidden.containsEnchantment(Enchantment.VANISHING_CURSE)) {
+            event.getDrops().add(hidden);
+        }
+    }
+
+    /** The placeholder can't be put in an item frame or given to a mob. */
+    @EventHandler(ignoreCancelled = true)
+    public void onUseOnEntity(PlayerInteractEntityEvent event) {
+        if (event.getHand() == EquipmentSlot.OFF_HAND
+                && isCover(event.getPlayer().getInventory().getItemInOffHand())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (isCover(event.getPlayerItem())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (isCover(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+            return;
+        }
+        syncSoon(event.getPlayer()); // the weapon itself may have been dropped
+    }
+
+    @EventHandler
+    public void onPickup(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player player) syncSoon(player);
+    }
+
+    /** The placeholder can't be moved: not picked up, shift-clicked, swapped with F or a number key. */
+    @EventHandler(ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+
+        boolean touches = isCover(event.getCurrentItem()) || isCover(event.getCursor());
+        if (event.getClick() == ClickType.SWAP_OFFHAND) {
+            touches |= isCover(player.getInventory().getItemInOffHand());
+        }
+        if (event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
+            touches |= isCover(player.getInventory().getItem(event.getHotbarButton()));
+        }
+        if (touches) event.setCancelled(true);
+        syncSoon(player);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent event) {
+        if (isCover(event.getOldCursor())) event.setCancelled(true);
+        if (event.getWhoClicked() instanceof Player player) syncSoon(player);
+    }
+
+    /**
+     * F with the placeholder in the offhand but not the weapon in the main hand would swap it into the main hand.
+     * HIGH and ignoreCancelled: with the weapon in hand, its own F handler ({@link AbilityListener}, NORMAL) has
+     * already cancelled the swap and taken the press, so this does not run.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        if (isCover(event.getMainHandItem()) || isCover(event.getOffHandItem())) {
+            event.setCancelled(true);
+            syncSoon(event.getPlayer());
+        }
     }
 
     public boolean isCover(ItemStack item) {
@@ -125,7 +252,7 @@ public final class OffhandCover {
 
     /** Puts the cover in the offhand if the player should have it, hiding what was there; takes it out if not. */
     public void sync(Player player) {
-        if (!player.isOnline() || player.isDead()) return; // death is handled by the listener
+        if (!player.isOnline() || player.isDead()) return; // see onDeath
         removeStray(player);
 
         PlayerInventory inventory = player.getInventory();

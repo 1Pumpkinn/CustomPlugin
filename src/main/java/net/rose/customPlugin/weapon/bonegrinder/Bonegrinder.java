@@ -71,7 +71,7 @@ public final class Bonegrinder extends CustomWeapon {
         OffhandCover offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
                 Component.text("Bonegrinder", COLOR).decoration(TextDecoration.ITALIC, false),
                 Component.text("Both hands are on the saw", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        BonegrinderListener listener = new BonegrinderListener(context, this, chain, offhandLock);
+        BonegrinderListener listener = new BonegrinderListener(context, this, chain);
         // Everything in the offhand is hidden, custom weapons too. A hidden weapon is remembered by the placeholder
         // (it carries the weapon's id) and still counts for the weapon limit until it is given back, or dropped on death.
         NamespacedKey coverTag = new NamespacedKey(context.plugin(), "bonegrinder_hidden_weapon");

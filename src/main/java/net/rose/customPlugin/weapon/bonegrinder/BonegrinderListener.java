@@ -1,30 +1,14 @@
 package net.rose.customPlugin.weapon.bonegrinder;
 
 import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.OffhandCover;
+import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
-import org.bukkit.event.entity.EntityPickupItemEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
-import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerItemConsumeEvent;
-import org.bukkit.event.player.PlayerItemHeldEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 
 /**
  * Bonegrinder.
@@ -42,12 +26,11 @@ import org.bukkit.inventory.ItemStack;
 public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
     private final ChainSpin chain;
-    private final OffhandCover lock;
 
-    public BonegrinderListener(WeaponContext context, Bonegrinder weapon, ChainSpin chain, OffhandCover lock) {
+    public BonegrinderListener(WeaponContext context, Bonegrinder weapon, ChainSpin chain) {
         super(context, weapon);
         this.chain = chain;
-        this.lock = lock;
+        denyOffhandWhile(this::usesBothHands);
     }
 
     /** F is spent on nothing: the swap is already cancelled, and marking it used keeps an offhand weapon out of it. */
@@ -66,30 +49,6 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
         if (RightClick.yieldsToBlock(event)) return; // chests and doors keep working
 
         chain.hold(player);
-    }
-
-    /**
-     * Denying the use of the offhand item stops a shield, a bow, food, a block or another weapon's right-click ability
-     * (those read the same event, and check that the use was not denied). LOWEST, so it is decided before they run.
-     */
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onOffhandUse(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.OFF_HAND) return;
-        if (usesBothHands(event.getPlayer())) event.setUseItemInHand(Event.Result.DENY);
-    }
-
-    /** Eating or drinking from the offhand, if it somehow got started. */
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onOffhandConsume(PlayerItemConsumeEvent event) {
-        if (event.getHand() != EquipmentSlot.OFF_HAND) return;
-        if (usesBothHands(event.getPlayer())) event.setCancelled(true);
-    }
-
-    /** Name tags, leads, feeding and the like with the offhand item. */
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onOffhandUseOnEntity(PlayerInteractEntityEvent event) {
-        if (event.getHand() != EquipmentSlot.OFF_HAND) return;
-        if (usesBothHands(event.getPlayer())) event.setCancelled(true);
     }
 
     @Override
@@ -111,110 +70,5 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
     public boolean usesBothHands(Player player) {
         return weapon.isWeapon(player.getInventory().getItemInMainHand())
                 && !limitDisabled(player, EquipmentSlot.HAND);
-    }
-
-    /** Re-checks the placeholder a tick later, once whatever moved the saw (a click, a pickup, a scroll) is done. */
-    private void syncSoon(Player player) {
-        plugin.getServer().getScheduler().runTask(plugin, () -> lock.sync(player));
-    }
-
-    @EventHandler
-    public void onLockHeld(PlayerItemHeldEvent event) {
-        syncSoon(event.getPlayer());
-    }
-
-    @EventHandler
-    public void onLockJoin(PlayerJoinEvent event) {
-        syncSoon(event.getPlayer()); // also removes a placeholder left behind by a crash
-    }
-
-    /** The placeholder never stays on a player who leaves, so it is never saved with them. */
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onLockQuit(PlayerQuitEvent event) {
-        lock.clear(event.getPlayer());
-    }
-
-    /**
-     * The placeholder is never dropped or kept, and the item it was hiding dies with the player like the rest of
-     * their items: it is dropped (unless it has Curse of Vanishing), or stays in the offhand with keepInventory. Either
-     * way the placeholder is gone with the death, so a hidden weapon stops counting for the weapon limit. Without
-     * keepInventory the placeholder is left in the (about to be emptied) inventory until the death notice has read it.
-     * HIGHEST, so a death another plugin cancelled is left alone.
-     */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onLockDeath(PlayerDeathEvent event) {
-        Player player = event.getEntity();
-        event.getDrops().removeIf(lock::isCover);
-
-        ItemStack hidden = lock.takeHidden(player);
-        if (event.getKeepInventory()) {
-            if (lock.isCover(player.getInventory().getItemInOffHand())) player.getInventory().setItemInOffHand(null);
-            if (hidden != null) player.getInventory().setItemInOffHand(hidden);
-        } else if (hidden != null && !hidden.containsEnchantment(Enchantment.VANISHING_CURSE)) {
-            event.getDrops().add(hidden);
-        }
-    }
-
-    /** The placeholder can't be put in an item frame or given to a mob. */
-    @EventHandler(ignoreCancelled = true)
-    public void onLockUseOnEntity(PlayerInteractEntityEvent event) {
-        if (event.getHand() == EquipmentSlot.OFF_HAND
-                && lock.isCover(event.getPlayer().getInventory().getItemInOffHand())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onLockArmorStand(PlayerArmorStandManipulateEvent event) {
-        if (lock.isCover(event.getPlayerItem())) event.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onLockDrop(PlayerDropItemEvent event) {
-        if (lock.isCover(event.getItemDrop().getItemStack())) {
-            event.setCancelled(true);
-            return;
-        }
-        syncSoon(event.getPlayer()); // the saw itself may have been dropped
-    }
-
-    @EventHandler
-    public void onLockPickup(EntityPickupItemEvent event) {
-        if (event.getEntity() instanceof Player player) syncSoon(player);
-    }
-
-    /** The placeholder can't be moved: not picked up, shift-clicked, swapped with F or a number key. */
-    @EventHandler(ignoreCancelled = true)
-    public void onLockClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return;
-
-        boolean touches = lock.isCover(event.getCurrentItem()) || lock.isCover(event.getCursor());
-        if (event.getClick() == ClickType.SWAP_OFFHAND) {
-            touches |= lock.isCover(player.getInventory().getItemInOffHand());
-        }
-        if (event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
-            touches |= lock.isCover(player.getInventory().getItem(event.getHotbarButton()));
-        }
-        if (touches) event.setCancelled(true);
-        syncSoon(player);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onLockDrag(InventoryDragEvent event) {
-        if (lock.isCover(event.getOldCursor())) event.setCancelled(true);
-        if (event.getWhoClicked() instanceof Player player) syncSoon(player);
-    }
-
-    /**
-     * F with the placeholder in the offhand but not the saw in the main hand would swap it into the main hand. With
-     * the saw in the main hand the weapon's own F handler (in the base class) takes the press instead.
-     */
-    @EventHandler(ignoreCancelled = true)
-    public void onLockSwap(PlayerSwapHandItemsEvent event) {
-        if (weapon.isWeapon(event.getOffHandItem())) return; // the saw is in the main hand: F is spent on nothing
-        if (lock.isCover(event.getMainHandItem()) || lock.isCover(event.getOffHandItem())) {
-            event.setCancelled(true);
-            syncSoon(event.getPlayer());
-        }
     }
 }

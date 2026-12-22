@@ -6,19 +6,24 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Base class for a weapon's listener. It already does what every weapon listener needs:
@@ -108,6 +113,15 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         return router.isDisabledIn(player, hand);
     }
 
+    /**
+     * For a two-handed weapon: while {@code busy} is true for a player, the offhand item can't be used (right-click,
+     * blocks, entities, eating or drinking). Call it once, in the constructor. F is separate: override
+     * {@link #onOffhand} and {@link #markOffhandUsed} to spend the press.
+     */
+    protected final void denyOffhandWhile(Predicate<Player> busy) {
+        plugin.getServer().getPluginManager().registerEvents(new OffhandDenial(busy), plugin);
+    }
+
     /** A key in this plugin's namespace, for tagging arrows, entities or items. */
     protected final NamespacedKey key(String name) {
         return new NamespacedKey(plugin, name);
@@ -181,5 +195,39 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         for (PrimedAbility ability : primedAbilities) ability.forget(player);
         onPlayerQuit(player);
         cooldowns.hideAll(player);
+    }
+
+    /** The handlers behind {@link #denyOffhandWhile}. All LOWEST, so it is decided before weapons' abilities run. */
+    private static final class OffhandDenial implements Listener {
+
+        private final Predicate<Player> busy;
+
+        private OffhandDenial(Predicate<Player> busy) {
+            this.busy = busy;
+        }
+
+        /**
+         * Stops a shield, a bow, food, a block or another weapon's right-click ability (those read the same event,
+         * and check that the use was not denied).
+         */
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onUse(PlayerInteractEvent event) {
+            if (event.getHand() != EquipmentSlot.OFF_HAND) return;
+            if (busy.test(event.getPlayer())) event.setUseItemInHand(Event.Result.DENY);
+        }
+
+        /** Eating or drinking from the offhand, if it somehow got started. */
+        @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+        public void onConsume(PlayerItemConsumeEvent event) {
+            if (event.getHand() != EquipmentSlot.OFF_HAND) return;
+            if (busy.test(event.getPlayer())) event.setCancelled(true);
+        }
+
+        /** Name tags, leads, feeding and the like with the offhand item. */
+        @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+        public void onUseOnEntity(PlayerInteractEntityEvent event) {
+            if (event.getHand() != EquipmentSlot.OFF_HAND) return;
+            if (busy.test(event.getPlayer())) event.setCancelled(true);
+        }
     }
 }
