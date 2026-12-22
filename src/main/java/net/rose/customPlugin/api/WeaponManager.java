@@ -41,7 +41,7 @@ public final class WeaponManager {
         this.plugin = plugin;
         this.customs = customs;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry, glow);
+z        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry, customs, glow);
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 

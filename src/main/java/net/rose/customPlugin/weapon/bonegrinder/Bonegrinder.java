@@ -6,9 +6,9 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.OffhandCover;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.registry.Customs;
-import net.rose.customPlugin.weapon.crimsondaggers.OffhandBlade;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.Listener;
@@ -25,19 +25,17 @@ import java.util.Set;
  *
  * <p>While the saw is in the main hand the offhand item is hidden the way the Crimson Daggers hide it: it is swapped
  * for an invisible placeholder that can't be used or moved, and given back when the saw is put away, see
- * {@link OffhandBlade}.
+ * {@link OffhandCover}.
  */
 public final class Bonegrinder extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD9D3C3);
 
-    private final Customs customs;
     private ChainSpin chain;
-    private OffhandBlade offhandLock;
+    private OffhandCover offhandLock;
 
-    public Bonegrinder(JavaPlugin plugin, Customs customs) {
+    public Bonegrinder(JavaPlugin plugin) {
         super(plugin, "bonegrinder", "bonegrinder", "Bonegrinder", COLOR, Material.NETHERITE_SWORD);
-        this.customs = customs;
     }
 
     /** The saw does the work: swinging it is a clumsy bash. */
@@ -70,9 +68,10 @@ public final class Bonegrinder extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
+        Customs customs = context.customs();
         this.chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this);
         // A flint with an empty item model (customplugin:bonegrinder_offhand in the pack): nothing to see, nothing to use.
-        this.offhandLock = new OffhandBlade(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
+        this.offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
                 Component.text("Bonegrinder", COLOR).decoration(TextDecoration.ITALIC, false),
                 Component.text("Both hands are on the saw", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         BonegrinderListener listener = new BonegrinderListener(context, this, chain, offhandLock);

@@ -1,8 +1,6 @@
-package net.rose.customPlugin.weapon.crimsondaggers;
+package net.rose.customPlugin.api;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -21,26 +19,26 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * The second dagger, shown in the offhand while the Crimson Daggers are in the main hand. It is a real item in the
- * offhand slot, but only for show: it is tagged, it can never be moved, dropped, stored or kept (see the handlers in
- * {@link CrimsonDaggersListener}), and {@link #sync} puts it in and takes it out as the daggers come and go.
+ * A placeholder item that covers the offhand slot while a weapon wants it: the Crimson Daggers' second blade, or the
+ * empty slot of the two-handed Bonegrinder. It is a real item in the offhand slot, but only for show: it is tagged, it
+ * can never be moved, dropped, stored or kept (the listener of the weapon cancels those, see
+ * {@code CrimsonDaggersListener}), and {@link #sync} puts it in and takes it out as the weapon comes and goes.
  *
  * <p>It is never the weapon itself: it has its own tag, not the weapon's, so the weapon limit, shops, lore refreshing
  * and every other weapon system ignore it.
  *
- * <p>An item already in the offhand is hidden while the daggers are out: it is saved on the player (their persistent
- * data, which is written together with their inventory) and put back when the daggers are put away. Custom weapons are
- * the exception and stay where they are, so they keep counting for the weapon limit.
+ * <p>An item already in the offhand is hidden while the weapon is out: it is saved on the player (their persistent
+ * data, which is written together with their inventory) and put back when the weapon is put away. Custom weapons can
+ * be left alone, see {@link #start}.
  *
  * <p>If it is ever left behind (a crash, another plugin), {@link #sync} removes it again: on join, and every
  * {@link #CHECK_TICKS} ticks for every online player.
  *
- * <p>The class is not tied to the daggers: the Bonegrinder uses it too, with its own tag, item and name, to hide the
- * offhand item while it is held. Every instance remembers its tag in {@link #ALL_KEYS}, and an instance never hides
- * another instance's placeholder (it waits until that one is taken out), so swapping straight from one of the weapons to
- * the other can't leave a placeholder stored as somebody's "hidden item".
+ * <p>Every instance remembers its tag in {@link #ALL_KEYS}, and an instance never hides another instance's placeholder
+ * (it waits until that one is taken out), so swapping straight from one weapon to another can't leave a placeholder
+ * stored as somebody's "hidden item".
  */
-public final class OffhandBlade {
+public final class OffhandCover {
 
     private static final long CHECK_TICKS = 10L;
 
@@ -48,9 +46,9 @@ public final class OffhandBlade {
     private static final Set<NamespacedKey> ALL_KEYS = ConcurrentHashMap.newKeySet();
 
     private final JavaPlugin plugin;
-    /** Both the item's tag and its resource pack model (customplugin:crimson_daggers_offhand). */
+    /** Both the item's tag and its resource pack model (customplugin:<tagName>). */
     private final NamespacedKey key;
-    /** Player data holding the offhand item the blade is covering. */
+    /** Player data holding the offhand item the cover is hiding. */
     private final NamespacedKey hiddenKey;
     private final Material material;
     private final Component displayName;
@@ -62,22 +60,13 @@ public final class OffhandBlade {
     private Predicate<Player> wanted = player -> false;
     private BukkitTask task;
 
-    /** The Crimson Daggers' second dagger. */
-    public OffhandBlade(JavaPlugin plugin) {
-        this(plugin, "crimson_daggers_offhand", "crimson_daggers_hidden", Material.NETHERITE_SWORD,
-                Component.text("Crimson Daggers", CrimsonDaggers.BLOOD).decoration(TextDecoration.ITALIC, false),
-                Component.text("The second blade, for show", NamedTextColor.GRAY)
-                        .decoration(TextDecoration.ITALIC, false));
-    }
-
     /**
-     * A placeholder of your own.
-     *
+     * @param plugin     the plugin that owns the tags
      * @param tagName    the placeholder's tag and resource pack model (customplugin:&lt;tagName&gt;)
      * @param hiddenName the player data entry that holds the item it covers
      * @param material   the vanilla item it is built on (pick one that does nothing when used)
      */
-    public OffhandBlade(JavaPlugin plugin, String tagName, String hiddenName, Material material,
+    public OffhandCover(JavaPlugin plugin, String tagName, String hiddenName, Material material,
                         Component displayName, Component lore) {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, tagName);
@@ -100,7 +89,7 @@ public final class OffhandBlade {
     }
 
     /**
-     * Starts the safety check. {@code wanted} says whether this player should have the blade right now,
+     * Starts the safety check. {@code wanted} says whether this player should have the cover right now,
      * {@code neverHide} which offhand items are left alone.
      */
     public void start(Predicate<Player> wanted, Predicate<ItemStack> neverHide) {
@@ -112,14 +101,14 @@ public final class OffhandBlade {
         }, CHECK_TICKS, CHECK_TICKS);
     }
 
-    /** Stops the check and takes the blade off every online player. */
+    /** Stops the check and takes the cover off every online player. */
     public void removeAll() {
         if (task != null) task.cancel();
         task = null;
         for (Player player : Bukkit.getOnlinePlayers()) clear(player);
     }
 
-    public boolean isBlade(ItemStack item) {
+    public boolean isCover(ItemStack item) {
         if (item == null || item.getType() != material || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
@@ -134,7 +123,7 @@ public final class OffhandBlade {
         return false;
     }
 
-    /** Puts the blade in the offhand if the player should have it, hiding what was there; takes it out if not. */
+    /** Puts the cover in the offhand if the player should have it, hiding what was there; takes it out if not. */
     public void sync(Player player) {
         if (!player.isOnline() || player.isDead()) return; // death is handled by the listener
         removeStray(player);
@@ -144,7 +133,7 @@ public final class OffhandBlade {
 
         if (!wanted.test(player)) {
             clear(player);
-        } else if (!isBlade(offhand)) {
+        } else if (!isCover(offhand)) {
             if (!offhand.isEmpty() && (neverHide.test(offhand) || isOtherPlaceholder(offhand))) return;
             if (!offhand.isEmpty()) {
                 restore(player); // only matters if something is somehow still hidden: never overwrite it
@@ -155,10 +144,10 @@ public final class OffhandBlade {
         }
     }
 
-    /** Takes the blade off the player and gives back whatever it was hiding. */
+    /** Takes the cover off the player and gives back whatever it was hiding. */
     public void clear(Player player) {
         PlayerInventory inventory = player.getInventory();
-        if (isBlade(inventory.getItemInOffHand())) inventory.setItemInOffHand(null);
+        if (isCover(inventory.getItemInOffHand())) inventory.setItemInOffHand(null);
         removeStray(player);
         restore(player);
     }
@@ -178,7 +167,7 @@ public final class OffhandBlade {
 
         PlayerInventory inventory = player.getInventory();
         ItemStack offhand = inventory.getItemInOffHand();
-        if (offhand.isEmpty() || isBlade(offhand)) {
+        if (offhand.isEmpty() || isCover(offhand)) {
             inventory.setItemInOffHand(hidden);
         } else {
             for (ItemStack left : inventory.addItem(hidden).values()) {
@@ -187,13 +176,13 @@ public final class OffhandBlade {
         }
     }
 
-    /** A blade anywhere but the offhand (the cursor, a slot) is a leftover. */
+    /** A cover anywhere but the offhand (the cursor, a slot) is a leftover. */
     private void removeStray(Player player) {
         PlayerInventory inventory = player.getInventory();
         for (int slot = 0; slot < 36; slot++) {
-            if (isBlade(inventory.getItem(slot))) inventory.setItem(slot, null);
+            if (isCover(inventory.getItem(slot))) inventory.setItem(slot, null);
         }
-        if (isBlade(player.getItemOnCursor())) player.setItemOnCursor(null);
+        if (isCover(player.getItemOnCursor())) player.setItemOnCursor(null);
     }
 
     /** A new placeholder over {@code covered} (the item it is about to hide; empty if none). */

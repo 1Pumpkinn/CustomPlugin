@@ -2,8 +2,8 @@ package net.rose.customPlugin.weapon.bonegrinder;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.RightClick;
+import net.rose.customPlugin.api.OffhandCover;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.weapon.crimsondaggers.OffhandBlade;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -32,7 +32,7 @@ import org.bukkit.inventory.ItemStack;
  *   <li>Hold right-click: the chain spins, see {@link ChainSpin}. The client repeats the click about every 4 ticks
  *       while the button is held, which is what keeps the chain going. A player whose left button is the "use" key
  *       sends the very same clicks, so nothing here depends on which mouse button it is.</li>
- *   <li>Both hands: while the saw is in the main hand the offhand item is hidden, see {@link OffhandBlade} (the same
+ *   <li>Both hands: while the saw is in the main hand the offhand item is hidden, see {@link OffhandCover} (the same
  *       trick as the Crimson Daggers' second blade, with an invisible placeholder): gaps, shields, bows, blocks and
  *       the like, and custom weapons too, are not there to use. As a backstop the offhand can't be used (right-click,
  *       blocks, entities, eating) and F does nothing, so an offhand weapon never gets the key either. A weapon that
@@ -42,9 +42,9 @@ import org.bukkit.inventory.ItemStack;
 public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
     private final ChainSpin chain;
-    private final OffhandBlade lock;
+    private final OffhandCover lock;
 
-    public BonegrinderListener(WeaponContext context, Bonegrinder weapon, ChainSpin chain, OffhandBlade lock) {
+    public BonegrinderListener(WeaponContext context, Bonegrinder weapon, ChainSpin chain, OffhandCover lock) {
         super(context, weapon);
         this.chain = chain;
         this.lock = lock;
@@ -144,11 +144,11 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLockDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
-        event.getDrops().removeIf(lock::isBlade);
+        event.getDrops().removeIf(lock::isCover);
 
         ItemStack hidden = lock.takeHidden(player);
         if (event.getKeepInventory()) {
-            if (lock.isBlade(player.getInventory().getItemInOffHand())) player.getInventory().setItemInOffHand(null);
+            if (lock.isCover(player.getInventory().getItemInOffHand())) player.getInventory().setItemInOffHand(null);
             if (hidden != null) player.getInventory().setItemInOffHand(hidden);
         } else if (hidden != null && !hidden.containsEnchantment(Enchantment.VANISHING_CURSE)) {
             event.getDrops().add(hidden);
@@ -159,19 +159,19 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
     @EventHandler(ignoreCancelled = true)
     public void onLockUseOnEntity(PlayerInteractEntityEvent event) {
         if (event.getHand() == EquipmentSlot.OFF_HAND
-                && lock.isBlade(event.getPlayer().getInventory().getItemInOffHand())) {
+                && lock.isCover(event.getPlayer().getInventory().getItemInOffHand())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onLockArmorStand(PlayerArmorStandManipulateEvent event) {
-        if (lock.isBlade(event.getPlayerItem())) event.setCancelled(true);
+        if (lock.isCover(event.getPlayerItem())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onLockDrop(PlayerDropItemEvent event) {
-        if (lock.isBlade(event.getItemDrop().getItemStack())) {
+        if (lock.isCover(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
             return;
         }
@@ -188,12 +188,12 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
     public void onLockClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
-        boolean touches = lock.isBlade(event.getCurrentItem()) || lock.isBlade(event.getCursor());
+        boolean touches = lock.isCover(event.getCurrentItem()) || lock.isCover(event.getCursor());
         if (event.getClick() == ClickType.SWAP_OFFHAND) {
-            touches |= lock.isBlade(player.getInventory().getItemInOffHand());
+            touches |= lock.isCover(player.getInventory().getItemInOffHand());
         }
         if (event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
-            touches |= lock.isBlade(player.getInventory().getItem(event.getHotbarButton()));
+            touches |= lock.isCover(player.getInventory().getItem(event.getHotbarButton()));
         }
         if (touches) event.setCancelled(true);
         syncSoon(player);
@@ -201,7 +201,7 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
     @EventHandler(ignoreCancelled = true)
     public void onLockDrag(InventoryDragEvent event) {
-        if (lock.isBlade(event.getOldCursor())) event.setCancelled(true);
+        if (lock.isCover(event.getOldCursor())) event.setCancelled(true);
         if (event.getWhoClicked() instanceof Player player) syncSoon(player);
     }
 
@@ -212,7 +212,7 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
     @EventHandler(ignoreCancelled = true)
     public void onLockSwap(PlayerSwapHandItemsEvent event) {
         if (weapon.isWeapon(event.getOffHandItem())) return; // the saw is in the main hand: F is spent on nothing
-        if (lock.isBlade(event.getMainHandItem()) || lock.isBlade(event.getOffHandItem())) {
+        if (lock.isCover(event.getMainHandItem()) || lock.isCover(event.getOffHandItem())) {
             event.setCancelled(true);
             syncSoon(event.getPlayer());
         }

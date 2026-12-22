@@ -1,8 +1,12 @@
 package net.rose.customPlugin.weapon.crimsondaggers;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customPlugin.api.Ability;
 import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.OffhandCover;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.registry.Customs;
 import org.bukkit.Material;
@@ -21,12 +25,10 @@ public final class CrimsonDaggers extends CustomWeapon {
 
     private BleedEffect bleed;
     private FlurryEffect flurry;
-    private OffhandBlade offhandBlade;
-    private final Customs customs;
+    private OffhandCover offhandCover;
 
-    public CrimsonDaggers(JavaPlugin plugin, Customs customs) {
+    public CrimsonDaggers(JavaPlugin plugin) {
         super(plugin, "crimsondaggers", "crimson_daggers", "Crimson Daggers", BLOOD, Material.NETHERITE_SWORD);
-        this.customs = customs;
     }
 
     /** Half of a netherite sword once both have Sharpness V. */
@@ -59,9 +61,13 @@ public final class CrimsonDaggers extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         this.bleed = new BleedEffect(context.plugin(), context.deaths(), this);
         this.flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
-        this.offhandBlade = new OffhandBlade(context.plugin());
-        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandBlade);
-        offhandBlade.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
+        Customs customs = context.customs();
+        this.offhandCover = new OffhandCover(context.plugin(), "crimson_daggers_offhand", "crimson_daggers_hidden",
+                Material.NETHERITE_SWORD,
+                Component.text("Crimson Daggers", BLOOD).decoration(TextDecoration.ITALIC, false),
+                Component.text("The second blade, for show", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandCover);
+        offhandCover.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
         return listener;
     }
 
@@ -69,6 +75,6 @@ public final class CrimsonDaggers extends CustomWeapon {
     public void onDisable() {
         if (bleed != null) bleed.removeAll();
         if (flurry != null) flurry.removeAll();
-        if (offhandBlade != null) offhandBlade.removeAll();
+        if (offhandCover != null) offhandCover.removeAll();
     }
 }
