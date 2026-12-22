@@ -10,7 +10,7 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.2.build.129-stable")
+    paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")
     compileOnly("com.sk89q.worldguard:worldguard-core:7.0.13") {
         isTransitive = false
     }
@@ -28,7 +28,7 @@ java {
 
 tasks {
     runServer {
-        minecraftVersion("26.2")
+        minecraftVersion("1.21.11")
         jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
     }
 
