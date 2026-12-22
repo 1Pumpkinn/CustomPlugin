@@ -90,7 +90,6 @@ public final class GridEffects {
     }
 
     public void zap(Player owner) {
-        owner.swingMainHand();
         World world = owner.getWorld();
         Vector dir = owner.getEyeLocation().getDirection().normalize();
         Location pos = owner.getEyeLocation().subtract(0, 0.3, 0);
@@ -180,7 +179,6 @@ public final class GridEffects {
                     float t = (float) (tick - HOLD_END) / (SWING_END - HOLD_END);
                     pose(display, lerp(RAISED_ANGLE, SLAMMED_ANGLE, t * t), AXE_SIZE, 2);
                 } else if (tick == SWING_END + 1) {
-                    owner.swingMainHand();
                     shockwave(owner);
                     pose(display, SLAMMED_ANGLE - 12, AXE_SIZE, 2); // small bounce off the ground
                 } else if (tick == SWING_END + 3) {
