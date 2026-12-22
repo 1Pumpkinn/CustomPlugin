@@ -17,6 +17,7 @@ import net.rose.customPlugin.weapon.frostspear.FrostSpear;
 import net.rose.customPlugin.weapon.gingerbreadshield.GingerbreadShield;
 import net.rose.customPlugin.weapon.gravestonemace.GravestoneMace;
 import net.rose.customPlugin.weapon.harpoon.Harpoon;
+import net.rose.customPlugin.weapon.gridbreaker.Gridbreaker;
 import net.rose.customPlugin.weapon.hat.Hat;
 import net.rose.customPlugin.weapon.huntersbow.HuntersBow;
 import net.rose.customPlugin.weapon.krampusfork.KrampusFork;
@@ -85,6 +86,7 @@ public final class WeaponCatalog {
         weapons.register(new TideBlade(plugin).tier(3).price(8));
         weapons.register(new VolcanicAxe(plugin).tier(2).price(48));
         weapons.register(new TitanAxe(plugin).tier(2).price(32));
+        weapons.register(new Gridbreaker(plugin).tier(2).price(48));
         weapons.register(new Rapier(plugin).tier(2).price(24));
         weapons.register(new FrostSpear(plugin, frostEffects).tier(2).price(48));
         weapons.register(new MetalicMace(plugin).tier(1).price(80));
