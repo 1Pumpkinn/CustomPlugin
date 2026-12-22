@@ -34,8 +34,8 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
 
     private enum Gift {
         MOVEMENT("Ornament Chain", TextColor.color(0x55FF55)),
-        DAMAGE("Star Blast", TextColor.color(0xFFD700)),
-        DEFENSIVE("Gift Wrap", TextColor.color(0xFF5555));
+        DAMAGE("North Star", TextColor.color(0xFFD700)),
+        DEFENSIVE("Wrapped up", TextColor.color(0xFF5555));
 
         private final String label;
         private final TextColor color;
@@ -78,9 +78,9 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
         markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
 
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
-        player.sendActionBar(Component.text("You got: ", NamedTextColor.GRAY)
+        showOnBar(player, Component.text("You got: ", NamedTextColor.WHITE)
                 .append(Component.text(picked.label, picked.color))
-                .append(Component.text(" - press F again to use it", NamedTextColor.GRAY)));
+                .append(Component.text(" - press F again to use it", NamedTextColor.WHITE)));
     }
 
     /** Second press: the rolled gift is opened and the cooldown starts. */
@@ -96,14 +96,16 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
             anchor = ornament.findAnchor(player);
             if (anchor == null) { // nothing to chain to: keep the gift, no cooldown
                 markOffhandUsed(player);
-                player.sendActionBar(Component.text("Look at a block to use ", NamedTextColor.RED)
+                showOnBar(player, Component.text("Look at a block to use ", NamedTextColor.WHITE)
                         .append(Component.text(picked.label, picked.color)));
                 return;
             }
         }
 
         rolled.remove(player.getUniqueId());
-        unwrapped.spend(player); // starts the 120s cooldown
+        unwrapped.disarm(player);
+        // starts the 120s cooldown, with the gift that was used named on its boss bar
+        startCooldown(player, GIFT_ID, "Unwrapped " + picked.label, COOLDOWN_MS);
 
         switch (picked) {
             case MOVEMENT -> ornament.start(player, anchor);
@@ -112,8 +114,11 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
         }
 
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.6f);
-        player.sendActionBar(Component.text("You unwrapped: ", NamedTextColor.GRAY)
-                .append(Component.text(picked.label, picked.color)));
+    }
+
+    /** Writes on the gift's "ready" boss bar (the action bar is taken by the combat tag). */
+    private void showOnBar(Player player, Component title) {
+        cooldowns.updatePrimed(player, GIFT_ID, title, 1f);
     }
 
     /** A wrapped player can't be hurt by anything (and can't hurt anyone either, so the present is no weapon). */

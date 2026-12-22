@@ -40,7 +40,7 @@ public final class ChristmasTreeMace extends CustomWeapon {
                 Ability.of("Damage", "North Star: a massive star that explodes on impact, "
                         + (int) (StarBlast.CENTER_DAMAGE / 2) + " hearts in the middle down to "
                         + (int) (StarBlast.EDGE_DAMAGE / 2) + " at the edge"),
-                Ability.of("Defensive", "Present: wraps you up for " + GiftWrap.DURATION_TICKS / 20
+                Ability.of("Defensive", "Wrapped up: wraps you up for " + GiftWrap.DURATION_TICKS / 20
                         + "s, nothing can hurt you but you can't move"));
     }
 
