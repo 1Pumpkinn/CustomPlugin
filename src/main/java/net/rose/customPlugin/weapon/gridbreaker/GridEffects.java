@@ -49,6 +49,7 @@ public final class GridEffects {
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_TICKS = 9;
+    private static final int WAVE_FRAMES = 15;  // the frames after WAVE_TICKS are the fade out
     private static final float WAVE_SPRITE_SIZE = 16f;
     private static final double WAVE_DAMAGE = 4.0;   // 2 hearts, true damage
 
@@ -66,7 +67,7 @@ public final class GridEffects {
     private final String deathKey;
     private final Set<Display> displays = new HashSet<>();
     private final ItemStack[] frames = new ItemStack[FRAMES];
-    private final ItemStack[] waveFrames = new ItemStack[FRAMES];
+    private final ItemStack[] waveFrames = new ItemStack[WAVE_FRAMES];
 
     public GridEffects(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
         this.plugin = plugin;
@@ -74,6 +75,8 @@ public final class GridEffects {
         this.deathKey = deathKey;
         for (int i = 0; i < FRAMES; i++) {
             frames[i] = sprite("grid_ring_" + i);
+        }
+        for (int i = 0; i < WAVE_FRAMES; i++) {
             waveFrames[i] = sprite("grid_wave_" + i);
         }
     }
@@ -224,14 +227,15 @@ public final class GridEffects {
 
             @Override
             public void run() {
-                if (!owner.isOnline() || tick >= WAVE_TICKS || !display.isValid()) {
+                if (!owner.isOnline() || tick >= WAVE_FRAMES || !display.isValid()) {
                     remove(display);
                     cancel();
                     return;
                 }
                 tick++;
-                double radius = WAVE_RADIUS * tick / WAVE_TICKS;
                 display.setItemStack(waveFrames[tick - 1]);
+                if (tick > WAVE_TICKS) return;
+                double radius = WAVE_RADIUS * tick / WAVE_TICKS;
                 if (tick % 2 == 0) heave(centre, radius);
 
                 for (LivingEntity target : world.getNearbyLivingEntities(centre, radius, 2.5, radius)) {
