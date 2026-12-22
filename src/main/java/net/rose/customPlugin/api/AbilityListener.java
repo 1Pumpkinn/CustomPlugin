@@ -6,6 +6,7 @@ import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -40,7 +41,7 @@ import java.util.function.Predicate;
  *       player dies, and forgotten when they quit;</li>
  *   <li>{@link #onPlayerDeath} and {@link #onPlayerQuit} let a weapon clear its own per-player state.</li>
  * </ul>
- * <p>Melee hits go to {@link #onMeleeHit}. Add your own {@code @EventHandler} methods for anything else (shots,
+ * <p>Melee hits go to {@link #onMeleeHit}, arrow hits to {@link #onArrowHit}. Add your own {@code @EventHandler} methods for anything else (shots,
  * right-clicks).
  *
  * <p>Per-player state: keep it in a map keyed by UUID and remove the entry in {@link #onPlayerQuit} (and
@@ -89,6 +90,13 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
      * A hit stopped by a shield still gets here.
      */
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+    }
+
+    /**
+     * An arrow (or trident) a player shot hit a target abilities may affect. This is <em>any</em> such arrow, so check
+     * your own tag on {@code arrow} first. Runs at MONITOR on hits that were not cancelled.
+     */
+    protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
     }
 
     /** Whether ability (true) damage dealt while holding the weapon also counts as a melee hit. Default false. */
@@ -198,6 +206,15 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (!abilityDamageCounts() && TrueDamage.isTrueDamage(victim)) return;
         if (!Targets.canTarget(attacker, victim)) return;
         onMeleeHit(attacker, victim, event);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public final void onShotHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
+        if (!(arrow.getShooter() instanceof Player shooter)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim)) return;
+        if (!Targets.canTarget(shooter, victim)) return;
+        onArrowHit(shooter, victim, arrow, event);
     }
 
     @EventHandler

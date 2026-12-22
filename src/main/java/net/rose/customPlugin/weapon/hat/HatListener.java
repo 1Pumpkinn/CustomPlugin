@@ -1,22 +1,19 @@
 package net.rose.customPlugin.weapon.hat;
 
-import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.HeldWeapon;
-import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.disc.DiscFlights;
+import net.rose.customPlugin.weapon.disc.ThrownDiscListener;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import org.bukkit.GameMode;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-public final class HatListener extends AbilityListener<Hat> {
+import java.util.function.Consumer;
+
+public final class HatListener extends ThrownDiscListener<Hat> {
 
     /** How fast the thrown hat flies compared to the Zeus Disc (1.0). Lower is slower. */
     private static final double FLIGHT_SPEED_SCALE = 0.6;
@@ -29,7 +26,6 @@ public final class HatListener extends AbilityListener<Hat> {
     private static final String RAZOR_ID = "hat_razor";
 
     private final HatEffects effects;
-    private final DiscFlights flights = new DiscFlights();
 
     public HatListener(WeaponContext context, Hat hat, HatEffects effects) {
         super(context, hat);
@@ -42,20 +38,6 @@ public final class HatListener extends AbilityListener<Hat> {
         throwHat(player);
     }
 
-    /** Right-click throws the Hat like a disc: it damages the first thing it hits and flies back to the thrower. */
-    // Not ignoreCancelled: a click on air has no block to use, so Bukkit reports it as cancelled from the start.
-    // What matters is whether another plugin denied using the item.
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEvent event) {
-        if (!RightClick.isUse(event) || !weapon.isWeapon(event.getItem())) return;
-        if (RightClick.yieldsToBlock(event)) return; // chests, doors, buttons... still work like normal
-
-        event.setCancelled(true);
-        Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR || AbilityZone.contains(player)) return;
-        throwDisc(player, event.getHand());
-    }
-
     private void throwHat(Player player) {
         if (effects.hasThrown(player)) return; // only one hat out at a time
         if (player.isSneaking()) {
@@ -65,23 +47,15 @@ public final class HatListener extends AbilityListener<Hat> {
         }
     }
 
-    /** Takes the hat out of the player's hand and throws it; it is handed back when the flight ends. */
-    private void throwDisc(Player player, EquipmentSlot hand) {
-        if (flights.isFlying(player) || effects.hasThrown(player)) return; // one hat out at a time
-
-        HeldWeapon held = HeldWeapon.take(player, hand, weapon);
-        if (held == null) return;
-        try {
-            flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
-                    player, held.item(), held.slot(), false, weapon.key().getKey(), true, FLIGHT_SPEED_SCALE, null));
-        } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, t);
-        }
+    @Override
+    protected boolean canThrow(Player player) {
+        return super.canThrow(player) && !effects.hasThrown(player); // one hat out at a time
     }
 
-    /** Ends every flight (each hat goes back to its thrower); call from onDisable. */
-    public void shutdown() {
-        flights.endAll();
+    @Override
+    protected ZeusDiscFlight launch(Player player, HeldWeapon held, boolean primed, Consumer<ZeusDiscFlight> onEnd) {
+        return ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
+                player, held.item(), held.slot(), false, weapon.key().getKey(), true, FLIGHT_SPEED_SCALE, null);
     }
 
     private void throwPad(Player player) {
@@ -127,7 +101,7 @@ public final class HatListener extends AbilityListener<Hat> {
 
     @Override
     protected void onPlayerQuit(Player player) {
-        flights.end(player); // a hat in the air would be lost if the player left
+        super.onPlayerQuit(player);
         effects.cancel(player);
     }
 }

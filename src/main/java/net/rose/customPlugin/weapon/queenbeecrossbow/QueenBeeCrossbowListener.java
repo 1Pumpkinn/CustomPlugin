@@ -2,7 +2,6 @@ package net.rose.customPlugin.weapon.queenbeecrossbow;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
@@ -56,12 +55,9 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
     }
 
     /** MONITOR, so only an arrow that really damaged the target rolls. One roll per arrow. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onArrowHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
+    @Override
+    protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         if (!arrow.getPersistentDataContainer().has(poisonKey, PersistentDataType.BYTE)) return;
-        if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         arrow.getPersistentDataContainer().remove(poisonKey);
         if (ThreadLocalRandom.current().nextInt(100) >= POISON_CHANCE_PERCENT) return;

@@ -133,6 +133,10 @@ Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped
 Melee hits: override `onMeleeHit(attacker, victim, event)`. The base class has already checked the swing, the main
 hand, the weapon limit, the target and ability damage. Use `wields(player)` for the same main-hand check elsewhere.
 
+Arrow hits: override `onArrowHit(shooter, victim, arrow, event)` and check your own tag on the arrow.
+
+Thrown, returning weapons: extend `ThrownDiscListener` (weapon/disc) and implement `launch`.
+
 Two-handed weapons: call `denyOffhandWhile(predicate)` in the constructor to block offhand use. To also show (or
 hide) the offhand item, make an `OffhandCover` and `start` it; it protects its own placeholder.
 

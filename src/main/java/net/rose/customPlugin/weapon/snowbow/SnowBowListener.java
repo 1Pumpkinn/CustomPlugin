@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.snowbow;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -74,12 +73,9 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
     }
 
     /** MONITOR, so only an arrow that really damaged a valid target counts. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onArrowHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
-        if (!(arrow.getShooter() instanceof Player shooter)) return;
+    @Override
+    protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         if (!arrow.getPersistentDataContainer().has(snowKey, PersistentDataType.BYTE)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         chill(victim);
 
