@@ -10,8 +10,6 @@ import org.bukkit.Sound;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -44,13 +42,9 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
     }
 
     /** The next target (player or mob) hit with the Tide Blade while armed starts drowning. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        LivingEntity victim = (LivingEntity) event.getEntity();
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (!drown.isPrimed(attacker)) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
 
         drown.spend(attacker);
         startDrowning(attacker, victim);

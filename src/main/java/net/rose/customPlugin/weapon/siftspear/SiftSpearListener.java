@@ -4,17 +4,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
-import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -61,19 +56,11 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         startCooldown(player, RECALL_ID, RECALL_LABEL, RECALL_COOLDOWN_MS);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onStab(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (TrueDamage.isTrueDamage(event.getEntity())) return; // another ability's damage, not a stab
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (hits.merge(attacker.getUniqueId(), 1, Integer::sum) < HITS_PER_MARK) return;
         hits.remove(attacker.getUniqueId());
 
-        LivingEntity victim = (LivingEntity) event.getEntity();
         if (event.getFinalDamage() < victim.getHealth()) marks.mark(attacker, victim);
     }
 

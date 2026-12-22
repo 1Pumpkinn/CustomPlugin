@@ -3,13 +3,9 @@ package net.rose.customPlugin.weapon.crimsondaggers;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -72,21 +68,15 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
      * (the flurry) is true damage that shows up as a melee hit too, so it is skipped.
      */
     @SuppressWarnings("deprecation")
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (!lacerate.isPrimed(attacker)) return;
-        if (TrueDamage.isTrueDamage(event.getEntity())) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
         // A hit stopped by a shield doesn't cut anyone: the bleed stays ready.
         if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
                 && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0) return;
 
         lacerate.spend(attacker);
-        bleed.start(attacker, (LivingEntity) event.getEntity());
+        bleed.start(attacker, victim);
     }
 
     @Override
@@ -107,7 +97,6 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
 
     /** Whether the player should have the second dagger in the offhand: daggers in the main hand and not disabled. */
     public boolean wantsBlade(Player player) {
-        return weapon.isWeapon(player.getInventory().getItemInMainHand())
-                && !limitDisabled(player, EquipmentSlot.HAND);
+        return wields(player);
     }
 }

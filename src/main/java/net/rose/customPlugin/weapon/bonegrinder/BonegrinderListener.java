@@ -68,7 +68,6 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
     /** The saw is in the main hand and working (the weapon limit has not disabled it). */
     public boolean usesBothHands(Player player) {
-        return weapon.isWeapon(player.getInventory().getItemInMainHand())
-                && !limitDisabled(player, EquipmentSlot.HAND);
+        return wields(player);
     }
 }

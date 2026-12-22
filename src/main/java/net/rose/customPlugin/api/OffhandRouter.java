@@ -33,6 +33,12 @@ public final class OffhandRouter {
         this.handDisabled = disabled;
     }
 
+    /** True if the player holds {@code weapon} in the main hand and the weapon limit has not disabled it. */
+    public boolean wields(Player player, CustomWeapon weapon) {
+        return weapon.isWeapon(player.getInventory().getItemInMainHand())
+                && !isDisabledIn(player, EquipmentSlot.HAND);
+    }
+
     /** Whether the weapon limit has disabled whatever is in this hand (false if it is not a weapon). */
     public boolean isDisabledIn(Player player, EquipmentSlot hand) {
         return handDisabled.test(player, hand);

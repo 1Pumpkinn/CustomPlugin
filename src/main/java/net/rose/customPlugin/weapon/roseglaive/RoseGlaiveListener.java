@@ -18,9 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
@@ -61,17 +59,11 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     }
 
     /** MONITOR, so only a hit that really landed can root. The sweep's own true damage must not roll for a root. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (TrueDamage.isTrueDamage(event.getEntity())) return; // an ability's damage, not a stab
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (ThreadLocalRandom.current().nextDouble() >= ROOT_CHANCE) return;
 
-        root.root((LivingEntity) event.getEntity(), ROOT_TICKS);
+        root.root(victim, ROOT_TICKS);
     }
 
     /** Dead entities are freed and forgotten (a mob that dies would otherwise keep its immunity entry). */

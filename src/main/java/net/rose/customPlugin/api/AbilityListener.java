@@ -2,6 +2,8 @@ package net.rose.customPlugin.api;
 
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.api.damage.DeathMessages;
+import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
@@ -10,6 +12,8 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -36,7 +40,8 @@ import java.util.function.Predicate;
  *       player dies, and forgotten when they quit;</li>
  *   <li>{@link #onPlayerDeath} and {@link #onPlayerQuit} let a weapon clear its own per-player state.</li>
  * </ul>
- * Add your own {@code @EventHandler} methods for anything else (hits, shots, right-clicks).
+ * <p>Melee hits go to {@link #onMeleeHit}. Add your own {@code @EventHandler} methods for anything else (shots,
+ * right-clicks).
  *
  * <p>Per-player state: keep it in a map keyed by UUID and remove the entry in {@link #onPlayerQuit} (and
  * {@link #onPlayerDeath} where it should not survive death). Anything that is not cleared there leaks.
@@ -76,6 +81,19 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     /** Marks {@code victim}'s death as this weapon's doing, so the kill shows one of its death messages. */
     protected final void markDeath(LivingEntity victim, Player killer) {
         deaths.mark(victim, killer, weapon);
+    }
+
+    /**
+     * A melee hit with this weapon landed: a swing (not a sweep) from the main hand, on a target abilities may affect,
+     * with the weapon not disabled. Runs at MONITOR on hits that were not cancelled, so don't change the event.
+     * A hit stopped by a shield still gets here.
+     */
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+    }
+
+    /** Whether ability (true) damage dealt while holding the weapon also counts as a melee hit. Default false. */
+    protected boolean abilityDamageCounts() {
+        return false;
     }
 
     /** Whether F with the weapon in hand is used by this weapon (and so cancelled). Default true. */
@@ -122,6 +140,11 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         plugin.getServer().getPluginManager().registerEvents(new OffhandDenial(busy), plugin);
     }
 
+    /** True if the player holds this weapon in the main hand and the weapon limit has not disabled it. */
+    protected final boolean wields(Player player) {
+        return router.wields(player, weapon);
+    }
+
     /** A key in this plugin's namespace, for tagging arrows, entities or items. */
     protected final NamespacedKey key(String name) {
         return new NamespacedKey(plugin, name);
@@ -164,6 +187,17 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         if (router.isOffhandBlocked(player)) return;
         AbilityListener<?> other = router.listenerHolding(player.getInventory().getItemInOffHand(), this);
         if (other != null && other.usesOffhand()) other.onOffhand(player, sneaking);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public final void onWeaponHit(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!(event.getEntity() instanceof LivingEntity victim)) return;
+        if (!wields(attacker)) return;
+        if (!abilityDamageCounts() && TrueDamage.isTrueDamage(victim)) return;
+        if (!Targets.canTarget(attacker, victim)) return;
+        onMeleeHit(attacker, victim, event);
     }
 
     @EventHandler

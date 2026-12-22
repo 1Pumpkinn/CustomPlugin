@@ -13,7 +13,6 @@ import org.bukkit.SoundCategory;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
@@ -133,8 +132,7 @@ public final class ChainSpin {
     }
 
     private boolean wielding(Player player) {
-        return weapon.isWeapon(player.getInventory().getItemInMainHand())
-                && !router.isDisabledIn(player, EquipmentSlot.HAND);
+        return router.wields(player, weapon);
     }
 
     private void spin(Player player, Spin spin) {

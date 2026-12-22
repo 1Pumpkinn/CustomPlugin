@@ -2,14 +2,12 @@ package net.rose.customPlugin.weapon.gravestonemace;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
@@ -58,15 +56,15 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         startCooldown(player, GRAVESTONE_ID, "Gravestone", GRAVESTONE_COOLDOWN_MS);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onMaceHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
+    /** The slam and gravestone damage slows too, as a swing does. */
+    @Override
+    protected boolean abilityDamageCounts() {
+        return true;
+    }
 
-        ((LivingEntity) event.getEntity()).addPotionEffect(
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        victim.addPotionEffect(
                 new PotionEffect(PotionEffectType.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, true, true));
     }
 

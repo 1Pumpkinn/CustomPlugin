@@ -2,17 +2,11 @@ package net.rose.customPlugin.weapon.peppermintcutlass;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -53,16 +47,8 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
     }
 
     /** Passive: MONITOR, so only a hit that really landed chills. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        if (AbilityZone.blocks(attacker, event.getEntity())) return;
-
-        LivingEntity victim = (LivingEntity) event.getEntity();
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, CHILL_TICKS, CHILL_AMPLIFIER, false, true, true));
     }
 }

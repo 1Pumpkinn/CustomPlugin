@@ -93,9 +93,8 @@ public final class MyBowListener extends AbilityListener<MyBow> {
         startCooldown(player, PULSE_ID, "My Pulse", 30_000);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        // weapon.isWeapon(item) tells you whether it was your weapon
+    @Override protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        // a swing with your weapon landed on a valid target
     }
 
     @Override protected void onPlayerQuit(Player player)  { /* remove this player from your maps */ }
@@ -130,6 +129,9 @@ Every `AbilityListener` gets its own view of the cooldowns: starting a cooldown 
 Weapons need nothing extra for this, as long as their abilities go through the listener's `cooldowns`.
 
 Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped`, `onPlayerDeath`, `onPlayerQuit`.
+
+Melee hits: override `onMeleeHit(attacker, victim, event)`. The base class has already checked the swing, the main
+hand, the weapon limit, the target and ability damage. Use `wields(player)` for the same main-hand check elsewhere.
 
 Two-handed weapons: call `denyOffhandWhile(predicate)` in the constructor to block offhand use. To also show (or
 hide) the offhand item, make an `OffhandCover` and `start` it; it protects its own placeholder.
