@@ -15,7 +15,6 @@ public final class PetalBlade extends CustomWeapon {
     public static final TextColor PINK = TextColor.color(0xFF8FC8);
 
     private final JavaPlugin plugin;
-    private PetalEffect petals;
 
     public PetalBlade(JavaPlugin plugin) {
         super(plugin, "petalblade", "petal_blade", "Petal Blade", PINK, Material.NETHERITE_SWORD);
@@ -39,12 +38,8 @@ public final class PetalBlade extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.petals = new PetalEffect(plugin, context.deaths(), key().getKey());
+        PetalEffect petals = new PetalEffect(plugin, context.deaths(), key().getKey());
+        context.onDisable(petals::removeAll);
         return new PetalBladeListener(context, this, petals);
-    }
-
-    @Override
-    public void onDisable() {
-        if (petals != null) petals.removeAll();
     }
 }

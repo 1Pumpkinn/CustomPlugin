@@ -18,8 +18,6 @@ public final class MagneticDisc extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD43A3A);
 
-    private MagneticDiscListener listener;
-
     public MagneticDisc(JavaPlugin plugin) {
         super(plugin, "magneticdisc", "magnetic_disc", "Magnetic Disc", COLOR, Material.MUSIC_DISC_BLOCKS);
     }
@@ -42,7 +40,8 @@ public final class MagneticDisc extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new MagneticDiscListener(context, this);
+        MagneticDiscListener listener = new MagneticDiscListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
@@ -60,10 +59,5 @@ public final class MagneticDisc extends CustomWeapon {
     @Override
     protected void finishItem(ItemStack item) {
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE); // no jukebox use, no "C418" tooltip line
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

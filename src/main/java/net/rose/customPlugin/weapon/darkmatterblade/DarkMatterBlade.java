@@ -14,8 +14,6 @@ public final class DarkMatterBlade extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x7B3FC4);
 
-    private DarkMatterBladeListener listener;
-
     public DarkMatterBlade(JavaPlugin plugin) {
         super(plugin, "darkmatterblade", "dark_matter_blade", "Dark Matter Blade", COLOR, Material.NETHERITE_SWORD);
     }
@@ -38,12 +36,8 @@ public final class DarkMatterBlade extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        listener = new DarkMatterBladeListener(context, this);
+        DarkMatterBladeListener listener = new DarkMatterBladeListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

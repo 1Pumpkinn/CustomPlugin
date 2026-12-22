@@ -380,7 +380,10 @@ public abstract class CustomWeapon {
         return true;
     }
 
-    /** Called from the plugin's onDisable: end anything the weapon has running (displays, tasks, state). */
+    /**
+     * Called from the plugin's onDisable: end anything the weapon has running (displays, tasks, state). For helpers made in
+     * {@link #createListener}, register {@link WeaponContext#onDisable} there instead; override this for the rest.
+     */
     public void onDisable() {
     }
 

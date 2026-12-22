@@ -31,9 +31,6 @@ public final class Bonegrinder extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD9D3C3);
 
-    private ChainSpin chain;
-    private OffhandCover offhandLock;
-
     public Bonegrinder(JavaPlugin plugin) {
         super(plugin, "bonegrinder", "bonegrinder", "Bonegrinder", COLOR, Material.NETHERITE_SWORD);
     }
@@ -69,9 +66,9 @@ public final class Bonegrinder extends CustomWeapon {
     @Override
     public Listener createListener(WeaponContext context) {
         Customs customs = context.customs();
-        this.chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this);
+        ChainSpin chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this);
         // A flint with an empty item model (customplugin:bonegrinder_offhand in the pack): nothing to see, nothing to use.
-        this.offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
+        OffhandCover offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
                 Component.text("Bonegrinder", COLOR).decoration(TextDecoration.ITALIC, false),
                 Component.text("Both hands are on the saw", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         BonegrinderListener listener = new BonegrinderListener(context, this, chain, offhandLock);
@@ -84,13 +81,9 @@ public final class Bonegrinder extends CustomWeapon {
             return weapon == null ? null : weapon.id();
         });
         offhandLock.start(listener::usesBothHands, stack -> false);
+        context.onDisable(chain::removeAll);
+        context.onDisable(offhandLock::removeAll);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (chain != null) chain.removeAll();
-        if (offhandLock != null) offhandLock.removeAll();
     }
 
     /** Sharpness (and Smite and Bane of Arthropods, which fill in for it), knockback and the like would turn the clumsy bash into the weapon; the chain is the weapon. */

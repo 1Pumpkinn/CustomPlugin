@@ -37,16 +37,12 @@ public final class MoleMiner extends CustomWeapon {
     @Override
     public Listener createListener(WeaponContext context) {
         this.listener = new MoleMinerListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
     /** Flips the player's 1x2 mining on or off. Returns the new state. */
     public boolean toggleMole(Player player) {
         return listener != null && listener.toggle(player);
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

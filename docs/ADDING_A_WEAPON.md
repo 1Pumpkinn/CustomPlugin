@@ -70,7 +70,7 @@ public final class MyBow extends CustomWeapon {
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
 | `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Call `markDeath(victim, killer)` in your listener right before the killing blow. |
-| `onDisable()`                  | End anything the weapon keeps running (displays, tasks, effects).             |
+| `onDisable()`                  | Only for state not made in `createListener`; helpers made there end with `context.onDisable(helper::shutdown)`. |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |
 
 The `id` is lower case with no spaces. It is the `/weapon` name and the key under `weapons:` in `weapons.yml`.
@@ -134,7 +134,8 @@ Hooks on `AbilityListener` besides `onOffhand`: `onPlayerJoin`, `onWeaponDropped
 ### Effects the weapon owns
 
 A weapon that has an effect class (`EruptionEffect`, `PetalEffect`, ...) creates it in `createListener`, hands it to
-its listener, and ends it in `onDisable()` (see `VolcanicAxe`, `PetalBlade`, `Hat`). The plugin then has nothing
+its listener, and ends it with `context.onDisable(effect::removeAll)` (see `VolcanicAxe`, `PetalBlade`, `Hat`), so it
+is a local variable and not a field. The plugin then has nothing
 weapon-specific to start or stop. An effect that something other than the weapon also uses (the Frost Spear's
 `FrostEffects` is shared with the stun listener) is created by the plugin and passed to the weapon's constructor.
 
@@ -192,8 +193,8 @@ value along with it, unless the server owner set a different value. There is not
   survive death).
 - Every `BukkitRunnable` you start is cancelled when its target dies, leaves or the effect ends, and checks
   `Targets.isGone(entity)` / `player.isOnline()` each tick.
-- Every `Display` entity you spawn is `setPersistent(false)` and removed in `onDisable()` (so a restart or reload
-  leaves none behind).
+- Every `Display` entity you spawn is `setPersistent(false)` and removed when the plugin stops (`context.onDisable`), so a restart or reload
+  leaves none behind.
 - Anything keyed by an *entity* (an arrow, a trident) is tagged with persistent data instead of held in a map, or
   the map entry has a timeout.
 - An item you take from a player is always handed back or dropped, even if the player quits meanwhile.

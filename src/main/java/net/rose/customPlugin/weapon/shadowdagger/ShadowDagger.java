@@ -15,7 +15,6 @@ public final class ShadowDagger extends CustomWeapon {
     public static final TextColor SHADOW = TextColor.color(0x7A4FB5);
 
     private final JavaPlugin plugin;
-    private ShadowDaggerEffect effect;
 
     public ShadowDagger(JavaPlugin plugin) {
         super(plugin, "shadowdagger", "shadow_dagger", "Shadow Dagger", SHADOW, Material.NETHERITE_SWORD);
@@ -38,12 +37,8 @@ public final class ShadowDagger extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.effect = new ShadowDaggerEffect(plugin, context.deaths(), key().getKey());
+        ShadowDaggerEffect effect = new ShadowDaggerEffect(plugin, context.deaths(), key().getKey());
+        context.onDisable(effect::removeAll);
         return new ShadowDaggerListener(context, this, effect);
-    }
-
-    @Override
-    public void onDisable() {
-        if (effect != null) effect.removeAll();
     }
 }

@@ -15,7 +15,6 @@ import java.util.Set;
 public final class MetalicMace extends CustomWeapon {
 
     private final JavaPlugin plugin;
-    private ChainEffects chains;
 
     public MetalicMace(JavaPlugin plugin) {
         super(plugin, "metalicmace", "metalic_mace", "Metalic Mace", NamedTextColor.GRAY, Material.MACE);
@@ -31,13 +30,9 @@ public final class MetalicMace extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.chains = new ChainEffects(plugin);
+        ChainEffects chains = new ChainEffects(plugin);
+        context.onDisable(chains::shutdown);
         return new MetalicMaceListener(context, this, chains);
-    }
-
-    @Override
-    public void onDisable() {
-        if (chains != null) chains.shutdown();
     }
 
     @Override

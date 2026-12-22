@@ -18,8 +18,6 @@ public final class Hat extends CustomWeapon {
     public static final TextColor COLOR = TextColor.color(0xC03030);
 
     private final JavaPlugin plugin;
-    private HatEffects effects;
-    private HatListener listener;
 
     public Hat(JavaPlugin plugin) {
         // A music disc is a flat round sprite, like the Zeus Disc; the pack model replaces how it looks.
@@ -44,8 +42,10 @@ public final class Hat extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.effects = new HatEffects(plugin, this, context.deaths());
-        this.listener = new HatListener(context, this, effects);
+        HatEffects effects = new HatEffects(plugin, this, context.deaths());
+        HatListener listener = new HatListener(context, this, effects);
+        context.onDisable(listener::shutdown);
+        context.onDisable(effects::removeAll);
         return listener;
     }
 
@@ -66,9 +66,4 @@ public final class Hat extends CustomWeapon {
     }
 
     /** Ends every flight (each hat goes back to its thrower) and every hat that is out. */
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
-        if (effects != null) effects.removeAll();
-    }
 }

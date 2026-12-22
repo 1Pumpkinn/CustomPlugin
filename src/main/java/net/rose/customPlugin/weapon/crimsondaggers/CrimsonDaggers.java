@@ -23,10 +23,6 @@ public final class CrimsonDaggers extends CustomWeapon {
 
     public static final TextColor BLOOD = TextColor.color(0xC4202E);
 
-    private BleedEffect bleed;
-    private FlurryEffect flurry;
-    private OffhandCover offhandCover;
-
     public CrimsonDaggers(JavaPlugin plugin) {
         super(plugin, "crimsondaggers", "crimson_daggers", "Crimson Daggers", BLOOD, Material.NETHERITE_SWORD);
     }
@@ -59,22 +55,18 @@ public final class CrimsonDaggers extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.bleed = new BleedEffect(context.plugin(), context.deaths(), this);
-        this.flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
+        BleedEffect bleed = new BleedEffect(context.plugin(), context.deaths(), this);
+        FlurryEffect flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
         Customs customs = context.customs();
-        this.offhandCover = new OffhandCover(context.plugin(), "crimson_daggers_offhand", "crimson_daggers_hidden",
+        OffhandCover offhandCover = new OffhandCover(context.plugin(), "crimson_daggers_offhand", "crimson_daggers_hidden",
                 Material.NETHERITE_SWORD,
                 Component.text("Crimson Daggers", BLOOD).decoration(TextDecoration.ITALIC, false),
                 Component.text("The second blade, for show", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry, offhandCover);
         offhandCover.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
+        context.onDisable(bleed::removeAll);
+        context.onDisable(flurry::removeAll);
+        context.onDisable(offhandCover::removeAll);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (bleed != null) bleed.removeAll();
-        if (flurry != null) flurry.removeAll();
-        if (offhandCover != null) offhandCover.removeAll();
     }
 }

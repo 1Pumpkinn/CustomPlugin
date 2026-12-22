@@ -17,9 +17,6 @@ public final class GravestoneMace extends CustomWeapon {
     public static final TextColor COLOR = TextColor.color(0x8E99A8);
 
     private final JavaPlugin plugin;
-    private Gravestones gravestones;
-    private LeapSlam slam;
-    private RootEffect roots;
 
     public GravestoneMace(JavaPlugin plugin) {
         super(plugin, "gravestonemace", "gravestone_mace", "Gravestone Mace", COLOR, Material.MACE);
@@ -48,17 +45,13 @@ public final class GravestoneMace extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.roots = new RootEffect(plugin);
-        this.gravestones = new Gravestones(plugin, context.deaths(), key().getKey());
-        this.slam = new LeapSlam(plugin, context.deaths(), roots, key().getKey());
+        RootEffect roots = new RootEffect(plugin);
+        Gravestones gravestones = new Gravestones(plugin, context.deaths(), key().getKey());
+        LeapSlam slam = new LeapSlam(plugin, context.deaths(), roots, key().getKey());
+        context.onDisable(gravestones::removeAll);
+        context.onDisable(slam::cancelAll);
+        context.onDisable(roots::shutdown);
         return new GravestoneMaceListener(context, this, gravestones, slam, roots);
-    }
-
-    @Override
-    public void onDisable() {
-        if (gravestones != null) gravestones.removeAll();
-        if (slam != null) slam.cancelAll();
-        if (roots != null) roots.shutdown();
     }
 
     @Override

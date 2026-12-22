@@ -16,7 +16,6 @@ import java.util.List;
 public final class ZeusDisc extends CustomWeapon {
 
     private final JavaPlugin plugin;
-    private ZeusDiscListener listener;
 
     public ZeusDisc(JavaPlugin plugin) {
         // A music disc is a flat round sprite, so it reads as a disc while it spins (no resource pack needed).
@@ -42,7 +41,8 @@ public final class ZeusDisc extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new ZeusDiscListener(context, this, new ZeusLightning(plugin, context.deaths(), key().getKey()));
+        ZeusDiscListener listener = new ZeusDiscListener(context, this, new ZeusLightning(plugin, context.deaths(), key().getKey()));
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
@@ -63,8 +63,4 @@ public final class ZeusDisc extends CustomWeapon {
     }
 
     /** Ends every disc in the air (each goes back to its thrower). */
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
-    }
 }

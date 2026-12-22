@@ -16,10 +16,6 @@ public final class Harpoon extends CustomWeapon {
     public static final TextColor COLOR = TextColor.color(0x4F9DA6);
 
     private final JavaPlugin plugin;
-    private ChainEffects chains;
-    private NetEffect nets;
-    private HarpoonVisual visual;
-    private HarpoonListener listener;
 
     public Harpoon(JavaPlugin plugin) {
         super(plugin, "harpoon", "harpoon", "Harpoon", COLOR, Material.TRIDENT);
@@ -35,18 +31,14 @@ public final class Harpoon extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.chains = new ChainEffects(plugin);
-        this.nets = new NetEffect(plugin);
-        this.visual = new HarpoonVisual(plugin);
-        this.listener = new HarpoonListener(context, this, chains, nets, visual);
+        ChainEffects chains = new ChainEffects(plugin);
+        NetEffect nets = new NetEffect(plugin);
+        HarpoonVisual visual = new HarpoonVisual(plugin);
+        HarpoonListener listener = new HarpoonListener(context, this, chains, nets, visual);
+        context.onDisable(listener::shutdown);
+        context.onDisable(nets::removeAll);
+        context.onDisable(visual::removeAll);
+        context.onDisable(chains::shutdown);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
-        if (nets != null) nets.removeAll();
-        if (visual != null) visual.removeAll();
-        if (chains != null) chains.shutdown();
     }
 }

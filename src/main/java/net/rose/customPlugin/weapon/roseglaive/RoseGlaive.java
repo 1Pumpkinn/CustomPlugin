@@ -19,8 +19,6 @@ public final class RoseGlaive extends CustomWeapon {
 
     public static final TextColor CRIMSON = TextColor.color(0xA3162D);
 
-    private RootEffect root;
-
     public RoseGlaive(JavaPlugin plugin) {
         super(plugin, "roseglaive", "rose_glaive", "Rose Glaive", CRIMSON, spearMaterial());
     }
@@ -43,13 +41,9 @@ public final class RoseGlaive extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.root = new RootEffect(context.plugin());
+        RootEffect root = new RootEffect(context.plugin());
+        context.onDisable(root::shutdown);
         return new RoseGlaiveListener(context, this, root);
-    }
-
-    @Override
-    public void onDisable() {
-        if (root != null) root.shutdown();
     }
 
     /** Netherite spear (1.21.11+), falling back to a trident on versions without spears. */
