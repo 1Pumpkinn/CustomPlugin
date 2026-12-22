@@ -23,7 +23,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -103,8 +102,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         if (!(victim instanceof Player || victim instanceof Mannequin)) return;
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim) || exploding.contains(killer.getUniqueId())) return;
-        if (!weapon.isWeapon(killer.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(killer, EquipmentSlot.HAND)) return;
+        if (!wields(killer)) return;
         if (AbilityZone.blocks(killer, victim)) return;
 
         if (!(victim.getLastDamageCause() instanceof EntityDamageByEntityEvent hit)) return;

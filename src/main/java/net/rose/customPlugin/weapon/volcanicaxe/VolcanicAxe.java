@@ -13,8 +13,6 @@ import java.util.List;
 public final class VolcanicAxe extends CustomWeapon {
 
     private final JavaPlugin plugin;
-    private EruptionEffect eruption;
-    private AxeSpinEffect spin;
 
     public VolcanicAxe(JavaPlugin plugin) {
         super(plugin, "volcanicaxe", "volcanic_axe", "Volcanic Axe", NamedTextColor.GOLD, Material.NETHERITE_AXE);
@@ -38,8 +36,10 @@ public final class VolcanicAxe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.eruption = new EruptionEffect(plugin, context.deaths(), key().getKey());
-        this.spin = new AxeSpinEffect(plugin, context.deaths(), key().getKey());
+        EruptionEffect eruption = new EruptionEffect(plugin, context.deaths(), key().getKey());
+        AxeSpinEffect spin = new AxeSpinEffect(plugin, context.deaths(), key().getKey());
+        context.onDisable(eruption::removeAll);
+        context.onDisable(spin::removeAll);
         return new VolcanicAxeListener(context, this, eruption, spin);
     }
 
@@ -52,11 +52,5 @@ public final class VolcanicAxe extends CustomWeapon {
     @Override
     protected double attackSpeed() {
         return 0.95;
-    }
-
-    @Override
-    public void onDisable() {
-        if (eruption != null) eruption.removeAll();
-        if (spin != null) spin.removeAll();
     }
 }

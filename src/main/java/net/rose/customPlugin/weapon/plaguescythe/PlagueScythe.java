@@ -15,7 +15,6 @@ public final class PlagueScythe extends CustomWeapon {
     public static final TextColor PLAGUE = TextColor.color(0x6BBF2A);
 
     private final JavaPlugin plugin;
-    private PlagueTether tether;
 
     public PlagueScythe(JavaPlugin plugin) {
         super(plugin, "plaguescythe", "plague_scythe", "Plague Scythe", PLAGUE, Material.NETHERITE_SWORD);
@@ -30,13 +29,10 @@ public final class PlagueScythe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.tether = new PlagueTether(plugin);
+        PlagueTether tether = new PlagueTether(plugin);
+        context.onDisable(tether::endAll);
         return new PlagueScytheListener(context, this, tether);
     }
 
     /** Ends every tether that is still going. */
-    @Override
-    public void onDisable() {
-        if (tether != null) tether.endAll();
-    }
 }

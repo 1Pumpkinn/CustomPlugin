@@ -17,8 +17,6 @@ public final class SoulTotem extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x4FD6E0);
 
-    private SoulTotemListener listener;
-
     public SoulTotem(JavaPlugin plugin) {
         super(plugin, "soultotem", "soul_totem", "Soul Totem", COLOR, Material.TOTEM_OF_UNDYING);
     }
@@ -33,7 +31,8 @@ public final class SoulTotem extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new SoulTotemListener(context, this);
+        SoulTotemListener listener = new SoulTotemListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
@@ -59,11 +58,6 @@ public final class SoulTotem extends CustomWeapon {
     @Override
     protected void upgradeComponents(ItemStack stack) {
         stack.resetData(DataComponentTypes.DEATH_PROTECTION);
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 
     /** The Mimic Wand can't copy it: it is used up when it pops and its kill hearts stay on the player. */

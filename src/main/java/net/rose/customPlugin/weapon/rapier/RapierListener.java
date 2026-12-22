@@ -1,6 +1,5 @@
 package net.rose.customPlugin.weapon.rapier;
 
-import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
@@ -13,11 +12,7 @@ import org.bukkit.World;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
@@ -121,15 +116,8 @@ public final class RapierListener extends AbilityListener<Rapier> {
      * Normal swings: a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice, the second hit dealing as much as the first
      * (true damage, so it lands through the invulnerability frames). Ability stabs and other true damage don't count.
      */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (TrueDamage.isTrueDamage(victim)) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, victim)) return;
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (ThreadLocalRandom.current().nextInt(100) >= DOUBLE_HIT_PERCENT) return;
 
         markDeath(victim, attacker);

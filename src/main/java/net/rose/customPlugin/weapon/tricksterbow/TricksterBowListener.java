@@ -3,7 +3,6 @@ package net.rose.customPlugin.weapon.tricksterbow;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
@@ -87,14 +86,14 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
     }
 
     /** A marked arrow that damages a valid target inflicts one random negative effect on it. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onArrowHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
-        if (!arrow.getPersistentDataContainer().has(primedKey, PersistentDataType.BYTE)) return;
-        if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (!Targets.canTarget(shooter, victim)) return;
+    @Override
+    protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
+        var tags = arrow.getPersistentDataContainer();
+        if (tags.has(primedKey, PersistentDataType.BYTE)) curse(victim, arrow);
+        if (tags.has(swapKey, PersistentDataType.BYTE)) trySwap(victim, arrow);
+    }
 
+    private void curse(LivingEntity victim, AbstractArrow arrow) {
         // One effect per arrow: unmark it so a piercing or re-hitting arrow does not curse twice.
         arrow.getPersistentDataContainer().remove(primedKey);
 
@@ -104,14 +103,8 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
     }
 
     /** Passive: an arrow from the bow that damages a player has a small chance to swap two of their slots. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onArrowSwap(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
-        if (!arrow.getPersistentDataContainer().has(swapKey, PersistentDataType.BYTE)) return;
-        if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
-        LivingEntity victim = (LivingEntity) event.getEntity();
-        if (!Targets.canTarget(shooter, victim)) return;
+    private void trySwap(LivingEntity victim, AbstractArrow arrow) {
+        if (!(victim instanceof Player || victim instanceof Mannequin)) return;
 
         // One roll per arrow, so a piercing arrow does not get several chances.
         arrow.getPersistentDataContainer().remove(swapKey);

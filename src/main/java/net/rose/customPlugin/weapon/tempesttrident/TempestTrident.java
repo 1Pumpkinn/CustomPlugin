@@ -15,7 +15,6 @@ public final class TempestTrident extends CustomWeapon {
     public static final TextColor COLOR = TextColor.color(0x3FC8E0);
 
     private final JavaPlugin plugin;
-    private TempestSpinEffect spin;
 
     public TempestTrident(JavaPlugin plugin) {
         super(plugin, "tempesttrident", "tempest_trident", "Tempest Trident", COLOR, Material.TRIDENT);
@@ -39,12 +38,8 @@ public final class TempestTrident extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.spin = new TempestSpinEffect(plugin, context.deaths(), key().getKey());
+        TempestSpinEffect spin = new TempestSpinEffect(plugin, context.deaths(), key().getKey());
+        context.onDisable(spin::removeAll);
         return new TempestTridentListener(context, this, spin);
-    }
-
-    @Override
-    public void onDisable() {
-        if (spin != null) spin.removeAll();
     }
 }

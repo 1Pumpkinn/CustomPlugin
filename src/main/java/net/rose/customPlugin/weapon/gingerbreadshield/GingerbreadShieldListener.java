@@ -130,7 +130,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
         if (event.getType() != Material.SHIELD || event.getCooldown() <= 0) return;
         Player player = event.getPlayer();
         PlayerInventory inventory = player.getInventory();
-        boolean main = weapon.isWeapon(inventory.getItemInMainHand()) && !limitDisabled(player, EquipmentSlot.HAND);
+        boolean main = wields(player);
         boolean off = weapon.isWeapon(inventory.getItemInOffHand()) && !limitDisabled(player, EquipmentSlot.OFF_HAND);
         if (!main && !off) return;
 

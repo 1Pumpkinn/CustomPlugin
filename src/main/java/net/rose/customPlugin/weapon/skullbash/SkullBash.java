@@ -14,8 +14,6 @@ public final class SkullBash extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD8D2B8);
 
-    private SkullBashListener listener;
-
     public SkullBash(JavaPlugin plugin) {
         super(plugin, "skullbash", "skull_bash", "Skull Bash", COLOR, Material.SHIELD);
     }
@@ -38,12 +36,8 @@ public final class SkullBash extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new SkullBashListener(context, this);
+        SkullBashListener listener = new SkullBashListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

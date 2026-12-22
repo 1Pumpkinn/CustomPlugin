@@ -6,7 +6,6 @@ import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.spawn.AbilityZone;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -91,8 +90,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
     public void onBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
         if (breaking.contains(player.getUniqueId())) return;
-        if (!isMole(player) || !weapon.isWeapon(player.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(player, EquipmentSlot.HAND)) return; // the weapon limit disabled it
+        if (!isMole(player) || !wields(player)) return;
         if (AbilityZone.contains(player)) return; // passives are off in the spawn zone
 
         Block block = event.getBlock();

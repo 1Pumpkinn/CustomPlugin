@@ -4,9 +4,6 @@ import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -79,17 +76,8 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
     }
 
     /** MONITOR, so only a hit that really landed spends the charge or wears armor. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (TrueDamage.isTrueDamage(victim)) return; // another ability's damage, not a stab
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, victim)) return;
-        if (AbilityZone.blocks(attacker, victim)) return;
-
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         // Passive: the armor wears down faster, whether or not the lock is armed.
         if (!victim.isDead()) drainArmor(victim);
 

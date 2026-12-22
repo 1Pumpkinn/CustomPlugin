@@ -15,8 +15,6 @@ public final class GingerbreadShield extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xC8793A);
 
-    private GingerbreadShieldListener listener;
-
     public GingerbreadShield(JavaPlugin plugin) {
         super(plugin, "gingerbreadshield", "gingerbread_shield", "Gingerbread Shield", COLOR, Material.SHIELD);
 
@@ -33,12 +31,8 @@ public final class GingerbreadShield extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new GingerbreadShieldListener(context, this);
+        GingerbreadShieldListener listener = new GingerbreadShieldListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

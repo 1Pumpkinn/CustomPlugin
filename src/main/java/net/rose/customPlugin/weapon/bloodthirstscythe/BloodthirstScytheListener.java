@@ -2,8 +2,6 @@ package net.rose.customPlugin.weapon.bloodthirstscythe;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
@@ -17,9 +15,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 
@@ -61,16 +57,10 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
     }
 
     /** Melee hits with the scythe store health, unless the heal is on cooldown. Only real melee counts, so sweeps and ability damage don't. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (TrueDamage.isTrueDamage(event.getEntity())) return; // ability damage is not a melee hit
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (cooldowns.isOnCooldown(attacker, HEAL_ID)) return; // no new blood while the heal is on cooldown
 
-        LivingEntity victim = (LivingEntity) event.getEntity();
         victim.getWorld().spawnParticle(Particle.BLOCK, victim.getLocation().add(0, 1.0, 0),
                 12, 0.25, 0.4, 0.25, 0.0, BLOOD_BLOCK);
 

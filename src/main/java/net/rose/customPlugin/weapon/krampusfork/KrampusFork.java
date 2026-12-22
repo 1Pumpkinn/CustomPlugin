@@ -24,9 +24,6 @@ public final class KrampusFork extends CustomWeapon {
     /** Durability every worn armor piece of a target loses on top of what the hit already cost. */
     public static final int EXTRA_ARMOR_WEAR = 3;
 
-    private HotbarLocks locks;
-    private KrampusForkVisual visual;
-
     public KrampusFork(JavaPlugin plugin) {
         super(plugin, "krampusfork", "krampus_fork", "Krampus Fork", COLOR, Material.TRIDENT);
     }
@@ -41,14 +38,10 @@ public final class KrampusFork extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        locks = new HotbarLocks(context.plugin());
-        visual = new KrampusForkVisual(context.plugin());
+        HotbarLocks locks = new HotbarLocks(context.plugin());
+        KrampusForkVisual visual = new KrampusForkVisual(context.plugin());
+        context.onDisable(locks::shutdown);
+        context.onDisable(visual::removeAll);
         return new KrampusForkListener(context, this, locks, visual);
-    }
-
-    @Override
-    public void onDisable() {
-        if (locks != null) locks.shutdown();
-        if (visual != null) visual.removeAll();
     }
 }

@@ -23,8 +23,6 @@ public final class SnowBow extends CustomWeapon {
     /** How long a primed arrow keeps its target trapped in the ice block. */
     public static final int ICE_SECONDS = 5;
 
-    private IceBlockEffect ice;
-
     public SnowBow(JavaPlugin plugin) {
         super(plugin, "snowbow", "snow_bow", "Snow Bow", COLOR, Material.BOW);
     }
@@ -39,13 +37,10 @@ public final class SnowBow extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        ice = new IceBlockEffect(context.plugin());
+        IceBlockEffect ice = new IceBlockEffect(context.plugin());
+        context.onDisable(ice::shutdown);
         return new SnowBowListener(context, this, ice);
     }
 
     /** Thaws everything still trapped and removes every ice block display. */
-    @Override
-    public void onDisable() {
-        if (ice != null) ice.shutdown();
-    }
 }

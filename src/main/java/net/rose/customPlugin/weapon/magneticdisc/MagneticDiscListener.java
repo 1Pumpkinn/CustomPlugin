@@ -1,16 +1,13 @@
 package net.rose.customPlugin.weapon.magneticdisc;
 
-import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.HeldWeapon;
 import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.RightClick;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.disc.DiscFlights;
 import net.rose.customPlugin.weapon.disc.DiscHooks;
+import net.rose.customPlugin.weapon.disc.ThrownDiscListener;
 import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
-import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -19,8 +16,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -28,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Magnetic Disc, thrown like the Zeus Disc (same flight).
@@ -38,7 +34,7 @@ import java.util.Set;
  *       No enemy leads the bind: they are all drawn towards their common centre.</li>
  * </ul>
  */
-public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
+public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc> {
 
     private static final long BIND_COOLDOWN_MS = 20_000;
     private static final int BIND_TICKS = 100;
@@ -52,7 +48,6 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
     private static final double PULL_LIFT = 0.25;
 
     private final PrimedAbility bind;
-    private final DiscFlights flights = new DiscFlights();
     private final Set<BukkitTask> bindTasks = new HashSet<>();
     /** The enemies of every bind that is running, so a death can be applied to it. */
     private final List<List<LivingEntity>> activeBinds = new ArrayList<>();
@@ -70,26 +65,10 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         }
     }
 
-    // Not ignoreCancelled: a click on air has no block to use, so Bukkit reports it as cancelled from the start.
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEvent event) {
-        if (!RightClick.isUse(event) || !weapon.isWeapon(event.getItem())) return;
-        if (RightClick.yieldsToBlock(event)) return;
-
-        event.setCancelled(true);
-        Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR || AbilityZone.contains(player)) return;
-        throwDisc(player, event.getHand());
-    }
-
-    @Override
-    protected void onPlayerQuit(Player player) {
-        flights.end(player); // a disc in the air would be lost if the player left
-    }
-
     /** Ends every flight and every bind; call from onDisable. */
+    @Override
     public void shutdown() {
-        flights.endAll();
+        super.shutdown();
         for (BukkitTask task : new ArrayList<>(bindTasks)) task.cancel();
         bindTasks.clear();
         activeBinds.clear();
@@ -108,23 +87,15 @@ public final class MagneticDiscListener extends AbilityListener<MagneticDisc> {
         }
     }
 
-    private void throwDisc(Player player, EquipmentSlot hand) {
-        if (flights.isFlying(player)) return; // one disc, one flight
+    @Override
+    protected PrimedAbility throwAbility() {
+        return bind;
+    }
 
-        HeldWeapon held = HeldWeapon.take(player, hand, weapon);
-        if (held == null) return;
-
-        boolean primed = bind.disarm(player);
-        Throw hooks = new Throw(primed);
-        try {
-            flights.launch(player, onEnd -> ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
-                    player, held.item(), held.slot(), false, weapon.key().getKey(), false, 1.0, hooks));
-        } catch (Throwable t) {
-            held.restoreAfterFailure(player, plugin, t);
-            if (primed) bind.rearm(player);
-            return;
-        }
-        if (primed) bind.startCooldown(player);
+    @Override
+    protected ZeusDiscFlight launch(Player player, HeldWeapon held, boolean primed, Consumer<ZeusDiscFlight> onEnd) {
+        return ZeusDiscFlight.launch(plugin, null, deaths, onEnd,
+                player, held.item(), held.slot(), false, weapon.key().getKey(), false, 1.0, new Throw(primed));
     }
 
     /** One throw: pulls every hit towards the thrower and, when primed, glues the enemies it hit together. */

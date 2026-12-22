@@ -14,9 +14,6 @@ public final class SiftSpear extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x55FFFF);
 
-    private SiftMarks marks;
-    private SiftRecall recall;
-
     public SiftSpear(JavaPlugin plugin) {
         super(plugin, "siftspear", "sift_spear", "Sift Spear", COLOR, Material.NETHERITE_SPEAR);
     }
@@ -30,14 +27,10 @@ public final class SiftSpear extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        marks = new SiftMarks(context.plugin(), context.glow());
-        recall = new SiftRecall(context.plugin(), marks);
+        SiftMarks marks = new SiftMarks(context.plugin(), context.glow());
+        SiftRecall recall = new SiftRecall(context.plugin(), marks);
+        context.onDisable(recall::shutdown);
+        context.onDisable(marks::shutdown);
         return new SiftSpearListener(context, this, marks, recall);
-    }
-
-    @Override
-    public void onDisable() {
-        if (recall != null) recall.shutdown();
-        if (marks != null) marks.shutdown();
     }
 }

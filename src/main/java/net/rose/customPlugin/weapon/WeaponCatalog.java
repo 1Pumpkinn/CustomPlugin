@@ -55,7 +55,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  *
  * <p>Tags: {@code limited()} = not a random reward, {@code notInShop()} = not sold, {@code noNamedRewards()} = left out
  * of named rewards, {@code armor()} = sold in the armor shop. A weapon without {@code tier}/{@code price} keeps the
- * defaults in its own class. The values here are only defaults: weapons.yml wins once the server owner edits it.
+ * defaults of {@code CustomWeapon} (tier 2, price 32). The values here are only defaults: weapons.yml wins once the server owner edits it.
  *
  * <p>Must run before the weapon limit, dropped-item beacon and shop, which look weapons up when they start. Hold on to
  * the returned catalog for the few weapons other systems need a handle on.
@@ -97,7 +97,7 @@ public final class WeaponCatalog {
         weapons.register(new ZeusDisc(plugin).tier(2).price(48));
         weapons.register(new PetalBlade(plugin).tier(3).price(16));
         weapons.register(new ShadowDagger(plugin).tier(3).price(8));
-        weapons.register(new CrimsonDaggers(plugin, customs).tier(2).price(32));
+        weapons.register(new CrimsonDaggers(plugin).tier(2).price(32));
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));

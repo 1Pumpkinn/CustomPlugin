@@ -43,6 +43,7 @@ public final class Collar extends CustomWeapon {
     @Override
     public Listener createListener(WeaponContext context) {
         this.listener = new CollarListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
@@ -60,10 +61,5 @@ public final class Collar extends CustomWeapon {
     @Override
     protected boolean maxEnchanted() {
         return false;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 }

@@ -6,7 +6,6 @@ import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.glow.GlowSource;
 import net.rose.customPlugin.api.glow.GlowTeams;
 import net.rose.customPlugin.api.target.Targets;
-import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -65,12 +64,9 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     }
 
     /** Passive: MONITOR, so only an arrow that really damaged the target (not one a shield or another plugin stopped) counts. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onArrowHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
+    @Override
+    protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         if (!arrow.getPersistentDataContainer().has(arrowKey, PersistentDataType.BYTE)) return;
-        if (!(arrow.getShooter() instanceof Player shooter)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim) || !Targets.canTarget(shooter, victim)) return;
 
         showHunterGlow(victim, HIT_HIGHLIGHT_TICKS);
         shooter.playSound(shooter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 0.7f);

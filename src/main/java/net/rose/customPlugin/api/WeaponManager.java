@@ -34,6 +34,8 @@ public final class WeaponManager {
     private final OffhandRouter offhandRouter = new OffhandRouter();
     private final LastUsedWeapons lastUsed = new LastUsedWeapons();
     private final List<CustomWeapon> weapons = new ArrayList<>();
+    /** What weapons asked to run when the plugin stops, see {@link WeaponContext#onDisable}. */
+    private final List<Runnable> shutdownHooks = new ArrayList<>();
     private boolean configDirty;
 
     public WeaponManager(JavaPlugin plugin, Customs customs, WeaponRegistry registry,
@@ -41,7 +43,8 @@ public final class WeaponManager {
         this.plugin = plugin;
         this.customs = customs;
         this.registry = registry;
-        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry, glow);
+        this.context = new WeaponContext(plugin, cooldowns, deaths, offhandRouter, lastUsed, registry, customs, glow,
+                shutdownHooks);
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 
@@ -94,6 +97,14 @@ public final class WeaponManager {
 
     /** Call from onDisable: lets each weapon end what it has running. One weapon failing does not stop the others. */
     public void shutdown() {
+        for (Runnable hook : shutdownHooks) {
+            try {
+                hook.run();
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("A weapon shutdown hook failed: " + e);
+            }
+        }
+        shutdownHooks.clear();
         for (CustomWeapon weapon : weapons) {
             try {
                 weapon.onDisable();

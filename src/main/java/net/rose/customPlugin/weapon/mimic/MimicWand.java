@@ -42,7 +42,6 @@ public final class MimicWand extends CustomWeapon {
     private final NamespacedKey formUntil;
     private final NamespacedKey formOwner;
     private final NamespacedKey formWand;
-    private MimicListener listener;
 
     public MimicWand(JavaPlugin plugin) {
         super(plugin, "mimic", "mimic_wand", "Mimic Wand", COLOR, Material.STICK);
@@ -61,7 +60,8 @@ public final class MimicWand extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.listener = new MimicListener(context, this);
+        MimicListener listener = new MimicListener(context, this);
+        context.onDisable(listener::shutdown);
         return listener;
     }
 
@@ -81,11 +81,6 @@ public final class MimicWand extends CustomWeapon {
     @Override
     public boolean mimickable() {
         return false;
-    }
-
-    @Override
-    public void onDisable() {
-        if (listener != null) listener.shutdown();
     }
 
     /** The tag every copy carries (a LONG: when it runs out). The weapon limit counts anything with it as this wand. */

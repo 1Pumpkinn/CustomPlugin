@@ -15,7 +15,6 @@ public final class QueenBeeCrossbow extends CustomWeapon {
     public static final TextColor COLOR = TextColor.color(0xF2B705);
 
     private final JavaPlugin plugin;
-    private StingerSwarm swarm;
 
     public QueenBeeCrossbow(JavaPlugin plugin) {
         super(plugin, "queenbeecrossbow", "queen_bee_crossbow", "Queen Bee Crossbow", COLOR, Material.CROSSBOW);
@@ -39,13 +38,10 @@ public final class QueenBeeCrossbow extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        this.swarm = new StingerSwarm(plugin, context.deaths(), key().getKey());
+        StingerSwarm swarm = new StingerSwarm(plugin, context.deaths(), key().getKey());
+        context.onDisable(swarm::removeAll);
         return new QueenBeeCrossbowListener(context, this, swarm);
     }
 
     /** Ends every stinger in the air. */
-    @Override
-    public void onDisable() {
-        if (swarm != null) swarm.removeAll();
-    }
 }

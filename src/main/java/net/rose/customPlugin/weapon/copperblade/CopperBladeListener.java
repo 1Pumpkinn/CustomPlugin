@@ -14,11 +14,7 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
@@ -47,18 +43,9 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         this.hitsKey = key("copper_blade_hits");
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!(event.getEntity() instanceof LivingEntity victim)) return;
-        if (TrueDamage.isTrueDamage(victim)) return;
-
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         ItemStack blade = attacker.getInventory().getItemInMainHand();
-        if (!weapon.isWeapon(blade)) return;
-        if (limitDisabled(attacker, EquipmentSlot.HAND)) return;
-        if (!Targets.canTarget(attacker, victim)) return;
-
         int hits = hits(blade);
         if (hits >= Oxidation.MAX_HITS) return; // fully oxidized
 
@@ -70,7 +57,6 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
             Location chest = attacker.getLocation().add(0, 1.0, 0);
             attacker.getWorld().playSound(chest, Sound.ITEM_AXE_SCRAPE, 1.0f, 0.7f);
             attacker.getWorld().spawnParticle(Particle.SCRAPE, chest, 20, 0.4, 0.6, 0.4, 0);
-        } else {
         }
     }
 

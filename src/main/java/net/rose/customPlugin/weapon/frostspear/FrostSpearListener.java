@@ -54,15 +54,11 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     }
 
     /** Passive: stabbing a player with the spear chills them (frost overlay and slowness, no damage). Only melee hits count, so the freeze's own damage can't retrigger it. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onStab(EntityDamageByEntityEvent event) {
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (frost.isApplyingDamage()) return; // the freeze's own damage pulse must not re-freeze (it can be reported as ENTITY_ATTACK)
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!Targets.canTarget(attacker, event.getEntity())) return;
-        if (!weapon.isWeapon(attacker.getInventory().getItemInMainHand())) return;
 
-        frost.chill((LivingEntity) event.getEntity(), PASSIVE_FREEZE_TICKS);
+        frost.chill(victim, PASSIVE_FREEZE_TICKS);
     }
 
     /** A chilled player holds a full frost overlay, which makes vanilla deal freeze damage; the passive must not hurt. */
