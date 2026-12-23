@@ -36,16 +36,18 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** The Gridbreaker's zap and shockwave, drawn with the animated ring from the resource pack. */
+/** The Gridbreaker's skyfall and shockwave, drawn with the animated ring from the resource pack. */
 public final class GridEffects {
 
     private static final int FRAMES = 9;
 
-    private static final double ZAP_RANGE = 24.0;
-    private static final double ZAP_STEP = 2.0;      // blocks per tick
-    private static final double ZAP_HITBOX = 0.8;
-    private static final double ZAP_DAMAGE = 6.0;    // 3 hearts, true damage
-    private static final float ZAP_RING_SIZE = 2.2f;
+    private static final double DIVE_LAUNCH = 1.3;
+    private static final double DIVE_SLAM = -2.5;
+    private static final int DIVE_HANG_TICK = 12;   // the slam starts here
+    private static final int DIVE_TIMEOUT = 80;
+    private static final double DIVE_RADIUS = 4.0;
+    private static final double DIVE_DAMAGE = 6.0;  // 3 hearts, true damage
+    private static final float DIVE_RING_SIZE = 2.6f;
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_TICKS = 9;
@@ -66,6 +68,7 @@ public final class GridEffects {
     private final DeathMessages deaths;
     private final String deathKey;
     private final Set<Display> displays = new HashSet<>();
+    private final Set<UUID> diving = new HashSet<>();
     private final ItemStack[] frames = new ItemStack[FRAMES];
     private final ItemStack[] waveFrames = new ItemStack[WAVE_FRAMES];
 
@@ -89,53 +92,78 @@ public final class GridEffects {
         return stack;
     }
 
-    public void zap(Player owner) {
+    /** Launches the caster up, then slams them down, leaving rings hanging along the way. */
+    public void dive(Player owner) {
         World world = owner.getWorld();
-        Vector dir = owner.getEyeLocation().getDirection().normalize();
-        Location pos = owner.getEyeLocation().subtract(0, 0.3, 0);
-        // The ring sprite lies in the XY plane: turn it to face along the shot.
-        Quaternionf facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), dir.toVector3f());
-        world.playSound(pos, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.PLAYERS, 0.5f, 1.8f);
+        UUID id = owner.getUniqueId();
+        diving.add(id);
+        owner.setVelocity(owner.getVelocity().setY(DIVE_LAUNCH));
+        ring(owner.getLocation().add(0, 0.2, 0), flat(), DIVE_RING_SIZE * 1.5f, 2);
+        world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, SoundCategory.PLAYERS, 1f, 1.2f);
 
         new BukkitRunnable() {
-            double travelled;
+            int tick;
 
             @Override
             public void run() {
-                if (!owner.isOnline() || owner.getWorld() != world || travelled >= ZAP_RANGE
-                        || !world.isChunkLoaded(pos.getBlockX() >> 4, pos.getBlockZ() >> 4)) {
+                tick++;
+                if (!owner.isOnline() || owner.isDead() || owner.getWorld() != world || tick > DIVE_TIMEOUT) {
+                    diving.remove(id);
+                    cancel();
+                    return;
+                }
+                owner.setFallDistance(0f);
+
+                if (tick > DIVE_HANG_TICK + 1 && (owner.isInWater() || world.rayTraceBlocks(owner.getLocation(),
+                        new Vector(0, -1, 0), 0.6, FluidCollisionMode.NEVER, true) != null)) {
+                    impact(owner);
+                    later(5, () -> diving.remove(id)); // the landing itself can arrive a few ticks late
                     cancel();
                     return;
                 }
 
-                RayTraceResult wall = world.rayTraceBlocks(pos, dir, ZAP_STEP, FluidCollisionMode.NEVER, true);
-                double length = wall == null ? ZAP_STEP : wall.getHitPosition().distance(pos.toVector());
-                RayTraceResult hit = length <= 0 ? null : world.rayTraceEntities(pos, dir, length, ZAP_HITBOX,
-                        entity -> Targets.canTarget(owner, entity));
-
-                if (hit != null && hit.getHitEntity() instanceof LivingEntity target) {
-                    deaths.mark(target, owner, deathKey);
-                    boolean landed = TrueDamage.of(ZAP_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT)
-                            .blockableByShield(dir).apply(target);
-                    if (landed) target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
-                    Location chest = target.getLocation().add(0, target.getHeight() * 0.5, 0);
-                    world.spawnParticle(Particle.ELECTRIC_SPARK, chest, 40, 0.3, 0.5, 0.3, 0.3);
-                    world.playSound(chest, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1f, 1.6f);
-                    ring(chest, facing, ZAP_RING_SIZE * 1.5f);
-                    cancel();
-                    return;
+                if (tick >= DIVE_HANG_TICK) {
+                    owner.setVelocity(new Vector(0, DIVE_SLAM, 0));
+                    if (tick == DIVE_HANG_TICK) {
+                        world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_THUNDER, SoundCategory.PLAYERS, 0.5f, 1.8f);
+                    }
                 }
-
-                pos.add(dir.clone().multiply(length));
-                travelled += ZAP_STEP;
-                // Every other step, each ring a bit wider than the last.
-                if ((int) (travelled / ZAP_STEP) % 2 == 1) {
-                    ring(pos, facing, 0.9f + (float) (travelled / ZAP_RANGE) * ZAP_RING_SIZE);
+                if (tick % 2 == 0) {
+                    Location at = owner.getLocation();
+                    ring(at, flat(), DIVE_RING_SIZE, 2);
+                    world.spawnParticle(Particle.ELECTRIC_SPARK, at, 8, 0.4, 0.2, 0.4, 0.05);
                 }
-                world.spawnParticle(Particle.ELECTRIC_SPARK, pos, 3, 0.1, 0.1, 0.1, 0.02);
-                if (wall != null) cancel();
             }
-        }.runTaskTimer(plugin, 0L, 1L);
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    public boolean isDiving(Player player) {
+        return diving.contains(player.getUniqueId());
+    }
+
+    private void impact(Player owner) {
+        World world = owner.getWorld();
+        Location centre = owner.getLocation().add(0, 0.2, 0);
+        world.playSound(centre, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1f, 1.4f);
+        world.spawnParticle(Particle.ELECTRIC_SPARK, centre, 60, 1.5, 0.3, 1.5, 0.4);
+        // Three rings bursting one after another, narrowing as they climb.
+        for (int i = 0; i < 3; i++) {
+            Location at = centre.clone().add(0, i * 1.4, 0);
+            float size = (float) (DIVE_RADIUS * 2 * 16 / 12) * (1f - i * 0.25f);
+            later(i * 3L, () -> ring(at, flat(), size, 2));
+        }
+
+        for (LivingEntity target : world.getNearbyLivingEntities(centre, DIVE_RADIUS, 2.5, DIVE_RADIUS)) {
+            if (!Targets.canTarget(owner, target)) continue;
+            deaths.mark(target, owner, deathKey);
+            if (TrueDamage.of(DIVE_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target)) {
+                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
+            }
+        }
+    }
+
+    private static Quaternionf flat() {
+        return new Quaternionf().rotationX((float) (Math.PI / 2));
     }
 
     /** The axe is raised overhead and slammed down; the shockwave fires on impact. */
@@ -304,8 +332,8 @@ public final class GridEffects {
         plugin.getServer().getScheduler().runTaskLater(plugin, task, ticks);
     }
 
-    /** A ring that plays through every frame once, then disappears. */
-    private void ring(Location at, Quaternionf rotation, float size) {
+    /** A ring that plays through every frame once, {@code period} ticks each, then disappears. */
+    private void ring(Location at, Quaternionf rotation, float size, long period) {
         ItemDisplay display = spawn(at, rotation, size);
         new BukkitRunnable() {
             int frame;
@@ -319,7 +347,7 @@ public final class GridEffects {
                 }
                 display.setItemStack(frames[frame]);
             }
-        }.runTaskTimer(plugin, 1L, 1L);
+        }.runTaskTimer(plugin, period, period);
     }
 
     private ItemDisplay spawn(Location at, Quaternionf rotation, float size) {
