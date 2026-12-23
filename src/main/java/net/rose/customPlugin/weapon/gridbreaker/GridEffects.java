@@ -3,6 +3,8 @@ package net.rose.customPlugin.weapon.gridbreaker;
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.spawn.AbilityZone;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.entity.BlockDisplay;
@@ -23,10 +25,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -36,18 +35,20 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** The Gridbreaker's skyfall and shockwave, drawn with the animated ring from the resource pack. */
+/** The Gridbreaker's overdrive dash and shockwave, drawn with the animated ring from the resource pack. */
 public final class GridEffects {
 
     private static final int FRAMES = 9;
 
-    private static final double DIVE_LAUNCH = 1.3;
-    private static final double DIVE_SLAM = -2.5;
-    private static final int DIVE_HANG_TICK = 12;   // the slam starts here
-    private static final int DIVE_TIMEOUT = 80;
-    private static final double DIVE_RADIUS = 4.0;
-    private static final double DIVE_DAMAGE = 6.0;  // 3 hearts, true damage
-    private static final float DIVE_RING_SIZE = 2.6f;
+    private static final double HOP_FORWARD = 0.9;
+    private static final double HOP_UP = 0.85;
+    private static final int HANG_START = 7;            // ticks: the hop ends and the caster stops in the air
+    private static final int LAUNCH_TICK = 18;
+    private static final double LAUNCH_SPEED = 2.0;     // blocks per tick
+    private static final int LAUNCH_TICKS = 12;         // up to about 24 blocks
+    private static final float LAUNCH_MIN_PITCH = -45;  // how steeply the launch can aim up (negative is up)
+    private static final float DASH_RING_SIZE = 2.6f;
+    private static final int DASH_TIMEOUT = 120;
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_TICKS = 9;
@@ -55,20 +56,11 @@ public final class GridEffects {
     private static final float WAVE_SPRITE_SIZE = 16f;
     private static final double WAVE_DAMAGE = 4.0;   // 2 hearts, true damage
 
-    private static final float AXE_SIZE = 1.6f;
-    private static final float READY_ANGLE = 35f;
-    private static final float RAISED_ANGLE = 0f;
-    private static final float SLAMMED_ANGLE = 125f;
-    private static final int WINDUP_END = 8;
-    private static final int HOLD_END = 10;
-    private static final int SWING_END = 15;
-    private static final int END_TICK = 28;
-
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
     private final String deathKey;
     private final Set<Display> displays = new HashSet<>();
-    private final Set<UUID> diving = new HashSet<>();
+    private final Set<UUID> fallSafe = new HashSet<>();
     private final ItemStack[] frames = new ItemStack[FRAMES];
     private final ItemStack[] waveFrames = new ItemStack[WAVE_FRAMES];
 
@@ -92,149 +84,130 @@ public final class GridEffects {
         return stack;
     }
 
-    /** Launches the caster up, then slams them down, leaving rings hanging along the way. */
-    public void dive(Player owner) {
+    /** Hops forward, hangs in the air, launches where the caster is looking and shockwaves where they land. */
+    public void dash(Player owner) {
         World world = owner.getWorld();
         UUID id = owner.getUniqueId();
-        diving.add(id);
-        owner.setVelocity(owner.getVelocity().setY(DIVE_LAUNCH));
-        ring(owner.getLocation().add(0, 0.2, 0), flat(), DIVE_RING_SIZE * 1.5f, 2);
-        world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, SoundCategory.PLAYERS, 1f, 1.2f);
+        Vector forward = owner.getLocation().getDirection().setY(0);
+        if (forward.lengthSquared() > 0.001) forward.normalize();
+        else forward = new Vector();
+
+        fallSafe.add(id);
+        owner.setVelocity(forward.multiply(HOP_FORWARD).setY(HOP_UP));
+        ring(owner.getLocation().add(0, 0.2, 0), flat(), DASH_RING_SIZE * 1.5f, 2);
+        world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, SoundCategory.PLAYERS, 1f, 1.3f);
 
         new BukkitRunnable() {
             int tick;
+            Vector aim;
+            Quaternionf facing;
+            Location last;
+            boolean pushing = true;
 
             @Override
             public void run() {
                 tick++;
-                if (!owner.isOnline() || owner.isDead() || owner.getWorld() != world || tick > DIVE_TIMEOUT) {
-                    diving.remove(id);
+                if (!owner.isOnline() || owner.isDead() || owner.getWorld() != world || tick > DASH_TIMEOUT
+                        || owner.isInsideVehicle() || AbilityZone.contains(owner)) {
+                    fallSafe.remove(id);
                     cancel();
                     return;
                 }
                 owner.setFallDistance(0f);
 
-                if (tick > DIVE_HANG_TICK + 1 && (owner.isInWater() || world.rayTraceBlocks(owner.getLocation(),
-                        new Vector(0, -1, 0), 0.6, FluidCollisionMode.NEVER, true) != null)) {
-                    impact(owner);
-                    later(5, () -> diving.remove(id)); // the landing itself can arrive a few ticks late
+                if (tick < HANG_START) return;
+                if (tick < LAUNCH_TICK) {
+                    hang(owner, tick);
+                    return;
+                }
+                if (tick == LAUNCH_TICK) {
+                    aim = launchDirection(owner);
+                    // The ring sprite lies in the XY plane: turn it to face along the launch.
+                    facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
+                    last = chest(owner);
+                    burst(last, facing);
+                }
+
+                Location now = chest(owner);
+                trail(last, now, facing);
+                last = now;
+
+                // A couple of ticks' grace so the launch can leave the ground it may be starting near.
+                if (tick > LAUNCH_TICK + 2 && landed(owner)) {
+                    owner.setVelocity(new Vector());
+                    shockwave(owner);
+                    later(5, () -> fallSafe.remove(id)); // the landing itself can arrive a few ticks late
                     cancel();
                     return;
                 }
-
-                if (tick >= DIVE_HANG_TICK) {
-                    owner.setVelocity(new Vector(0, DIVE_SLAM, 0));
-                    if (tick == DIVE_HANG_TICK) {
-                        world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_THUNDER, SoundCategory.PLAYERS, 0.5f, 1.8f);
-                    }
-                }
-                if (tick % 2 == 0) {
-                    Location at = owner.getLocation();
-                    ring(at, flat(), DIVE_RING_SIZE, 2);
-                    world.spawnParticle(Particle.ELECTRIC_SPARK, at, 8, 0.4, 0.2, 0.4, 0.05);
+                // Hitting a wall or ceiling ends the push, and the caster drops from there.
+                if (tick > LAUNCH_TICK + 2 && blocked(owner, aim)) pushing = false;
+                if (pushing && tick < LAUNCH_TICK + LAUNCH_TICKS) {
+                    owner.setVelocity(aim.clone().multiply(LAUNCH_SPEED));
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    public boolean isDiving(Player player) {
-        return diving.contains(player.getUniqueId());
+    public boolean isFallSafe(Player player) {
+        return fallSafe.contains(player.getUniqueId());
     }
 
-    private void impact(Player owner) {
+    /** Holds the caster still in the air while sparks gather around them. */
+    private void hang(Player owner, int tick) {
+        owner.setVelocity(new Vector(0, 0.04, 0)); // just enough to cancel out a tick of gravity
         World world = owner.getWorld();
-        Location centre = owner.getLocation().add(0, 0.2, 0);
-        world.playSound(centre, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1f, 1.4f);
-        world.spawnParticle(Particle.ELECTRIC_SPARK, centre, 60, 1.5, 0.3, 1.5, 0.4);
-        // Three rings bursting one after another, narrowing as they climb.
-        for (int i = 0; i < 3; i++) {
-            Location at = centre.clone().add(0, i * 1.4, 0);
-            float size = (float) (DIVE_RADIUS * 2 * 16 / 12) * (1f - i * 0.25f);
-            later(i * 3L, () -> ring(at, flat(), size, 2));
+        Location centre = chest(owner);
+        if (tick == HANG_START) {
+            world.playSound(centre, Sound.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 1f, 2f);
         }
+        if (tick % 3 == 0) ring(centre, flat(), DASH_RING_SIZE, 1);
+    }
 
-        for (LivingEntity target : world.getNearbyLivingEntities(centre, DIVE_RADIUS, 2.5, DIVE_RADIUS)) {
-            if (!Targets.canTarget(owner, target)) continue;
-            deaths.mark(target, owner, deathKey);
-            if (TrueDamage.of(DIVE_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target)) {
-                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
-            }
+    private void burst(Location at, Quaternionf facing) {
+        World world = at.getWorld();
+        ring(at, facing, DASH_RING_SIZE * 2f, 2);
+        world.spawnParticle(Particle.FLASH, at, 1, Color.fromRGB(Gridbreaker.COLOR.value()));
+        world.playSound(at, Sound.ITEM_TRIDENT_RIPTIDE_3, SoundCategory.PLAYERS, 1f, 1.3f);
+        world.playSound(at, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.PLAYERS, 0.6f, 1.8f);
+    }
+
+    private static Vector launchDirection(Player owner) {
+        Location eye = owner.getEyeLocation();
+        eye.setPitch(Math.max(eye.getPitch(), LAUNCH_MIN_PITCH));
+        return eye.getDirection();
+    }
+
+    private static Location chest(Player player) {
+        return player.getLocation().add(0, 1, 0);
+    }
+
+    private static boolean landed(Player owner) {
+        return owner.isOnGround() || owner.isInWater() || owner.getWorld().rayTraceBlocks(owner.getLocation(),
+                new Vector(0, -1, 0), 0.6, FluidCollisionMode.NEVER, true) != null;
+    }
+
+    private static boolean blocked(Player owner, Vector aim) {
+        return owner.getWorld().rayTraceBlocks(chest(owner), aim, 1.2, FluidCollisionMode.NEVER, true) != null;
+    }
+
+    /** Rings and sparks along the stretch just covered. */
+    private void trail(Location from, Location to, Quaternionf facing) {
+        Vector path = to.toVector().subtract(from.toVector());
+        double length = path.length();
+        // Anything this long was a teleport, not the launch.
+        if (length < 0.3 || length > LAUNCH_SPEED * 4) return;
+        World world = to.getWorld();
+        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(Gridbreaker.COLOR.value()), 1.6f);
+
+        ring(to, facing, DASH_RING_SIZE, 1);
+        for (double d = 0; d < length; d += 0.35) {
+            Location at = from.clone().add(path.clone().multiply(d / length));
         }
     }
 
     private static Quaternionf flat() {
         return new Quaternionf().rotationX((float) (Math.PI / 2));
-    }
-
-    /** The axe is raised overhead and slammed down; the shockwave fires on impact. */
-    public void slam(Player owner) {
-        World world = owner.getWorld();
-        float yaw = owner.getLocation().getYaw();
-        ItemStack axe = owner.getInventory().getItemInMainHand().clone();
-        Location start = owner.getLocation();
-        start.setPitch(0);
-        ItemDisplay display = world.spawn(start, ItemDisplay.class, d -> {
-            d.setPersistent(false);
-            d.setItemStack(axe);
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            d.setTransformation(swing(READY_ANGLE, AXE_SIZE));
-        });
-        displays.add(display);
-        // Riding the player lets the client move the axe with them every frame, with no teleport stutter.
-        owner.addPassenger(display);
-        display.setRotation(yaw, 0);
-        world.playSound(start, Sound.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1f, 0.6f);
-
-        new BukkitRunnable() {
-            int tick;
-
-            @Override
-            public void run() {
-                tick++;
-                if (!owner.isOnline() || owner.isDead() || owner.getWorld() != world || !display.isValid()
-                        || tick > END_TICK) {
-                    remove(display);
-                    cancel();
-                    return;
-                }
-
-                if (tick <= WINDUP_END) {
-                    // Eases in and out as it lifts overhead.
-                    float t = (float) tick / WINDUP_END;
-                    pose(display, lerp(READY_ANGLE, RAISED_ANGLE, t * t * (3 - 2 * t)), AXE_SIZE, 2);
-                } else if (tick > HOLD_END && tick <= SWING_END) {
-                    // Accelerates all the way down.
-                    float t = (float) (tick - HOLD_END) / (SWING_END - HOLD_END);
-                    pose(display, lerp(RAISED_ANGLE, SLAMMED_ANGLE, t * t), AXE_SIZE, 2);
-                } else if (tick == SWING_END + 1) {
-                    shockwave(owner);
-                    pose(display, SLAMMED_ANGLE - 12, AXE_SIZE, 2); // small bounce off the ground
-                } else if (tick == SWING_END + 3) {
-                    pose(display, SLAMMED_ANGLE, AXE_SIZE, 2);
-                } else if (tick == END_TICK - 4) {
-                    pose(display, SLAMMED_ANGLE, 0.01f, 4); // shrinks away instead of popping
-                }
-            }
-        }.runTaskTimer(plugin, 2L, 1L); // the client needs the first pose before it can animate from it
-    }
-
-    private static float lerp(float from, float to, float t) {
-        return from + (to - from) * t;
-    }
-
-    private static void pose(ItemDisplay display, float degrees, float size, int ticks) {
-        display.setInterpolationDelay(0);
-        display.setInterpolationDuration(ticks);
-        display.setTransformation(swing(degrees, size));
-    }
-
-    /** The axe tipped forward by {@code degrees} from upright, turning around its grip. */
-    private static Transformation swing(float degrees, float size) {
-        Quaternionf rotation = new Quaternionf().rotationX((float) Math.toRadians(degrees));
-        // The display turns around the model's middle, so shift it to keep the grip (11 pixels lower) in place.
-        // It rides on top of the player, so the grip sits 0.4 blocks below that.
-        Vector3f offset = rotation.transform(new Vector3f(0, 11f / 16 * size, 0)).add(0, -0.4f, 0.5f);
-        return new Transformation(offset, rotation, new Vector3f(size, size, size), new Quaternionf());
     }
 
     private void shockwave(Player owner) {

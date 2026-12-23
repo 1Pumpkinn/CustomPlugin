@@ -24,8 +24,7 @@ public final class Gridbreaker extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Leap up and slam down, shocking and slowing enemies"),
-                Ability.of("Crouch + Offhand", "Release a shockwave that blasts nearby enemies away"));
+                Ability.offhand("Leap, hang in the air, then launch where you look and release a shockwave"));
     }
 
     @Override
