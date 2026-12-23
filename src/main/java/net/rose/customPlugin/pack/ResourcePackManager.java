@@ -9,12 +9,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -28,6 +31,8 @@ public final class ResourcePackManager implements Listener {
 
     private final JavaPlugin plugin;
     private final File jarFile;
+    /** The hash of the pack each online player's client has successfully loaded. */
+    private final Map<UUID, String> loaded = new HashMap<>();
 
     private ResourcePackArchive archive;
     private ResourcePackServer server;
@@ -113,11 +118,24 @@ public final class ResourcePackManager implements Listener {
         url = null;
     }
 
-    /** Re-reads config.yml, rebuilds the pack, restarts the server and resends to everyone. */
-    public void reload() {
+    /**
+     * Re-reads config.yml, rebuilds the pack, restarts the server and resends it to whoever needs it. Sending a pack
+     * makes the client reload all of its resources, even for an identical pack, so players who already have this exact
+     * one are left alone.
+     *
+     * @return how many players were sent the pack
+     */
+    public int reload() {
         plugin.reloadConfig();
         start();
-        sendToAll();
+        if (!isRunning()) return 0;
+        int sent = 0;
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            if (archive.sha1().equals(loaded.get(player.getUniqueId()))) continue;
+            send(player);
+            sent++;
+        }
+        return sent;
     }
 
     public boolean isRunning() {
@@ -142,15 +160,14 @@ public final class ResourcePackManager implements Listener {
         }
     }
 
-    public void sendToAll() {
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            send(player);
-        }
-    }
-
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         send(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        loaded.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
@@ -159,6 +176,11 @@ public final class ResourcePackManager implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED && archive != null) {
+            loaded.put(player.getUniqueId(), archive.sha1());
+        } else {
+            loaded.remove(player.getUniqueId());
+        }
         switch (event.getStatus()) {
             case DECLINED -> player.sendMessage(Component.text(
                     "Weapons will look like plain items without the texture pack. Use /weaponpack to load it.",

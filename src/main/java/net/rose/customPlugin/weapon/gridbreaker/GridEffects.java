@@ -31,7 +31,9 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -191,19 +193,12 @@ public final class GridEffects {
         return owner.getWorld().rayTraceBlocks(chest(owner), aim, 1.2, FluidCollisionMode.NEVER, true) != null;
     }
 
-    /** Rings and sparks along the stretch just covered. */
+    /** A ring on the stretch just covered. */
     private void trail(Location from, Location to, Quaternionf facing) {
-        Vector path = to.toVector().subtract(from.toVector());
-        double length = path.length();
+        double length = from.distance(to);
         // Anything this long was a teleport, not the launch.
         if (length < 0.3 || length > LAUNCH_SPEED * 4) return;
-        World world = to.getWorld();
-        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(Gridbreaker.COLOR.value()), 1.6f);
-
         ring(to, facing, DASH_RING_SIZE, 1);
-        for (double d = 0; d < length; d += 0.35) {
-            Location at = from.clone().add(path.clone().multiply(d / length));
-        }
     }
 
     private static Quaternionf flat() {
@@ -255,6 +250,8 @@ public final class GridEffects {
     private void heave(Location centre, double radius) {
         World world = centre.getWorld();
         Set<Block> done = new HashSet<>();
+        List<BlockDisplay> tiles = new ArrayList<>();
+        List<Float> heights = new ArrayList<>();
         int points = (int) Math.ceil(radius * 4);
         for (int i = 0; i < points; i++) {
             double angle = Math.PI * 2 * i / points;
@@ -270,15 +267,35 @@ public final class GridEffects {
                 d.setTransformation(lifted(0));
             });
             displays.add(tile);
-            float height = 0.25f + ThreadLocalRandom.current().nextFloat() * 0.25f;
-            later(1, () -> lift(tile, height, 2));
-            later(4, () -> lift(tile, 0, 4));
-            later(9, () -> remove(tile));
+            tiles.add(tile);
+            heights.add(0.25f + ThreadLocalRandom.current().nextFloat() * 0.25f);
             if (i % 3 == 0) {
                 world.spawnParticle(Particle.BLOCK, above.getLocation().add(0.5, 0.1, 0.5),
                         4, 0.25, 0.05, 0.25, ground.getBlockData());
             }
         }
+        if (!tiles.isEmpty()) animate(tiles, heights);
+    }
+
+    /** Raises, drops and removes one ring of tiles with a single task. */
+    private void animate(List<BlockDisplay> tiles, List<Float> heights) {
+        new BukkitRunnable() {
+            int tick;
+
+            @Override
+            public void run() {
+                tick++;
+                // Two ticks, so the client has the tile at rest before it is told to move it.
+                if (tick == 2) {
+                    for (int i = 0; i < tiles.size(); i++) lift(tiles.get(i), heights.get(i), 2);
+                } else if (tick == 5) {
+                    tiles.forEach(tile -> lift(tile, 0, 4));
+                } else if (tick >= 10) {
+                    tiles.forEach(GridEffects.this::remove);
+                    cancel();
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
     }
 
     /** The solid block with open space above it, within a block of the caster's feet, or null. */

@@ -15,7 +15,7 @@ import java.util.Locale;
 /**
  * /weaponpack - sends you the weapon texture pack again.
  * /weaponpack status - shows the built-in pack server's URL, hash and size.
- * /weaponpack reload - re-reads config.yml, rebuilds the pack and resends it to everyone.
+ * /weaponpack reload - re-reads config.yml, rebuilds the pack and sends it to players who need it.
  */
 public final class WeaponPackCommand implements CommandExecutor, TabCompleter {
 
@@ -37,9 +37,10 @@ public final class WeaponPackCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (action.equals("reload")) {
-                packManager.reload();
+                int sent = packManager.reload();
                 sender.sendMessage(packManager.isRunning()
-                        ? Component.text("Resource pack rebuilt and resent to everyone online.", NamedTextColor.GREEN)
+                        ? Component.text("Resource pack rebuilt and sent to " + sent
+                                + (sent == 1 ? " player" : " players") + " who needed it.", NamedTextColor.GREEN)
                         : Component.text("Resource pack is not running - check the console.", NamedTextColor.RED));
             } else {
                 status(sender);
