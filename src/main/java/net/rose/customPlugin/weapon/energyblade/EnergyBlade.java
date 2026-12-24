@@ -21,7 +21,7 @@ public final class EnergyBlade extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Shoot a small beam dealing "
+                Ability.offhand("Charge up, then fire a beam that follows your aim, dealing up to "
                         + EnergyBladeListener.BEAM_HEARTS + " hearts of true damage"),
                 Ability.passive(EnergyBladeListener.ZAP_PERCENT + "% chance on a fully charged hit to zap for "
                         + EnergyBladeListener.ZAP_HEARTS + " heart of true damage"));

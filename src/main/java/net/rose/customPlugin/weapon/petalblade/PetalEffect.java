@@ -41,7 +41,7 @@ import java.util.UUID;
  */
 public final class PetalEffect {
 
-    public static final int PETAL_COUNT = 3;
+    public static final int PETAL_COUNT = 2;
     public static final int LIFETIME_TICKS = 600;           // unthrown petals fade after 30s
 
     private static final double ORBIT_RADIUS = 1.5;

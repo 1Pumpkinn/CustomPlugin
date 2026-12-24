@@ -5,6 +5,11 @@ import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.damage.DamageType;
@@ -16,6 +21,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,7 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Freezing (frost overlay, slowness, periodic freeze damage) and stun (can't move, attack or use items).
+ * Freezing (frost overlay, slowness, periodic freeze damage) and stun (can't walk or jump, everything else works).
  * Works on players and mobs; a stunned mob has its AI switched off for the duration.
  */
 public final class FrostEffects {
@@ -38,6 +44,9 @@ public final class FrostEffects {
     private static final BlockData ICE = Material.ICE.createBlockData();
 
     private final JavaPlugin plugin;
+    private final NamespacedKey speedLockKey;
+    private final NamespacedKey jumpLockKey;
+    private final NamespacedKey knockbackKey;
     private final DeathMessages deaths;
     private final String deathKey;
     private final Map<UUID, BukkitTask> freezing = new HashMap<>();
@@ -52,6 +61,9 @@ public final class FrostEffects {
         this.plugin = plugin;
         this.deaths = deaths;
         this.deathKey = deathKey;
+        this.speedLockKey = new NamespacedKey(plugin, "frost_stun_speed");
+        this.jumpLockKey = new NamespacedKey(plugin, "frost_stun_jump");
+        this.knockbackKey = new NamespacedKey(plugin, "frost_stun_knockback");
     }
 
     /** Whether the damage event currently being handled is the freeze's own damage pulse. */
@@ -65,18 +77,43 @@ public final class FrostEffects {
     }
 
     public void stun(LivingEntity victim, int ticks) {
+        // Kills any sprint or slide. Done before the stun is recorded, so the listener lets this velocity through.
+        victim.setVelocity(new Vector(0, Math.min(0, victim.getVelocity().getY()), 0));
+
         int tick = Bukkit.getCurrentTick();
         stunnedUntil.values().removeIf(until -> until < tick - 20); // entities never asked about again
         stunnedUntil.put(victim.getUniqueId(), tick + ticks);
-        if (victim instanceof Mob mob) {
-            // No AI: it can't walk, target or attack. Gravity and knockback still work.
-            mob.setAware(false);
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                // A newer stun may have extended it; only the last one switches the AI back on.
-                // isStunned goes first: it also drops the expired entry, even for a mob that has since died.
-                if (!isStunned(mob) && mob.isValid()) mob.setAware(true);
-            }, ticks + 1L);
+        lock(victim, Attribute.MOVEMENT_SPEED, speedLockKey);
+        lock(victim, Attribute.JUMP_STRENGTH, jumpLockKey);
+        AttributeInstance knockback = victim.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+        if (knockback != null && knockback.getModifier(knockbackKey) == null) {
+            knockback.addTransientModifier(new AttributeModifier(knockbackKey, 1.0,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
         }
+        // No AI for mobs: they can't walk, target or attack. Gravity and knockback still work.
+        if (victim instanceof Mob mob) mob.setAware(false);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            // A newer stun may have extended it; only the last one releases.
+            // isStunned goes first: it also drops the expired entry, even for a mob that has since died.
+            if (!isStunned(victim)) release(victim);
+        }, ticks + 1L);
+    }
+
+    private static void lock(LivingEntity victim, Attribute attribute, NamespacedKey key) {
+        AttributeInstance instance = victim.getAttribute(attribute);
+        if (instance == null || instance.getModifier(key) != null) return;
+        instance.addTransientModifier(new AttributeModifier(key, -1.0,
+                AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+    }
+
+    private void release(LivingEntity victim) {
+        AttributeInstance speed = victim.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (speed != null) speed.removeModifier(speedLockKey);
+        AttributeInstance jump = victim.getAttribute(Attribute.JUMP_STRENGTH);
+        if (jump != null) jump.removeModifier(jumpLockKey);
+        AttributeInstance knockback = victim.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+        if (knockback != null) knockback.removeModifier(knockbackKey);
+        if (victim instanceof Mob mob && mob.isValid()) mob.setAware(true);
     }
 
     public boolean isStunned(LivingEntity player) {
@@ -161,6 +198,7 @@ public final class FrostEffects {
     public void clear(Player player) {
         stopFreeze(player);
         stunnedUntil.remove(player.getUniqueId());
+        release(player);
     }
 
     /** Stops every freeze; call from onDisable. */
@@ -169,7 +207,7 @@ public final class FrostEffects {
             if (Bukkit.getEntity(id) instanceof LivingEntity living) stopFreeze(living);
         }
         for (UUID id : new ArrayList<>(stunnedUntil.keySet())) {
-            if (Bukkit.getEntity(id) instanceof Mob mob) mob.setAware(true);
+            if (Bukkit.getEntity(id) instanceof LivingEntity living) release(living);
         }
         freezing.values().forEach(BukkitTask::cancel);
         freezing.clear();

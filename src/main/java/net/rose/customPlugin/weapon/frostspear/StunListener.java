@@ -5,14 +5,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 
-/** Enforces stun: no walking or jumping (looking and falling are fine), no attacking, no items or abilities. */
+/** Enforces stun: no walking or jumping. Looking, falling, eating, attacking, items and abilities all still work. */
 public final class StunListener implements Listener {
 
     private final FrostEffects frost;
@@ -38,24 +36,19 @@ public final class StunListener implements Listener {
         event.setTo(locked);
     }
 
-    // Lowest priority so weapon listeners (which ignore cancelled events) never see the input.
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onSwap(PlayerSwapHandItemsEvent event) {
+    /** Stops explosions, wind charges, riptide and dashes from launching a stunned player. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onVelocity(PlayerVelocityEvent event) {
         if (frost.isStunned(event.getPlayer())) event.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onInteract(PlayerInteractEvent event) {
+    /** Pearls and chorus fruit can still be used, they just don't move a stunned player. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        PlayerTeleportEvent.TeleportCause cause = event.getCause();
+        if (cause != PlayerTeleportEvent.TeleportCause.ENDER_PEARL
+                && cause != PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT) return;
         if (frost.isStunned(event.getPlayer())) event.setCancelled(true);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onAttack(EntityDamageByEntityEvent event) {
-        if (frost.isApplyingDamage()) return;
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
-        if (event.getDamager() instanceof Player attacker && frost.isStunned(attacker)) {
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler
