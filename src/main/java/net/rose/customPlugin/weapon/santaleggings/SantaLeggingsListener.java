@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.santaleggings;
 
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.cooldown.CooldownBars;
 import net.rose.customPlugin.limit.WeaponLimit;
 import net.rose.customPlugin.spawn.AbilityZone;
@@ -54,12 +55,13 @@ public final class SantaLeggingsListener implements Listener {
     private static final long DOUBLE_TAP_MS = 300;
     /** The dash is checked for walls in steps this long (in blocks). */
     private static final double STEP = 0.25;
-    /** How far the wearer is pushed each tick of the dash (in blocks), so the whole dash takes about 6 ticks. */
+    /** The most the wearer moves each tick of the dash (in blocks), so the whole dash takes about 6 ticks. */
     private static final double SPEED = 0.9;
     /** A dash never runs longer than this many ticks, whatever happens. */
     private static final int MAX_TICKS = 12;
-    /** Moving less than this fraction of the push in one tick means something is in the way, and the dash ends. */
-    private static final double STUCK_RATIO = 0.25;
+    /** Fraction of the dash speed kept when it ends, so the wearer doesn't sail on past the dash length. */
+    private static final double EXIT_SPEED = 0.25;
+    private static final String GLIDE_ID = "santa_leggings";
     /** Less room than this (in blocks) and the dash does not happen at all. */
     private static final double MIN_DASH = 1.0;
     /** A box a hair smaller than the player, so standing flush against the ground or a wall is not a collision. */
@@ -90,13 +92,15 @@ public final class SantaLeggingsListener implements Listener {
     /** Forgets every player's taps and stops every dash that is still running. */
     public void shutdown() {
         taps.clear();
+        // Gravity comes back through Glide.stopAll on plugin disable.
         dashes.values().forEach(BukkitTask::cancel);
         dashes.clear();
     }
 
-    private void stopDash(UUID id) {
-        BukkitTask task = dashes.remove(id);
+    private void stopDash(Player player) {
+        BukkitTask task = dashes.remove(player.getUniqueId());
         if (task != null) task.cancel();
+        Glide.stop(plugin, player, GLIDE_ID);
     }
 
     @EventHandler
@@ -107,14 +111,14 @@ public final class SantaLeggingsListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         taps.remove(event.getPlayer().getUniqueId());
-        stopDash(event.getPlayer().getUniqueId());
+        stopDash(event.getPlayer());
         cooldowns.hideAll(event.getPlayer());
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         taps.remove(event.getEntity().getUniqueId());
-        stopDash(event.getEntity().getUniqueId());
+        stopDash(event.getEntity());
     }
 
     private boolean active(Player player) {
@@ -157,7 +161,8 @@ public final class SantaLeggingsListener implements Listener {
         if (dashes.containsKey(player.getUniqueId())) return;
 
         Vector direction = direction(player, key);
-        if (clearDistance(player, direction, SantaLeggings.DASH_BLOCKS) < MIN_DASH) return; // a wall in the way: keep the dash for later
+        double distance = clearDistance(player, direction, SantaLeggings.DASH_BLOCKS);
+        if (distance < MIN_DASH) return; // a wall in the way: keep the dash for later
 
         Location start = player.getLocation();
         smokePuff(start);
@@ -165,56 +170,40 @@ public final class SantaLeggingsListener implements Listener {
 
         cooldowns.start(player, DASH_ID, "Santa Dash", SantaLeggings.COOLDOWN_SECONDS * 1000L);
         java.util.Arrays.fill(state.pressedAt, 0);
-        run(player, direction);
+        run(player, direction, distance);
     }
 
-    /** Pushes the player along {@code direction} every tick until the dash length is covered or something stops it. */
-    private void run(Player player, Vector direction) {
+    /** Launches the player {@code distance} blocks along {@code direction}, leaving smoke behind them. */
+    private void run(Player player, Vector direction, double distance) {
         UUID id = player.getUniqueId();
         Location origin = player.getLocation();
+        // Timed rather than measured: the server sees the player's position a ping late.
+        int dashTicks = Math.min(MAX_TICKS, (int) Math.ceil(distance / SPEED));
+        Vector velocity = direction.clone().multiply(distance / dashTicks);
+        int smokeTicks = dashTicks + player.getPing() / 50 + 2; // the trail keeps coming in after the dash
         BukkitTask task = new BukkitRunnable() {
             private Location last = origin;
-            private double travelled = 0;
-            private double expected = 0;
             private int ticks = 0;
 
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || player.isInsideVehicle() || player.isGliding()
                         || !leggings.isWorn(player) || !last.getWorld().equals(player.getWorld())) {
-                    finish();
+                    stopDash(player);
                     return;
                 }
-                Location now = player.getLocation();
-                if (ticks > 0) {
-                    double moved = Math.hypot(now.getX() - last.getX(), now.getZ() - last.getZ());
-                    travelled += moved;
+                if (ticks == 0) {
+                    Glide.launch(plugin, player, GLIDE_ID, velocity);
+                } else {
+                    Location now = player.getLocation();
                     smoke(last, now);
-                    if (moved < expected * STUCK_RATIO) { // pushed into something and went nowhere
-                        finish();
-                        return;
-                    }
+                    last = now;
                 }
-                double remaining = SantaLeggings.DASH_BLOCKS - travelled;
-                if (remaining <= 0.05 || ++ticks > MAX_TICKS) {
-                    finish();
-                    return;
+                if (ticks == dashTicks) {
+                    Glide.stop(plugin, player, GLIDE_ID);
+                    player.setVelocity(velocity.clone().multiply(EXIT_SPEED));
                 }
-                double step = Math.min(SPEED, remaining);
-                double room = clearDistance(player, direction, step);
-                if (room < step) step = room;
-                if (step <= 0.05) {
-                    finish();
-                    return;
-                }
-                expected = step;
-                last = now;
-                double y = player.isOnGround() ? 0 : player.getVelocity().getY();
-                player.setVelocity(direction.clone().multiply(step).setY(y));
-            }
-
-            private void finish() {
-                stopDash(id);
+                if (ticks++ >= smokeTicks) stopDash(player);
             }
         }.runTaskTimer(plugin, 0L, 1L);
         dashes.put(id, task);

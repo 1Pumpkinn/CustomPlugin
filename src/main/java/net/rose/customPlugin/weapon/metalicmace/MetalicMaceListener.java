@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.metalicmace;
 
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Aim;
@@ -40,7 +41,11 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
     private static final int GRAPPLE_STUCK_TICKS = 4;       // no progress for this long (blocked) ends the pull
     private static final double GRAPPLE_EXIT_SPEED = 0.3;   // fraction of the pull's speed kept when it ends
 
+    private static final double PULL_EXIT_SPEED = 0.25;     // fraction of the pull's speed a pulled player keeps
+
     private static final String PULL_ID = "chain_pull";
+    private static final String GRAPPLE_GLIDE_ID = "mace_grapple";
+    private static final String PULL_GLIDE_ID = "mace_pull";
 
     private final ChainEffects chains;
 
@@ -122,7 +127,13 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
 
         ChainEffects.Link link = chains.createLink();
 
+        // Timed rather than only measured, and patient about progress: the server sees the player a ping late.
+        int travelTicks = Math.min(GRAPPLE_MAX_TICKS,
+                (int) Math.ceil((middleNow.distance(point) - GRAPPLE_STOP_DISTANCE) / GRAPPLE_SPEED));
+        int pingTicks = player.getPing() / 50 + 2;
+
         new BukkitRunnable() {
+            private Vector sent;
             private int ticks = 0;
             private int stuck = 0;
             private double lastDistance = Double.MAX_VALUE;
@@ -130,6 +141,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || !player.getWorld().equals(point.getWorld())) {
+                    Glide.stop(plugin, player, GRAPPLE_GLIDE_ID);
                     link.remove();
                     cancel();
                     return;
@@ -138,11 +150,12 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 Location middle = player.getLocation().add(0, player.getHeight() * 0.5, 0);
                 double distance = middle.distance(point);
 
-                stuck = distance < lastDistance - 0.05 ? 0 : stuck + 1;
+                stuck = ticks <= pingTicks || distance < lastDistance - 0.05 ? 0 : stuck + 1;
                 lastDistance = distance;
 
-                if (distance <= GRAPPLE_STOP_DISTANCE || stuck >= GRAPPLE_STUCK_TICKS || ticks >= GRAPPLE_MAX_TICKS) {
-                    player.setVelocity(player.getVelocity().multiply(GRAPPLE_EXIT_SPEED));
+                if (distance <= GRAPPLE_STOP_DISTANCE || stuck >= GRAPPLE_STUCK_TICKS || ticks >= travelTicks) {
+                    Glide.stop(plugin, player, GRAPPLE_GLIDE_ID);
+                    if (sent != null) player.setVelocity(sent.clone().multiply(GRAPPLE_EXIT_SPEED));
                     link.remove();
                     cancel();
                     return;
@@ -152,7 +165,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 link.update(hand, point);
 
                 Vector toward = point.toVector().subtract(middle.toVector()).normalize();
-                player.setVelocity(toward.multiply(GRAPPLE_SPEED));
+                sent = Glide.steer(plugin, player, GRAPPLE_GLIDE_ID, sent, toward.multiply(GRAPPLE_SPEED));
                 player.setFallDistance(0f); // the pull itself never causes fall damage
                 ticks++;
             }
@@ -171,13 +184,26 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
         ChainEffects.Link link = chains.createLink();
         boolean startedInWeb = inCobweb(target);
 
+        // A pulled player flies on their own, so their pull is timed: the server sees them arrive a ping late.
+        int travelTicks = !(target instanceof Player) ? PULL_MAX_TICKS : Math.min(PULL_MAX_TICKS, (int) Math.ceil(
+                (player.getLocation().distance(target.getLocation()) - PULL_STOP_DISTANCE) / PULL_SPEED));
+
         new BukkitRunnable() {
+            private Vector sent; // only for a pulled player
             private int ticks = 0;
+
+            private void release() {
+                if (sent != null && target instanceof Player pulled) {
+                    Glide.stop(plugin, pulled, PULL_GLIDE_ID);
+                    pulled.setVelocity(sent.clone().multiply(PULL_EXIT_SPEED));
+                }
+            }
 
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || Targets.isGone(target)
                         || !player.getWorld().equals(target.getWorld())) {
+                    release();
                     link.remove();
                     cancel();
                     return;
@@ -185,7 +211,8 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
 
                 boolean arrived = player.getLocation().distance(target.getLocation()) <= PULL_STOP_DISTANCE;
                 boolean caughtInWeb = !startedInWeb && inCobweb(target); // the pull stops where the web is and they stay in it
-                if (arrived || caughtInWeb || ticks >= PULL_MAX_TICKS) {
+                if (arrived || caughtInWeb || ticks >= travelTicks) {
+                    release();
                     link.remove();
                     chains.bind(player, target);
                     cancel();
@@ -202,7 +229,11 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 // keeps the downward part of the pull so it actually comes down to you.
                 boolean above = target.getLocation().getY() > player.getLocation().getY() + 0.5;
                 if (!above) velocity.setY(Math.max(velocity.getY(), PULL_LIFT));
-                target.setVelocity(velocity);
+                if (target instanceof Player pulled) {
+                    sent = Glide.steer(plugin, pulled, PULL_GLIDE_ID, sent, velocity);
+                } else {
+                    target.setVelocity(velocity); // mobs are moved by the server, nothing to rubber band
+                }
                 ticks++;
             }
         }.runTaskTimer(plugin, 0L, 1L);

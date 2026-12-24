@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.harpoon;
 
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
@@ -48,6 +49,8 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     private static final double PULL_LIFT = 0.1;             // keeps the target off the floor while dragged
     private static final double PULL_STOP_DISTANCE = 2.0;
     private static final int PULL_MAX_TICKS = 16;
+    private static final double PULL_EXIT_SPEED = 0.25;      // fraction of the pull's speed a pulled player keeps
+    private static final String PULL_GLIDE_ID = "harpoon_pull";
 
     private final class Flight {
         private final Player thrower;
@@ -223,7 +226,12 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         thrower.getWorld().playSound(target.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 1.2f);
         boolean startedInWeb = inCobweb(target);
 
+        // A pulled player flies on their own, so their pull is timed: the server sees them arrive a ping late.
+        int travelTicks = !(target instanceof Player) ? PULL_MAX_TICKS : Math.min(PULL_MAX_TICKS, (int) Math.ceil(
+                (thrower.getLocation().distance(target.getLocation()) - PULL_STOP_DISTANCE) / PULL_SPEED));
+
         BukkitRunnable pull = new BukkitRunnable() {
+            private Vector sent; // only for a pulled player
             private int ticks = 0;
 
             @Override
@@ -236,7 +244,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
 
                 boolean arrived = thrower.getLocation().distance(target.getLocation()) <= PULL_STOP_DISTANCE;
                 boolean caughtInWeb = !startedInWeb && inCobweb(target); // the pull stops where the web is and they stay in it
-                if (arrived || caughtInWeb || ticks >= PULL_MAX_TICKS) {
+                if (arrived || caughtInWeb || ticks >= travelTicks) {
                     finish();
                     return;
                 }
@@ -249,11 +257,19 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
                 // keeps the downward part of the pull so it actually comes down.
                 boolean above = target.getLocation().getY() > thrower.getLocation().getY() + 0.5;
                 if (!above) velocity.setY(Math.max(velocity.getY(), PULL_LIFT));
-                target.setVelocity(velocity);
+                if (target instanceof Player pulled) {
+                    sent = Glide.steer(plugin, pulled, PULL_GLIDE_ID, sent, velocity);
+                } else {
+                    target.setVelocity(velocity); // mobs are moved by the server, nothing to rubber band
+                }
                 ticks++;
             }
 
             private void finish() {
+                if (sent != null && target instanceof Player pulled) {
+                    Glide.stop(plugin, pulled, PULL_GLIDE_ID);
+                    pulled.setVelocity(sent.clone().multiply(PULL_EXIT_SPEED));
+                }
                 link.remove();
                 pulls.remove(this);
                 cancel();

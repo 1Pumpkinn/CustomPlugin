@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.plaguescythe;
 
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.target.Aim;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
@@ -48,6 +49,8 @@ public final class PlagueTether {
     private static final double AIM_RANGE = 20.0;            // how far away the target can be
     private static final double AIM_RAY_SIZE = 0.5;          // the crosshair has to be on the target, the first one it touches is tethered
     private static final double MAX_PULL = 1.0;              // blocks per tick
+    private static final int PLAYER_PULL_EVERY_TICKS = 3;    // a player is re-sent this often, not every tick
+    private static final String GLIDE_ID = "plague_tether";
     private static final int LINE_EVERY_TICKS = 5;
     private static final double LINE_SPACING = 1.0;
     private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health every 25 ticks
@@ -113,6 +116,8 @@ public final class PlagueTether {
         private boolean ended = false;
         private final Set<Block> hidden = new HashSet<>(); // sticky blocks the tethered player currently sees as air
         private int slackTicks = 0;
+        private Vector sent;          // the pull the tethered player was last given, null while the tether is slack
+        private int sinceSent = 0;
 
         private Tether(Player owner, LivingEntity victim) {
             this.owner = owner;
@@ -138,8 +143,9 @@ public final class PlagueTether {
                 slackTicks = 0;
                 if (victim instanceof Player player) pullPlayer(player, pull);
                 else pullMob(pull);
-            } else if (++slackTicks == RESTORE_AFTER_TICKS) {
-                restore();
+            } else {
+                loosen();
+                if (++slackTicks == RESTORE_AFTER_TICKS) restore();
             }
             if (!poisoned && ticks % POISON_INTERVAL_TICKS == 0 && victim.getHealth() > POISON_DAMAGE) {
                 TrueDamage.apply(victim, POISON_DAMAGE, owner);
@@ -151,7 +157,14 @@ public final class PlagueTether {
             hideSticky(player, pull);
             boolean inside = !stickyIn(player.getBoundingBox().expand(-0.001)).isEmpty();
             if (inside && pull.length() > STUCK_PLAYER_SPEED) pull.normalize().multiply(STUCK_PLAYER_SPEED);
-            player.setVelocity(pull);
+            // Setting this every tick rubber bands. Send it when the tether goes taut, when the pull changes, and
+            // otherwise only every few ticks.
+            if (sent == null) Glide.grip(plugin, player, GLIDE_ID);
+            if (sent == null || ++sinceSent >= PLAYER_PULL_EVERY_TICKS || sent.distanceSquared(pull) > 0.09) {
+                player.setVelocity(pull);
+                sent = pull.clone();
+                sinceSent = 0;
+            }
         }
 
         private void pullMob(Vector pull) {
@@ -171,6 +184,12 @@ public final class PlagueTether {
                 pull.divide(slowdown);
             }
             victim.setVelocity(pull);
+        }
+
+        /** The tether is no longer pulling: the tethered player gets their ground friction back. */
+        private void loosen() {
+            if (sent != null && victim instanceof Player player) Glide.stop(plugin, player, GLIDE_ID);
+            sent = null;
         }
 
         /** Shows the player air in place of the sticky blocks around them and ahead of them, on their screen only. */
@@ -230,6 +249,7 @@ public final class PlagueTether {
             if (ended) return;
             ended = true;
             tethers.remove(owner.getUniqueId(), this);
+            loosen();
             restore();
             if (!isCancelled()) cancel();
         }
