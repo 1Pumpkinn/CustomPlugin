@@ -188,3 +188,11 @@ crates:
   # Particles that drift around crate blocks while players are nearby: end_rod, enchant, flame, happy_villager,
   # portal, totem, or none.
   idle-particle: end_rod
+
+# The OG rank, given with the Christmas Tree Mace on advent day 25 (needs LuckPerms). The group inherits "default"; the
+# weight and prefix below are applied to it on every start, so change them here rather than with /lp. Keep the weight
+# below your staff ranks. Owners are kept in season-carryover.yml and get the rank again each new season.
+og-rank:
+  group: og
+  weight: 2
+  prefix: "&#FF5C95&lS&#FF4D89&le&#FF3D7D&la&#FF2E73&ls&#FF1F67&lo&#FF0F5C&ln &#FF0050&l1 &r"

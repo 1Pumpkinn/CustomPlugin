@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -41,7 +42,11 @@ public final class AdventCalendar {
 
     public static final int DAYS = 25;
 
-    public record Reward(String label, Supplier<ItemStack> item) {
+    /** What a door gives. {@code bonus} is a second reward that is not an item (a rank), or null. */
+    public record Reward(String label, Supplier<ItemStack> item, Bonus bonus) {
+    }
+
+    public record Bonus(String label, Consumer<Player> give) {
     }
 
     public enum Result {
@@ -88,7 +93,14 @@ public final class AdventCalendar {
      */
     public void addReward(int day, String label, Supplier<ItemStack> item) {
         if (day < 1 || day > DAYS) throw new IllegalArgumentException("Advent day must be 1 to " + DAYS + ", not " + day);
-        rewards.put(day, new Reward(label, item));
+        rewards.put(day, new Reward(label, item, null));
+    }
+
+    /** Adds a second reward to a door that already has one; it is given when the door is opened. */
+    public void addBonus(int day, String label, Consumer<Player> give) {
+        Reward reward = rewards.get(day);
+        if (reward == null) throw new IllegalStateException("Advent day " + day + " has no reward to add a bonus to");
+        rewards.put(day, new Reward(reward.label(), reward.item(), new Bonus(label, give)));
     }
 
     public Reward reward(int day) {
@@ -174,6 +186,7 @@ public final class AdventCalendar {
             return Result.INVENTORY_FULL;
         }
         if (claimListener != null) claimListener.accept(player, item.clone());
+        if (reward.bonus() != null) reward.bonus().give().accept(player);
         return Result.OPENED;
     }
 

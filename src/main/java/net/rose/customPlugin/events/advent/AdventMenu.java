@@ -113,6 +113,10 @@ public final class AdventMenu implements Listener {
         if (item.lore() != null) lore.addAll(item.lore());
         lore.add(Component.empty());
         lore.add(Component.text("Day " + day + " - opened", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+        if (reward.bonus() != null) {
+            lore.add(Component.text("Also got: " + reward.bonus().label(), NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+        }
         item.lore(lore);
         return item;
     }
@@ -148,6 +152,10 @@ public final class AdventMenu implements Listener {
                 player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
                 player.sendMessage(Component.text("You opened day " + day + " and got ", NamedTextColor.GREEN)
                         .append(Component.text(reward.label(), NamedTextColor.WHITE)));
+                if (reward.bonus() != null) {
+                    player.sendMessage(Component.text("You also got the ", NamedTextColor.GREEN)
+                            .append(Component.text(reward.bonus().label(), NamedTextColor.GOLD)));
+                }
                 populate(holder, player);
             }
             // Can't claim it (not its day yet, a missed day, already opened, empty, no room): just a sound.

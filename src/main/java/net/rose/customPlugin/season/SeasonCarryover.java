@@ -78,6 +78,7 @@ public final class SeasonCarryover implements Listener {
     private final WeaponRegistry registry;
     private final File file;
     private final YamlConfiguration data;
+    private Consumer<Player> seasonStartListener;
 
     public SeasonCarryover(JavaPlugin plugin, WeaponManager weapons, WeaponRegistry registry) {
         this.plugin = plugin;
@@ -85,6 +86,11 @@ public final class SeasonCarryover implements Listener {
         this.registry = registry;
         this.file = new File(plugin.getDataFolder(), "season-carryover.yml");
         this.data = YamlConfiguration.loadConfiguration(file);
+    }
+
+    /** Called for every online player when a new season starts. */
+    public void onSeasonStart(Consumer<Player> listener) {
+        this.seasonStartListener = listener;
     }
 
     public int season() {
@@ -363,7 +369,10 @@ public final class SeasonCarryover implements Listener {
         data.set("season", number);
         data.set("locked", false);
         save();
-        for (Player online : Bukkit.getOnlinePlayers()) grantLater(online);
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            grantLater(online);
+            if (seasonStartListener != null) seasonStartListener.accept(online);
+        }
         return null;
     }
 
@@ -379,6 +388,23 @@ public final class SeasonCarryover implements Listener {
         setCounts(base + ".weapons", seen);
         data.set(base + ".name", player.getName());
         if (!data.contains(base + ".season")) data.set(base + ".season", season());
+        save();
+    }
+
+    /** Puts the player down as an OG. Kept in this file, so it outlives the player data wipe; a locked list still takes it. */
+    public void recordOg(UUID uuid, String name) {
+        data.set(path(uuid) + ".og", true);
+        data.set(path(uuid) + ".name", name);
+        save();
+    }
+
+    /** Whether the player is an OG whose rank has not been handed out yet this season. */
+    public boolean isOgDue(UUID uuid) {
+        return data.getBoolean(path(uuid) + ".og") && data.getInt(path(uuid) + ".og-granted", 0) < season();
+    }
+
+    public void markOgGranted(UUID uuid) {
+        data.set(path(uuid) + ".og-granted", season());
         save();
     }
 
