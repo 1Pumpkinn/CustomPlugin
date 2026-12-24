@@ -1,5 +1,6 @@
 package net.rose.customPlugin.trust;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -180,12 +181,7 @@ public final class TrustManager {
         long keep = untrustWaitDays() * 86_400_000L;
         untrustedAt.values().removeIf(since -> since + keep <= System.currentTimeMillis());
         untrustedAt.forEach((pair, since) -> yaml.set("untrusted." + pair, since));
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save trust.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static UUID parse(String text) {

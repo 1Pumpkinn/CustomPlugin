@@ -1,5 +1,6 @@
 package net.rose.customPlugin.crate;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -175,12 +176,7 @@ public final class CrateManager {
                 index++;
             }
         }
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save crates.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static int parseIndex(String key) {

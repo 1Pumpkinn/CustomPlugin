@@ -1,5 +1,6 @@
 package net.rose.customPlugin.api.registry;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -61,11 +62,6 @@ public final class DisabledWeapons {
     private void save() {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("disabled", disabled.stream().toList());
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save disabled-weapons.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 }

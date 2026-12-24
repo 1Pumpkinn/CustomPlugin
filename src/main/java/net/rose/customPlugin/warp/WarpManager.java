@@ -1,5 +1,6 @@
 package net.rose.customPlugin.warp;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.combat.CombatListener;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -88,12 +89,7 @@ public final class WarpManager {
             yaml.set(path + ".yaw", (double) w.yaw());
             yaml.set(path + ".pitch", (double) w.pitch());
         }
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save warps.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     public static boolean validName(String name) {

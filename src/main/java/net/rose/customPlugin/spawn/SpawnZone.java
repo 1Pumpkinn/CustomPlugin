@@ -1,5 +1,6 @@
 package net.rose.customPlugin.spawn;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.Location;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import org.bukkit.World;
@@ -49,12 +50,7 @@ public final class SpawnZone {
         yaml.set("world", world);
         if (pos1 != null) yaml.set("pos1", java.util.List.of(pos1[0], pos1[1], pos1[2]));
         if (pos2 != null) yaml.set("pos2", java.util.List.of(pos2[0], pos2[1], pos2[2]));
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save spawn-zone.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static int[] toArray(java.util.List<Integer> list) {
@@ -88,7 +84,7 @@ public final class SpawnZone {
         world = null;
         pos1 = null;
         pos2 = null;
-        if (file.exists()) file.delete();
+        AsyncFiles.delete(plugin, file);
     }
 
     public boolean isDefined() {

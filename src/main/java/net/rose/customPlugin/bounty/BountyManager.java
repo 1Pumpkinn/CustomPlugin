@@ -1,5 +1,6 @@
 package net.rose.customPlugin.bounty;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -132,26 +133,25 @@ public final class BountyManager {
         return true;
     }
 
-    /** Ends the bounty on {@code target} and pays all of it to the killer. Returns the tokens paid (0 if none). */
+    /**
+     * Ends the bounty on {@code target} and pays all of it to the killer. The tokens are not put in the inventory: they
+     * wait at the Bounty Board behind the Collect button. Returns the tokens paid (0 if none).
+     */
     public int claim(UUID target, Player killer) {
         Bounty bounty = bounties.remove(target);
         if (bounty == null) return 0;
         int total = bounty.total();
         owed.merge(killer.getUniqueId(), total, Integer::sum);
-        collect(killer); // saves
+        save();
         return total;
     }
 
-    /** Removes the bounty and gives everyone their own tokens back. Returns the tokens refunded. */
+    /** Removes the bounty; everyone's own tokens wait for them at the Bounty Board. Returns the tokens refunded. */
     public int refund(UUID target) {
         Bounty bounty = bounties.remove(target);
         if (bounty == null) return 0;
         bounty.contributions.forEach((placer, amount) -> owed.merge(placer, amount, Integer::sum));
         save();
-        for (UUID placer : bounty.contributions.keySet()) {
-            Player online = plugin.getServer().getPlayer(placer);
-            if (online != null) collect(online);
-        }
         return bounty.total();
     }
 
@@ -231,14 +231,7 @@ public final class BountyManager {
             bounty.contributions.forEach((placer, amount) -> yaml.set(path + ".from." + placer, amount));
         }
         owed.forEach((player, amount) -> yaml.set("owed." + player, amount));
-        try {
-            plugin.getDataFolder().mkdirs();
-            File temp = new File(plugin.getDataFolder(), "bounties.yml.tmp");
-            yaml.save(temp);
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save bounties.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static UUID parse(String text) {

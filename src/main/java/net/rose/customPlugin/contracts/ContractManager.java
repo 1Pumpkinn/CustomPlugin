@@ -1,5 +1,6 @@
 package net.rose.customPlugin.contracts;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.util.WeaponRewards;
@@ -124,7 +125,7 @@ public final class ContractManager {
     private final File file;
     private final YamlConfiguration data;
     private final Map<UUID, Daily> cache = new HashMap<>();
-    private boolean dirty;
+    private volatile boolean dirty;
     private Component lastClaimed = Component.empty();
     private BukkitTask flushTask;
     private BukkitTask trackTask;
@@ -568,16 +569,7 @@ public final class ContractManager {
     public void flush() {
         if (!dirty) return;
         for (Map.Entry<UUID, Daily> entry : cache.entrySet()) write(entry.getKey(), entry.getValue());
-        try {
-            File folder = file.getParentFile();
-            if (folder != null && !folder.exists() && !folder.mkdirs()) {
-                plugin.getLogger().warning("Could not create " + folder + " to save the contracts.");
-                return;
-            }
-            data.save(file);
-            dirty = false;
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save " + DATA_FILE + ": " + e.getMessage());
-        }
+        dirty = false;
+        AsyncFiles.write(plugin, file, data.saveToString(), () -> dirty = true); // retried on the next flush
     }
 }

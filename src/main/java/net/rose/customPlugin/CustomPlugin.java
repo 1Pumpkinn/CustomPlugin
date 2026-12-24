@@ -1,5 +1,6 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.CustomWeapon;
@@ -87,6 +88,7 @@ import net.rose.customPlugin.spawn.SpawnZoneCommand;
 import net.rose.customPlugin.spawn.SpawnZoneListener;
 import net.rose.customPlugin.trust.TrustCommand;
 import net.rose.customPlugin.trust.TrustManager;
+import net.rose.customPlugin.util.AsyncFiles;
 import net.rose.customPlugin.util.ConfigFiles;
 import net.rose.customPlugin.util.ConfigMigrator;
 import net.rose.customPlugin.util.WeaponDefaultsSync;
@@ -316,7 +318,7 @@ public final class CustomPlugin extends JavaPlugin {
     private void setupWeaponCommands() {
         // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
         // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
-        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(weaponRegistry, customs, weaponManager);
+        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager);
         listen(loreRefresher);
         bindWithTab("customplugin", new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll));
         bindWithTab("weapon", new WeaponCommand(weaponRegistry));
@@ -445,7 +447,7 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, () -> {
             for (BountyManager.Bounty gone : bounties.expireOld()) {
                 Component notice = Component.text("The " + gone.total() + " Kill Token bounty on " + gone.name()
-                        + " expired, tokens refunded.", NamedTextColor.YELLOW);
+                        + " expired, refunds are waiting at the Bounty Board.", NamedTextColor.YELLOW);
                 if (getConfig().getBoolean("bounty.broadcast", true)) getServer().broadcast(notice);
             }
         }, 200L, 1200L);
@@ -579,6 +581,7 @@ public final class CustomPlugin extends JavaPlugin {
         // After the weapons: discs that just came home to a full inventory are saved on their owners.
         if (weaponReturns != null) weaponReturns.shutdown();
         AbilityZone.shutdown();
+        AsyncFiles.shutdown(); // last: waits for the saves queued above
     }
 
     public KillToken getKillToken() {

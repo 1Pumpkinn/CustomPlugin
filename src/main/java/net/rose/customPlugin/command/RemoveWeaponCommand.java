@@ -1,5 +1,9 @@
 package net.rose.customPlugin.command;
 
+import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.persistence.PersistentDataType;
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -37,6 +41,9 @@ import java.util.function.Predicate;
  */
 public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter, Listener {
 
+    /** Section of pending-removals.yml: item id -> when it was last removed from everyone. */
+    private static final String EVERYONE = "everyone";
+
     private final JavaPlugin plugin;
     /** item id -> whether a stack is that item. */
     private final Map<String, Predicate<ItemStack>> matchers = new LinkedHashMap<>();
@@ -72,22 +79,20 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         if (args[1].equalsIgnoreCase("all")) {
             int items = 0;
             int players = 0;
-            int queued = 0;
+            // One server-wide entry instead of one per offline player: listing everyone who ever joined is slow.
+            long time = System.currentTimeMillis();
+            pending.set(EVERYONE + "." + id, time);
             for (Player online : Bukkit.getOnlinePlayers()) {
                 int removed = clean(online, matcher);
                 if (removed > 0) {
                     items += removed;
                     players++;
                 }
-            }
-            for (OfflinePlayer offline : Bukkit.getOfflinePlayers()) {
-                if (offline.isOnline()) continue;
-                queue(offline.getUniqueId(), id);
-                queued++;
+                markCleaned(online, id, time);
             }
             save();
             sender.sendMessage(Component.text("Removed " + items + " " + id + " from " + players
-                    + " online player(s). " + queued + " offline player(s) will be cleaned when they next join.",
+                    + " online player(s). Offline players will be cleaned when they next join.",
                     NamedTextColor.GREEN));
             return true;
         }
@@ -144,17 +149,15 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
     }
 
     private void save() {
-        try {
-            pending.save(pendingFile);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save pending-removals.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, pendingFile, pending.saveToString());
     }
 
     /** Applies the removals that were waiting for this player. */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        applyEveryone(player);
+
         String path = player.getUniqueId().toString();
         List<String> ids = pending.getStringList(path);
         if (ids.isEmpty()) return;
@@ -164,6 +167,29 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         }
         pending.set(path, null);
         save();
+    }
+
+    /** Server-wide removals made while this player was away, each applied to them once. */
+    private void applyEveryone(Player player) {
+        ConfigurationSection everyone = pending.getConfigurationSection(EVERYONE);
+        if (everyone == null) return;
+        for (String id : everyone.getKeys(false)) {
+            long time = everyone.getLong(id);
+            Predicate<ItemStack> matcher = matchers.get(id);
+            if (matcher == null || player.getFirstPlayed() >= time) continue; // joined after it: nothing to take
+            Long cleaned = player.getPersistentDataContainer().get(cleanedKey(id), PersistentDataType.LONG);
+            if (cleaned != null && cleaned >= time) continue;
+            clean(player, matcher);
+            markCleaned(player, id, time);
+        }
+    }
+
+    private void markCleaned(Player player, String id, long time) {
+        player.getPersistentDataContainer().set(cleanedKey(id), PersistentDataType.LONG, time);
+    }
+
+    private NamespacedKey cleanedKey(String id) {
+        return new NamespacedKey(plugin, "removed_" + id);
     }
 
     @Override

@@ -65,7 +65,9 @@ public final class FrostEffects {
     }
 
     public void stun(LivingEntity victim, int ticks) {
-        stunnedUntil.put(victim.getUniqueId(), Bukkit.getCurrentTick() + ticks);
+        int tick = Bukkit.getCurrentTick();
+        stunnedUntil.values().removeIf(until -> until < tick - 20); // entities never asked about again
+        stunnedUntil.put(victim.getUniqueId(), tick + ticks);
         if (victim instanceof Mob mob) {
             // No AI: it can't walk, target or attack. Gravity and knockback still work.
             mob.setAware(false);
