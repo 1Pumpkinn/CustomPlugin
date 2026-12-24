@@ -37,11 +37,11 @@ public final class WeaponPackCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (action.equals("reload")) {
-                int sent = packManager.reload();
-                sender.sendMessage(packManager.isRunning()
+                sender.sendMessage(Component.text("Rebuilding the resource pack...", NamedTextColor.GRAY));
+                packManager.reload(sent -> sender.sendMessage(packManager.isRunning()
                         ? Component.text("Resource pack rebuilt and sent to " + sent
                                 + (sent == 1 ? " player" : " players") + " who needed it.", NamedTextColor.GREEN)
-                        : Component.text("Resource pack is not running - check the console.", NamedTextColor.RED));
+                        : Component.text("Resource pack is not running - check the console.", NamedTextColor.RED)));
             } else {
                 status(sender);
             }

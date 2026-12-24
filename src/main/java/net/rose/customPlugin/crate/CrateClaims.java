@@ -1,5 +1,6 @@
 package net.rose.customPlugin.crate;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
@@ -96,12 +97,7 @@ public final class CrateClaims {
                 yaml.set(path + ".added", entry.added());
             }
         }
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save crate-claims.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     /** What is waiting for the player, oldest first. */

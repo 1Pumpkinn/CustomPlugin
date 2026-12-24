@@ -1,5 +1,6 @@
 package net.rose.customPlugin.crate;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -19,7 +20,7 @@ public final class CratePlayerData {
     private final JavaPlugin plugin;
     private final File file;
     private final Map<UUID, Map<String, Integer>> opens = new HashMap<>();
-    private boolean dirty;
+    private volatile boolean dirty;
 
     public CratePlayerData(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -83,12 +84,6 @@ public final class CratePlayerData {
                 yaml.set("opens." + player.getKey() + "." + crate.getKey(), crate.getValue());
             }
         }
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            dirty = true;
-            plugin.getLogger().warning("Could not save crate-data.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString(), () -> dirty = true); // retried on the next flush
     }
 }

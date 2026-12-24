@@ -1,5 +1,6 @@
 package net.rose.customPlugin.fishing;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -182,6 +183,7 @@ public final class FishingLoot {
 
     /** Reads fishing-loot.yml; writes the default table first if there is no file yet. */
     public void load() {
+        AsyncFiles.flush(); // /fishLootable reload must not read a file that is about to be replaced
         entries.clear();
         warnedCrates.clear();
         if (!file.exists()) {
@@ -239,12 +241,7 @@ public final class FishingLoot {
         List<Map<String, Object>> list = new ArrayList<>();
         for (LootEntry entry : entries) list.add(serialize(entry));
         yaml.set("entries", list);
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("[fishing] Could not save fishing-loot.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static Map<String, Object> serialize(LootEntry entry) {

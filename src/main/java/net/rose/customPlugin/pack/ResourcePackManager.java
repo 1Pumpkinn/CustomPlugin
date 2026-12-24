@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.IntConsumer;
 import java.util.logging.Level;
 
 /**
@@ -38,6 +39,7 @@ public final class ResourcePackManager implements Listener {
     private ResourcePackServer server;
     private ResourcePackRequest request;
     private URI url;
+    private int generation; // bumped by start and stop, so an outdated build is thrown away
 
     public ResourcePackManager(JavaPlugin plugin, File jarFile) {
         this.plugin = plugin;
@@ -46,11 +48,21 @@ public final class ResourcePackManager implements Listener {
     }
 
     public void start() {
-        stop();
+        start(() -> { });
+    }
+
+    /**
+     * Zips and hashes the pack off the main thread, then swaps the server over. A pack already being served stays up
+     * until then. {@code whenDone} runs on the main thread, whether or not the pack ended up running.
+     */
+    private void start(Runnable whenDone) {
+        int build = ++generation;
 
         FileConfiguration config = plugin.getConfig();
         if (!config.getBoolean("resource-pack.enabled", true)) {
             plugin.getLogger().info("Resource pack hosting is disabled in config.yml.");
+            stop();
+            whenDone.run();
             return;
         }
 
@@ -64,11 +76,40 @@ public final class ResourcePackManager implements Listener {
             plugin.getLogger().warning(
                     "resource-pack.host / resource-pack.port in config.yml are invalid, so"
                             + " the resource pack will not be sent.");
+            stop();
+            whenDone.run();
             return;
         }
 
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+            ResourcePackArchive built = null;
+            Exception failure = null;
+            try {
+                built = ResourcePackArchive.fromJar(jarFile);
+            } catch (Exception e) {
+                failure = e;
+            }
+            if (!plugin.isEnabled()) return;
+            ResourcePackArchive result = built;
+            Exception error = failure;
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (build != generation) return;
+                stop();
+                if (result == null) {
+                    plugin.getLogger().log(Level.WARNING, "Could not build the resource pack.", error);
+                } else {
+                    serve(result, bindAddress, host, port, required, prompt);
+                    sendToWhoeverNeedsIt(); // including anyone who joined during the build
+                }
+                whenDone.run();
+            });
+        });
+    }
+
+    private void serve(ResourcePackArchive built, String bindAddress, String host, int port, boolean required,
+                       String prompt) {
         try {
-            archive = ResourcePackArchive.fromJar(jarFile);
+            archive = built;
             server = new ResourcePackServer(bindAddress, port, archive);
             server.start();
             url = URI.create("http://" + host + ":" + port + ResourcePackServer.PATH);
@@ -109,6 +150,7 @@ public final class ResourcePackManager implements Listener {
     }
 
     public void stop() {
+        generation++;
         if (server != null) {
             server.stop();
         }
@@ -123,19 +165,27 @@ public final class ResourcePackManager implements Listener {
      * makes the client reload all of its resources, even for an identical pack, so players who already have this exact
      * one are left alone.
      *
-     * @return how many players were sent the pack
+     * @param done told how many players were sent the pack, once it has been rebuilt
      */
-    public int reload() {
+    public void reload(IntConsumer done) {
         plugin.reloadConfig();
-        start();
+        start(() -> done.accept(countNeeding()));
+    }
+
+    private int countNeeding() {
         if (!isRunning()) return 0;
-        int sent = 0;
+        int count = 0;
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (archive.sha1().equals(loaded.get(player.getUniqueId()))) continue;
-            send(player);
-            sent++;
+            if (!archive.sha1().equals(loaded.get(player.getUniqueId()))) count++;
         }
-        return sent;
+        return count;
+    }
+
+    private void sendToWhoeverNeedsIt() {
+        if (!isRunning()) return;
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            if (!archive.sha1().equals(loaded.get(player.getUniqueId()))) send(player);
+        }
     }
 
     public boolean isRunning() {

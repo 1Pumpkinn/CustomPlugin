@@ -1,5 +1,6 @@
 package net.rose.customPlugin.command;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -144,11 +145,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
     }
 
     private void save() {
-        try {
-            pending.save(pendingFile);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save pending-removals.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, pendingFile, pending.saveToString());
     }
 
     /** Applies the removals that were waiting for this player. */

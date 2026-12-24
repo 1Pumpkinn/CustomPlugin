@@ -1,5 +1,6 @@
 package net.rose.customPlugin;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.motion.Glide;
@@ -566,6 +567,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (weaponReturns != null) weaponReturns.shutdown();
         AbilityZone.shutdown();
         Glide.stopAll(this); // dashes cut off mid-air get their gravity back
+        AsyncFiles.shutdown(); // last: waits for the saves queued above
     }
 
     public KillToken getKillToken() {

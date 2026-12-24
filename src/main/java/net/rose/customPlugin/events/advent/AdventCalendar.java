@@ -1,5 +1,6 @@
 package net.rose.customPlugin.events.advent;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -60,16 +61,7 @@ public final class AdventCalendar {
 
     /** Writes the claimed doors to disk. Called after every change and when the plugin shuts down. */
     public synchronized void save() {
-        try {
-            File folder = claimsFile.getParentFile();
-            if (folder != null && !folder.exists() && !folder.mkdirs()) {
-                plugin.getLogger().warning("Could not create " + folder + " to save the advent claims.");
-                return;
-            }
-            claims.save(claimsFile);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save advent-claims.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, claimsFile, claims.saveToString());
     }
 
     /**

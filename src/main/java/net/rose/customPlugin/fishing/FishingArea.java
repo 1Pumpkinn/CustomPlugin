@@ -1,5 +1,6 @@
 package net.rose.customPlugin.fishing;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -47,12 +48,7 @@ public final class FishingArea {
         yaml.set("world", world);
         if (pos1 != null) yaml.set("pos1", List.of(pos1[0], pos1[1], pos1[2]));
         if (pos2 != null) yaml.set("pos2", List.of(pos2[0], pos2[1], pos2[2]));
-        try {
-            plugin.getDataFolder().mkdirs();
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save fishing-area.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static int[] toArray(List<Integer> list) {
@@ -86,7 +82,7 @@ public final class FishingArea {
         world = null;
         pos1 = null;
         pos2 = null;
-        if (file.exists()) file.delete();
+        AsyncFiles.delete(plugin, file);
     }
 
     /** Whether an area is set. If not, fishing works everywhere. */

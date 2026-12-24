@@ -1,5 +1,6 @@
 package net.rose.customPlugin.bounty;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import net.rose.customPlugin.weapon.killtoken.KillToken;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -234,14 +235,7 @@ public final class BountyManager {
             bounty.contributions.forEach((placer, amount) -> yaml.set(path + ".from." + placer, amount));
         }
         owed.forEach((player, amount) -> yaml.set("owed." + player, amount));
-        try {
-            plugin.getDataFolder().mkdirs();
-            File temp = new File(plugin.getDataFolder(), "bounties.yml.tmp");
-            yaml.save(temp);
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save bounties.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     private static UUID parse(String text) {

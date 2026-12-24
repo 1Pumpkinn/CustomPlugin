@@ -1,5 +1,6 @@
 package net.rose.customPlugin.leaderboard;
 
+import net.rose.customPlugin.util.AsyncFiles;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -167,11 +168,7 @@ public final class LeaderboardManager implements Listener {
             yaml.set(path + "z", board.base().getZ());
             yaml.set(path + "yaw", (double) board.base().getYaw());
         }
-        try {
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not save leaderboards.yml: " + e.getMessage());
-        }
+        AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
     /** Places a board 4 blocks in front of {@code player}, facing them (snapped to north, east, south or west). */
