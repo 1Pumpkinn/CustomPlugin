@@ -309,7 +309,7 @@ public final class CustomPlugin extends JavaPlugin {
     private void setupWeaponCommands() {
         // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
         // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
-        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(weaponRegistry, customs, weaponManager);
+        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager);
         listen(loreRefresher);
         bindWithTab("customplugin", new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll));
         bindWithTab("weapon", new WeaponCommand(weaponRegistry));

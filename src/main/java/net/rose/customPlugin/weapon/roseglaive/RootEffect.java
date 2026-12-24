@@ -72,7 +72,9 @@ public final class RootEffect {
     public boolean root(LivingEntity victim, int ticks) {
         if (Targets.isGone(victim) || isImmune(victim)) return false;
 
-        immuneUntil.put(victim.getUniqueId(), Bukkit.getCurrentTick() + ticks + IMMUNITY_TICKS);
+        int tick = Bukkit.getCurrentTick();
+        immuneUntil.values().removeIf(until -> until <= tick); // entities never asked about again
+        immuneUntil.put(victim.getUniqueId(), tick + ticks + IMMUNITY_TICKS);
 
         victim.addPotionEffect(new PotionEffect(
                 PotionEffectType.SLOWNESS, ticks, SLOW_AMPLIFIER, false, false, true));

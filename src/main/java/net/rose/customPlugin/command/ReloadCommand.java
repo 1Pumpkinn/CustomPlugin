@@ -28,7 +28,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.IntSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * /customplugin reload - re-reads the config files (config.yml, weapons.yml, events.yml...). Weapon tiers, points and prices are read from the config whenever they
@@ -52,12 +53,12 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
     private final JavaPlugin plugin;
     private final Runnable installWeaponDefaults;
-    private final IntSupplier refreshWeapons;
+    private final Consumer<IntConsumer> refreshWeapons;
 
     /**
      * @param installWeaponDefaults writes the weapons' own tier, price and points into weapons.yml wherever it has none
-     * @param refreshWeapons brings every existing weapon up to date and returns how many stacks it changed */
-    public ReloadCommand(JavaPlugin plugin, Runnable installWeaponDefaults, IntSupplier refreshWeapons) {
+     * @param refreshWeapons brings every existing weapon up to date, then reports how many stacks it changed */
+    public ReloadCommand(JavaPlugin plugin, Runnable installWeaponDefaults, Consumer<IntConsumer> refreshWeapons) {
         this.plugin = plugin;
         this.installWeaponDefaults = installWeaponDefaults;
         this.refreshWeapons = refreshWeapons;
@@ -69,9 +70,9 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         if (action.equals("reload")) {
             plugin.reloadConfig();
             installWeaponDefaults.run();
-            int updated = applyToServer();
-            send(sender, "Config files reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
-                    NamedTextColor.GREEN);
+            applyToServer(updated -> send(sender,
+                    "Config files reloaded: weapon tiers, points and prices are live" + updatedNote(updated) + ".",
+                    NamedTextColor.GREEN));
         } else if (action.equals("reset")) {
             reset(sender, label, args);
         } else {
@@ -121,9 +122,9 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             return;
         }
         installWeaponDefaults.run();
-        int updated = applyToServer();
-        send(sender, (target.equals("all") ? "The config files are" : "'" + target + "' is") + " back to the defaults (old one saved as "
-                + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN);
+        String what = target.equals("all") ? "The config files are" : "'" + target + "' is";
+        applyToServer(updated -> send(sender, what + " back to the defaults (old one saved as "
+                + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN));
     }
 
     /** The current resource-pack settings, to put back after the rest of the config is reset. */
@@ -138,7 +139,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
     }
 
     /** Makes a config change show everywhere: open plugin menus are closed and every existing weapon is refreshed. */
-    private int applyToServer() {
+    private void applyToServer(IntConsumer done) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder(false);
             if (holder == null || !holder.getClass().getName().startsWith("net.rose.customPlugin.")) continue;
@@ -146,7 +147,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(Component.text("The weapon settings changed: open the menu again to see them.",
                     NamedTextColor.YELLOW));
         }
-        return refreshWeapons.getAsInt();
+        refreshWeapons.accept(done);
     }
 
     private static String updatedNote(int updated) {

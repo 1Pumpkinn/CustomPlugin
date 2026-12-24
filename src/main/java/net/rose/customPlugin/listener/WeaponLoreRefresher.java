@@ -1,5 +1,10 @@
 package net.rose.customPlugin.listener;
 
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.IntConsumer;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.WeaponManager;
 import net.rose.customPlugin.api.registry.Customs;
@@ -44,7 +49,7 @@ import java.util.Set;
  * piece.
  *
  * <p>It happens when a player joins, picks a weapon up or opens a chest, barrel, shulker box, ender chest or hopper,
- * and for everything online and loaded at once with {@link #refreshAll()} (run by /customplugin reload). Weapons
+ * and for everything online and loaded at once with {@link #refreshAll} (run by /customplugin reload). Weapons
  * inside shulker boxes are updated too. Tier, points and price are not stored on items: they are read from the config
  * every time, so they follow a config change on their own.
  */
@@ -59,11 +64,20 @@ public final class WeaponLoreRefresher implements Listener {
             InventoryType.SHULKER_BOX, InventoryType.ENDER_CHEST, InventoryType.HOPPER, InventoryType.DISPENSER,
             InventoryType.DROPPER);
 
+    /** Time spent refreshing containers each tick, so a big server does not freeze on reload. */
+    private static final long BUDGET_NANOS = 2_000_000;
+
+    /** A chunk waiting for its containers to be refreshed. */
+    private record Pending(World world, int x, int z) {
+    }
+
+    private final JavaPlugin plugin;
     private final WeaponRegistry registry;
     private final Customs customs;
     private final WeaponManager weapons;
 
-    public WeaponLoreRefresher(WeaponRegistry registry, Customs customs, WeaponManager weapons) {
+    public WeaponLoreRefresher(JavaPlugin plugin, WeaponRegistry registry, Customs customs, WeaponManager weapons) {
+        this.plugin = plugin;
         this.registry = registry;
         this.customs = customs;
         this.weapons = weapons;
@@ -98,11 +112,13 @@ public final class WeaponLoreRefresher implements Listener {
     }
 
     /**
-     * Brings every weapon the server can reach up to date right now: what online players carry (inventory, ender
-     * chest, cursor), dropped items, and the containers in loaded chunks. Offline players and unloaded chunks are
-     * covered when their owner joins or the container is opened. Returns how many stacks were changed.
+     * Brings every weapon the server can reach up to date: what online players carry (inventory, ender chest,
+     * cursor) and dropped items right now, then the containers in loaded chunks a few at a time over the next ticks.
+     * Offline players and unloaded chunks are covered when their owner joins or the container is opened.
+     *
+     * @param done told how many stacks were changed, once everything has been looked at
      */
-    public int refreshAll() {
+    public void refreshAll(IntConsumer done) {
         int changed = 0;
         for (Player player : Bukkit.getOnlinePlayers()) {
             changed += refreshInventory(player.getInventory());
@@ -113,6 +129,7 @@ public final class WeaponLoreRefresher implements Listener {
                 changed++;
             }
         }
+        Deque<Pending> chunks = new ArrayDeque<>();
         for (World world : Bukkit.getWorlds()) {
             for (Item item : world.getEntitiesByClass(Item.class)) {
                 ItemStack stack = item.getItemStack();
@@ -125,13 +142,32 @@ public final class WeaponLoreRefresher implements Listener {
                     changed++;
                 }
             }
-            for (Chunk chunk : world.getLoadedChunks()) {
-                for (BlockState state : chunk.getTileEntities(false)) {
-                    if (state instanceof Container container) changed += refreshInventory(container.getInventory());
+            for (Chunk chunk : world.getLoadedChunks()) chunks.add(new Pending(world, chunk.getX(), chunk.getZ()));
+        }
+        refreshChunks(chunks, changed, done);
+    }
+
+    private void refreshChunks(Deque<Pending> chunks, int alreadyChanged, IntConsumer done) {
+        new BukkitRunnable() {
+            private int changed = alreadyChanged;
+
+            @Override
+            public void run() {
+                long stop = System.nanoTime() + BUDGET_NANOS;
+                while (!chunks.isEmpty() && System.nanoTime() < stop) {
+                    Pending next = chunks.poll();
+                    // Unloaded since the reload: its containers are refreshed when opened.
+                    if (!next.world().isChunkLoaded(next.x(), next.z())) continue;
+                    for (BlockState state : next.world().getChunkAt(next.x(), next.z()).getTileEntities(false)) {
+                        if (state instanceof Container container) changed += refreshInventory(container.getInventory());
+                    }
+                }
+                if (chunks.isEmpty()) {
+                    cancel();
+                    done.accept(changed);
                 }
             }
-        }
-        return changed;
+        }.runTaskTimer(plugin, 1L, 1L);
     }
 
     /** Brings every weapon in the inventory up to date. Returns how many stacks were changed. */

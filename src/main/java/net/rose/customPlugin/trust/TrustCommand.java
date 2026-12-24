@@ -89,6 +89,10 @@ public final class TrustCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        // Unanswered requests would otherwise stay until the next restart.
+        long time = System.currentTimeMillis();
+        requests.values().forEach(asked -> asked.values().removeIf(ends -> ends < time));
+        requests.values().removeIf(Map::isEmpty);
         requests.computeIfAbsent(them, id -> new HashMap<>())
                 .put(me, System.currentTimeMillis() + REQUEST_SECONDS * 1000L);
         player.sendMessage(Component.text("Trust request sent to " + target.getName() + ". It runs out in "
