@@ -16,8 +16,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * The Crimson Daggers: a pair of blades that swing slowly and hit lightly. Offhand (F) readies a bleed for the next
- * hit, sneaking + offhand unleashes a barrage of slashes. The abilities are in {@link CrimsonDaggersListener}.
+ * The Crimson Daggers: a pair of blades that swing slowly and hit lightly. Offhand (F) unleashes a barrage of slashes. The ability is in {@link CrimsonDaggersListener}.
  */
 public final class CrimsonDaggers extends CustomWeapon {
 
@@ -41,30 +40,27 @@ public final class CrimsonDaggers extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Your next hit makes the target bleed for 6s"),
-                Ability.of("Sneak + Offhand", "A barrage of 10 rapid slashes"));
+                Ability.offhand("A barrage of 10 rapid slashes"));
     }
 
     @Override
     public List<String> deathMessages() {
         return List.of(
-                "<victim> bled out from <killer>'s <weapon>",
+                "<victim> was sliced apart by <killer>'s <weapon>",
                 "<killer> cut <victim> to ribbons with the <weapon>",
                 "<victim> was carved up by <killer>'s <weapon>");
     }
 
     @Override
     public Listener createListener(WeaponContext context) {
-        BleedEffect bleed = new BleedEffect(context.plugin(), context.deaths(), this);
         FlurryEffect flurry = new FlurryEffect(context.plugin(), context.deaths(), this);
         Customs customs = context.customs();
         OffhandCover offhandCover = new OffhandCover(context.plugin(), "crimson_daggers_offhand", "crimson_daggers_hidden",
                 Material.NETHERITE_SWORD,
                 Component.text("Crimson Daggers", BLOOD).decoration(TextDecoration.ITALIC, false),
                 Component.text("The second blade, for show", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, bleed, flurry);
+        CrimsonDaggersListener listener = new CrimsonDaggersListener(context, this, flurry);
         offhandCover.start(listener::wantsBlade, stack -> customs.identifyCounted(stack) != null);
-        context.onDisable(bleed::removeAll);
         context.onDisable(flurry::removeAll);
         context.onDisable(offhandCover::removeAll);
         return listener;

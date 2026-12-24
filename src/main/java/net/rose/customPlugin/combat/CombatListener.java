@@ -44,6 +44,9 @@ public final class CombatListener implements Listener {
 
     private static final long CHECK_INTERVAL_TICKS = 20L;
 
+    /** The running combat system, for hits that deal no damage and so never reach {@link #onDamage}. */
+    private static CombatListener active;
+
     private final JavaPlugin plugin;
     /** Player -> when their combat ends (System.currentTimeMillis). */
     private final Map<UUID, Long> combatEnds = new HashMap<>();
@@ -57,6 +60,7 @@ public final class CombatListener implements Listener {
 
     public CombatListener(JavaPlugin plugin) {
         this.plugin = plugin;
+        active = this;
         // Always scheduled: enabled / duration are read from the config each time, so /customplugin reload applies them.
         this.task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick,
                 CHECK_INTERVAL_TICKS, CHECK_INTERVAL_TICKS);
@@ -64,6 +68,7 @@ public final class CombatListener implements Listener {
 
     public void shutdown() {
         stopping = true;
+        active = null;
         task.cancel();
         combatEnds.clear();
         lastAttacker.clear();
@@ -150,7 +155,16 @@ public final class CombatListener implements Listener {
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
         Player attacker = attackerOf(event);
-        if (attacker == null || attacker.equals(victim)) return;
+        if (attacker != null) engage(attacker, victim);
+    }
+
+    /** Counts as a hit for combat even though no damage was dealt, for abilities that only apply effects. */
+    public static void hit(Player attacker, Player victim) {
+        if (active != null) active.engage(attacker, victim);
+    }
+
+    private void engage(Player attacker, Player victim) {
+        if (attacker.equals(victim)) return;
         // The attacker already died (the Uno Reverse Shield's reflect can kill them before this runs): that fight is over.
         if (attacker.isDead()) return;
 

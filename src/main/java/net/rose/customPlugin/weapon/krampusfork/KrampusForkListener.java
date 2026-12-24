@@ -1,6 +1,7 @@
 package net.rose.customPlugin.weapon.krampusfork;
 
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.PrimedAbility;
 import net.rose.customPlugin.api.WeaponContext;
@@ -38,7 +39,10 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -47,7 +51,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li>Offhand (F): primes the next hit on a player. That hit locks one random item in the target's hotbar (only
  *       the nine hotbar slots, never the rest of the inventory) for {@link KrampusFork#LOCK_SECONDS} seconds: they
  *       can't use, place, eat, throw, shoot, swing, move or drop it.</li>
- *   <li>Passive: a melee hit drains {@link KrampusFork#EXTRA_ARMOR_WEAR} extra durability from every piece of armor
+ *   <li>Passive: a fully charged melee hit (no spam clicking) drains {@link KrampusFork#EXTRA_ARMOR_WEAR} extra durability from every piece of armor
  *       the target is wearing.</li>
  * </ul>
  */
@@ -58,8 +62,13 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
     private static final EquipmentSlot[] ARMOR = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
+    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    private static final float FULL_CHARGE = 0.9f;
+
     private final HotbarLocks locks;
     private final KrampusForkVisual visual;
+    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    private final Map<UUID, Float> swingCharge = new HashMap<>();
     private final PrimedAbility lock;
 
     public KrampusForkListener(WeaponContext context, KrampusFork fork, HotbarLocks locks, KrampusForkVisual visual) {
@@ -75,11 +84,19 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         if (lock.prime(player)) player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 0.8f, 0.7f);
     }
 
+    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPreAttack(PrePlayerAttackEntityEvent event) {
+        Player player = event.getPlayer();
+        swingCharge.put(player.getUniqueId(), player.getAttackCooldown());
+    }
+
     /** MONITOR, so only a hit that really landed spends the charge or wears armor. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        // Passive: the armor wears down faster, whether or not the lock is armed.
-        if (!victim.isDead()) drainArmor(victim);
+        // Passive: a fully charged hit wears the armor down faster, whether or not the lock is armed.
+        Float charge = swingCharge.remove(attacker.getUniqueId());
+        if (charge != null && charge >= FULL_CHARGE && !victim.isDead()) drainArmor(victim);
 
         // Ability: the next hit on a player locks one of their hotbar items.
         if (victim instanceof Player target && lock.isPrimed(attacker)) {
@@ -282,5 +299,6 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
     @Override
     protected void onPlayerQuit(Player player) {
         locks.clear(player);
+        swingCharge.remove(player.getUniqueId());
     }
 }

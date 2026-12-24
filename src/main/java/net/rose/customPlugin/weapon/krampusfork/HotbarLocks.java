@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.krampusfork;
 
 import org.bukkit.Sound;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
@@ -66,8 +67,8 @@ final class HotbarLocks {
 
     /**
      * A mannequin has no hotbar, so its "locked item" is whatever it holds: the main hand (or the offhand when the main
-     * hand is empty) is taken away for {@code seconds} and put back afterwards. Returns false if both hands are empty
-     * or it is already locked.
+     * hand is empty) is taken away for {@code seconds} and put back afterwards. An empty-handed mannequin has nothing
+     * to take, but the hit still lands so the ability can be tested on it. Returns false if it is already locked.
      */
     boolean lockMannequin(Mannequin mannequin, int seconds) {
         UUID id = mannequin.getUniqueId();
@@ -81,15 +82,25 @@ final class HotbarLocks {
             hand = EquipmentSlot.OFF_HAND;
             item = equipment.getItem(hand);
         }
-        if (item.isEmpty()) return false;
+        if (item.isEmpty()) {
+            showLock(mannequin);
+            return true;
+        }
 
         ItemStack held = item.clone();
         EquipmentSlot slot = hand;
         equipment.setItem(slot, new ItemStack(Material.AIR));
         BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> returnHand(id), seconds * 20L);
         handLocks.put(id, new HandLock(slot, held, expiry));
-        mannequin.getWorld().playSound(mannequin.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
+        showLock(mannequin);
         return true;
+    }
+
+    /** A mannequin has no cooldown overlay to see, so the lock is shown in the world. */
+    private static void showLock(Mannequin mannequin) {
+        mannequin.getWorld().playSound(mannequin.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
+        mannequin.getWorld().spawnParticle(Particle.CRIT, mannequin.getLocation().add(0, 1.0, 0),
+                30, 0.3, 0.6, 0.3, 0.1);
     }
 
     private void returnHand(UUID id) {

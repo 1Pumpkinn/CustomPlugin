@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.rose.customPlugin.api.CustomWeapon;
 import org.bukkit.Bukkit;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -59,6 +60,8 @@ public final class DeathMessages implements Listener {
     private final Map<String, Style> styles = new HashMap<>();
 
     private final Map<UUID, Mark> marks = new HashMap<>();
+    /** Wither left by an ability; here {@code at} is when it wears off. */
+    private final Map<UUID, Mark> witherMarks = new HashMap<>();
 
     /**
      * Adds a weapon's death messages. {@code weaponKey} is what abilities pass to {@link #mark}; the templates use
@@ -84,11 +87,27 @@ public final class DeathMessages implements Listener {
         marks.put(victim.getUniqueId(), new Mark(killer.getUniqueId(), weapon, now));
     }
 
+    /** Call when an ability gives {@code victim} Wither, so a death from it gets the weapon's message. */
+    public void markWither(LivingEntity victim, Player killer, String weapon, int ticks) {
+        if (!(victim instanceof Player)) return;
+        witherMarks.put(victim.getUniqueId(),
+                new Mark(killer.getUniqueId(), weapon, System.currentTimeMillis() + ticks * 50L));
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         Mark mark = marks.remove(victim.getUniqueId());
         Entity cause = event.getDamageSource().getCausingEntity();
+
+        Mark wither = witherMarks.remove(victim.getUniqueId());
+        Player credited = victim.getKiller();
+        if (wither != null && credited != null && credited.getUniqueId().equals(wither.killer())
+                && event.getDamageSource().getDamageType() == DamageType.WITHER
+                && System.currentTimeMillis() <= wither.at()) {
+            event.deathMessage(forWeapon(victim, credited, wither.weapon()));
+            return;
+        }
 
         if (mark != null
                 && System.currentTimeMillis() - mark.at() <= MARK_WINDOW_MS
@@ -112,6 +131,7 @@ public final class DeathMessages implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         marks.remove(event.getPlayer().getUniqueId());
+        witherMarks.remove(event.getPlayer().getUniqueId());
     }
 
     private Component forWeapon(Player victim, Player killer, String weapon) {

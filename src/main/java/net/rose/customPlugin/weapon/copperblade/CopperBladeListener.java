@@ -32,7 +32,7 @@ import java.util.List;
 public final class CopperBladeListener extends AbilityListener<CopperBlade> {
 
     private static final String ABILITY_ID = "copper_discharge";
-    private static final long COOLDOWN_MS = 30_000;
+    private static final long COOLDOWN_MS = 60_000;
     private static final double RADIUS = 8.0;
     private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts (as the Zeus Disc's strike)
 

@@ -56,7 +56,7 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         startCooldown(player, GRAVESTONE_ID, "Gravestone", GRAVESTONE_COOLDOWN_MS);
     }
 
-    /** The slam and gravestone damage slows too, as a swing does. */
+    /** The slam damage slows too, as a swing does. */
     @Override
     protected boolean abilityDamageCounts() {
         return true;

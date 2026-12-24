@@ -28,8 +28,9 @@ public final class GravestoneMace extends CustomWeapon {
         return List.of(
                 Ability.passive("Hitting something with the mace gives it Slowness for "
                         + GravestoneMaceListener.SLOW_TICKS / 20 + "s"),
-                Ability.offhand("Throw a gravestone: once it hits the ground it deals " + (int) (Gravestones.DAMAGE / 2)
-                        + " hearts and knocks enemies back, stays there for " + Gravestones.STAND_TICKS / 20
+                Ability.offhand("Throw a gravestone: once it hits the ground it knocks enemies back and gives them "
+                        + "Weakness and Wither for " + Gravestones.EFFECT_TICKS / 20
+                        + "s, stays there for " + Gravestones.STAND_TICKS / 20
                         + "s and blocks movement"),
                 Ability.of("Sneak + Offhand", "Leap into the air and slam down, rooting the players you hit for "
                         + LeapSlam.ROOT_TICKS / 20 + "s"));

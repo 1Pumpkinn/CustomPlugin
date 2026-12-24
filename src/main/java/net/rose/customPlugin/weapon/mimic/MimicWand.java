@@ -44,7 +44,7 @@ public final class MimicWand extends CustomWeapon {
     private final NamespacedKey formWand;
 
     public MimicWand(JavaPlugin plugin) {
-        super(plugin, "mimic", "mimic_wand", "Mimic Wand", COLOR, Material.STICK);
+        super(plugin, "mimic", "mimic_wand", "Mimic Wand", COLOR, Material.FLINT);
         this.plugin = plugin;
         this.formUntil = new NamespacedKey(plugin, "mimic_form_until");
         this.formOwner = new NamespacedKey(plugin, "mimic_form_owner");

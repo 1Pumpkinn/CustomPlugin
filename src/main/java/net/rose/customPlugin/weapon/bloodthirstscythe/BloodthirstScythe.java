@@ -22,7 +22,7 @@ public final class BloodthirstScythe extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.of("Hit", "Store 0.3 hearts per hit (max 4)"),
-                Ability.offhand("Vampire sweep slash in front of you for 2.5 hearts of true damage and steal it back for health"),
+                Ability.offhand("Vampire Frenzy: your hits lifesteal for 10s. Ends early if you are hit"),
                 Ability.of("Crouch + Offhand", "Spend every stored heart to heal yourself. Cooldown is 1s per 0.1 hearts healed (4 hearts = 40s); no blood is stored while it recharges"));
     }
 
@@ -36,6 +36,6 @@ public final class BloodthirstScythe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        return new BloodthirstScytheListener(context, this, new VampireSweepEffect(context.deaths(), key().getKey()));
+        return new BloodthirstScytheListener(context, this);
     }
 }

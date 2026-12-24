@@ -26,6 +26,7 @@ import net.rose.customPlugin.combat.CombatTeleportGuard;
 import net.rose.customPlugin.combat.ContainerCombatListener;
 import net.rose.customPlugin.command.CustomWeaponCommand;
 import net.rose.customPlugin.command.ReloadCommand;
+import net.rose.customPlugin.command.TestDummyCommand;
 import net.rose.customPlugin.command.RemoveWeaponCommand;
 import net.rose.customPlugin.command.WeaponCommand;
 import net.rose.customPlugin.command.WeaponEnchantCommand;
@@ -315,6 +316,9 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("weapon", new WeaponCommand(weaponRegistry));
         bindWithTab("customweapon", new CustomWeaponCommand(weaponRegistry, disabledWeapons));
         listen(new WeaponEnchantCommand(customs));
+        TestDummyCommand testDummy = new TestDummyCommand(this, weaponRegistry);
+        listen(testDummy);
+        bindWithTab("testdummy", testDummy);
     }
 
 

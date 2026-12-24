@@ -1,8 +1,8 @@
 package net.rose.customPlugin.weapon.gravestonemace;
 
 import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.combat.CombatListener;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,6 +20,8 @@ import org.bukkit.entity.Shulker;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
@@ -35,7 +37,7 @@ import java.util.Set;
 /**
  * The Gravestone Mace's first ability. The caster throws a gravestone: it flies in an arc and does nothing until it
  * touches the ground (players and mobs in its way don't stop it, and a wall just makes it drop). Where it lands it
- * deals true damage and knocks every valid target back; a moment later the stone itself rises and stays for
+ * gives every valid target Weakness and Wither and knocks them back (no impact damage); a moment later the stone itself rises and stays for
  * {@link #STAND_TICKS}. A stone that is still in the air after {@link #MAX_FLIGHT_TICKS} is removed and does nothing.
  *
  * <p>The stone is drawn with an item display (the gravestone model) and made solid with invisible, inert shulkers (a shulker's hitbox stops
@@ -45,7 +47,7 @@ import java.util.Set;
 public final class Gravestones {
 
     public static final int STAND_TICKS = 5 * 20;
-    public static final double DAMAGE = 6.0;
+    public static final int EFFECT_TICKS = 5 * 20;
 
     private static final double THROW_SPEED = 1.1;
     private static final double THROW_GRAVITY = 0.04;
@@ -131,9 +133,13 @@ public final class Gravestones {
             if (!Targets.canTarget(owner, entity)) continue;
             LivingEntity target = (LivingEntity) entity;
 
-            deaths.mark(target, owner, deathKey);
-            TrueDamage.apply(target, DAMAGE, owner);
-            if (Targets.isGone(target)) continue;
+            // No impact damage, so combat and the kill have to be claimed here. The server remembers a killer for
+            // 100 ticks, which covers the Wither.
+            if (target instanceof Player victim) CombatListener.hit(owner, victim);
+            target.setKiller(owner);
+            deaths.markWither(target, owner, deathKey, EFFECT_TICKS);
+            target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, EFFECT_TICKS, 0));
+            target.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, EFFECT_TICKS, 0));
 
             Vector away = target.getLocation().toVector().subtract(spot.toVector()).setY(0);
             if (away.lengthSquared() < 1.0E-4) away = owner.getLocation().getDirection().setY(0);

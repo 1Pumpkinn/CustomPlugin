@@ -27,6 +27,12 @@ commands:
     aliases: [ weapons ]
     permission: customplugin.weapon
 
+  testdummy:
+    description: Spawn or remove mannequins with armor and weapons for testing
+    usage: /testdummy [armor set] [items...] | remove [all]
+    aliases: [ dummy ]
+    permission: customplugin.testdummy
+
   customweapon:
     description: Disable or enable a weapon in the shop, fishing and rewards
     usage: /customweapon <disable|enable> <weapon> | list
@@ -190,6 +196,9 @@ permissions:
     default: op
   customplugin.weapon:
     description: Allows use of /weapon
+    default: op
+  customplugin.testdummy:
+    description: Allows /testdummy
     default: op
   customplugin.weapon.disable:
     description: Allows /customweapon

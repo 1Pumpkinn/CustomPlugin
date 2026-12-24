@@ -20,13 +20,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The barrage: ten quick slashes, one every two ticks. Every slash picks its own target in front of the player (so a
+ * The barrage: ten quick slashes, one every three ticks. Every slash picks its own target in front of the player (so a
  * target that sidesteps is lost, and a new one can be found), alternating left and right blade.
  */
 public final class FlurryEffect {
 
     private static final int SLASHES = 10;
-    private static final int TICKS_BETWEEN = 2;
+    private static final int TICKS_BETWEEN = 3;
     private static final double DAMAGE = 0.5;      // a quarter heart per slash, 2.5 hearts if all ten land
     private static final double RANGE = 3.5;
     private static final double RAY_SIZE = 0.6;
