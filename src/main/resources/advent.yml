@@ -2,7 +2,7 @@
 # Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
 
 # Advent calendar (opened by the gingerbread house NPC, place it with /adventnpc spawn; /advent can't be typed). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
-# day 25. A door can only be opened on its own day: a day that was missed can't be claimed later. A new year starts a new
+# day 25. A door can only be opened on its own day (door 25 also later, see last-day-late): a day that was missed can't be claimed later. A new year starts a new
 # calendar. The day changes at midnight in the time zone below.
 # Which reward is behind which door is set in CustomPlugin.onEnable (one addReward line per day).
 advent:
@@ -14,6 +14,8 @@ advent:
   # For testing: every door that has a reward can be opened right now, whatever the date (missed days included). Use /adventnpc reset <player> to close
   # a player's doors again.
   unlock-all: false
+  # Door 25 stays open for this many days after the 25th (3 = up to and including the 28th). 0 turns it off.
+  last-day-late: 3
   # The gingerbread house NPC. scale 1 is one block tall; label is the floating name over it (& colour codes work,
   # leave it empty for no label). Changes apply to NPCs placed after a reload, so remove and place it again.
   npc:
