@@ -13,6 +13,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -132,6 +134,35 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
                 && byEntity.getDamager() instanceof Player attacker && gift.isWrapped(attacker)) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * The speed and jump locks do nothing to swimming or climbing, so a wrapped player is also put back here. On dry
+     * land they can still fall; in water, lava or on a ladder they are held exactly where they are.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (!gift.isWrapped(player)) return;
+
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        boolean holdHeight = player.isInWater() || player.isInLava() || player.isClimbing()
+                ? to.getY() != from.getY()
+                : to.getY() > from.getY();
+        if (to.getX() == from.getX() && to.getZ() == from.getZ() && !holdHeight) return;
+
+        Location locked = to.clone();
+        locked.setX(from.getX());
+        locked.setZ(from.getZ());
+        if (holdHeight) locked.setY(from.getY());
+        event.setTo(locked);
+    }
+
+    /** Stops water currents, explosions and riptide from launching a wrapped player. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onVelocity(PlayerVelocityEvent event) {
+        if (gift.isWrapped(event.getPlayer())) event.setCancelled(true);
     }
 
     @Override
