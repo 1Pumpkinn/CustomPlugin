@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.frostspear;
 
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -39,6 +40,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private static final int PASSIVE_FREEZE_TICKS = 20;     // 1s
 
     private static final String DASH_ID = "frost_dash";
+    private static final String GLIDE_ID = "frost_spear";
 
     private final FrostEffects frost;
 
@@ -114,6 +116,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
             public void run() {
                 if (!player.isOnline() || player.isDead() || ticks >= DASH_TICKS) {
                     // No velocity change here: the player keeps the dash's momentum and normal physics slows it.
+                    Glide.stop(plugin, player, GLIDE_ID);
                     markStunArea(world, trail);
                     cancel();
                     return;
@@ -121,9 +124,11 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
 
                 trail.add(player.getLocation().add(0, 1.0, 0));
 
-                Vector velocity = direction.clone().multiply(DASH_SPEED);
-                if (velocity.getY() < 0.1 && player.isOnGround()) velocity.setY(0.1); // don't scrape the floor
-                player.setVelocity(velocity);
+                if (ticks == 0) {
+                    Vector velocity = direction.clone().multiply(DASH_SPEED);
+                    if (velocity.getY() < 0.1 && player.isOnGround()) velocity.setY(0.1); // don't scrape the floor
+                    Glide.launch(plugin, player, GLIDE_ID, velocity);
+                }
 
                 BoundingBox box = player.getBoundingBox().expand(DASH_HIT_EXPAND);
                 for (Entity entity : player.getWorld().getNearbyEntities(box)) {

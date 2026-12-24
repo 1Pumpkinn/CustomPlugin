@@ -4,6 +4,7 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.OffhandRouter;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Particle;
@@ -37,6 +38,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     private static final String DASH_ID = "skull_bash_dash";
+    private static final String GLIDE_ID = "skull_bash";
     private static final long DASH_COOLDOWN_MS = 20_000;
     private static final int DASH_TICKS = 7;
     private static final double DASH_SPEED = 1.3;
@@ -156,9 +158,11 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
                     return;
                 }
 
-                Vector velocity = direction.clone().multiply(DASH_SPEED);
-                velocity.setY(Math.max(player.getVelocity().getY(), 0.0));
-                player.setVelocity(velocity);
+                if (ticks == 0) {
+                    Vector velocity = direction.clone().multiply(DASH_SPEED);
+                    velocity.setY(Math.max(player.getVelocity().getY(), 0.0));
+                    Glide.launch(plugin, player, GLIDE_ID, velocity);
+                }
                 player.setFallDistance(0);
                 player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 3, 0.3, 0.1, 0.3, 0.02);
 
@@ -189,6 +193,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private void stopDash(Player player) {
         BukkitTask task = dashes.remove(player.getUniqueId());
         if (task != null) task.cancel();
+        Glide.stop(plugin, player, GLIDE_ID);
     }
 
     /** Holding the shield in either hand makes the worn helmet lose 20% less durability (rounded at random). */

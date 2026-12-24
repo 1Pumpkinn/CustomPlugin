@@ -2,6 +2,7 @@ package net.rose.customPlugin;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.CustomWeapon;
 import net.rose.customPlugin.api.ShopCategory;
 import net.rose.customPlugin.api.WeaponManager;
@@ -564,6 +565,7 @@ public final class CustomPlugin extends JavaPlugin {
         // After the weapons: discs that just came home to a full inventory are saved on their owners.
         if (weaponReturns != null) weaponReturns.shutdown();
         AbilityZone.shutdown();
+        Glide.stopAll(this); // dashes cut off mid-air get their gravity back
     }
 
     public KillToken getKillToken() {

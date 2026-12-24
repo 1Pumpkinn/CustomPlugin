@@ -2,6 +2,7 @@ package net.rose.customPlugin.weapon.gridbreaker;
 
 import net.rose.customPlugin.api.damage.DeathMessages;
 import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customPlugin.api.motion.Glide;
 import net.rose.customPlugin.api.target.Targets;
 import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Color;
@@ -51,6 +52,7 @@ public final class GridEffects {
     private static final float LAUNCH_MIN_PITCH = -45;  // how steeply the launch can aim up (negative is up)
     private static final float DASH_RING_SIZE = 2.6f;
     private static final int DASH_TIMEOUT = 120;
+    private static final String GLIDE_ID = "gridbreaker";
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_TICKS = 9;
@@ -104,13 +106,14 @@ public final class GridEffects {
             Vector aim;
             Quaternionf facing;
             Location last;
-            boolean pushing = true;
+            boolean gliding;
 
             @Override
             public void run() {
                 tick++;
                 if (!owner.isOnline() || owner.isDead() || owner.getWorld() != world || tick > DASH_TIMEOUT
                         || owner.isInsideVehicle() || AbilityZone.contains(owner)) {
+                    Glide.stop(plugin, owner, GLIDE_ID);
                     fallSafe.remove(id);
                     cancel();
                     return;
@@ -119,6 +122,7 @@ public final class GridEffects {
 
                 if (tick < HANG_START) return;
                 if (tick < LAUNCH_TICK) {
+                    if (tick == HANG_START) Glide.hover(plugin, owner, GLIDE_ID);
                     hang(owner, tick);
                     return;
                 }
@@ -128,6 +132,8 @@ public final class GridEffects {
                     facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
                     last = chest(owner);
                     burst(last, facing);
+                    Glide.launch(plugin, owner, GLIDE_ID, aim.clone().multiply(LAUNCH_SPEED));
+                    gliding = true;
                 }
 
                 Location now = chest(owner);
@@ -136,16 +142,18 @@ public final class GridEffects {
 
                 // A couple of ticks' grace so the launch can leave the ground it may be starting near.
                 if (tick > LAUNCH_TICK + 2 && landed(owner)) {
+                    Glide.stop(plugin, owner, GLIDE_ID);
                     owner.setVelocity(new Vector());
                     shockwave(owner);
                     later(5, () -> fallSafe.remove(id)); // the landing itself can arrive a few ticks late
                     cancel();
                     return;
                 }
-                // Hitting a wall or ceiling ends the push, and the caster drops from there.
-                if (tick > LAUNCH_TICK + 2 && blocked(owner, aim)) pushing = false;
-                if (pushing && tick < LAUNCH_TICK + LAUNCH_TICKS) {
-                    owner.setVelocity(aim.clone().multiply(LAUNCH_SPEED));
+                // The launch ends after its time, or on a wall or ceiling, and the caster drops from there.
+                if (gliding && (tick >= LAUNCH_TICK + LAUNCH_TICKS
+                        || (tick > LAUNCH_TICK + 2 && blocked(owner, aim)))) {
+                    Glide.stop(plugin, owner, GLIDE_ID);
+                    gliding = false;
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
@@ -157,7 +165,6 @@ public final class GridEffects {
 
     /** Holds the caster still in the air while sparks gather around them. */
     private void hang(Player owner, int tick) {
-        owner.setVelocity(new Vector(0, 0.04, 0)); // just enough to cancel out a tick of gravity
         World world = owner.getWorld();
         Location centre = chest(owner);
         if (tick == HANG_START) {
