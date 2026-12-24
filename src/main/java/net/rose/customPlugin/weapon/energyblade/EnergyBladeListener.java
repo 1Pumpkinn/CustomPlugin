@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.energyblade;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
@@ -13,17 +14,22 @@ import org.bukkit.World;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.MainHand;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The Energy Blade.
  * <ul>
- *   <li>Passive: a hit has a {@value #ZAP_PERCENT}% chance to zap from the tip of the blade, dealing
+ *   <li>Passive: a fully charged hit (no spam clicking) has a {@value #ZAP_PERCENT}% chance to zap from the tip of the blade, dealing
  *       {@value #ZAP_HEARTS} heart of true damage on top of that hit.</li>
  *   <li>Offhand (F): a small light beam shoots out of the tip and deals {@value #BEAM_HEARTS} hearts of true damage
  *       to the first target it meets.</li>
@@ -48,8 +54,26 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
     private static final Particle.DustOptions BEAM_EDGE = new Particle.DustOptions(Color.fromRGB(0x5C, 0xC8, 0xFF), 1.0f);
 
+    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    private static final float FULL_CHARGE = 0.9f;
+
+    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    private final Map<UUID, Float> swingCharge = new HashMap<>();
+
     public EnergyBladeListener(WeaponContext context, EnergyBlade blade) {
         super(context, blade);
+    }
+
+    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPreAttack(PrePlayerAttackEntityEvent event) {
+        Player player = event.getPlayer();
+        swingCharge.put(player.getUniqueId(), player.getAttackCooldown());
+    }
+
+    @Override
+    protected void onPlayerQuit(Player player) {
+        swingCharge.remove(player.getUniqueId());
     }
 
     /**
@@ -58,6 +82,8 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
      */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        Float charge = swingCharge.remove(attacker.getUniqueId());
+        if (charge == null || charge < FULL_CHARGE) return;
         if (ThreadLocalRandom.current().nextDouble() >= ZAP_CHANCE) return;
 
         markDeath(victim, attacker);

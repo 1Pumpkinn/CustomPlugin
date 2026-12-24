@@ -61,6 +61,7 @@ public abstract class CustomWeapon {
     private int points = -1;
     private boolean soldInShop = true;
     private boolean namedRewards = true;
+    private double fishingWeight;
     private ShopCategory shopCategory = ShopCategory.WEAPON;
 
     /**
@@ -201,6 +202,22 @@ public abstract class CustomWeapon {
     /** Stops named rewards from handing this out, see {@link #allowsNamedRewards()}. Returns the weapon, so it can be chained into {@code register}. */
     public final <T extends CustomWeapon> T noNamedRewards() {
         return namedRewards(false);
+    }
+
+    /** The weight this has in the default fishing loot table, 0 if it is not in it. */
+    public final double fishingWeight() {
+        return fishingWeight;
+    }
+
+    /**
+     * Puts this in the fishing loot table (fishing-loot.yml) with this weight. It is added once, also to a table that
+     * already exists; after that the server owner's changes (or removal) with /fishLootable stand. Returns the weapon,
+     * so it can be chained into {@code register}.
+     */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T fishable(double weight) {
+        this.fishingWeight = weight;
+        return (T) this;
     }
 
     /** Shop price in kill tokens written to weapons.yml when it has no price for this weapon. */

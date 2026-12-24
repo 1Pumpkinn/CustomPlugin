@@ -467,7 +467,7 @@ public final class CustomPlugin extends JavaPlugin {
         ChatPrompt chatPrompt = new ChatPrompt(this);
         this.anvilPrompt = new AnvilPrompt(this);
         // What a catch turns into (fishing-loot.yml, editable with /fishLootable). It hands out crate keys and kill tokens.
-        FishingLoot fishingLoot = new FishingLoot(this, crateManager, killToken);
+        FishingLoot fishingLoot = new FishingLoot(this, crateManager, killToken, weaponRegistry, disabledWeapons);
         listen(new FishingWeaponListener(this, weaponRegistry, fishingLoot, id -> {
             CustomWeapon weapon = weaponManager.byId(id);
             return !disabledWeapons.isDisabled(id) && (weapon == null || !weapon.isLimited());

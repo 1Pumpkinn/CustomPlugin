@@ -54,7 +54,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  * one place. The order here is the order of /weapon, the shop and the weapon lists.
  *
  * <p>Tags: {@code limited()} = not a random reward, {@code notInShop()} = not sold, {@code noNamedRewards()} = left out
- * of named rewards, {@code armor()} = sold in the armor shop. A weapon without {@code tier}/{@code price} keeps the
+ * of named rewards, {@code fishable(weight)} = in the default fishing loot table, {@code armor()} = sold in the armor shop. A weapon without {@code tier}/{@code price} keeps the
  * defaults of {@code CustomWeapon} (tier 2, price 32). The values here are only defaults: weapons.yml wins once the server owner edits it.
  *
  * <p>Must run before the weapon limit, dropped-item beacon and shop, which look weapons up when they start. Hold on to
@@ -100,7 +100,8 @@ public final class WeaponCatalog {
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
-        weapons.register(new Harpoon(plugin).tier(2).price(24));
+        // Fishing only: fishable() puts it in the loot table, the other tags keep it out of everything else.
+        weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().fishable(1.0).tier(2).price(24));
         weapons.register(new Hat(plugin).tier(2).price(32));
         weapons.register(new HuntersBow(plugin).tier(3).price(16));
         weapons.register(new QueenBeeCrossbow(plugin).tier(3).price(16));

@@ -1,5 +1,8 @@
 package net.rose.customPlugin.fishing;
 
+import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customPlugin.api.registry.DisabledWeapons;
+import net.rose.customPlugin.api.registry.WeaponRegistry;
 import net.rose.customPlugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -19,6 +22,7 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,8 +45,15 @@ public final class FishingLoot {
     private final KillToken killToken;
     private final List<LootEntry> entries = new ArrayList<>();
     private final Set<String> warnedCrates = new HashSet<>();
+    private final WeaponRegistry weapons;
+    private final DisabledWeapons disabled;
+    /** Fishable weapons already put in the table once, so one that was removed by hand stays removed. */
+    private final Set<String> addedWeapons = new LinkedHashSet<>();
 
-    public FishingLoot(JavaPlugin plugin, CrateManager crates, KillToken killToken) {
+    public FishingLoot(JavaPlugin plugin, CrateManager crates, KillToken killToken, WeaponRegistry weapons,
+                       DisabledWeapons disabled) {
+        this.weapons = weapons;
+        this.disabled = disabled;
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "fishing-loot.yml");
         this.crates = crates;
@@ -96,6 +107,10 @@ public final class FishingLoot {
 
     /** Whether a catch can turn into this entry right now (a key entry needs its crate to exist). */
     public boolean usable(LootEntry entry) {
+        if (entry.kind() == LootEntry.Kind.ITEM) {
+            CustomWeapon weapon = weapons.weaponOf(entry.item());
+            if (weapon != null && disabled.isDisabled(weapon.id())) return false; // /customweapon disable
+        }
         if (entry.kind() != LootEntry.Kind.CRATE_KEY) return true;
         return crates.get(entry.crateId()) != null;
     }
@@ -186,6 +201,7 @@ public final class FishingLoot {
         AsyncFiles.flush(); // /fishLootable reload must not read a file that is about to be replaced
         entries.clear();
         warnedCrates.clear();
+        addedWeapons.clear();
         if (!file.exists()) {
             addDefaults();
             save();
@@ -193,22 +209,43 @@ public final class FishingLoot {
         }
 
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        addedWeapons.addAll(yaml.getStringList("added-weapons"));
         int index = 0;
+        boolean skipped = false;
         for (Map<?, ?> map : yaml.getMapList("entries")) {
             index++;
             LootEntry entry = parse(map);
             if (entry == null) {
                 plugin.getLogger().warning("[fishing] fishing-loot.yml: entry " + index + " could not be read, skipped.");
+                skipped = true;
                 continue;
             }
             entries.add(entry);
         }
+        // Saving rewrites the whole file, so a file that did not read cleanly is left for the owner to fix first.
+        if (yaml.contains("entries") && !skipped && addFishableWeapons()) save();
+    }
+
+    /** Adds each fishable weapon that was never added before. Returns whether anything changed. */
+    private boolean addFishableWeapons() {
+        boolean changed = false;
+        for (String id : weapons.ids()) {
+            ItemStack item = weapons.create(id);
+            CustomWeapon weapon = weapons.weaponOf(item);
+            if (weapon == null || weapon.fishingWeight() <= 0 || !addedWeapons.add(id)) continue;
+            changed = true;
+            boolean listed = entries.stream().anyMatch(entry ->
+                    entry.kind() == LootEntry.Kind.ITEM && weapons.weaponOf(entry.item()) == weapon);
+            if (!listed) entries.add(LootEntry.item(item, 1, 1, weapon.fishingWeight()));
+        }
+        return changed;
     }
 
     /** Puts the default table back (and saves it). */
     public void resetToDefaults() {
         entries.clear();
         warnedCrates.clear();
+        addedWeapons.clear();
         addDefaults();
         save();
     }
@@ -216,7 +253,7 @@ public final class FishingLoot {
     /**
      * The default table, as weights that are about percents: cod and salmon 31 each, pufferfish and tropical fish 15
      * each, Kill Tokens (1-8) 7.93 and the crate keys bronze 0.5, silver 0.1 and gold 0.01. They add up to 100.54, so
-     * each chance is a hair under its number.
+     * each chance is a hair under its number. Fishable weapons are added on top, which lowers every chance a little.
      */
     private void addDefaults() {
         entries.add(LootEntry.item(new ItemStack(Material.COD), 1, 1, 31));
@@ -227,6 +264,7 @@ public final class FishingLoot {
         entries.add(LootEntry.crateKey("bronze", 1, 1, 0.5));
         entries.add(LootEntry.crateKey("silver", 1, 1, 0.1));
         entries.add(LootEntry.crateKey("gold", 1, 1, 0.01));
+        addFishableWeapons();
     }
 
     public void save() {
@@ -241,6 +279,7 @@ public final class FishingLoot {
         List<Map<String, Object>> list = new ArrayList<>();
         for (LootEntry entry : entries) list.add(serialize(entry));
         yaml.set("entries", list);
+        yaml.set("added-weapons", new ArrayList<>(addedWeapons));
         AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 

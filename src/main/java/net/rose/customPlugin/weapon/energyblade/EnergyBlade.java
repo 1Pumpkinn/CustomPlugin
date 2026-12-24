@@ -23,7 +23,7 @@ public final class EnergyBlade extends CustomWeapon {
         return List.of(
                 Ability.offhand("Shoot a small beam dealing "
                         + EnergyBladeListener.BEAM_HEARTS + " hearts of true damage"),
-                Ability.passive(EnergyBladeListener.ZAP_PERCENT + "% chance on hit to zap for "
+                Ability.passive(EnergyBladeListener.ZAP_PERCENT + "% chance on a fully charged hit to zap for "
                         + EnergyBladeListener.ZAP_HEARTS + " heart of true damage"));
     }
 
