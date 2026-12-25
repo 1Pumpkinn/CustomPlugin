@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.rose.customPlugin.chat.SlurDetector;
 import net.rose.customPlugin.combat.CombatListener;
 import net.rose.customPlugin.warp.WarpManager;
 import org.bukkit.Bukkit;
@@ -157,6 +158,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
     private void create(Player player, String name) {
         if (teams.teamOf(player.getUniqueId()) != null) error(player, "Leave your team first.");
         else if (!validName(name)) error(player, "Usage: /team create <name> " + NAME_RULES);
+        else if (blockedName(name)) error(player, "That name isn't allowed.");
         else if (teams.byName(name) != null) error(player, "That name is taken.");
         else {
             teams.create(name, player.getUniqueId());
@@ -169,12 +171,18 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
         if (team == null) error(player, "You aren't in a team.");
         else if (team.role(player.getUniqueId()) != Team.Role.OWNER) error(player, "Only the owner can rename the team.");
         else if (!validName(name)) error(player, "Usage: /team rename <new name> " + NAME_RULES);
+        else if (blockedName(name)) error(player, "That name isn't allowed.");
         else if (teams.byName(name) != null && teams.byName(name) != team) error(player, "That name is taken.");
         else {
             teams.rename(team, name);
             teams.broadcast(team, Component.text(player.getName() + " renamed the team to " + name + ".",
                     NamedTextColor.GREEN));
         }
+    }
+
+    /** Applies to everyone, whatever their permissions and even with the chat filter off. */
+    private boolean blockedName(String name) {
+        return SlurDetector.standard().isBlockedName(name);
     }
 
     private static boolean validName(String name) {

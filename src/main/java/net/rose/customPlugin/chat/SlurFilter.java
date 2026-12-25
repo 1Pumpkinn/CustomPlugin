@@ -8,7 +8,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -64,12 +63,7 @@ public final class SlurFilter implements Listener {
     private record Fragment(String text, long sentAt) {
     }
 
-    // The detector is rebuilt when the lists in the config change (e.g. after /customplugin reload).
-    private SlurDetector detector;
-    private List<String> lastWords = List.of();
-    private List<String> lastWhole = List.of();
-    private List<String> lastAllowed = List.of();
-    private List<String> lastExempt = List.of();
+    private final SlurDetector detector = SlurDetector.standard();
 
     public SlurFilter(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -114,7 +108,7 @@ public final class SlurFilter implements Listener {
     /** Returns true when the message holds a slur and must be blocked (in dry-run mode it never blocks). */
     private boolean check(Player player, String text, String source) {
         if (player.hasPermission(BYPASS)) return false;
-        SlurDetector.Match match = detector().find(text);
+        SlurDetector.Match match = detector.find(text);
         if (match == null && source.equals("chat")) match = checkFragments(player.getUniqueId(), text);
         if (match == null) return false;
         String term = match.term();
@@ -164,7 +158,7 @@ public final class SlurFilter implements Listener {
             return null;
         }
         long now = System.currentTimeMillis();
-        SlurDetector current = detector();
+        SlurDetector current = detector;
         SlurDetector.Match[] found = new SlurDetector.Match[1];
         fragments.compute(uuid, (id, old) -> {
             List<Fragment> recent = new ArrayList<>();
@@ -206,7 +200,7 @@ public final class SlurFilter implements Listener {
     /** The text behind the copy button. Every listed word in it is swapped for its label. */
     private String report(String name, String term, String used, String source, String duration, long saidAt,
                           boolean banned, String text) {
-        SlurDetector censor = detector();
+        SlurDetector censor = detector;
         // A word sent over several messages looks like "abc + def", and each piece has to be hidden on its own.
         List<String> pieces = used.contains(" + ") ? List.of(used.split(" \\+ ")) : List.of();
         String label = label(term);
@@ -287,9 +281,9 @@ public final class SlurFilter implements Listener {
                 .build();
     }
 
-    /** What to call a listed word instead of writing it out (anti-slur.labels in config.yml). */
+    /** What to call a listed word instead of writing it out (see {@link SlurDetector}). */
     private String label(String term) {
-        String label = plugin.getConfig().getString(PATH + "labels." + term.toLowerCase(Locale.ROOT));
+        String label = SlurDetector.labelOf(term);
         if (label == null || label.isEmpty()) return "A slur";
         return Character.toUpperCase(label.charAt(0)) + label.substring(1);
     }
@@ -369,22 +363,5 @@ public final class SlurFilter implements Listener {
 
     private boolean enabled() {
         return plugin.getConfig().getBoolean(PATH + "enabled", true);
-    }
-
-    private synchronized SlurDetector detector() {
-        FileConfiguration config = plugin.getConfig();
-        List<String> words = config.getStringList(PATH + "words");
-        List<String> whole = config.getStringList(PATH + "whole-words");
-        List<String> allowed = config.getStringList(PATH + "allowed-words");
-        List<String> exempt = config.getStringList(PATH + "split-exempt-words");
-        if (detector == null || !words.equals(lastWords) || !whole.equals(lastWhole) || !allowed.equals(lastAllowed)
-                || !exempt.equals(lastExempt)) {
-            detector = new SlurDetector(words, whole, allowed, exempt);
-            lastExempt = exempt;
-            lastWords = words;
-            lastWhole = whole;
-            lastAllowed = allowed;
-        }
-        return detector;
     }
 }

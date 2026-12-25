@@ -99,7 +99,7 @@ teams:
   # Price of each vault, in order (the first unlocks vault 1). The length of the list is the most vaults a team can have.
   vault-upgrade-costs: [15, 30, 45, 60, 75]
 
-# Anti-slur: a player who types a word from the lists below is tempbanned at once and the message is never shown.
+# Anti-slur: a player who types a listed slur (the lists are in SlurDetector.java) is tempbanned at once and the message is never shown.
 # A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customPlugin.CustomPlugin/slur-evidence/:
 # the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
 # Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
@@ -118,54 +118,10 @@ anti-slur:
   reason: "Using a slur in chat"
   # Also check what is typed after these commands (private messages, /me...). Leave empty to check public chat only.
   check-commands: []
-  # Written like this, with plain letters: the plugin handles the disguises itself, so never list 'n1gg3r' variants.
-  # words: flagged when they appear anywhere inside a word.
-  words:
-    - nigger
-    - nigga
-    - faggot
-    - tranny
-    - wetback
-  # whole-words: flagged only when the whole word is exactly this (short words that sit inside normal words).
-  whole-words:
-    - fag
-    - fags
-    - kike
-    - spic
-    - retard
-    - retards
-    - retarded
   # Short messages sent within this many seconds are also read together. 0 turns this off.
   split-message-seconds: 20
-  # Words that are normal English when split in two ("wet back"), so chunks are not joined for them.
-  split-exempt-words:
-    - wetback
   # How many lines of the server log the Discord report includes. 0 leaves the log out.
   report-log-lines: 8
-  # What the staff alert and the Discord report call each listed word. Anything not listed shows as "a slur".
-  labels:
-    nigger: n-word
-    nigga: n-word
-    faggot: f-slur
-    fag: f-slur
-    fags: f-slur
-    tranny: trans-slur
-    retard: r-slur
-    retards: r-slur
-    retarded: r-slur
-    kike: antisemitic slur
-    spic: anti-Hispanic slur
-    wetback: anti-Hispanic slur
-  # Innocent words that contain a listed one, so they are never flagged (compared exactly, as typed).
-  allowed-words:
-    - snigger
-    - sniggers
-    - sniggered
-    - sniggering
-    - niger
-    - nigeria
-    - nigerian
-    - nigerians
   # What is saved with each ban.
   evidence:
     # Chat lines kept in memory and saved before the slur.

@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
@@ -46,6 +47,41 @@ public final class SlurDetector {
     public record Match(String term, String used) {
     }
 
+    // Written with plain letters: disguises are handled, so never list variants such as look-alike spellings.
+    /** Flagged when they appear anywhere inside a word. */
+    private static final List<String> WORDS = List.of(
+            "nigger", "nigga", "faggot", "tranny", "wetback");
+    /** Flagged only when the whole word is exactly this (short words that sit inside normal words). */
+    private static final List<String> WHOLE_WORDS = List.of(
+            "fag", "fags", "kike", "spic", "retard", "retards", "retarded");
+    /** Innocent words that contain a listed one, so they are never flagged. */
+    private static final List<String> ALLOWED_WORDS = List.of(
+            "snigger", "sniggers", "sniggered", "sniggering", "niger", "nigeria", "nigerian", "nigerians");
+    /** Normal English when split in two, so chunks are not joined for them. */
+    private static final List<String> SPLIT_EXEMPT_WORDS = List.of(
+            "wetback");
+    /** What staff alerts and reports call each listed word. Anything not listed is "a slur". */
+    private static final Map<String, String> LABELS = Map.ofEntries(
+            Map.entry("nigger", "n-word"),
+            Map.entry("nigga", "n-word"),
+            Map.entry("faggot", "f-slur"),
+            Map.entry("fag", "f-slur"),
+            Map.entry("fags", "f-slur"),
+            Map.entry("tranny", "trans-slur"),
+            Map.entry("retard", "r-slur"),
+            Map.entry("retards", "r-slur"),
+            Map.entry("retarded", "r-slur"),
+            Map.entry("kike", "antisemitic slur"),
+            Map.entry("spic", "anti-Hispanic slur"),
+            Map.entry("wetback", "anti-Hispanic slur"));
+
+    /**
+     * Hate terms and codes that team names may not contain, on top of the anti-slur lists. Plain letters are enough:
+     * look-alikes (h1tler), spaces, underscores and repeated letters are handled. Chat is not checked for these.
+     */
+    private static final List<String> BLOCKED_NAMES = List.of(
+            "kkk", "kuklux", "hitler", "nazi", "siegheil", "whitepower", "whitepride", "chink", "gook");
+
     private static final char WILDCARD = '?';
 
     private record Term(String original, String raw, String squeezed) {
@@ -79,6 +115,16 @@ public final class SlurDetector {
             "aeopcxyijskdg"
                     + "aeiok"
                     + "abcdefghijklmnoprstuvwyz";
+
+    /** A detector with the server's lists above. */
+    public static SlurDetector standard() {
+        return new SlurDetector(WORDS, WHOLE_WORDS, ALLOWED_WORDS, SPLIT_EXEMPT_WORDS);
+    }
+
+    /** The label for a listed word, or null. */
+    public static String labelOf(String term) {
+        return LABELS.get(term.toLowerCase(Locale.ROOT));
+    }
 
     public SlurDetector(Collection<String> words, Collection<String> wholeWords, Collection<String> allowed,
                         Collection<String> splitExempt) {
@@ -156,6 +202,22 @@ public final class SlurDetector {
             i = end;
         }
         return Pattern.compile(regex.toString());
+    }
+
+    /** Whether a name that stays on screen (a team name) is offensive, also with its spaces and underscores taken out. */
+    public boolean isBlockedName(String name) {
+        String joined = name.replaceAll("[\\s_]+", "");
+        if (find(name.replace('_', ' ')) != null || find(joined) != null) return true;
+
+        String letters = clean(joined);
+        for (String term : BLOCKED_NAMES) {
+            // Number codes are compared as typed. Words aren't squeezed, which would turn "kkk" into every "k".
+            boolean found = term.chars().anyMatch(Character::isDigit)
+                    ? joined.contains(term)
+                    : stretchable(term).matcher(letters).find();
+            if (found) return true;
+        }
+        return false;
     }
 
     /** The first listed word that {@code message} contains (and how it was typed), or null when it is clean. */
