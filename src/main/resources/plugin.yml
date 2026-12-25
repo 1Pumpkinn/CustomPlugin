@@ -132,10 +132,16 @@ commands:
     aliases: [ killeffects ]
     permission: customplugin.killeffect
 
-  trust:
-    description: Ask a player to trust you (they accept or deny) so your abilities and passives can't hurt each other
-    usage: /trust <player|list|accept <player>|deny <player>>
-    permission: customplugin.trust
+  team:
+    description: Teams, with a team home, team warp, vaults and upgrades
+    usage: /team <create|invite|accept|deny|leave|kick|promote|demote|transfer|disband|info|chat|home|sethome|delhome|warp|setwarp|delwarp|vault|upgrade|pvp|rename>
+    permission: customplugin.team
+
+  teamchat:
+    description: Send a message to your team, or turn team chat on or off
+    usage: /teamchat [message]
+    aliases: [ tc ]
+    permission: customplugin.team
 
   warp:
     description: Warp to a saved location after a countdown (you can't move while warping)
@@ -251,8 +257,8 @@ permissions:
   customplugin.eventticket.admin:
     description: Allows /eventticket (hand out Event Tickets)
     default: op
-  customplugin.trust:
-    description: Allows /trust
+  customplugin.team:
+    description: Allows /team and /teamchat
     default: true
   customplugin.warp:
     description: Allows /warp <name> and /warp list

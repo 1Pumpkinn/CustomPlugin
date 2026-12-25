@@ -2,7 +2,7 @@ package net.rose.customPlugin.bounty;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.trust.TrustManager;
+import net.rose.customPlugin.team.TeamManager;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,16 +30,16 @@ public final class BountyListener implements Listener {
         if (killer == null || killer.equals(victim) || bounties.get(victim.getUniqueId()) == null) return;
 
         if (!plugin.getConfig().getBoolean("bounty.trusted-can-claim", false)) {
-            // trusted players can't farm each other
-            if (TrustManager.protects(killer, victim)) {
-                killer.sendMessage(Component.text("You trust " + victim.getName() + ", no bounty paid.",
+            // teammates can't farm each other
+            if (TeamManager.protects(killer, victim)) {
+                killer.sendMessage(Component.text(victim.getName() + " is on your team, no bounty paid.",
                         NamedTextColor.RED));
                 return;
             }
-            // ...and untrusting right before the kill doesn't work either: there is a wait after an untrust
-            long wait = TrustManager.bountyWaitRemaining(killer, victim);
+            // ...and leaving the team right before the kill doesn't work either: there is a wait after leaving
+            long wait = TeamManager.bountyWaitRemaining(killer, victim);
             if (wait > 0) {
-                killer.sendMessage(Component.text("You and " + victim.getName() + " stopped trusting each other recently, "
+                killer.sendMessage(Component.text("You and " + victim.getName() + " were teammates recently, "
                         + "no bounty paid. " + formatWait(wait) + ".", NamedTextColor.RED));
                 return;
             }

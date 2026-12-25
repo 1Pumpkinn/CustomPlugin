@@ -65,7 +65,7 @@ import java.util.UUID;
  * </ul>
  *
  * The leash ends when the owner drops the leash, dies or leaves, when the victim dies or leaves, or when either of
- * them enters the spawn zone (abilities are off there) or becomes untargetable (trust).
+ * them enters the spawn zone (abilities are off there) or becomes untargetable (teammate).
  */
 public final class CollarListener extends AbilityListener<Collar> {
 

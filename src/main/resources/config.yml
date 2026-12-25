@@ -63,10 +63,10 @@ bounty:
   broadcast: true
   # Days before a bounty expires if nobody adds to it. Tokens are refunded. 0 = never.
   expire-days: 7
-  # Let /trust players claim each other's bounties.
+  # Let teammates claim each other's bounties.
   trusted-can-claim: false
-  # Days two players must wait after one untrusts the other before they can claim each other's bounty. This stops
-  # trusting a friend, untrusting right before the kill, and collecting. 0 = no wait.
+  # Days two players must wait after they stop being teammates before they can claim each other's bounty. This stops
+  # teaming up with a friend, leaving right before the kill, and collecting. 0 = no wait.
   untrust-wait-days: 3
   npc:
     # Board size, 1.85 is about 2.7 blocks tall. Only affects new boards.
@@ -83,6 +83,21 @@ bounty:
 warp:
   # Seconds the countdown lasts (0 warps instantly).
   delay-seconds: 10
+
+# Teams (/team). Saved in the teams folder. Upgrades are bought in /team upgrade with Kill Tokens.
+# The team home and team warp use the warp countdown above.
+teams:
+  # Seconds an invite stays open.
+  invite-seconds: 60
+  # Members a new team can have, and how many each slot upgrade adds.
+  base-slots: 4
+  slots-per-upgrade: 1
+  # Price of each slot upgrade, in order. The length of the list is the number of upgrades.
+  slot-upgrade-costs: [10, 20, 30, 40]
+  # Rows in each vault (1 to 6).
+  vault-rows: 3
+  # Price of each vault, in order (the first unlocks vault 1). The length of the list is the most vaults a team can have.
+  vault-upgrade-costs: [15, 30, 45, 60, 75]
 
 # Anti-slur: a player who types a word from the lists below is tempbanned at once and the message is never shown.
 # A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customPlugin.CustomPlugin/slur-evidence/:

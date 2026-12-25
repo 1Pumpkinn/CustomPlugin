@@ -1,7 +1,7 @@
 package net.rose.customPlugin.api.target;
 
 import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.trust.TrustManager;
+import net.rose.customPlugin.team.TeamManager;
 import org.bukkit.GameMode;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -25,7 +25,7 @@ public final class Targets {
         if (!(entity instanceof Player player)) return false;
         if (player.equals(caster) || player.isDead()) return false;
         if (AbilityZone.blocks(caster, player)) return false; // abilities are off in the spawn zone
-        if (TrustManager.protects(caster, player)) return false; // players who trust each other can't hurt each other
+        if (TeamManager.protects(caster, player)) return false; // teammates can't hurt each other
         GameMode mode = player.getGameMode();
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE;
     }

@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * /removeweapon <item> <player|all> - clears an item out of inventories and ender chests.
@@ -47,6 +48,8 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
     private final JavaPlugin plugin;
     /** item id -> whether a stack is that item. */
     private final Map<String, Predicate<ItemStack>> matchers = new LinkedHashMap<>();
+    /** Shared storage outside players' inventories (team vaults): removes matches and returns how many. */
+    private final List<ToIntFunction<Predicate<ItemStack>>> storages = new ArrayList<>();
     private final File pendingFile;
     private final YamlConfiguration pending;
 
@@ -59,6 +62,10 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
     /** Adds an item the command can remove. Ids are lower case. */
     public void addMatcher(String id, Predicate<ItemStack> matcher) {
         matchers.put(id.toLowerCase(Locale.ROOT), matcher);
+    }
+
+    public void addStorage(ToIntFunction<Predicate<ItemStack>> storage) {
+        storages.add(storage);
     }
 
     @Override
@@ -91,6 +98,9 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
                 markCleaned(online, id, time);
             }
             save();
+            int stored = 0;
+            for (ToIntFunction<Predicate<ItemStack>> storage : storages) stored += storage.applyAsInt(matcher);
+            sender.sendMessage(Component.text("Removed " + stored + " " + id + " from team vaults.", NamedTextColor.GREEN));
             sender.sendMessage(Component.text("Removed " + items + " " + id + " from " + players
                     + " online player(s). Offline players will be cleaned when they next join.",
                     NamedTextColor.GREEN));

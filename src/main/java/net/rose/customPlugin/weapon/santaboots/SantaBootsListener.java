@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * Santa Boots: while they are worn (and not disabled by the weapon limit) the wearer leaves a small black trail of dust
  * on the ground. A player or mannequin that is an enemy of the wearer and walks on a patch of it gets Blindness for a
- * few seconds. The wearer is never affected by their own trail, nobody the wearer trusts is, and nothing happens in the
+ * few seconds. The wearer is never affected by their own trail, no teammate of the wearer is, and nothing happens in the
  * spawn zone (see {@link Targets}).
  *
  * <p>The trail lives in memory only: a patch is a location and an expiry tick, and a wearer keeps at most

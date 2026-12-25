@@ -93,8 +93,10 @@ import net.rose.customPlugin.spawn.AbilityZone;
 import net.rose.customPlugin.spawn.SpawnZone;
 import net.rose.customPlugin.spawn.SpawnZoneCommand;
 import net.rose.customPlugin.spawn.SpawnZoneListener;
-import net.rose.customPlugin.trust.TrustCommand;
-import net.rose.customPlugin.trust.TrustManager;
+import net.rose.customPlugin.team.TeamCommand;
+import net.rose.customPlugin.team.TeamListener;
+import net.rose.customPlugin.team.TeamManager;
+import net.rose.customPlugin.team.TeamUpgradeMenu;
 import net.rose.customPlugin.util.ConfigFiles;
 import net.rose.customPlugin.util.ConfigMigrator;
 import net.rose.customPlugin.util.WeaponDefaultsSync;
@@ -127,6 +129,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class CustomPlugin extends JavaPlugin {
 
     private KillToken killToken;
+    private TeamManager teamManager;
     private WeaponManager weaponManager;
     private WeaponRegistry weaponRegistry;
     private Customs customs;
@@ -191,7 +194,7 @@ public final class CustomPlugin extends JavaPlugin {
         registerWeapons();
         setupWeaponLimit();
         setupCombat();
-        setupTrustAndSpawn();
+        setupTeamsAndSpawn();
         setupWeaponListeners();
         setupResourcePack();
         setupWeaponCommands();
@@ -208,6 +211,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupCratesAndFishing();
         setupSlurFilter();
         setupWarps();
+        setupTeamCommands(); // needs the warp countdown
     }
 
 
@@ -280,10 +284,9 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new ContainerCombatListener(combat, customs));
     }
 
-    private void setupTrustAndSpawn() {
-        TrustManager trustManager = new TrustManager(this);
-        TrustManager.init(trustManager); // players who trust each other can't hurt each other with abilities and passives
-        bindWithTab("trust", new TrustCommand(trustManager));
+    private void setupTeamsAndSpawn() {
+        this.teamManager = new TeamManager(this);
+        TeamManager.init(teamManager); // teammates can't hurt each other with abilities and passives
 
         this.spawnZone = new SpawnZone(this);
         AbilityZone.init(this, spawnZone); // abilities and passives are off in the spawn zone
@@ -358,6 +361,7 @@ public final class CustomPlugin extends JavaPlugin {
         RemoveWeaponCommand removeWeapon = new RemoveWeaponCommand(this);
         for (CustomWeapon weapon : weaponManager.all()) removeWeapon.addMatcher(weapon.id(), weapon::isWeapon);
         removeWeapon.addMatcher("peppermintcandy", peppermintCandy::isCandy);
+        removeWeapon.addStorage(teamManager::removeFromVaults);
         listen(removeWeapon);
         bindWithTab("removeweapon", removeWeapon);
     }
@@ -503,6 +507,15 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("warp", new WarpCommand(warpManager));
     }
 
+    private void setupTeamCommands() {
+        TeamListener teamListener = new TeamListener(this, teamManager, combat);
+        listen(teamListener);
+        TeamUpgradeMenu teamUpgrades = new TeamUpgradeMenu(teamManager, killToken);
+        listen(teamUpgrades);
+        TeamCommand teamCommand = new TeamCommand(this, teamManager, teamListener, teamUpgrades, warpManager, combat);
+        bindWithTab("team", teamCommand);
+        bindWithTab("teamchat", teamCommand);
+    }
 
     private void listen(Listener listener) {
         getServer().getPluginManager().registerEvents(listener, this);
@@ -555,7 +568,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (leaderboard != null) leaderboard.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
-        TrustManager.shutdown();
+        TeamManager.shutdown();
         if (spawnZoneListener != null) spawnZoneListener.shutdown();
         if (weaponLimit != null) weaponLimit.shutdown();
         if (turtleListener != null) turtleListener.shutdown();

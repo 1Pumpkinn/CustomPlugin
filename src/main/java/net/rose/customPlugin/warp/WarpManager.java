@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -149,8 +150,16 @@ public final class WarpManager {
             player.sendMessage(Component.text("There is no warp called '" + name + "'. Try /warp list.", NamedTextColor.RED));
             return;
         }
-        if (locationOf(warp) == null) {
-            player.sendMessage(Component.text("The world of warp '" + warp.name() + "' isn't loaded.", NamedTextColor.RED));
+        start(player, warp.name(), () -> locationOf(warp));
+    }
+
+    /**
+     * The same countdown to any destination (team home and warp). The destination is asked for again when the
+     * countdown ends; null means it isn't available.
+     */
+    public void start(Player player, String label, Supplier<Location> destination) {
+        if (destination.get() == null) {
+            player.sendMessage(Component.text("The world of " + label + " isn't loaded.", NamedTextColor.RED));
             return;
         }
         if (isWarping(player)) {
@@ -165,11 +174,11 @@ public final class WarpManager {
         UUID id = player.getUniqueId();
         int delay = delaySeconds();
         if (delay == 0) {
-            teleport(player, warp);
+            teleport(player, label, destination);
             return;
         }
 
-        player.sendMessage(Component.text("Warping to " + warp.name() + " in " + delay + " seconds. Don't move!",
+        player.sendMessage(Component.text("Warping to " + label + " in " + delay + " seconds. Don't move!",
                 NamedTextColor.YELLOW));
         int[] left = {delay};
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -185,15 +194,15 @@ public final class WarpManager {
             }
             if (left[0] <= 0) {
                 stop(id);
-                teleport(online, warp);
+                teleport(online, label, destination);
                 return;
             }
-            online.sendActionBar(Component.text("Warping to " + warp.name() + " in " + left[0] + "s", NamedTextColor.AQUA));
+            online.sendActionBar(Component.text("Warping to " + label + " in " + left[0] + "s", NamedTextColor.AQUA));
             online.playSound(online.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, 1.2f);
             online.getWorld().spawnParticle(Particle.PORTAL, online.getLocation().add(0, 1, 0), 12, 0.3, 0.6, 0.3, 0.4);
             left[0]--;
         }, 0L, 20L);
-        warping.put(id, new Countdown(task, warp.name()));
+        warping.put(id, new Countdown(task, label));
     }
 
     private boolean inCombat(Player player) {
@@ -220,10 +229,10 @@ public final class WarpManager {
         stop(player.getUniqueId());
     }
 
-    private void teleport(Player player, SavedWarp warp) {
-        Location target = locationOf(warp);
+    private void teleport(Player player, String label, Supplier<Location> destination) {
+        Location target = destination.get();
         if (target == null) {
-            player.sendMessage(Component.text("The world of warp '" + warp.name() + "' isn't loaded.", NamedTextColor.RED));
+            player.sendMessage(Component.text(label + " is no longer available.", NamedTextColor.RED));
             return;
         }
         if (inCombat(player)) {

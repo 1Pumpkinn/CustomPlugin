@@ -53,6 +53,7 @@ public final class SlurFilter implements Listener {
     private static final String BYPASS = "customplugin.antislur.bypass";
     private static final String NOTIFY = "customplugin.antislur.notify";
     private static final long LOG_TAIL_BYTES = 64 * 1024;
+    private static final Set<String> TEAM_COMMANDS = Set.of("team", "teamchat", "tc");
 
     private final JavaPlugin plugin;
     private final ArrayDeque<String> recentChat = new ArrayDeque<>();
@@ -98,7 +99,9 @@ public final class SlurFilter implements Listener {
         if (space < 0) return;
         String label = message.substring(0, space).toLowerCase(Locale.ROOT);
         if (label.startsWith("minecraft:")) label = label.substring("minecraft:".length());
-        if (!plugin.getConfig().getStringList(PATH + "check-commands").contains(label)) return;
+        if (label.startsWith("customplugin:")) label = label.substring("customplugin:".length());
+        // Team names and team chat are always checked, whatever the config's list says.
+        if (!TEAM_COMMANDS.contains(label) && !plugin.getConfig().getStringList(PATH + "check-commands").contains(label)) return;
         if (check(event.getPlayer(), message.substring(space + 1), "command /" + label)) event.setCancelled(true);
     }
 

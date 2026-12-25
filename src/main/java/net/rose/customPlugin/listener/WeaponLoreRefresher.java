@@ -1,5 +1,6 @@
 package net.rose.customPlugin.listener;
 
+import net.rose.customPlugin.team.TeamManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import java.util.ArrayDeque;
@@ -107,7 +108,8 @@ public final class WeaponLoreRefresher implements Listener {
         Inventory inventory = event.getInventory();
         if (!STORAGE.contains(inventory.getType())) return;
         InventoryHolder holder = inventory.getHolder(false);
-        if (holder != null && holder.getClass().getName().startsWith(OWN_PACKAGE)) return;
+        if (holder != null && !(holder instanceof TeamManager.Vault) // vaults are storage, not menus
+                && holder.getClass().getName().startsWith(OWN_PACKAGE)) return;
         refreshInventory(inventory);
     }
 
