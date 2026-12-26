@@ -314,13 +314,25 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
         }
         player.sendMessage(Component.text(team.name() + " (" + team.members.size() + "/" + teams.slots(team) + ")",
                 NamedTextColor.GOLD));
+        List<Component> online = new ArrayList<>();
+        List<Component> offline = new ArrayList<>();
         for (Map.Entry<UUID, Team.Role> entry : team.members.entrySet()) {
             String name = Bukkit.getOfflinePlayer(entry.getKey()).getName();
-            boolean online = Bukkit.getPlayer(entry.getKey()) != null;
-            player.sendMessage(Component.text(" - " + (name == null ? entry.getKey() : name) + " ("
+            Player member = Bukkit.getPlayer(entry.getKey());
+            // Vanished staff are listed as offline to anyone who can't see them.
+            boolean active = member != null && player.canSee(member);
+            (active ? online : offline).add(Component.text(" - " + (name == null ? entry.getKey() : name) + " ("
                     + entry.getValue().name().toLowerCase(Locale.ROOT) + ")",
-                    online ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+                    active ? NamedTextColor.GREEN : NamedTextColor.GRAY));
         }
+        section(player, "Online", NamedTextColor.GREEN, online);
+        section(player, "Offline", NamedTextColor.GRAY, offline);
+    }
+
+    private static void section(Player to, String title, NamedTextColor color, List<Component> lines) {
+        if (lines.isEmpty()) return;
+        to.sendMessage(Component.text(title + " (" + lines.size() + "):", color, TextDecoration.BOLD));
+        lines.forEach(to::sendMessage);
     }
 
     private void chat(Player player, String[] words) {
@@ -389,6 +401,9 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) options.addAll(SUBCOMMANDS);
         else {
             switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "info" -> Bukkit.getOnlinePlayers().stream()
+                        .filter(player::canSee)
+                        .forEach(p -> options.add(p.getName()));
                 case "invite" -> Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
                 case "kick", "promote", "demote", "transfer" -> {
                     if (team != null) team.members.keySet().forEach(id -> {

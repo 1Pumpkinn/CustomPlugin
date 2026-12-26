@@ -21,7 +21,8 @@ public final class Team {
     }
 
     final UUID id;
-    String name;
+    /** Volatile because the async chat thread reads it. */
+    volatile String name;
     final Map<UUID, Role> members = new LinkedHashMap<>();
     int slotLevel;
     int vaultLevel;

@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -57,7 +58,8 @@ public final class TeamManager {
     private final File folder;
     private final File waitsFile;
     private final Map<UUID, Team> teams = new HashMap<>();
-    private final Map<UUID, Team> byMember = new HashMap<>();
+    /** Concurrent because the async chat thread reads it. */
+    private final Map<UUID, Team> byMember = new ConcurrentHashMap<>();
     /** Pair key -> when the two stopped being teammates (millis). Used for the bounty wait. */
     private final Map<String, Long> partedAt = new HashMap<>();
     /** Teams changed since the last save. */

@@ -1,5 +1,6 @@
 package net.rose.customPlugin.team;
 
+import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -21,7 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Team chat, friendly fire and saving vaults as they are used. */
+/** Team tags in chat, team chat, friendly fire and saving vaults as they are used. */
 public final class TeamListener implements Listener {
 
     private final JavaPlugin plugin;
@@ -69,6 +70,23 @@ public final class TeamListener implements Listener {
             }
             sendChat(player, message);
         });
+    }
+
+    // Wraps whatever renderer is already set, so rank prefixes and other chat formats are kept.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPublicChat(AsyncChatEvent event) {
+        Team team = teams.teamOf(event.getPlayer().getUniqueId());
+        if (team == null) return;
+        Component tag = Component.text()
+                .append(Component.text("[", NamedTextColor.DARK_GRAY))
+                .append(Component.text(team.name(), NamedTextColor.AQUA))
+                .append(Component.text("] ", NamedTextColor.DARK_GRAY))
+                .build();
+        ChatRenderer format = event.renderer();
+        event.renderer((source, displayName, message, viewer) -> Component.text()
+                .append(tag)
+                .append(format.render(source, displayName, message, viewer))
+                .build());
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
