@@ -1,6 +1,7 @@
 package net.rose.customPlugin.killeffect;
 
 import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 /**
@@ -20,7 +21,7 @@ public interface KillEffect {
     }
 
     /** Plays the effect at {@code at} (where the victim died). Called on the main thread. */
-    void play(Location at, Player killer, Player victim);
+    void play(Location at, Player killer, LivingEntity victim);
 
     /** Removes anything the effect still has in the world; called when the plugin disables. */
     default void shutdown() {

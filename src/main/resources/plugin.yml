@@ -278,12 +278,32 @@ permissions:
   customplugin.killeffect.soul:
     description: The Soul Harvest kill effect
     default: op
+  customplugin.killeffect.smite:
+    description: The Smite kill effect
+    default: op
+  customplugin.killeffect.gravestone:
+    description: The Rest In Peace kill effect
+    default: op
+  customplugin.killeffect.blackhole:
+    description: The Black Hole kill effect
+    default: op
+  customplugin.killeffect.fireworks:
+    description: The Fireworks kill effect
+    default: op
+  customplugin.killeffect.jackpot:
+    description: The Jackpot kill effect
+    default: op
   customplugin.killeffect.*:
     description: Every kill effect
     default: op
     children:
       customplugin.killeffect.snowman: true
       customplugin.killeffect.soul: true
+      customplugin.killeffect.smite: true
+      customplugin.killeffect.gravestone: true
+      customplugin.killeffect.blackhole: true
+      customplugin.killeffect.fireworks: true
+      customplugin.killeffect.jackpot: true
   customplugin.weaponlimit.bypass:
     description: Not affected by the weapon limit (weapon-limit in config.yml)
     default: false

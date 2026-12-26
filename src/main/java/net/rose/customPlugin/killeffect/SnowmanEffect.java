@@ -6,6 +6,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -68,7 +69,7 @@ public final class SnowmanEffect implements KillEffect {
     }
 
     @Override
-    public void play(Location at, Player killer, Player victim) {
+    public void play(Location at, Player killer, LivingEntity victim) {
         World world = at.getWorld();
         Location base = at.clone();
         base.setPitch(0f);

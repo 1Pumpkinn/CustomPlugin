@@ -48,8 +48,8 @@ dropped-item-beacon:
 config-version: 4
 
 # Kill effects: an effect plays where a player dies to another player. A killer uses an effect when they have its
-# permission: customplugin.killeffect.snowman (Christmas snowman) or customplugin.killeffect.soul (soul harvest), or
-# customplugin.killeffect.* for all of them, so ranks can get effects from a permissions plugin. Players pick theirs
+# permission: customplugin.killeffect.<name>, where <name> is snowman, soul, smite, gravestone, blackhole, fireworks or
+# jackpot, or customplugin.killeffect.* for all of them, so ranks can get effects from a permissions plugin. Players pick theirs
 # with /killeffect (until they do, the first one they have is used). Operators can use every effect. Admins can try one
 # with /killeffect preview <name>.
 kill-effects:

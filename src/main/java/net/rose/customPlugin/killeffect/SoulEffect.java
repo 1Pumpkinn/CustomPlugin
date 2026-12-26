@@ -4,6 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -39,7 +40,7 @@ public final class SoulEffect implements KillEffect {
     }
 
     @Override
-    public void play(Location at, Player killer, Player victim) {
+    public void play(Location at, Player killer, LivingEntity victim) {
         World world = at.getWorld();
         Location base = at.clone();
 

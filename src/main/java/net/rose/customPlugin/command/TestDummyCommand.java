@@ -12,6 +12,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -45,6 +46,9 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
             "leather", "LEATHER", "chainmail", "CHAINMAIL", "copper", "COPPER", "iron", "IRON",
             "gold", "GOLDEN", "diamond", "DIAMOND", "netherite", "NETHERITE");
 
+    /** Marks a mannequin as a test dummy. */
+    public static final String DUMMY_KEY = "test_dummy";
+
     private static final double SPAWN_DISTANCE = 3.0;
     private static final double REMOVE_RADIUS = 10.0;
 
@@ -53,7 +57,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
 
     public TestDummyCommand(JavaPlugin plugin, WeaponRegistry weapons) {
         this.weapons = weapons;
-        this.dummyKey = new NamespacedKey(plugin, "test_dummy");
+        this.dummyKey = new NamespacedKey(plugin, DUMMY_KEY);
     }
 
     @Override
@@ -82,6 +86,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
             gear.put(EquipmentSlot.LEGS, new ItemStack(Material.valueOf(prefix + "_LEGGINGS")));
             gear.put(EquipmentSlot.FEET, new ItemStack(Material.valueOf(prefix + "_BOOTS")));
         }
+        gear.values().forEach(TestDummyCommand::enchantArmor);
 
         for (String arg : args) {
             if (ARMOR_SETS.containsKey(arg.toLowerCase(Locale.ROOT))) continue;
@@ -90,6 +95,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
                 player.sendMessage(Component.text("Unknown weapon or item: " + arg, NamedTextColor.RED));
                 return; // nothing is spawned, so a typo doesn't leave a half-equipped dummy
             }
+            if (!weapons.has(arg)) enchantArmor(item);
             EquipmentSlot slot = slotOf(item);
             if (slot == EquipmentSlot.HAND && gear.containsKey(EquipmentSlot.HAND)) slot = EquipmentSlot.OFF_HAND;
             gear.put(slot, item);
@@ -109,6 +115,17 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         if (AbilityZone.contains(dummy)) {
             player.sendMessage(Component.text("It is in the spawn zone, where abilities are off.", NamedTextColor.YELLOW));
         }
+    }
+
+    /** Vanilla diamond and netherite armor gets Protection IV, Unbreaking III and Mending. Custom gear is left alone. */
+    private static void enchantArmor(ItemStack item) {
+        String type = item.getType().name();
+        if (!type.startsWith("DIAMOND_") && !type.startsWith("NETHERITE_")) return;
+        if (!type.endsWith("_HELMET") && !type.endsWith("_CHESTPLATE")
+                && !type.endsWith("_LEGGINGS") && !type.endsWith("_BOOTS")) return;
+        item.addEnchantment(Enchantment.PROTECTION, 4);
+        item.addEnchantment(Enchantment.UNBREAKING, 3);
+        item.addEnchantment(Enchantment.MENDING, 1);
     }
 
     /** A custom weapon or armor piece by its /weapon name, else a vanilla item, else null. */

@@ -71,6 +71,11 @@ import net.rose.customPlugin.killeffect.KillEffectCommand;
 import net.rose.customPlugin.killeffect.KillEffects;
 import net.rose.customPlugin.killeffect.SnowmanEffect;
 import net.rose.customPlugin.killeffect.SoulEffect;
+import net.rose.customPlugin.killeffect.SmiteEffect;
+import net.rose.customPlugin.killeffect.GravestoneEffect;
+import net.rose.customPlugin.killeffect.BlackHoleEffect;
+import net.rose.customPlugin.killeffect.FireworksEffect;
+import net.rose.customPlugin.killeffect.JackpotEffect;
 import net.rose.customPlugin.leaderboard.LeaderboardCommand;
 import net.rose.customPlugin.leaderboard.LeaderboardManager;
 import net.rose.customPlugin.limit.WeaponLimit;
@@ -447,6 +452,11 @@ public final class CustomPlugin extends JavaPlugin {
         this.killEffects = new KillEffects(this);
         killEffects.register(new SnowmanEffect(this));
         killEffects.register(new SoulEffect(this));
+        killEffects.register(new SmiteEffect(this));
+        killEffects.register(new GravestoneEffect(this));
+        killEffects.register(new BlackHoleEffect(this));
+        killEffects.register(new FireworksEffect(this));
+        killEffects.register(new JackpotEffect(this));
         listen(killEffects);
         bindWithTab("killeffect", new KillEffectCommand(killEffects));
     }
