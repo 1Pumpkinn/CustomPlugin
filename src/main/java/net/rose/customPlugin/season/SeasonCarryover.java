@@ -391,20 +391,42 @@ public final class SeasonCarryover implements Listener {
         save();
     }
 
-    /** Puts the player down as an OG. Kept in this file, so it outlives the player data wipe; a locked list still takes it. */
-    public void recordOg(UUID uuid, String name) {
+    /**
+     * Puts the player down as a Season 1 rank owner. Kept in this file, so it outlives the player data wipe; a locked
+     * list still takes it. The keys are still called {@code og} so existing owners are not lost.
+     */
+    public void recordSeason1(UUID uuid, String name) {
         data.set(path(uuid) + ".og", true);
         data.set(path(uuid) + ".name", name);
         save();
     }
 
-    /** Whether the player is an OG whose rank has not been handed out yet this season. */
-    public boolean isOgDue(UUID uuid) {
+    /** Whether the player owns the Season 1 rank and has not been handed it yet this season. */
+    public boolean isSeason1Due(UUID uuid) {
         return data.getBoolean(path(uuid) + ".og") && data.getInt(path(uuid) + ".og-granted", 0) < season();
     }
 
-    public void markOgGranted(UUID uuid) {
+    public void markSeason1Granted(UUID uuid) {
         data.set(path(uuid) + ".og-granted", season());
+        save();
+    }
+
+    public List<UUID> season1Owners() {
+        List<UUID> owners = new ArrayList<>();
+        ConfigurationSection players = data.getConfigurationSection("players");
+        if (players == null) return owners;
+        for (String key : players.getKeys(false)) {
+            if (players.getBoolean(key + ".og")) owners.add(UUID.fromString(key));
+        }
+        return owners;
+    }
+
+    public boolean isSeason1Renamed() {
+        return data.getBoolean("season1-renamed", false);
+    }
+
+    public void markSeason1Renamed() {
+        data.set("season1-renamed", true);
         save();
     }
 

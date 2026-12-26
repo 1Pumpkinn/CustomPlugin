@@ -77,7 +77,7 @@ import net.rose.customPlugin.listener.FishingWeaponListener;
 import net.rose.customPlugin.listener.WeaponLoreRefresher;
 import net.rose.customPlugin.pack.ResourcePackManager;
 import net.rose.customPlugin.pack.WeaponPackCommand;
-import net.rose.customPlugin.rank.OgRank;
+import net.rose.customPlugin.rank.Season1Rank;
 import net.rose.customPlugin.shop.ShopCommand;
 import net.rose.customPlugin.shop.ShopCommandGuard;
 import net.rose.customPlugin.shop.ShopMenu;
@@ -201,7 +201,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupRemoveWeapon();
         setupAdvent();
         setupSeasonCarryover();
-        setupOgRank();
+        setupSeason1Rank();
         setupContracts();
         setupEvents();
         setupBounties();
@@ -392,13 +392,13 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("season", new SeasonCommand(seasonCarryover));
     }
 
-    /** The OG rank, the second reward of advent day 25. Needs the calendar and the season carryover. */
-    private void setupOgRank() {
-        OgRank ogRank = new OgRank(this, seasonCarryover);
-        ogRank.setupGroup();
-        listen(ogRank);
-        seasonCarryover.onSeasonStart(ogRank::restore);
-        adventCalendar.addBonus(25, "Season 1 rank", ogRank::award);
+    /** The Season 1 rank, the second reward of advent day 25. Needs the calendar and the season carryover. */
+    private void setupSeason1Rank() {
+        Season1Rank season1Rank = new Season1Rank(this, seasonCarryover);
+        season1Rank.setupGroup();
+        listen(season1Rank);
+        seasonCarryover.onSeasonStart(season1Rank::restore);
+        adventCalendar.addBonus(25, "Season 1 rank", season1Rank::award);
     }
 
     /** Daily contracts. Opened by the Contracts NPC: /contracts can't be typed, same as /shop and /advent. */

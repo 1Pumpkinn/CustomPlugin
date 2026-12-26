@@ -9,13 +9,15 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Locale;
+import java.util.UUID;
 
 /**
- * The OG rank (advent day 25): a LuckPerms group that inherits {@code default} and has a higher weight and its own
+ * The Season 1 rank (advent day 25): a LuckPerms group that inherits {@code default} and has a higher weight and its own
  * prefix. Who owns it is kept by {@link SeasonCarryover}, and it is handed out again in every new season. LuckPerms is
- * driven through its console commands, so the plugin still runs without it. Settings are {@code og-rank.*} in config.yml.
+ * driven through its console commands, so the plugin still runs without it. Settings are {@code season1-rank.*} in config.yml.
+ * The group used to be called {@code og}; its owners are moved over once.
  */
-public final class OgRank implements Listener {
+public final class Season1Rank implements Listener {
 
     private static final long SETUP_DELAY_TICKS = 40L;
     private static final long JOIN_DELAY_TICKS = 60L;
@@ -23,7 +25,7 @@ public final class OgRank implements Listener {
     private final JavaPlugin plugin;
     private final SeasonCarryover carryover;
 
-    public OgRank(JavaPlugin plugin, SeasonCarryover carryover) {
+    public Season1Rank(JavaPlugin plugin, SeasonCarryover carryover) {
         this.plugin = plugin;
         this.carryover = carryover;
     }
@@ -33,29 +35,35 @@ public final class OgRank implements Listener {
         // Creating first and configuring a moment later, because LuckPerms runs its commands in the background.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!hasLuckPerms()) {
-                plugin.getLogger().warning("LuckPerms is not installed: the OG rank is saved but can't be given yet.");
+                plugin.getLogger().warning("LuckPerms is not installed: the Season 1 rank is saved but can't be given yet.");
                 return;
             }
             lp("creategroup " + group());
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                int weight = plugin.getConfig().getInt("og-rank.weight", 2);
-                String prefix = plugin.getConfig().getString("og-rank.prefix", "&#FF5C95&lS&#FF4D89&le&#FF3D7D&la&#FF2E73&ls&#FF1F67&lo&#FF0F5C&ln &#FF0050&l1 &r").replace("\"", "");
+                int weight = plugin.getConfig().getInt("season1-rank.weight", 2);
+                String prefix = plugin.getConfig().getString("season1-rank.prefix", "&#FF5C95&lS&#FF4D89&le&#FF3D7D&la&#FF2E73&ls&#FF1F67&lo&#FF0F5C&ln &#FF0050&l1 &r").replace("\"", "");
                 lp("group " + group() + " parent add default");
                 lp("group " + group() + " setweight " + weight);
                 lp("group " + group() + " meta setprefix " + weight + " \"" + prefix + "\"");
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    moveOldOwners();
+                    if (TabSorting.placeAboveDefault(plugin, group(), oldGroup())) {
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "tab reload");
+                    }
+                }, SETUP_DELAY_TICKS);
             }, SETUP_DELAY_TICKS);
         });
     }
 
-    /** Makes the player an OG, now and in later seasons. */
+    /** Gives the player the Season 1 rank, now and in later seasons. */
     public void award(Player player) {
-        carryover.recordOg(player.getUniqueId(), player.getName());
+        carryover.recordSeason1(player.getUniqueId(), player.getName());
         give(player);
     }
 
-    /** Hands the rank to an OG who does not have it yet this season. */
+    /** Hands the rank to an owner who does not have it yet this season. */
     public void restore(Player player) {
-        if (carryover.isOgDue(player.getUniqueId())) give(player);
+        if (carryover.isSeason1Due(player.getUniqueId())) give(player);
     }
 
     @EventHandler
@@ -70,11 +78,26 @@ public final class OgRank implements Listener {
         // Without LuckPerms the player stays due, and gets the rank on a later join.
         if (!hasLuckPerms()) return;
         lp("user " + player.getUniqueId() + " parent add " + group());
-        carryover.markOgGranted(player.getUniqueId());
+        carryover.markSeason1Granted(player.getUniqueId());
+    }
+
+    /** Swaps the old group for the new one on everyone who already has it. Runs once. */
+    private void moveOldOwners() {
+        String old = oldGroup();
+        if (old.equals(group()) || carryover.isSeason1Renamed()) return;
+        for (UUID uuid : carryover.season1Owners()) {
+            if (!carryover.isSeason1Due(uuid)) lp("user " + uuid + " parent add " + group());
+            lp("user " + uuid + " parent remove " + old);
+        }
+        carryover.markSeason1Renamed();
+    }
+
+    private String oldGroup() {
+        return plugin.getConfig().getString("og-rank.group", "og").toLowerCase(Locale.ROOT);
     }
 
     private String group() {
-        return plugin.getConfig().getString("og-rank.group", "og").toLowerCase(Locale.ROOT);
+        return plugin.getConfig().getString("season1-rank.group", "season1").toLowerCase(Locale.ROOT);
     }
 
     private static boolean hasLuckPerms() {

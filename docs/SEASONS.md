@@ -17,9 +17,9 @@ Online players (admins, during maintenance) are checked live when they join or l
 `/season snapshot` also reads the saved player file (`world/playerdata/<uuid>.dat`) of every player who is offline, so
 the whole server is covered, not only the people online.
 
-## OG rank
+## Season 1 rank
 
-Opening advent day 25 also gives the LuckPerms group `og`. Owners are marked `og: true` in `season-carryover.yml`, and
+Opening advent day 25 also gives the LuckPerms group `season1`. Owners are marked `og: true` in `season-carryover.yml`, and
 each gets the group again the first time they are online in a new season, even if the LuckPerms data was wiped too.
 
 ## Doing the reset
