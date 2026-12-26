@@ -71,6 +71,8 @@ import net.rose.customPlugin.killeffect.KillEffectCommand;
 import net.rose.customPlugin.killeffect.KillEffects;
 import net.rose.customPlugin.killeffect.SnowmanEffect;
 import net.rose.customPlugin.killeffect.SoulEffect;
+import net.rose.customPlugin.killeffect.SwordsEffect;
+import net.rose.customPlugin.killeffect.ChickensEffect;
 import net.rose.customPlugin.killeffect.SmiteEffect;
 import net.rose.customPlugin.killeffect.GravestoneEffect;
 import net.rose.customPlugin.killeffect.BlackHoleEffect;
@@ -457,6 +459,8 @@ public final class CustomPlugin extends JavaPlugin {
         killEffects.register(new BlackHoleEffect(this));
         killEffects.register(new FireworksEffect(this));
         killEffects.register(new JackpotEffect(this));
+        killEffects.register(new SwordsEffect(this));
+        killEffects.register(new ChickensEffect(this));
         listen(killEffects);
         bindWithTab("killeffect", new KillEffectCommand(killEffects));
     }

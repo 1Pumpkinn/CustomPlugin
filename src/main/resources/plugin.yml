@@ -293,6 +293,12 @@ permissions:
   customplugin.killeffect.jackpot:
     description: The Jackpot kill effect
     default: op
+  customplugin.killeffect.swords:
+    description: The Fallen Blades kill effect
+    default: op
+  customplugin.killeffect.chickens:
+    description: The Chicken Party kill effect
+    default: op
   customplugin.killeffect.*:
     description: Every kill effect
     default: op
@@ -304,6 +310,8 @@ permissions:
       customplugin.killeffect.blackhole: true
       customplugin.killeffect.fireworks: true
       customplugin.killeffect.jackpot: true
+      customplugin.killeffect.swords: true
+      customplugin.killeffect.chickens: true
   customplugin.weaponlimit.bypass:
     description: Not affected by the weapon limit (weapon-limit in config.yml)
     default: false
