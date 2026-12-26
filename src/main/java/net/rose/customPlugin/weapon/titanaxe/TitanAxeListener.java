@@ -1,9 +1,9 @@
 package net.rose.customPlugin.weapon.titanaxe;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -18,7 +18,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,6 +35,7 @@ import java.util.UUID;
 public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     private static final String TITAN_ID = "titan_form";
+    private static final String CRITS_ID = "titan_crits";
     private static final long TITAN_COOLDOWN_MS = 120_000;
     private static final long TITAN_DURATION_TICKS = 20 * 20;
     private static final int CRITS_NEEDED = 3;
@@ -66,7 +66,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         UUID id = attacker.getUniqueId();
         if (onCooldown(attacker, TITAN_ID)) return;
         if (!event.isCritical()) {
-            crits.remove(id);
+            clearStreak(attacker);
             return;
         }
 
@@ -75,33 +75,36 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
                 ? Math.min(CRITS_NEEDED, streak.count() + 1) : 1;
         crits.put(id, new Streak(victim.getUniqueId(), count));
         if (count < CRITS_NEEDED) {
-            attacker.sendActionBar(Component.text("Titan crits: " + count + "/" + CRITS_NEEDED, TitanAxe.COLOR));
+            showCrits(attacker, count);
             return;
         }
-        // Growing inside blocks would suffocate. The count is kept, so the next crit tries again.
-        if (!hasRoom(attacker)) {
-            attacker.sendActionBar(Component.text("Not enough room to grow", TitanAxe.COLOR));
-            return;
-        }
-        crits.remove(id);
+        clearStreak(attacker);
         transform(attacker);
+    }
+
+    /** The count, as a boss bar (the action bar belongs to the combat timer). */
+    private void showCrits(Player player, int count) {
+        cooldowns.prime(player, CRITS_ID, "Titan Crits");
+        cooldowns.updatePrimed(player, CRITS_ID,
+                Component.text("Titan Crits - " + count + "/" + CRITS_NEEDED, NamedTextColor.WHITE),
+                (float) count / CRITS_NEEDED);
+    }
+
+    private void clearStreak(Player player) {
+        crits.remove(player.getUniqueId());
+        cooldowns.unprime(player, CRITS_ID);
     }
 
     /** A streak ends with its target, so it can't carry on after a respawn. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTargetDeath(EntityDeathEvent event) {
         UUID dead = event.getEntity().getUniqueId();
-        crits.values().removeIf(streak -> streak.target().equals(dead));
-    }
-
-    /** Whether a player twice as big fits where this one stands. */
-    private static boolean hasRoom(Player player) {
-        Location feet = player.getLocation();
-        double half = player.getWidth(); // the doubled width, halved
-        BoundingBox grown = new BoundingBox(
-                feet.getX() - half, feet.getY() + 0.01, feet.getZ() - half,
-                feet.getX() + half, feet.getY() + 3.6, feet.getZ() + half);
-        return !player.wouldCollideUsing(grown);
+        crits.entrySet().removeIf(entry -> {
+            if (!entry.getValue().target().equals(dead)) return false;
+            Player attacker = plugin.getServer().getPlayer(entry.getKey());
+            if (attacker != null) cooldowns.unprime(attacker, CRITS_ID);
+            return true;
+        });
     }
 
     private void transform(Player player) {
@@ -165,19 +168,19 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     @Override
     protected void onWeaponDropped(Player player) {
-        crits.remove(player.getUniqueId());
+        clearStreak(player);
         end(player);
     }
 
     @Override
     protected void onPlayerDeath(Player player) {
-        crits.remove(player.getUniqueId());
+        clearStreak(player);
         end(player);
     }
 
     @Override
     protected void onPlayerQuit(Player player) {
-        crits.remove(player.getUniqueId());
+        clearStreak(player);
         end(player);
     }
 }
