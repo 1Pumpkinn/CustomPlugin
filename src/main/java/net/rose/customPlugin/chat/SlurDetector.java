@@ -67,7 +67,7 @@ public final class SlurDetector {
             Map.entry("faggot", "f-slur"),
             Map.entry("fag", "f-slur"),
             Map.entry("fags", "f-slur"),
-            Map.entry("tranny", "trans-slur"),
+            Map.entry("tranny", "t-slur"),
             Map.entry("retard", "r-slur"),
             Map.entry("retards", "r-slur"),
             Map.entry("retarded", "r-slur"),
