@@ -28,8 +28,8 @@ public final class SantaChestplate extends CustomWeapon {
 
     /** The time between two saves. */
     public static final int COOLDOWN_SECONDS = 480;
-    /** The health the wearer is left on after a save (2 hearts). */
-    public static final double SAVED_HEALTH = 4.0;
+    /** The health the wearer is left on after a save (5 hearts). */
+    public static final double SAVED_HEALTH = 10.0;
 
     /** How far the snow storm reaches. */
     public static final double STORM_RADIUS = 10.0;
@@ -45,7 +45,7 @@ public final class SantaChestplate extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(Ability.of("Santa's Last Gift",
-                "While worn when killing blow leaves you on 2 hearts instead and unleashes a giant snow storm that damages "
+                "While worn when killing blow leaves you on 5 hearts instead and unleashes a giant snow storm that damages "
                         + "everyone nearby for " + STORM_SECONDS + " seconds. Every " + COOLDOWN_SECONDS + " seconds"));
     }
 
