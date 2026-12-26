@@ -29,7 +29,7 @@ public final class CopperBlade extends CustomWeapon {
                 Ability.of("Exposed", "Slowness for 5s"),
                 Ability.of("Weathered", "Slowness for 10s and Poison for 5s"),
                 Ability.of("Oxidized", "Slowness and Poison for 10s, and you get Speed II for 10s"),
-                Ability.passive("Every 15 fully charged hits oxidizes the blade one stage"));
+                Ability.passive("Every 15 hits oxidizes the blade one stage"));
     }
 
     @Override
