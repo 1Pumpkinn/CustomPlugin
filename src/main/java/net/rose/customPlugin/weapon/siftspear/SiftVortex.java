@@ -20,8 +20,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,8 +32,9 @@ import java.util.function.Predicate;
 
 /**
  * Sneak + F with the Sift Spear: hold sneak to charge while souls spiral in, then let go (or reach full charge) to
- * release a vortex around you that drags enemies to its centre, damages them three times and marks them. Radius and
- * damage grow with the charge. Letting go too early, putting the spear away or entering spawn cancels it for free.
+ * shoot out a swirl on the ground that damages everyone inside at once and drags them toward its centre.
+ * It marks nobody. Radius and damage grow with the charge. Letting go too early, putting the spear away or entering
+ * spawn cancels it for free.
  */
 final class SiftVortex {
 
@@ -42,9 +45,10 @@ final class SiftVortex {
     private static final int FULL_CHARGE_TICKS = 40;  // 2s
     private static final int MIN_CHARGE_TICKS = 10;   // 0.5s
     private static final double MIN_RADIUS = 3.0;     // plus up to this much again at full charge
-    private static final double FULL_DAMAGE = 8.0;    // 4 hearts over the three pulses at full charge
-    private static final int VORTEX_TICKS = 30;
-    private static final int PULSE_EVERY_TICKS = 10;
+    private static final double FULL_DAMAGE = 8.0;    // 4 hearts from the swirl at full charge
+    private static final int SWIRL_TICKS = 20;
+    private static final int SWIRL_HIT_TICK = 4;      // when the swirl has opened to full size
+    private static final int EDGE_POINTS = 32;
     private static final int PULL_EVERY_TICKS = 4;
     private static final double MAX_PULL = 0.5;       // blocks per tick
 
@@ -52,18 +56,16 @@ final class SiftVortex {
     private final CooldownBars cooldowns;
     private final DeathMessages deaths;
     private final SiftSpear spear;
-    private final SiftMarks marks;
     private final Map<UUID, BukkitRunnable> charging = new HashMap<>();
     private final Set<BukkitRunnable> vortexes = new HashSet<>();
     private final Set<ItemDisplay> sprites = new HashSet<>();
     private final SiftVortexAnimation animation;
 
-    SiftVortex(JavaPlugin plugin, CooldownBars cooldowns, DeathMessages deaths, SiftSpear spear, SiftMarks marks) {
+    SiftVortex(JavaPlugin plugin, CooldownBars cooldowns, DeathMessages deaths, SiftSpear spear) {
         this.plugin = plugin;
         this.cooldowns = cooldowns;
         this.deaths = deaths;
         this.spear = spear;
-        this.marks = marks;
         this.animation = new SiftVortexAnimation(plugin);
     }
 
@@ -99,7 +101,7 @@ final class SiftVortex {
                 double progress = (double) ticks / FULL_CHARGE_TICKS;
                 cooldowns.updatePrimed(player, ID, Component.text(LABEL + " - charging", NamedTextColor.WHITE),
                         (float) progress);
-                drawCharge(player, progress, ticks);
+                drawCharge(player, progress);
                 if (ticks % 8 == 0) {
                     player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 1f,
                             (float) (0.8 + progress));
@@ -129,7 +131,7 @@ final class SiftVortex {
     }
 
     /** Souls spiralling in to the player, more of them and faster as the charge builds. */
-    private void drawCharge(Player player, double progress, int ticks) {
+    private void drawCharge(Player player, double progress) {
         Location feet = player.getLocation();
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int souls = 1 + (int) (progress * 3);
@@ -142,16 +144,13 @@ final class SiftVortex {
             fling(Particle.SOUL_FIRE_FLAME, from, -Math.sin(angle) - Math.cos(angle) * 0.9, 0.05,
                     Math.cos(angle) - Math.sin(angle) * 0.9, 0.08 + progress * 0.12);
         }
-        if (ticks % 4 == 0) {
-            feet.getWorld().spawnParticle(Particle.SCULK_SOUL, feet.clone().add(0, 0.8, 0), 1, 0.4, 0.5, 0.4, 0.02);
-        }
     }
 
     private void release(Player caster, double charge) {
         Location centre = caster.getLocation();
         World world = centre.getWorld();
         double radius = MIN_RADIUS + MIN_RADIUS * charge;
-        double pulseDamage = FULL_DAMAGE * charge / (VORTEX_TICKS / PULSE_EVERY_TICKS);
+        double damage = FULL_DAMAGE * charge;
         world.playSound(centre, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.6f, 1.4f);
         world.playSound(centre, Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.8f);
 
@@ -162,16 +161,17 @@ final class SiftVortex {
 
             @Override
             public void run() {
-                if (!caster.isOnline() || caster.isDead() || !caster.getWorld().equals(world) || ticks > VORTEX_TICKS) {
+                if (!caster.isOnline() || caster.isDead() || !caster.getWorld().equals(world) || ticks >= SWIRL_TICKS) {
                     vortexes.remove(this);
                     sprites.remove(sprite);
                     sprite.remove();
                     cancel();
                     return;
                 }
-                animation.play(sprite, radius, ticks, VORTEX_TICKS);
-                boolean pulse = ticks > 0 && ticks % PULSE_EVERY_TICKS == 0;
-                if (pulse || ticks % PULL_EVERY_TICKS == 0) strike(caster, centre, radius, pulse ? pulseDamage : 0);
+                animation.play(sprite, radius, ticks, SWIRL_TICKS);
+                if (ticks >= SWIRL_HIT_TICK && ticks % 2 == 0) drawEdge(centre, radius); // only once fully open
+                if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, damage);
+                if (ticks >= SWIRL_HIT_TICK && ticks % PULL_EVERY_TICKS == 0) pull(caster, centre, radius);
                 ticks++;
             }
         };
@@ -179,29 +179,47 @@ final class SiftVortex {
         vortex.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Pulls everyone in the vortex toward the centre; with {@code damage} above 0, hurts and marks them too. */
-    private void strike(Player caster, Location centre, double radius, double damage) {
+    /** A ring of soul flames marking the outer edge of the swirl. */
+    private void drawEdge(Location centre, double radius) {
+        for (int i = 0; i < EDGE_POINTS; i++) {
+            double angle = Math.PI * 2 * i / EDGE_POINTS;
+            Location at = centre.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius);
+            centre.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, at, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Drags everyone in range toward the centre, while the swirl is out. */
+    private void pull(Player caster, Location centre, double radius) {
+        for (LivingEntity entity : targetsIn(caster, centre, radius)) {
+            Vector pull = centre.toVector().subtract(entity.getLocation().toVector()).setY(0);
+            double distance = pull.length();
+            if (distance > 1.0) {
+                entity.setVelocity(pull.normalize().multiply(Math.min(MAX_PULL, distance * 0.12)).setY(0.08));
+            }
+        }
+    }
+
+    /** The swirl's hit: damages everyone in range once. */
+    private void damageArea(Player caster, Location centre, double radius, double damage) {
+        for (LivingEntity entity : targetsIn(caster, centre, radius)) {
+            deaths.mark(entity, caster, spear); // credits a kill to the spear (not a Sift mark)
+            TrueDamage.of(damage).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity);
+        }
+    }
+
+    /** Living entities in range that the caster may affect and that no wall shields from the centre. */
+    private List<LivingEntity> targetsIn(Player caster, Location centre, double radius) {
         Location middle = centre.clone().add(0, 1.0, 0);
+        List<LivingEntity> targets = new ArrayList<>();
         for (LivingEntity entity : centre.getNearbyLivingEntities(radius, 2.5, radius)) {
             if (!Targets.canTarget(caster, entity)) continue;
             Vector toTarget = entity.getLocation().add(0, entity.getHeight() / 2, 0).toVector().subtract(middle.toVector());
             double length = toTarget.length();
             if (length > 0.01 && middle.getWorld().rayTraceBlocks(middle, toTarget.normalize(), length,
                     FluidCollisionMode.NEVER, true) != null) continue; // behind a wall
-
-            if (damage > 0) {
-                deaths.mark(entity, caster, spear);
-                if (TrueDamage.of(damage).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity)
-                        && !entity.isDead()) {
-                    marks.mark(caster, entity);
-                }
-            }
-            Vector pull = centre.toVector().subtract(entity.getLocation().toVector()).setY(0);
-            double distance = pull.length();
-            if (distance > 1.0 && !entity.isDead()) {
-                entity.setVelocity(pull.normalize().multiply(Math.min(MAX_PULL, distance * 0.12)).setY(0.08));
-            }
+            targets.add(entity);
         }
+        return targets;
     }
 
     /** One particle moving along a direction (a count of 0 makes the offsets its velocity). */

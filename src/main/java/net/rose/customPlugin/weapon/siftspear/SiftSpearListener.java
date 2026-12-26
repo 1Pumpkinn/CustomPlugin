@@ -31,7 +31,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         super(context, spear);
         this.marks = marks;
         this.recall = recall;
-        this.vortex = new SiftVortex(plugin, cooldowns, deaths, spear, marks); // tracked cooldowns
+        this.vortex = new SiftVortex(plugin, cooldowns, deaths, spear); // tracked cooldowns
         context.onDisable(vortex::shutdown);
     }
 
