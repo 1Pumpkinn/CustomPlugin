@@ -4,9 +4,7 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -14,7 +12,6 @@ import org.bukkit.potion.PotionEffectType;
  * Peppermint Cutlass.
  * <ul>
  *   <li>Offhand (F): Sugar Rush, Speed II and Regeneration II for 5 seconds on you.</li>
- *   <li>Passive: a melee hit chills the target with Slowness I for 3 seconds.</li>
  * </ul>
  */
 public final class PeppermintCutlassListener extends AbilityListener<PeppermintCutlass> {
@@ -24,9 +21,6 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
     private static final int RUSH_TICKS = 5 * 20;
     private static final int RUSH_SPEED_AMPLIFIER = 1;       // Speed II
     private static final int RUSH_REGENERATION_AMPLIFIER = 1; // Regeneration II
-
-    private static final int CHILL_TICKS = 3 * 20;
-    private static final int CHILL_AMPLIFIER = 0;            // Slowness I
 
     public PeppermintCutlassListener(WeaponContext context, PeppermintCutlass weapon) {
         super(context, weapon);
@@ -44,11 +38,5 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_BURP, 0.7f, 1.6f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.5f);
         player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.1);
-    }
-
-    /** Passive: MONITOR, so only a hit that really landed chills. */
-    @Override
-    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, CHILL_TICKS, CHILL_AMPLIFIER, false, true, true));
     }
 }

@@ -30,7 +30,7 @@ public final class SantaLeggings extends CustomWeapon {
     /** How far the dash sends the wearer (it stops short of a wall). */
     public static final int DASH_BLOCKS = 5;
     /** The time between two dashes. */
-    public static final int COOLDOWN_SECONDS = 45;
+    public static final int COOLDOWN_SECONDS = 30;
 
     public SantaLeggings(JavaPlugin plugin) {
         super(plugin, "santaleggings", "santa_leggings", "Santa Leggings", COLOR, Material.DIAMOND_LEGGINGS);

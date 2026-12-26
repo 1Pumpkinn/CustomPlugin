@@ -25,8 +25,7 @@ public final class PeppermintCutlass extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Sugar Rush: Speed II and Regeneration II for 5s"),
-                Ability.passive("Hits chill the target with Slowness I for 3s"));
+                Ability.offhand("Sugar Rush: Speed II and Regeneration II for 5s"));
     }
 
     @Override

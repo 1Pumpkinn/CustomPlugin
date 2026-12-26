@@ -1,5 +1,6 @@
 package net.rose.customPlugin.weapon.copperblade;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customPlugin.api.AbilityListener;
@@ -14,6 +15,8 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -22,10 +25,13 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
- * Passive: melee hits are counted on the blade itself, and every {@value Oxidation#HITS_PER_STAGE} of them oxidize it
+ * Passive: fully charged melee hits (no spam clicking) are counted on the blade itself, and every {@value Oxidation#HITS_PER_STAGE} of them oxidize it
  * one stage. Offhand (F): every player nearby is struck by lightning, plus the stage's debuffs, and the blade goes
  * back to plain copper.
  */
@@ -36,15 +42,35 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
     private static final double RADIUS = 8.0;
     private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts (as the Zeus Disc's strike)
 
+    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    private static final float FULL_CHARGE = 0.9f;
+
     private final NamespacedKey hitsKey;
+    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    private final Map<UUID, Float> swingCharge = new HashMap<>();
 
     public CopperBladeListener(WeaponContext context, CopperBlade blade) {
         super(context, blade);
         this.hitsKey = key("copper_blade_hits");
     }
 
+    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPreAttack(PrePlayerAttackEntityEvent event) {
+        Player player = event.getPlayer();
+        swingCharge.put(player.getUniqueId(), player.getAttackCooldown());
+    }
+
+    @Override
+    protected void onPlayerQuit(Player player) {
+        swingCharge.remove(player.getUniqueId());
+    }
+
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        Float charge = swingCharge.remove(attacker.getUniqueId());
+        if (charge == null || charge < FULL_CHARGE) return;
+
         ItemStack blade = attacker.getInventory().getItemInMainHand();
         int hits = hits(blade);
         if (hits >= Oxidation.MAX_HITS) return; // fully oxidized
