@@ -13,6 +13,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.damage.DamageType;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -54,6 +55,8 @@ final class SiftVortex {
     private final SiftMarks marks;
     private final Map<UUID, BukkitRunnable> charging = new HashMap<>();
     private final Set<BukkitRunnable> vortexes = new HashSet<>();
+    private final Set<ItemDisplay> sprites = new HashSet<>();
+    private final SiftVortexAnimation animation;
 
     SiftVortex(JavaPlugin plugin, CooldownBars cooldowns, DeathMessages deaths, SiftSpear spear, SiftMarks marks) {
         this.plugin = plugin;
@@ -61,6 +64,7 @@ final class SiftVortex {
         this.deaths = deaths;
         this.spear = spear;
         this.marks = marks;
+        this.animation = new SiftVortexAnimation(plugin);
     }
 
     boolean isCharging(Player player) {
@@ -120,6 +124,8 @@ final class SiftVortex {
         charging.clear();
         vortexes.forEach(BukkitRunnable::cancel);
         vortexes.clear();
+        sprites.forEach(ItemDisplay::remove);
+        sprites.clear();
     }
 
     /** Souls spiralling in to the player, more of them and faster as the charge builds. */
@@ -149,8 +155,8 @@ final class SiftVortex {
         world.playSound(centre, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.6f, 1.4f);
         world.playSound(centre, Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.8f);
 
-        burst(centre, radius);
-
+        ItemDisplay sprite = animation.spawn(centre);
+        sprites.add(sprite);
         BukkitRunnable vortex = new BukkitRunnable() {
             private int ticks = 0;
 
@@ -158,10 +164,12 @@ final class SiftVortex {
             public void run() {
                 if (!caster.isOnline() || caster.isDead() || !caster.getWorld().equals(world) || ticks > VORTEX_TICKS) {
                     vortexes.remove(this);
+                    sprites.remove(sprite);
+                    sprite.remove();
                     cancel();
                     return;
                 }
-                drawVortex(centre, radius, ticks);
+                animation.play(sprite, radius, ticks, VORTEX_TICKS);
                 boolean pulse = ticks > 0 && ticks % PULSE_EVERY_TICKS == 0;
                 if (pulse || ticks % PULL_EVERY_TICKS == 0) strike(caster, centre, radius, pulse ? pulseDamage : 0);
                 ticks++;
@@ -193,36 +201,6 @@ final class SiftVortex {
             if (distance > 1.0 && !entity.isDead()) {
                 entity.setVelocity(pull.normalize().multiply(Math.min(MAX_PULL, distance * 0.12)).setY(0.08));
             }
-        }
-    }
-
-    /** The explosion: a flash in the middle and a ring of soul fire thrown out to the edge. */
-    private void burst(Location centre, double radius) {
-        World world = centre.getWorld();
-        Location middle = centre.clone().add(0, 0.6, 0);
-        world.spawnParticle(Particle.EXPLOSION, middle, 3, 0.6, 0.3, 0.6, 0);
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i < 60; i++) {
-            double angle = random.nextDouble(Math.PI * 2);
-            fling(Particle.SOUL_FIRE_FLAME, middle, Math.cos(angle), random.nextDouble(-0.05, 0.25), Math.sin(angle),
-                    radius * random.nextDouble(0.05, 0.11));
-        }
-        world.spawnParticle(Particle.SCULK_SOUL, middle, 20, radius / 3, 0.5, radius / 3, 0.08);
-    }
-
-    /** Souls circling the vortex and drifting toward its centre. Uneven on purpose, so it doesn't look stamped. */
-    private void drawVortex(Location centre, double radius, int ticks) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i < 5; i++) {
-            double angle = ticks * 0.3 + i * Math.PI * 2 / 5 + random.nextDouble(-0.3, 0.3);
-            double r = radius * random.nextDouble(0.5, 1.0);
-            Location at = centre.clone().add(Math.cos(angle) * r, random.nextDouble(0.2, 1.0), Math.sin(angle) * r);
-            fling(Particle.SOUL_FIRE_FLAME, at, -Math.sin(angle) - Math.cos(angle) * 0.5, 0,
-                    Math.cos(angle) - Math.sin(angle) * 0.5, random.nextDouble(0.12, 0.22));
-        }
-        if (ticks % 3 == 0) {
-            centre.getWorld().spawnParticle(Particle.SOUL, centre.clone().add(0, 0.3, 0), 2,
-                    radius / 2, 0.2, radius / 2, 0.04);
         }
     }
 
