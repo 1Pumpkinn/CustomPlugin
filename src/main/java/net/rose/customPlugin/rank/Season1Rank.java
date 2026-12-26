@@ -41,7 +41,7 @@ public final class Season1Rank implements Listener {
             lp("creategroup " + group());
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 int weight = plugin.getConfig().getInt("season1-rank.weight", 2);
-                String prefix = plugin.getConfig().getString("season1-rank.prefix", "&#FF5C95&lS&#FF4D89&le&#FF3D7D&la&#FF2E73&ls&#FF1F67&lo&#FF0F5C&ln &#FF0050&l1 &r").replace("\"", "");
+                String prefix = plugin.getConfig().getString("season1-rank.prefix", "&#FF5C95&l[&#FF3D7E&lS&#FF1F67&l1&#FF0050&l] &r").replace("\"", "");
                 lp("group " + group() + " parent add default");
                 lp("group " + group() + " setweight " + weight);
                 lp("group " + group() + " meta setprefix " + weight + " \"" + prefix + "\"");
