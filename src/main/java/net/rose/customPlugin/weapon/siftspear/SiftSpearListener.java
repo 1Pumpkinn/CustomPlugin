@@ -24,17 +24,28 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
 
     private final SiftMarks marks;
     private final SiftRecall recall;
+    private final SiftVortex vortex;
     private final Map<UUID, Integer> hits = new HashMap<>();
 
     public SiftSpearListener(WeaponContext context, SiftSpear spear, SiftMarks marks, SiftRecall recall) {
         super(context, spear);
         this.marks = marks;
         this.recall = recall;
+        this.vortex = new SiftVortex(plugin, cooldowns, deaths, spear, marks); // tracked cooldowns
+        context.onDisable(vortex::shutdown);
     }
 
-    /** F sets the anchor; F again within the window returns to it. The cooldown starts once the anchor is gone. */
+    /** Sneak + F charges the vortex ({@link SiftVortex}). Otherwise F sets the anchor; F again within the window returns to it. The cooldown starts once the anchor is gone. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
+        if (vortex.isCharging(player)) {
+            markOffhandUsed(player);
+            return;
+        }
+        if (sneaking) {
+            if (wields(player)) vortex.charge(player, this::wields);
+            return;
+        }
         if (recall.isAnchored(player)) {
             if (recall.activate(player)) endRecall(player);
             else markOffhandUsed(player); // the teleport was refused: keep the anchor
@@ -78,6 +89,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
 
     @Override
     protected void onWeaponDropped(Player player) {
+        vortex.cancelCharge(player);
         if (recall.isAnchored(player)) endRecall(player);
     }
 
@@ -93,6 +105,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     }
 
     private void forget(Player player) {
+        vortex.cancelCharge(player);
         if (recall.isAnchored(player)) endRecall(player); // dying or relogging doesn't skip the cooldown
         hits.remove(player.getUniqueId());
         marks.clearMarksBy(player.getUniqueId());

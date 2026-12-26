@@ -22,6 +22,7 @@ public final class SiftSpear extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Set an anchor, use again within 10s to return, heal 1 heart, knock enemies back and teleport marked players and mobs back with you"),
+                Ability.of("Sneak + Offhand", "Hold sneak to charge, release to unleash a vortex that pulls in, damages and marks enemies"),
                 Ability.passive("Hits mark players and mobs with a glow for 5s, and marked ones are teleported back with you"));
     }
 
