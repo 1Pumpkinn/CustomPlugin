@@ -44,7 +44,7 @@ import java.util.UUID;
  */
 public final class PlagueTether {
 
-    public static final int DURATION_TICKS = 10 * 20;
+    public static final int DURATION_TICKS = 5 * 20;
     public static final double LEASH = 6.0;
     private static final double AIM_RANGE = 20.0;            // how far away the target can be
     private static final double AIM_RAY_SIZE = 0.5;          // the crosshair has to be on the target, the first one it touches is tethered

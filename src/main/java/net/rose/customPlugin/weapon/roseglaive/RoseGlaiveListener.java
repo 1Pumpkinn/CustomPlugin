@@ -12,9 +12,12 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -28,21 +31,27 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Offhand (F) with the Rose Glaive: the Thorn Sweep, a wide horizontal swing (right to left, 200 degrees) that
- * releases a crescent of crimson thorns. Everything the crescent passes through takes 3 hearts of true damage (players
- * and mobs, once each). The passive gives a melee hit a chance to root the target in the ground.
+ * Offhand (F) with the Rose Glaive: the Thorn Sweep, a short horizontal swipe (right to left, 120 degrees) that
+ * releases a crescent of crimson thorns. Everything the crescent passes through takes 1 heart of true damage (players
+ * and mobs, once each). One passive gives a melee hit a chance to root the target in the ground; the other works like
+ * Thorns III on whoever holds the glaive, without the extra armor durability cost of the enchantment.
  */
 public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
     private static final String SWEEP_ID = "thorn_sweep";
     private static final long SWEEP_COOLDOWN_MS = 25_000;
-    private static final double DAMAGE = 6.0;                // 3 hearts, true damage
-    private static final double REACH = 4.5;                 // how far the crescent reaches
+    private static final double DAMAGE = 2.0;                // 1 heart, true damage
+    private static final double REACH = 3.0;                 // how far the crescent reaches
     private static final double INNER = 1.2;                 // the thorns start this far from the player
-    private static final double HALF_ARC = Math.toRadians(100); // 200 degrees in total
-    private static final int SWEEP_TICKS = 6;                // the swing takes this long
+    private static final double HALF_ARC = Math.toRadians(60);  // 120 degrees in total
+    private static final int SWEEP_TICKS = 4;                // the swing takes this long
     private static final double VERTICAL_REACH = 1.6;        // above and below chest height
     private static final double KNOCKBACK = 0.45;
+
+    // Same numbers as vanilla Thorns III.
+    private static final double THORNS_CHANCE = 0.45;
+    private static final int THORNS_MIN_DAMAGE = 1;
+    private static final int THORNS_MAX_DAMAGE = 4;
 
     private static final double ROOT_CHANCE = 0.25;
     private static final int ROOT_TICKS = 40;                // 2s
@@ -64,6 +73,34 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         if (ThreadLocalRandom.current().nextDouble() >= ROOT_CHANCE) return;
 
         root.root(victim, ROOT_TICKS);
+    }
+
+    /**
+     * Passive thorns: a melee or projectile hit on the holder has a chance to hurt the attacker. Armor durability is
+     * not touched. The damage has the THORNS cause, so it can't set off another glaive's thorns or roll for a root.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHolderHurt(EntityDamageByEntityEvent event) {
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (cause != EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                && cause != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK
+                && cause != EntityDamageEvent.DamageCause.PROJECTILE) return;
+        if (!(event.getEntity() instanceof Player holder) || !wields(holder)) return;
+        if (TrueDamage.isTrueDamage(holder) || event.getFinalDamage() <= 0) return; // abilities, blocked hits
+
+        Object source = event.getDamager() instanceof Projectile projectile ? projectile.getShooter() : event.getDamager();
+        if (!(source instanceof LivingEntity attacker) || !Targets.canTarget(holder, attacker)) return;
+        if (ThreadLocalRandom.current().nextDouble() >= THORNS_CHANCE) return;
+
+        int damage = ThreadLocalRandom.current().nextInt(THORNS_MIN_DAMAGE, THORNS_MAX_DAMAGE + 1);
+        // Next tick, so the attacker isn't damaged from inside their own attack.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!attacker.isValid() || attacker.isDead() || !holder.isOnline()) return;
+            markDeath(attacker, holder);
+            attacker.damage(damage, DamageSource.builder(DamageType.THORNS)
+                    .withCausingEntity(holder).withDirectEntity(holder).build());
+            attacker.getWorld().playSound(attacker.getLocation(), Sound.ENCHANT_THORNS_HIT, 1f, 1f);
+        });
     }
 
     /** Dead entities are freed and forgotten (a mob that dies would otherwise keep its immunity entry). */
@@ -89,7 +126,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     }
 
     /**
-     * The blade sweeps from the player's right (+100 degrees) to their left (-100 degrees) in {@link #SWEEP_TICKS}.
+     * The blade sweeps from the player's right (+60 degrees) to their left (-60 degrees) in {@link #SWEEP_TICKS}.
      * Each tick it draws a line of thorns along the blade and leaves the crescent's outer edge behind it, and
      * everything the blade has passed (not yet hit) takes the damage.
      */
@@ -128,8 +165,8 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
     }
 
     /**
-     * The blade's line of thorns, plus the crescent for the angle the blade just covered: a thick outer edge and two
-     * inner bands, so the whole swing leaves a dense cloud of crimson thorns behind it.
+     * The blade's line of thorns, plus the crescent for the angle the blade just covered: a thick outer edge and an
+     * inner band, so the whole swing leaves a dense cloud of crimson thorns behind it.
      */
     private void draw(Location origin, Vector forward, Vector right, double from, double to) {
         World world = origin.getWorld();
@@ -143,9 +180,9 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (tip) world.spawnParticle(Particle.BLOCK, at, 2, 0.15, 0.3, 0.15, 0.0, THORN_BLOCK);
         }
 
-        // The crescent: an outer edge that bulges a little at the middle of the swing, and two inner bands.
-        int steps = 8;
-        double[] bands = {1.0, 0.82, 0.64};
+        // The crescent: an outer edge that bulges a little at the middle of the swing, and an inner band.
+        int steps = 5;
+        double[] bands = {1.0, 0.75};
         for (int i = 0; i < steps; i++) {
             double a = from + (to - from) * i / steps;
             double bulge = 1.0 + 0.12 * Math.cos(a / HALF_ARC * Math.PI / 2);
@@ -153,7 +190,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             for (int band = 0; band < bands.length; band++) {
                 Location edge = origin.clone().add(dir.clone().multiply(REACH * bulge * bands[band]));
                 int dust = band == 0 ? 7 : 4;
-                world.spawnParticle(Particle.DUST, edge, dust, 0.25, 0.5, 0.25, 0.0, band == 2 ? THORN_DARK : THORN_RED);
+                world.spawnParticle(Particle.DUST, edge, dust, 0.25, 0.5, 0.25, 0.0, band == 1 ? THORN_DARK : THORN_RED);
                 world.spawnParticle(Particle.BLOCK, edge, band == 0 ? 3 : 1, 0.2, 0.45, 0.2, 0.0, THORN_BLOCK);
                 if (band == 0) {
                     world.spawnParticle(Particle.CRIMSON_SPORE, edge, 3, 0.3, 0.5, 0.3, 0.0);

@@ -3,48 +3,52 @@ package net.rose.customPlugin.weapon.rapier;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Aim;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customPlugin.spawn.AbilityZone;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Offhand (F) with the Rapier: Flurry. The user stabs three times in quick succession, one stab every 3 ticks. Each
- * stab hits whoever is in front of the crosshair at that moment (player or mob, stopped by walls) for 1 heart of
- * true damage (3 hearts in total, plus a {@value #DOUBLE_HIT_PERCENT}% chance per stab to hit twice), so turning mid-flurry follows the target and a target that steps out of reach just takes fewer stabs.
- * The cooldown starts when the flurry does. Switching weapons, dying, dropping the rapier or leaving ends it.
+ * Offhand (F) with the Rapier: {@value #REACH_BONUS} block of extra entity reach for 10 seconds. The bonus only applies
+ * while the rapier is in the main hand (and outside the spawn zone), so it can't be carried over to another weapon; the
+ * 10 seconds keep running while it is put away. Dying, dropping the rapier or leaving ends it. The cooldown starts when
+ * the ability does.
+ *
+ * <p>Passive: a sprint hit has a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice.
  */
 public final class RapierListener extends AbilityListener<Rapier> {
 
-    private static final String FLURRY_ID = "rapier_flurry";
-    private static final long FLURRY_COOLDOWN_MS = 20_000;
+    private static final String REACH_ID = "rapier_reach";
+    private static final long REACH_COOLDOWN_MS = 20_000;
+    private static final int REACH_DURATION_TICKS = 10 * 20;
+    private static final double REACH_BONUS = 1.0;
 
-    private static final int STABS = 3;
-    private static final long STAB_INTERVAL_TICKS = 3;
-
-    /** How far the blade reaches, and how wide the ray that finds a target is. */
-    private static final double REACH = 4.0;
-    private static final double RAY_SIZE = 0.5;
-
-    private static final double DAMAGE = 2.0; // 1 heart per stab, 3 stabs = 3 hearts
     private static final int DOUBLE_HIT_PERCENT = 5;
     private static final long DOUBLE_HIT_DELAY_TICKS = 4;
 
-    /** The flurry each player is in the middle of. Cleared when it ends, and on quit, death and drop. */
-    private final Map<UUID, BukkitRunnable> flurries = new HashMap<>();
+    /** The running reach boost of each player. Cleared when it ends, and on quit, death and drop. */
+    private final Map<UUID, BukkitRunnable> boosts = new HashMap<>();
+    private final NamespacedKey reachKey = key(REACH_ID);
 
     public RapierListener(WeaponContext context, Rapier rapier) {
         super(context, rapier);
@@ -52,72 +56,73 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, FLURRY_ID)) return; // the boss bar already shows the time left
-        if (flurries.containsKey(player.getUniqueId())) return;
+        if (!wields(player)) return; // pressed from the offhand: the reach would do nothing there
+        if (onCooldown(player, REACH_ID)) return; // the boss bar already shows the time left
 
-        startCooldown(player, FLURRY_ID, "Flurry", FLURRY_COOLDOWN_MS);
+        startCooldown(player, REACH_ID, "Long Reach", REACH_COOLDOWN_MS);
+        end(player);
+        setReach(player, true);
+        player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 1.6f);
 
-        UUID id = player.getUniqueId();
-        BukkitRunnable flurry = new BukkitRunnable() {
-            int stabs = 0;
+        BukkitRunnable boost = new BukkitRunnable() {
+            int ticks = 0;
 
             @Override
             public void run() {
-                if (!player.isOnline() || player.isDead()
-                        || !weapon.isWeapon(player.getInventory().getItemInMainHand())) {
-                    end(id);
+                if (!player.isOnline() || player.isDead() || ++ticks >= REACH_DURATION_TICKS) {
+                    end(player);
+                    player.playSound(player.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.6f, 1.8f);
                     return;
                 }
-                stab(player, stabs);
-                if (++stabs >= STABS) end(id);
+                setReach(player, wields(player) && !AbilityZone.contains(player));
             }
         };
-        flurries.put(id, flurry);
-        flurry.runTaskTimer(plugin, 0L, STAB_INTERVAL_TICKS);
+        boosts.put(player.getUniqueId(), boost);
+        boost.runTaskTimer(plugin, 1L, 1L);
     }
 
-    private void end(UUID id) {
-        BukkitRunnable flurry = flurries.remove(id);
-        if (flurry != null) flurry.cancel();
+    /** Takes the reach away the moment the player switches slot, before they can attack with the next item. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHeldChange(PlayerItemHeldEvent event) {
+        Player player = event.getPlayer();
+        if (!boosts.containsKey(player.getUniqueId())) return;
+        setReach(player, weapon.isWeapon(player.getInventory().getItem(event.getNewSlot()))
+                && !AbilityZone.contains(player));
     }
 
-    private void stab(Player player, int index) {
-        World world = player.getWorld();
-        Location eye = player.getEyeLocation();
-        Vector direction = eye.getDirection();
-
-        player.swingMainHand();
-
-        LivingEntity target = Aim.crosshairTarget(player, REACH, RAY_SIZE);
-        boolean hit = target != null && Targets.canTarget(player, target);
-
-        // The thrust: a short line of sparks in front of the blade, longer the further the target is.
-        double length = hit ? Math.min(REACH, eye.distance(target.getLocation().add(0, target.getHeight() / 2, 0))) : REACH * 0.75;
-        Location from = eye.clone().add(direction.clone().multiply(0.8)).add(0, -0.3, 0);
-        for (double d = 0; d < length - 0.8; d += 0.4) {
-            world.spawnParticle(Particle.CRIT, from.clone().add(direction.clone().multiply(d)), 1, 0.02, 0.02, 0.02, 0);
+    private void setReach(Player player, boolean active) {
+        AttributeInstance reach = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        if (reach == null) return;
+        if (!active) {
+            reach.removeModifier(reachKey);
+        } else if (reach.getModifier(reachKey) == null) {
+            reach.addTransientModifier(new AttributeModifier(
+                    reachKey, REACH_BONUS, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
         }
-        // Each stab a little higher pitched than the last.
-        float pitch = 1.5f + index * 0.1f;
-        world.playSound(eye, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.5f, pitch + 0.3f);
+    }
 
-        if (!hit) return;
+    private void end(Player player) {
+        BukkitRunnable boost = boosts.remove(player.getUniqueId());
+        if (boost != null) boost.cancel();
+        setReach(player, false);
+    }
 
-        Location chest = target.getLocation().add(0, target.getHeight() / 2, 0);
-        world.spawnParticle(Particle.CRIT, chest, 6, 0.2, 0.2, 0.2, 0.2);
-        world.playSound(chest, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.6f, pitch);
-
-        markDeath(target, player);
-        TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(target);
-        if (ThreadLocalRandom.current().nextInt(100) < DOUBLE_HIT_PERCENT) doubleHit(player, target, DAMAGE);
+    /** Ends every boost; call from onDisable. */
+    public void endAll() {
+        for (UUID id : new ArrayList<>(boosts.keySet())) {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null) end(player);
+        }
+        boosts.clear();
     }
 
     /**
-     * Normal swings: a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice, the second hit dealing as much as the first
-     * (true damage, so it lands through the invulnerability frames). Ability stabs and other true damage don't count.
+     * Sprint hits: a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice, the second hit dealing as much as the first
+     * (true damage, so it lands through the invulnerability frames). Other true damage doesn't count.
      */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        if (!attacker.isSprinting()) return;
         if (ThreadLocalRandom.current().nextInt(100) >= DOUBLE_HIT_PERCENT) return;
 
         markDeath(victim, attacker);
@@ -146,16 +151,16 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
     @Override
     protected void onWeaponDropped(Player player) {
-        end(player.getUniqueId());
+        end(player);
     }
 
     @Override
     protected void onPlayerDeath(Player player) {
-        end(player.getUniqueId());
+        end(player);
     }
 
     @Override
     protected void onPlayerQuit(Player player) {
-        end(player.getUniqueId());
+        end(player);
     }
 }

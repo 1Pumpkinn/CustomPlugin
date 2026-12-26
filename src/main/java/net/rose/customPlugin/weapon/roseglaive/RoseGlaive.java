@@ -11,8 +11,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * The Rose Glaive: a netherite spear wrapped in crimson thorns. Offhand (F) is the Thorn Sweep, a wide horizontal
- * swing that releases a crescent of thorns; the passive sometimes roots whoever it stabs. Both are in
+ * The Rose Glaive: a netherite spear wrapped in crimson thorns. Offhand (F) is the Thorn Sweep, a short horizontal
+ * swipe that releases a crescent of thorns; the passives sometimes root whoever it stabs and prick its attackers. Both are in
  * {@link RoseGlaiveListener}; the root itself is {@link RootEffect}.
  */
 public final class RoseGlaive extends CustomWeapon {
@@ -26,9 +26,9 @@ public final class RoseGlaive extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("A swing that releases blood thorns " +
-                        "that deals 3 hearts to everything it hits"),
-                Ability.passive("Hitting a player has a chance to root them for 2s"));
+                Ability.offhand("A short swipe of blood thorns that deals 1 heart to everything it hits"),
+                Ability.passive("Hitting a player has a chance to root them for 2s"),
+                Ability.passive("Thorns: attackers may be hurt while you hold it"));
     }
 
     @Override

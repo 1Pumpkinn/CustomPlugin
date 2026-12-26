@@ -29,13 +29,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The Queen Bee Crossbow's ability: five stingers (an {@link ItemDisplay} of the pack's {@code customplugin:stinger}
  * model) fan out from the shooter and home in on whoever is in front of them, each dealing half a heart of true damage.
- * Targets in front of the shooter are shared out between the stingers; with nobody in front they fly straight and lock
- * on to anything valid that comes close.
+ * Every stinger goes for the target closest to the crosshair; with nobody in front they fly straight and lock on to
+ * anything valid that comes close.
  */
 public final class StingerSwarm {
 
@@ -43,13 +42,13 @@ public final class StingerSwarm {
     private static final double DAMAGE = 1.0;                // half a heart
     private static final double SPEED = 1.3;                 // blocks per tick
     private static final int MAX_TICKS = 50;
-    private static final int FAN_DELAY_TICKS = 3;            // fly straight first so the fan shows before homing starts
-    private static final double TURN = 0.25;                 // how hard a stinger steers toward its target each tick
+    private static final int FAN_DELAY_TICKS = 1;            // fly straight first so the fan shows before homing starts
+    private static final double TURN = 0.5;                  // how hard a stinger steers toward its target each tick
     private static final double TARGET_RANGE = 30.0;
     private static final double TARGET_CONE_DEGREES = 50.0;
     private static final double REACQUIRE_RANGE = 6.0;
-    private static final double HIT_RAY_SIZE = 0.25;
-    private static final float SPREAD_DEGREES = 7.0f;        // between neighbouring stingers
+    private static final double HIT_RAY_SIZE = 0.4;
+    private static final float SPREAD_DEGREES = 3.0f;        // between neighbouring stingers
     private static final float MODEL_SCALE = 2.5f;           // the model is only ~3px long
     /** The stinger model's tip points along +Y (it is modelled standing up, centred on the display). */
     private static final Vector3f MODEL_AXIS = new Vector3f(0f, 1f, 0f);
@@ -73,15 +72,14 @@ public final class StingerSwarm {
         Location eye = owner.getEyeLocation();
         List<LivingEntity> targets = targetsInFront(owner, eye);
         World world = owner.getWorld();
-        ThreadLocalRandom random = ThreadLocalRandom.current();
 
         for (int i = 0; i < COUNT; i++) {
             Location aim = eye.clone();
-            aim.setYaw(eye.getYaw() + (i - COUNT / 2) * SPREAD_DEGREES + random.nextFloat(-2f, 2f));
-            aim.setPitch(Math.max(-90f, Math.min(90f, eye.getPitch() + random.nextFloat(-4f, 4f))));
+            aim.setYaw(eye.getYaw() + (i - COUNT / 2) * SPREAD_DEGREES);
+            aim.setPitch(eye.getPitch());
             Vector direction = aim.getDirection();
             Location start = eye.clone().add(eye.getDirection().multiply(0.8)).subtract(0, 0.2, 0);
-            LivingEntity target = targets.isEmpty() ? null : targets.get(i % targets.size());
+            LivingEntity target = targets.isEmpty() ? null : targets.getFirst();
             new Flight(owner, start, direction, target).begin();
         }
         world.playSound(eye, Sound.ITEM_CROSSBOW_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.3f);
@@ -93,7 +91,7 @@ public final class StingerSwarm {
         flights.clear();
     }
 
-    /** Valid targets in line of sight inside a cone around the crosshair, the one closest to the crosshair first. */
+    /** The valid target in line of sight closest to the crosshair, inside a cone around it (empty if none). */
     private List<LivingEntity> targetsInFront(Player owner, Location eye) {
         Vector look = eye.getDirection();
         double minDot = Math.cos(Math.toRadians(TARGET_CONE_DEGREES));
@@ -105,7 +103,7 @@ public final class StingerSwarm {
                 })
                 .filter(owner::hasLineOfSight)
                 .sorted(Comparator.comparingDouble(e -> -centre(e).subtract(eye.toVector()).normalize().dot(look)))
-                .limit(COUNT)
+                .limit(1)
                 .toList();
     }
 

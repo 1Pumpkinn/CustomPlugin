@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A slim netherite sword: it keeps the base item's damage and speed, and its one ability is a flurry of stabs. */
+/** A slim netherite sword: it keeps the base item's damage and speed, with a reach boost and a chance to double hit. */
 public final class Rapier extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xC9D6DF);
@@ -22,8 +22,8 @@ public final class Rapier extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("stab the target in front of you 3 times in quick succession, " +
-                        "1 heart of true damage each (3 hearts total) Each stab and each normal hit has a 5% chance to hit twice"));
+                Ability.offhand("Gain 1 block of extra reach for 10s"),
+                Ability.passive("Sprint hits have a 5% chance to hit twice"));
     }
 
     @Override
@@ -36,6 +36,8 @@ public final class Rapier extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        return new RapierListener(context, this);
+        RapierListener listener = new RapierListener(context, this);
+        context.onDisable(listener::endAll);
+        return listener;
     }
 }
