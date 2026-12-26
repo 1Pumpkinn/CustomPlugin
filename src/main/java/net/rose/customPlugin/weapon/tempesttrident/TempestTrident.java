@@ -25,7 +25,7 @@ public final class TempestTrident extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Prime your next throw"),
-                Ability.of("Throw", "The trident spins around the player it hits for 3s, dealing 4 hearts of true damage"));
+                Ability.of("Throw", "The trident spins around the player it hits for 3s, dealing 2.5 hearts of true damage in total"));
     }
 
     @Override

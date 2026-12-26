@@ -4,6 +4,7 @@ import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.damage.TrueDamage;
 import net.rose.customPlugin.spawn.AbilityZone;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -32,7 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Offhand (F) with the Rapier: {@value #REACH_BONUS} block of extra entity reach for 10 seconds. The bonus only applies
  * while the rapier is in the main hand (and outside the spawn zone), so it can't be carried over to another weapon; the
  * 10 seconds keep running while it is put away. Dying, dropping the rapier or leaving ends it. The cooldown starts when
- * the ability does.
+ * the ability does. A ring of particles circles the player's waist while the extra reach is applied.
  *
  * <p>Passive: a sprint hit has a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice.
  */
@@ -42,6 +43,12 @@ public final class RapierListener extends AbilityListener<Rapier> {
     private static final long REACH_COOLDOWN_MS = 20_000;
     private static final int REACH_DURATION_TICKS = 10 * 20;
     private static final double REACH_BONUS = 1.0;
+
+    private static final int RING_INTERVAL_TICKS = 3;
+    private static final int RING_POINTS = 16;
+    private static final double RING_RADIUS = 0.9;
+    private static final Particle.DustOptions RING_DUST =
+            new Particle.DustOptions(Color.fromRGB(Rapier.COLOR.value()), 0.9f);
 
     private static final int DOUBLE_HIT_PERCENT = 5;
     private static final long DOUBLE_HIT_DELAY_TICKS = 4;
@@ -74,11 +81,24 @@ public final class RapierListener extends AbilityListener<Rapier> {
                     player.playSound(player.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.6f, 1.8f);
                     return;
                 }
-                setReach(player, wields(player) && !AbilityZone.contains(player));
+                boolean active = wields(player) && !AbilityZone.contains(player);
+                setReach(player, active);
+                if (active && ticks % RING_INTERVAL_TICKS == 0 && !player.isInvisible()) drawRing(player, ticks);
             }
         };
         boosts.put(player.getUniqueId(), boost);
         boost.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** A slowly turning ring around the waist, so others can tell the extra reach is the ability. */
+    private void drawRing(Player player, int ticks) {
+        Location centre = player.getLocation().add(0, player.getHeight() * 0.5, 0);
+        double offset = ticks * 0.08;
+        for (int i = 0; i < RING_POINTS; i++) {
+            double angle = offset + Math.PI * 2 * i / RING_POINTS;
+            Location point = centre.clone().add(Math.cos(angle) * RING_RADIUS, 0, Math.sin(angle) * RING_RADIUS);
+            player.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, RING_DUST);
+        }
     }
 
     /** Takes the reach away the moment the player switches slot, before they can attack with the next item. */

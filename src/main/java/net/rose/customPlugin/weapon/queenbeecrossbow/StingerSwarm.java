@@ -40,10 +40,12 @@ public final class StingerSwarm {
 
     private static final int COUNT = 5;
     private static final double DAMAGE = 1.0;                // half a heart
-    private static final double SPEED = 1.3;                 // blocks per tick
+    /** Blocks per tick, one value per stinger from left to right, so no two move together. */
+    private static final double[] SPEEDS = {1.05, 1.45, 1.25, 1.6, 0.9};
     private static final int MAX_TICKS = 50;
     private static final int FAN_DELAY_TICKS = 1;            // fly straight first so the fan shows before homing starts
-    private static final double TURN = 0.5;                  // how hard a stinger steers toward its target each tick
+    /** How hard each stinger steers toward its target each tick, in the same order as {@link #SPEEDS}. */
+    private static final double[] TURNS = {0.35, 0.6, 0.45, 0.7, 0.28};
     private static final double TARGET_RANGE = 30.0;
     private static final double TARGET_CONE_DEGREES = 50.0;
     private static final double REACQUIRE_RANGE = 6.0;
@@ -80,7 +82,7 @@ public final class StingerSwarm {
             Vector direction = aim.getDirection();
             Location start = eye.clone().add(eye.getDirection().multiply(0.8)).subtract(0, 0.2, 0);
             LivingEntity target = targets.isEmpty() ? null : targets.getFirst();
-            new Flight(owner, start, direction, target).begin();
+            new Flight(owner, start, direction, target, SPEEDS[i], TURNS[i]).begin();
         }
         world.playSound(eye, Sound.ITEM_CROSSBOW_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.3f);
         world.playSound(eye, Sound.ENTITY_BEE_STING, SoundCategory.PLAYERS, 0.8f, 1.6f);
@@ -115,13 +117,18 @@ public final class StingerSwarm {
         private final Player owner;
         private final Vector position;
         private final Vector direction;
+        private final double speed;
+        private final double turn;
         private LivingEntity target;
         private ItemDisplay display;
         private int ticks = 0;
         private boolean ended = false;
 
-        private Flight(Player owner, Location start, Vector direction, LivingEntity target) {
+        private Flight(Player owner, Location start, Vector direction, LivingEntity target,
+                       double speed, double turn) {
             this.owner = owner;
+            this.speed = speed;
+            this.turn = turn;
             this.position = start.toVector();
             this.direction = direction.normalize();
             this.target = target;
@@ -157,7 +164,7 @@ public final class StingerSwarm {
                 if (target != null) {
                     Vector desired = centre(target).subtract(position);
                     if (desired.lengthSquared() > 0.0001) {
-                        direction.multiply(1.0 - TURN).add(desired.normalize().multiply(TURN));
+                        direction.multiply(1.0 - turn).add(desired.normalize().multiply(turn));
                         if (direction.lengthSquared() < 0.0001) direction.copy(desired);
                         direction.normalize();
                     }
@@ -165,8 +172,8 @@ public final class StingerSwarm {
             }
 
             Location here = position.toLocation(world);
-            RayTraceResult block = world.rayTraceBlocks(here, direction, SPEED, FluidCollisionMode.NEVER, true);
-            double reach = block == null ? SPEED : here.toVector().distance(block.getHitPosition());
+            RayTraceResult block = world.rayTraceBlocks(here, direction, speed, FluidCollisionMode.NEVER, true);
+            double reach = block == null ? speed : here.toVector().distance(block.getHitPosition());
             RayTraceResult entity = world.rayTraceEntities(here, direction, reach, HIT_RAY_SIZE,
                     e -> e instanceof LivingEntity && Targets.canTarget(owner, e));
             if (entity != null && entity.getHitEntity() instanceof LivingEntity victim) {
@@ -180,7 +187,7 @@ public final class StingerSwarm {
                 return;
             }
 
-            position.add(direction.clone().multiply(SPEED));
+            position.add(direction.clone().multiply(speed));
             Location next = position.toLocation(world);
             next.setYaw(0f);
             next.setPitch(0f);

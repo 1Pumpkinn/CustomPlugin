@@ -6,17 +6,20 @@ import net.rose.customPlugin.api.WeaponContext;
 import net.rose.customPlugin.api.target.Targets;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,6 +35,8 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
     }
 
     private final TempestSpinEffect spin;
+    /** Marks a trident whose impact deals nothing, because the spin is the whole attack's damage. */
+    private final NamespacedKey spinHitKey = key("tempest_spin_hit");
 
     private final PrimedAbility throwing;
     /** Tridents in flight that carry the ability: trident entity id -> who threw it. */
@@ -73,6 +78,8 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
         Entity hit = event.getHitEntity();
         if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.canTarget(thrower, victim)) return;
 
+        // Runs before the impact damage, which onImpactDamage then removes.
+        thrown.getPersistentDataContainer().set(spinHitKey, PersistentDataType.BYTE, (byte) 1);
         thrown.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack returned = thrown.getItemStack().clone();
         Location hitAt = thrown.getLocation();
@@ -94,4 +101,10 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
         });
     }
 
+    /** The impact of a throw that starts the spin does no damage of its own, so the attack totals the spin's damage. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onImpactDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Trident thrown)) return;
+        if (thrown.getPersistentDataContainer().has(spinHitKey, PersistentDataType.BYTE)) event.setDamage(0);
+    }
 }
