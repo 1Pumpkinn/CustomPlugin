@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 
 /**
  * Sneak + F with the Sift Spear: hold sneak to charge while souls spiral in, then let go (or reach full charge) to
- * shoot out a swirl on the ground that damages everyone inside at once and drags them toward its centre.
+ * shoot out a swirl on the ground that damages everyone inside at once.
  * It marks nobody. Radius and damage grow with the charge. Letting go too early, putting the spear away or entering
  * spawn cancels it for free.
  */
@@ -49,8 +49,6 @@ final class SiftVortex {
     private static final int SWIRL_TICKS = 20;
     private static final int SWIRL_HIT_TICK = 4;      // when the swirl has opened to full size
     private static final int EDGE_POINTS = 32;
-    private static final int PULL_EVERY_TICKS = 4;
-    private static final double MAX_PULL = 0.5;       // blocks per tick
 
     private final JavaPlugin plugin;
     private final CooldownBars cooldowns;
@@ -171,7 +169,6 @@ final class SiftVortex {
                 animation.play(sprite, radius, ticks, SWIRL_TICKS);
                 if (ticks >= SWIRL_HIT_TICK && ticks % 2 == 0) drawEdge(centre, radius); // only once fully open
                 if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, damage);
-                if (ticks >= SWIRL_HIT_TICK && ticks % PULL_EVERY_TICKS == 0) pull(caster, centre, radius);
                 ticks++;
             }
         };
@@ -185,17 +182,6 @@ final class SiftVortex {
             double angle = Math.PI * 2 * i / EDGE_POINTS;
             Location at = centre.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius);
             centre.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, at, 1, 0, 0, 0, 0);
-        }
-    }
-
-    /** Drags everyone in range toward the centre, while the swirl is out. */
-    private void pull(Player caster, Location centre, double radius) {
-        for (LivingEntity entity : targetsIn(caster, centre, radius)) {
-            Vector pull = centre.toVector().subtract(entity.getLocation().toVector()).setY(0);
-            double distance = pull.length();
-            if (distance > 1.0) {
-                entity.setVelocity(pull.normalize().multiply(Math.min(MAX_PULL, distance * 0.12)).setY(0.08));
-            }
         }
     }
 
