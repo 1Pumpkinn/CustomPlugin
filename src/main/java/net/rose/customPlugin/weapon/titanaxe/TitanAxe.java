@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A heavy netherite axe: it keeps the base item's damage and speed, and its one ability is a small slam. */
+/** A heavy netherite axe: it keeps the base item's damage and speed, and three crits in a row turn its user into a titan. */
 public final class TitanAxe extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x9AA0A6);
@@ -21,9 +21,8 @@ public final class TitanAxe extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(
-                Ability.offhand("Swing the axe down in front of you: a small explosion deals 2.5 hearts, " +
-                        "but the impact gives you Slowness II"));
+        return List.of(Ability.passive("Land 3 critical hits in a row on the same target to become a titan for 20s: "
+                + "double size and double hearts (120s cooldown)"));
     }
 
     @Override
@@ -36,6 +35,8 @@ public final class TitanAxe extends CustomWeapon {
 
     @Override
     public Listener createListener(WeaponContext context) {
-        return new TitanAxeListener(context, this);
+        TitanAxeListener listener = new TitanAxeListener(context, this);
+        context.onDisable(listener::endAll);
+        return listener;
     }
 }

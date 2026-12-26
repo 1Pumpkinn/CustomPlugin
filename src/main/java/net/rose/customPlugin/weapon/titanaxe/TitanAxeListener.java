@@ -1,104 +1,183 @@
 package net.rose.customPlugin.weapon.titanaxe;
 
+import net.kyori.adventure.text.Component;
 import net.rose.customPlugin.api.AbilityListener;
 import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Aim;
-import net.rose.customPlugin.api.target.Targets;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.damage.DamageType;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.RayTraceResult;
-import org.bukkit.util.Vector;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
- * Offhand (F) with the Titan Axe: the axe comes down where you are looking (the target you aim at, or the ground a
- * few blocks in front of you). A very small explosion goes off there, hurting everyone near it for 2.5 hearts of true
- * damage (players and mobs, never blocks), and the weight of the swing gives the user Slowness II.
+ * Passive of the Titan Axe: {@value #CRITS_NEEDED} critical hits in a row on the same player or mob turn the user into a
+ * titan for 20 seconds, with double size and double max health. A non-critical hit with the axe resets the count, a crit
+ * on someone else starts a new count at 1, and the target dying clears it. Health is scaled with the
+ * maximum (half health stays half health), both when the form starts and when it ends, so it is never a free heal.
+ * The form lasts even if the axe is put away; dying, dropping the axe or leaving ends it. The cooldown starts with the
+ * form, and crits during it don't count.
  */
 public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
-    private static final String SLAM_ID = "titan_slam";
-    private static final long SLAM_COOLDOWN_MS = 25_000;
+    private static final String TITAN_ID = "titan_form";
+    private static final long TITAN_COOLDOWN_MS = 120_000;
+    private static final long TITAN_DURATION_TICKS = 20 * 20;
+    private static final int CRITS_NEEDED = 3;
 
-    /** How far in front of the player the axe lands, and how wide the ray that finds a target is. */
-    private static final double REACH = 4.0;
-    private static final double RAY_SIZE = 0.8;
-    /** The explosion is tiny: everyone within this many blocks of the impact (sideways, up and down). */
-    private static final double BLAST_RADIUS = 2.0;
-    private static final double BLAST_HEIGHT = 1.5;
+    /** Each attacker's run of crits and who it is on. */
+    private final Map<UUID, Streak> crits = new HashMap<>();
+    /** The task that ends each running form. */
+    private final Map<UUID, BukkitTask> titans = new HashMap<>();
+    private final NamespacedKey sizeKey = key("titan_size");
+    private final NamespacedKey healthKey = key("titan_health");
 
-    private static final double DAMAGE = 5.0; // 2.5 hearts
-    private static final int SLOW_TICKS = 60; // 3s
-    private static final int SLOW_AMPLIFIER = 1; // Slowness II
+    private record Streak(UUID target, int count) {
+    }
 
     public TitanAxeListener(WeaponContext context, TitanAxe axe) {
         super(context, axe);
     }
 
+    /** No F ability, so F swaps hands as usual. */
     @Override
-    protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, SLAM_ID)) return; // the boss bar already shows the time left
-
-        startCooldown(player, SLAM_ID, "Titan Slam", SLAM_COOLDOWN_MS);
-        player.swingMainHand();
-
-        // The weight of the swing: slows the user, whether or not anything was hit. It is given first so nothing in
-        // the explosion can stop it, and any weaker or shorter Slowness already on the player is replaced first.
-        player.removePotionEffect(PotionEffectType.SLOWNESS);
-        player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, true, true));
-
-        Location impact = impactPoint(player);
-        explode(player, impact);
+    protected boolean usesOffhand() {
+        return false;
     }
 
-    /** Where the axe lands: on the target being looked at, else the ground in front of the player. */
-    private Location impactPoint(Player player) {
-        LivingEntity target = Aim.crosshairTarget(player, REACH, RAY_SIZE);
-        if (target != null && Targets.canTarget(player, target)) {
-            return target.getLocation().add(0, target.getHeight() / 2, 0);
+    @Override
+    protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        if (event.getFinalDamage() <= 0) return; // blocked: neither counts nor resets
+        UUID id = attacker.getUniqueId();
+        if (onCooldown(attacker, TITAN_ID)) return;
+        if (!event.isCritical()) {
+            crits.remove(id);
+            return;
         }
 
-        World world = player.getWorld();
-        Location eye = player.getEyeLocation();
-        Vector direction = eye.getDirection();
-
-        RayTraceResult wall = world.rayTraceBlocks(eye, direction, REACH, FluidCollisionMode.NEVER, true);
-        if (wall != null && wall.getHitPosition() != null) {
-            Vector face = wall.getHitBlockFace() != null ? wall.getHitBlockFace().getDirection() : new Vector();
-            return wall.getHitPosition().add(face.multiply(0.1)).toLocation(world);
+        Streak streak = crits.get(id);
+        int count = streak != null && streak.target().equals(victim.getUniqueId())
+                ? Math.min(CRITS_NEEDED, streak.count() + 1) : 1;
+        crits.put(id, new Streak(victim.getUniqueId(), count));
+        if (count < CRITS_NEEDED) {
+            attacker.sendActionBar(Component.text("Titan crits: " + count + "/" + CRITS_NEEDED, TitanAxe.COLOR));
+            return;
         }
-
-        // Open air in front: bring the point down onto the ground below it (a few blocks at most).
-        Location air = eye.clone().add(direction.clone().multiply(REACH));
-        RayTraceResult ground = world.rayTraceBlocks(air, new Vector(0, -1, 0), 3.0, FluidCollisionMode.NEVER, true);
-        if (ground != null && ground.getHitPosition() != null) {
-            return ground.getHitPosition().add(new Vector(0, 0.1, 0)).toLocation(world);
+        // Growing inside blocks would suffocate. The count is kept, so the next crit tries again.
+        if (!hasRoom(attacker)) {
+            attacker.sendActionBar(Component.text("Not enough room to grow", TitanAxe.COLOR));
+            return;
         }
-        return air;
+        crits.remove(id);
+        transform(attacker);
     }
 
-    private void explode(Player caster, Location impact) {
-        World world = impact.getWorld();
+    /** A streak ends with its target, so it can't carry on after a respawn. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTargetDeath(EntityDeathEvent event) {
+        UUID dead = event.getEntity().getUniqueId();
+        crits.values().removeIf(streak -> streak.target().equals(dead));
+    }
 
-        // Visuals: a sweep arc where the axe comes down and one small puff, no real explosion (no block damage).
-        world.spawnParticle(Particle.SWEEP_ATTACK, impact, 1, 0, 0, 0, 0);
-        world.spawnParticle(Particle.EXPLOSION, impact, 1, 0, 0, 0, 0);
-        world.spawnParticle(Particle.POOF, impact, 8, 0.3, 0.2, 0.3, 0.05);
-        world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.4f);
-        world.playSound(impact, Sound.ITEM_MACE_SMASH_GROUND, 0.6f, 1.2f);
+    /** Whether a player twice as big fits where this one stands. */
+    private static boolean hasRoom(Player player) {
+        Location feet = player.getLocation();
+        double half = player.getWidth(); // the doubled width, halved
+        BoundingBox grown = new BoundingBox(
+                feet.getX() - half, feet.getY() + 0.01, feet.getZ() - half,
+                feet.getX() + half, feet.getY() + 3.6, feet.getZ() + half);
+        return !player.wouldCollideUsing(grown);
+    }
 
-        for (LivingEntity entity : impact.getNearbyLivingEntities(BLAST_RADIUS, BLAST_HEIGHT, BLAST_RADIUS)) {
-            if (!Targets.canTarget(caster, entity)) continue;
-            markDeath(entity, caster);
-            TrueDamage.of(DAMAGE).attacker(caster).type(DamageType.PLAYER_EXPLOSION).apply(entity);
+    private void transform(Player player) {
+        startCooldown(player, TITAN_ID, "Titan Form", TITAN_COOLDOWN_MS);
+
+        double fraction = healthFraction(player);
+        add(player, Attribute.SCALE, sizeKey);
+        add(player, Attribute.MAX_HEALTH, healthKey);
+        setHealthFraction(player, fraction);
+
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1f, 0.7f);
+        player.getWorld().spawnParticle(Particle.POOF, player.getLocation().add(0, 1.5, 0), 40, 0.6, 1.2, 0.6, 0.05);
+
+        titans.put(player.getUniqueId(),
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> end(player), TITAN_DURATION_TICKS));
+    }
+
+    private void end(Player player) {
+        BukkitTask task = titans.remove(player.getUniqueId());
+        if (task == null) return;
+        task.cancel();
+
+        double fraction = healthFraction(player);
+        remove(player, Attribute.SCALE, sizeKey);
+        remove(player, Attribute.MAX_HEALTH, healthKey);
+        if (!player.isDead()) setHealthFraction(player, fraction);
+    }
+
+    /** Ends every titan form; call from onDisable. */
+    public void endAll() {
+        for (UUID id : new ArrayList<>(titans.keySet())) {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null) end(player);
         }
+        titans.clear();
+        crits.clear();
+    }
+
+    private static double healthFraction(Player player) {
+        AttributeInstance max = player.getAttribute(Attribute.MAX_HEALTH);
+        return max == null ? 1.0 : player.getHealth() / max.getValue();
+    }
+
+    private static void setHealthFraction(Player player, double fraction) {
+        AttributeInstance max = player.getAttribute(Attribute.MAX_HEALTH);
+        if (max != null) player.setHealth(Math.min(max.getValue(), fraction * max.getValue()));
+    }
+
+    /** Doubles the attribute. */
+    private static void add(Player player, Attribute attribute, NamespacedKey key) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null || instance.getModifier(key) != null) return;
+        instance.addTransientModifier(new AttributeModifier(
+                key, 1.0, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+    }
+
+    private static void remove(Player player, Attribute attribute, NamespacedKey key) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance != null) instance.removeModifier(key);
+    }
+
+    @Override
+    protected void onWeaponDropped(Player player) {
+        crits.remove(player.getUniqueId());
+        end(player);
+    }
+
+    @Override
+    protected void onPlayerDeath(Player player) {
+        crits.remove(player.getUniqueId());
+        end(player);
+    }
+
+    @Override
+    protected void onPlayerQuit(Player player) {
+        crits.remove(player.getUniqueId());
+        end(player);
     }
 }
