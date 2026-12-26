@@ -80,6 +80,7 @@ import net.rose.customPlugin.limit.WeaponPointsCommand;
 import net.rose.customPlugin.limit.WeaponPointsMenu;
 import net.rose.customPlugin.listener.CustomDeathListener;
 import net.rose.customPlugin.listener.DroppedItemGlowListener;
+import net.rose.customPlugin.listener.BowBoostListener;
 import net.rose.customPlugin.listener.EgapListener;
 import net.rose.customPlugin.listener.FishingWeaponListener;
 import net.rose.customPlugin.listener.WeaponLoreRefresher;
@@ -297,6 +298,7 @@ public final class CustomPlugin extends JavaPlugin {
 
     private void setupWeaponListeners() {
         listen(new EgapListener());
+        listen(new BowBoostListener(cooldownBars));
         listen(new StunListener(frostEffects));
         listen(new MaceDamageCap());
         listen(new MaceHitCooldown());
