@@ -2,6 +2,7 @@ package net.rose.customplugin.feature.team;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customplugin.feature.chat.SlurDetector;
@@ -203,14 +204,38 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
             invites.computeIfAbsent(target.getUniqueId(), id -> new HashMap<>())
                     .put(team.id(), System.currentTimeMillis() + seconds * 1000L);
             info(player, Component.text("Invited " + target.getName() + "."));
-            target.sendMessage(Component.text(player.getName() + " invited you to " + team.name()
-                            + ". Teammates' abilities can't hurt each other. ", NamedTextColor.YELLOW)
-                    .append(Component.text("[Accept]", NamedTextColor.GREEN, TextDecoration.BOLD)
-                            .clickEvent(ClickEvent.runCommand("/team accept " + team.name())))
-                    .append(Component.text(" "))
-                    .append(Component.text("[Deny]", NamedTextColor.RED, TextDecoration.BOLD)
-                            .clickEvent(ClickEvent.runCommand("/team deny " + team.name()))));
+            target.sendMessage(inviteMessage(player.getName(), team.name(), seconds));
         }
+    }
+
+    /** The boxed-off message an invited player gets, with clickable accept and deny buttons. */
+    private static Component inviteMessage(String inviter, String team, int seconds) {
+        Component line = Component.text(" ".repeat(44), NamedTextColor.DARK_GRAY, TextDecoration.STRIKETHROUGH);
+        return Component.text()
+                .append(line).appendNewline()
+                .append(Component.text("  \u2694 TEAM INVITE", NamedTextColor.GOLD, TextDecoration.BOLD)).appendNewline()
+                .appendNewline()
+                .append(Component.text("  " + inviter, NamedTextColor.YELLOW))
+                .append(Component.text(" invited you to join ", NamedTextColor.GRAY))
+                .append(Component.text(team, NamedTextColor.AQUA, TextDecoration.BOLD)).appendNewline()
+                .append(Component.text("  Teammates' abilities can't hurt each other.", NamedTextColor.GRAY))
+                .appendNewline()
+                .appendNewline()
+                .append(Component.text("  "))
+                .append(button("[\u2714 ACCEPT]", NamedTextColor.GREEN, "/team accept " + team, "Click to join " + team))
+                .append(Component.text("    "))
+                .append(button("[\u2716 DENY]", NamedTextColor.RED, "/team deny " + team, "Click to turn down the invite"))
+                .appendNewline()
+                .append(Component.text("  Expires in " + seconds + " seconds", NamedTextColor.DARK_GRAY,
+                        TextDecoration.ITALIC)).appendNewline()
+                .append(line)
+                .build();
+    }
+
+    private static Component button(String label, NamedTextColor color, String command, String hover) {
+        return Component.text(label, color, TextDecoration.BOLD)
+                .clickEvent(ClickEvent.runCommand(command))
+                .hoverEvent(HoverEvent.showText(Component.text(hover, color)));
     }
 
     /** The team of a running invite, by name, or the only one when no name is given. */

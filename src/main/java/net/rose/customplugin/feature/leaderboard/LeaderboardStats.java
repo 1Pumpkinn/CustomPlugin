@@ -60,9 +60,13 @@ public final class LeaderboardStats {
             Cached cached = cache.get(id);
             if (cached == null || cached.modified() != modified) {
                 long[] values = parse(file);
-                if (values == null) continue;
-                cached = new Cached(modified, values);
-                cache.put(id, cached);
+                if (values != null) {
+                    cached = new Cached(modified, values);
+                    cache.put(id, cached);
+                } else if (cached == null) {
+                    continue;
+                }
+                // else: caught halfway through a save, so keep the last good numbers and read it again next time
             }
             result.put(id, cached.values().clone());
         }
@@ -118,10 +122,8 @@ public final class LeaderboardStats {
     private String nameOf(UUID id) {
         Player online = Bukkit.getPlayer(id);
         if (online != null) return online.getName();
-        return names.computeIfAbsent(id, key -> {
-            String name = Bukkit.getOfflinePlayer(key).getName();
-            return name == null ? "Unknown" : name;
-        });
+        String name = names.computeIfAbsent(id, key -> Bukkit.getOfflinePlayer(key).getName());
+        return name == null ? "Unknown" : name; // a missing name isn't remembered, so it is looked up again
     }
 
     /** Ticks as "3d 4h", "12h 30m" or "45m". */

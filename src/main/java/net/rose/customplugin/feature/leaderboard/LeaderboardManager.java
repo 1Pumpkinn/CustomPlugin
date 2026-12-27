@@ -1,6 +1,7 @@
 package net.rose.customplugin.feature.leaderboard;
 
 import net.rose.customplugin.util.AsyncFiles;
+import net.rose.customplugin.util.WorldFiles;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -657,7 +658,7 @@ public final class LeaderboardManager implements Listener {
     private File statsFolder() {
         List<World> worlds = Bukkit.getWorlds();
         if (worlds.isEmpty()) return null;
-        File root = worlds.get(0).getWorldFolder();
+        File root = WorldFiles.root(worlds.get(0).getWorldFolder());
         for (String relative : new String[]{"players/stats", "stats"}) { // newer layout first
             File folder = new File(root, relative);
             String[] saved = folder.list((dir, name) -> name.endsWith(".json"));

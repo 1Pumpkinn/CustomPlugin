@@ -8,6 +8,7 @@ import net.rose.customplugin.api.WeaponManager;
 import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.team.TeamManager;
 import net.rose.customplugin.util.WeaponRewards;
+import net.rose.customplugin.util.WorldFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.ShulkerBox;
@@ -277,7 +278,7 @@ public final class SeasonCarryover implements Listener {
     private List<File> playerDataFiles(Set<UUID> skip) {
         List<File> files = new ArrayList<>();
         if (Bukkit.getWorlds().isEmpty()) return files;
-        File world = Bukkit.getWorlds().get(0).getWorldFolder();
+        File world = WorldFiles.root(Bukkit.getWorlds().get(0).getWorldFolder());
         for (File folder : new File[]{new File(world, "playerdata"), new File(world, "players/data")}) {
             File[] found = folder.listFiles((dir, fileName) -> fileName.endsWith(".dat"));
             if (found == null) continue;

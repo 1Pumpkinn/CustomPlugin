@@ -1,12 +1,10 @@
 package net.rose.customplugin.weapon.killtoken;
 
 import net.rose.customplugin.util.Armor;
-import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
 import java.util.function.IntSupplier;
@@ -42,19 +40,5 @@ public final class KillTokenListener implements Listener {
 
         int amount = Math.max(1, tokensPerKill.getAsInt());
         victim.getWorld().dropItemNaturally(victim.getLocation(), killToken.create(amount));
-    }
-
-    /**
-     * For testing: a mannequin killed by a player drops kill tokens like a player would, by the same rules (the
-     * rain's amount, nothing if it wears no armor).
-     */
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onMannequinDeath(EntityDeathEvent event) {
-        if (!(event.getEntity() instanceof Mannequin mannequin)) return;
-        if (mannequin.getKiller() == null) return;
-        if (Armor.isNaked(mannequin)) return;
-
-        int amount = Math.max(1, tokensPerKill.getAsInt());
-        mannequin.getWorld().dropItemNaturally(mannequin.getLocation(), killToken.create(amount));
     }
 }
