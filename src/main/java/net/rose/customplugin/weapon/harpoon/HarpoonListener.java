@@ -1,11 +1,11 @@
-package net.rose.customPlugin.weapon.harpoon;
+package net.rose.customplugin.weapon.harpoon;
 
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.metalicmace.ChainEffects;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.weapon.metalicmace.ChainEffects;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;

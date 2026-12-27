@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.plaguescythe;
+package net.rose.customplugin.weapon.plaguescythe;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 

@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.gravestonemace;
+package net.rose.customplugin.weapon.gravestonemace;
 
 import net.kyori.adventure.text.format.TextColor;
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.Material;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;

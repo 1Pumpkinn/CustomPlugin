@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.metalicmace;
+package net.rose.customplugin.weapon.metalicmace;
 
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Aim;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Aim;
+import net.rose.customplugin.api.target.Targets;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.FluidCollisionMode;

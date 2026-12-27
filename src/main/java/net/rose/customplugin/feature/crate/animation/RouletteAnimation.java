@@ -1,7 +1,7 @@
-package net.rose.customPlugin.crate.animation;
+package net.rose.customplugin.feature.crate.animation;
 
-import net.rose.customPlugin.crate.Crate;
-import net.rose.customPlugin.crate.CrateReward;
+import net.rose.customplugin.feature.crate.Crate;
+import net.rose.customplugin.feature.crate.CrateReward;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;

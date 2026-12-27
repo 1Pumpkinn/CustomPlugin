@@ -1,4 +1,4 @@
-package net.rose.customPlugin.pack;
+package net.rose.customplugin.pack;
 
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;

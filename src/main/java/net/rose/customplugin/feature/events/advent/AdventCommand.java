@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -8,7 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * /advent opens the calendar, like /shop. Players can't type it (see {@link net.rose.customPlugin.shop.ShopCommandGuard}):
+ * /advent opens the calendar, like /shop. Players can't type it (see {@link net.rose.customplugin.feature.shop.ShopCommandGuard}):
  * the gingerbread house NPC ({@link AdventNpc}) opens it for them, or the console runs /advent &lt;player&gt;.
  * Closing doors again is /adventnpc reset (see {@link AdventNpcCommand}).
  */

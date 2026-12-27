@@ -1,12 +1,12 @@
-package net.rose.customPlugin.weapon.siftspear;
+package net.rose.customplugin.weapon.siftspear;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;

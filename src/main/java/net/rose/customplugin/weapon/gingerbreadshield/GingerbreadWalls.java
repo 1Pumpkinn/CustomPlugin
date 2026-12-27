@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.gingerbreadshield;
+package net.rose.customplugin.weapon.gingerbreadshield;
 
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;

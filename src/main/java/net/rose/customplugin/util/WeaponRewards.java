@@ -1,13 +1,13 @@
-package net.rose.customPlugin.util;
+package net.rose.customplugin.util;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.ShopCategory;
-import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.limit.WeaponLimit;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.ShopCategory;
+import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.registry.DisabledWeapons;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.feature.limit.WeaponLimit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;

@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.gridbreaker;
+package net.rose.customplugin.weapon.gridbreaker;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.entity.EntityDamageEvent;

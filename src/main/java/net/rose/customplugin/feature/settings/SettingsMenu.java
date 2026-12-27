@@ -1,10 +1,10 @@
-package net.rose.customPlugin.settings;
+package net.rose.customplugin.feature.settings;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.feature.combat.CombatListener;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;

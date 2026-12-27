@@ -1,14 +1,14 @@
-package net.rose.customPlugin.weapon.bonegrinder;
+package net.rose.customplugin.weapon.bonegrinder;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.OffhandCover;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.registry.Customs;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.OffhandCover;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.registry.Customs;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.Listener;

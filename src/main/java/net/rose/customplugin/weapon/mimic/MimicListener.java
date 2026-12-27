@@ -1,12 +1,12 @@
-package net.rose.customPlugin.weapon.mimic;
+package net.rose.customplugin.weapon.mimic;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.LastUsedWeapons;
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.LastUsedWeapons;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.target.Targets;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

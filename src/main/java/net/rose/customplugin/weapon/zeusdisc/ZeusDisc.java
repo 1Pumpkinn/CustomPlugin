@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.zeusdisc;
+package net.rose.customplugin.weapon.zeusdisc;
 
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponContext;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;

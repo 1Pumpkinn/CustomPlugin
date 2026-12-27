@@ -1,8 +1,8 @@
-package net.rose.customPlugin.warp;
+package net.rose.customplugin.feature.warp;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
-import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customplugin.feature.combat.CombatListener;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Particle;

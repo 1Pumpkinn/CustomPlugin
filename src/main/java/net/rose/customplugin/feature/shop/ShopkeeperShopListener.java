@@ -1,4 +1,4 @@
-package net.rose.customPlugin.shop;
+package net.rose.customplugin.feature.shop;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;

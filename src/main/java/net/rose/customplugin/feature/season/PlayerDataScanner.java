@@ -1,4 +1,4 @@
-package net.rose.customPlugin.season;
+package net.rose.customplugin.feature.season;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;

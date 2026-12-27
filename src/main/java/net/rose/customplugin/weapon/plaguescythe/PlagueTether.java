@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.plaguescythe;
+package net.rose.customplugin.weapon.plaguescythe;
 
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.target.Aim;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.target.Aim;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;

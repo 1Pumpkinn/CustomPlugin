@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.damage;
+package net.rose.customplugin.api.damage;
 
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;

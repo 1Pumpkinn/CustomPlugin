@@ -1,4 +1,4 @@
-package net.rose.customPlugin.pack;
+package net.rose.customplugin.pack;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;

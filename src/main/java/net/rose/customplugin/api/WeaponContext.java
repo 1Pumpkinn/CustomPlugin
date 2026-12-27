@@ -1,10 +1,10 @@
-package net.rose.customPlugin.api;
+package net.rose.customplugin.api;
 
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.glow.GlowTeams;
-import net.rose.customPlugin.api.registry.Customs;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.glow.GlowTeams;
+import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.WeaponRegistry;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;

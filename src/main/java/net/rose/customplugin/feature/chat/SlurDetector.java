@@ -1,4 +1,4 @@
-package net.rose.customPlugin.chat;
+package net.rose.customplugin.feature.chat;
 
 import java.text.Normalizer;
 import java.util.ArrayList;

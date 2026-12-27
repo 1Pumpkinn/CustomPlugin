@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events;
+package net.rose.customplugin.feature.events;
 
 import org.bukkit.Location;
 

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.disc;
+package net.rose.customplugin.weapon.disc;
 
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;

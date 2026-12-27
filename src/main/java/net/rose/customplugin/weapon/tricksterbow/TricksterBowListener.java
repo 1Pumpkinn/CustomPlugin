@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.tricksterbow;
+package net.rose.customplugin.weapon.tricksterbow;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.glow;
+package net.rose.customplugin.api.glow;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -70,7 +70,7 @@ public final class GlowTeams implements Listener {
     private TabNameTagBridge tabBridge;
     private boolean tabBridgeUnavailable;
 
-    /** Make one when the plugin starts and hand it to the weapons through {@link net.rose.customPlugin.api.WeaponContext#glow()}. */
+    /** Make one when the plugin starts and hand it to the weapons through {@link net.rose.customplugin.api.WeaponContext#glow()}. */
     public GlowTeams(JavaPlugin plugin) {
         this.plugin = plugin;
         this.scoreboard = plugin.getServer().getScoreboardManager().getMainScoreboard();

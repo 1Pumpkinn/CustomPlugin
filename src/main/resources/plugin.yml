@@ -1,8 +1,8 @@
 name: CustomPlugin
 version: '${version}'
 
-main: net.rose.customPlugin.CustomPlugin
-paper-plugin-loader: net.rose.customPlugin.CustomPluginLoader
+main: net.rose.customplugin.CustomPlugin
+paper-plugin-loader: net.rose.customplugin.CustomPluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
 softdepend: [ WorldGuard, TAB, LuckPerms ]

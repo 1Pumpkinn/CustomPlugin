@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.krampusfork;
+package net.rose.customplugin.weapon.krampusfork;
 
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;

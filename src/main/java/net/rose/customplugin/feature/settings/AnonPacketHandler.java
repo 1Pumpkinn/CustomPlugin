@@ -1,4 +1,4 @@
-package net.rose.customPlugin.settings;
+package net.rose.customplugin.feature.settings;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;

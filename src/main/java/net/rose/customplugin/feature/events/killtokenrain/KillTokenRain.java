@@ -1,12 +1,12 @@
-package net.rose.customPlugin.events.killtokenrain;
+package net.rose.customplugin.feature.events.killtokenrain;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.events.EventLocations;
-import net.rose.customPlugin.events.ServerEvent;
-import net.rose.customPlugin.spawn.SpawnZone;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.feature.events.EventLocations;
+import net.rose.customplugin.feature.events.ServerEvent;
+import net.rose.customplugin.feature.spawn.SpawnZone;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 /**
  * Kill Token Rain: for {@code duration-minutes} (5) every player kill drops {@code kill-tokens} (2) kill tokens
  * instead of one, and kill tokens fall from the sky around every player. A victim wearing no armor still drops
- * nothing (see {@link net.rose.customPlugin.weapon.killtoken.KillTokenListener}).
+ * nothing (see {@link net.rose.customplugin.weapon.killtoken.KillTokenListener}).
  *
  * <p>It looks like rain: every {@code drop-every-ticks} (10 ticks) {@code tokens-per-drop} (1) token falls at a
  * random spot within {@code radius} (100) blocks of the middle of the spawn zone (the WorldGuard region, not the

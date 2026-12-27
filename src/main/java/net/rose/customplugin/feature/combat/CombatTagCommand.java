@@ -1,4 +1,4 @@
-package net.rose.customPlugin.combat;
+package net.rose.customplugin.feature.combat;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

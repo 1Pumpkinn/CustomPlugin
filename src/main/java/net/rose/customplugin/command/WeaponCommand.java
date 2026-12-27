@@ -1,6 +1,6 @@
-package net.rose.customPlugin.command;
+package net.rose.customplugin.command;
 
-import net.rose.customPlugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 

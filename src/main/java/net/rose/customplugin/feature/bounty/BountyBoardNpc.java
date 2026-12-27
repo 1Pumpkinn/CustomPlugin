@@ -1,4 +1,4 @@
-package net.rose.customPlugin.bounty;
+package net.rose.customplugin.feature.bounty;
 
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;

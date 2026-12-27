@@ -1,7 +1,7 @@
-package net.rose.customPlugin.util;
+package net.rose.customplugin.util;
 
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponManager;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponManager;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;

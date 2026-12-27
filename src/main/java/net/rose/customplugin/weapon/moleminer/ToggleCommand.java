@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.moleminer;
+package net.rose.customplugin.weapon.moleminer;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

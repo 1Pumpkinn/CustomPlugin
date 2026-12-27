@@ -1,4 +1,4 @@
-package net.rose.customPlugin.util;
+package net.rose.customplugin.util;
 
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;

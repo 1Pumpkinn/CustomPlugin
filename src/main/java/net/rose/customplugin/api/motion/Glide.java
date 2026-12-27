@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.motion;
+package net.rose.customplugin.api.motion;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;

@@ -1,6 +1,6 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * per year, per player UUID). The file is written the moment a door is opened or reset and again when the plugin is
  * disabled, so a restart, stop or crash never forgets a claimed day. The same number is also kept on the player (the
  * old storage), and a day counts as opened if either place has it, so claims made before this file existed are kept.
- * Rewards are registered in {@code net.rose.customPlugin.CustomPlugin.onEnable}, one line per day.
+ * Rewards are registered in {@code net.rose.customplugin.CustomPlugin.onEnable}, one line per day.
  */
 public final class AdventCalendar {
 

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.siftspear;
+package net.rose.customplugin.weapon.siftspear;
 
 import org.bukkit.Location;
 import org.bukkit.Material;

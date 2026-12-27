@@ -1,12 +1,12 @@
-package net.rose.customPlugin.weapon.santaleggings;
+package net.rose.customplugin.weapon.santaleggings;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.util.ArmorDurability;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.util.ArmorDurability;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;

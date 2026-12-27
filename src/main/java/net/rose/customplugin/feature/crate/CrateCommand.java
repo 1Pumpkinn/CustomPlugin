@@ -1,11 +1,11 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.crate.animation.CrateAnimation;
-import net.rose.customPlugin.crate.animation.CrateAnimations;
-import net.rose.customPlugin.crate.editor.CrateEditor;
-import net.rose.customPlugin.util.ColorText;
+import net.rose.customplugin.feature.crate.animation.CrateAnimation;
+import net.rose.customplugin.feature.crate.animation.CrateAnimations;
+import net.rose.customplugin.feature.crate.editor.CrateEditor;
+import net.rose.customplugin.util.ColorText;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.fishing;
+package net.rose.customplugin.feature.fishing;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

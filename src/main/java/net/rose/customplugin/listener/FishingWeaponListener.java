@@ -1,8 +1,8 @@
-package net.rose.customPlugin.listener;
+package net.rose.customplugin.listener;
 
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.fishing.FishingLoot;
-import net.rose.customPlugin.fishing.LootEntry;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.feature.fishing.FishingLoot;
+import net.rose.customplugin.feature.fishing.LootEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;

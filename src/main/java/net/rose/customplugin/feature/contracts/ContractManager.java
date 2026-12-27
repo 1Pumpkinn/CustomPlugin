@@ -1,11 +1,11 @@
-package net.rose.customPlugin.contracts;
+package net.rose.customplugin.feature.contracts;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.util.WeaponRewards;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
-import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
+import net.rose.customplugin.util.WeaponRewards;
+import net.rose.customplugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.weapon.turtlearmor.TurtleArmor;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.Statistic;

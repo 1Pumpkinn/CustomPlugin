@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api;
+package net.rose.customplugin.api;
 
 /** Which shop sells a registered item (see {@link CustomWeapon#shopCategory()}). */
 public enum ShopCategory {

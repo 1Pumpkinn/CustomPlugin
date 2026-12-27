@@ -1,11 +1,11 @@
-package net.rose.customPlugin.api.damage;
+package net.rose.customplugin.api.damage;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customplugin.api.CustomWeapon;
 import org.bukkit.Bukkit;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;

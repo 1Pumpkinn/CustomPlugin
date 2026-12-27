@@ -1,7 +1,7 @@
-package net.rose.customPlugin.bounty;
+package net.rose.customplugin.feature.bounty;
 
-import net.rose.customPlugin.util.AsyncFiles;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.util.AsyncFiles;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;

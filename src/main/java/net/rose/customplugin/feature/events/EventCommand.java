@@ -1,8 +1,8 @@
-package net.rose.customPlugin.events;
+package net.rose.customplugin.feature.events;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.events.supplydrop.SupplyDrop;
+import net.rose.customplugin.feature.events.supplydrop.SupplyDrop;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.Command;

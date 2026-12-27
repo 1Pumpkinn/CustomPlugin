@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.copperblade;
+package net.rose.customplugin.weapon.copperblade;
 
 /**
  * The blade's four stages and what the ability does at each. {@code customModelData} picks the texture (see

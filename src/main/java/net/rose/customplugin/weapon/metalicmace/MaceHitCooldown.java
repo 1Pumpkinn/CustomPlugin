@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.metalicmace;
+package net.rose.customplugin.weapon.metalicmace;
 
-import net.rose.customPlugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.damage.TrueDamage;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

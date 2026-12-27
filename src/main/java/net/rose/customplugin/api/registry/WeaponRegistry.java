@@ -1,6 +1,6 @@
-package net.rose.customPlugin.api.registry;
+package net.rose.customplugin.api.registry;
 
-import net.rose.customPlugin.api.CustomWeapon;
+import net.rose.customplugin.api.CustomWeapon;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;

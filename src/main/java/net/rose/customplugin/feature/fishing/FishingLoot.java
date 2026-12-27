@@ -1,15 +1,15 @@
-package net.rose.customPlugin.fishing;
+package net.rose.customplugin.feature.fishing;
 
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.registry.DisabledWeapons;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.crate.Crate;
-import net.rose.customPlugin.crate.CrateManager;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.feature.crate.Crate;
+import net.rose.customplugin.feature.crate.CrateManager;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;

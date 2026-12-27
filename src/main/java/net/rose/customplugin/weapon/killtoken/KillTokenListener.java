@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.killtoken;
+package net.rose.customplugin.weapon.killtoken;
 
-import net.rose.customPlugin.util.Armor;
+import net.rose.customplugin.util.Armor;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

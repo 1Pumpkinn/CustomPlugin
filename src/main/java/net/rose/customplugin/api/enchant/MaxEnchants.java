@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.enchant;
+package net.rose.customplugin.api.enchant;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;

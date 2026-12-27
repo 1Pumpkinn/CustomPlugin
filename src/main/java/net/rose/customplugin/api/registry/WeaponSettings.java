@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.registry;
+package net.rose.customplugin.api.registry;
 
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;

@@ -1,7 +1,7 @@
-package net.rose.customPlugin.api.damage;
+package net.rose.customplugin.api.damage;
 
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.team.TeamManager;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.feature.team.TeamManager;
 import org.bukkit.GameMode;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;

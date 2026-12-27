@@ -1,13 +1,13 @@
-package net.rose.customPlugin.events.capture;
+package net.rose.customplugin.feature.events.capture;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.rose.customPlugin.events.EventLocations;
-import net.rose.customPlugin.events.ServerEvent;
-import net.rose.customPlugin.util.WeaponRewards;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.feature.events.EventLocations;
+import net.rose.customplugin.feature.events.ServerEvent;
+import net.rose.customplugin.util.WeaponRewards;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;

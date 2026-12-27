@@ -1,9 +1,9 @@
-package net.rose.customPlugin.command;
+package net.rose.customplugin.command;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;

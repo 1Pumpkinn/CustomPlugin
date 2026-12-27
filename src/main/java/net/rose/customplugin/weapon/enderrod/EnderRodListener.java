@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.enderrod;
+package net.rose.customplugin.weapon.enderrod;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Sound;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.LivingEntity;

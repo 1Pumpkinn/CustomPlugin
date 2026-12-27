@@ -1,4 +1,4 @@
-package net.rose.customPlugin.crate.animation;
+package net.rose.customplugin.feature.crate.animation;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;

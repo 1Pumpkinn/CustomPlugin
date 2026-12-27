@@ -1,4 +1,4 @@
-package net.rose.customPlugin.fishing;
+package net.rose.customplugin.feature.fishing;
 
 import org.bukkit.inventory.ItemStack;
 

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.killeffect;
+package net.rose.customplugin.feature.killeffect;
 
 import org.bukkit.Color;
 import org.bukkit.Location;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.util;
+package net.rose.customplugin.util;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;

@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.peppermintcutlass;
+package net.rose.customplugin.weapon.peppermintcutlass;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;

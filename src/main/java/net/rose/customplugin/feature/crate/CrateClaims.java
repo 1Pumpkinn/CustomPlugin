@@ -1,6 +1,6 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.glow;
+package net.rose.customplugin.api.glow;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 

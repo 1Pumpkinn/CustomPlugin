@@ -1,8 +1,8 @@
-package net.rose.customPlugin.fishing;
+package net.rose.customplugin.feature.fishing;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.crate.editor.CrateEditor;
+import net.rose.customplugin.feature.crate.editor.CrateEditor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;

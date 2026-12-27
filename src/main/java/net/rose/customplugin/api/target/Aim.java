@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.target;
+package net.rose.customplugin.api.target;
 
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;

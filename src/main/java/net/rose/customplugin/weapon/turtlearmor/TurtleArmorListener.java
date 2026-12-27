@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.turtlearmor;
+package net.rose.customplugin.weapon.turtlearmor;
 
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.limit.WeaponLimit;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor.Piece;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.feature.limit.WeaponLimit;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.weapon.turtlearmor.TurtleArmor.Piece;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;

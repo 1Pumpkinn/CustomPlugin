@@ -1,6 +1,6 @@
-package net.rose.customPlugin.rank;
+package net.rose.customplugin.feature.rank;
 
-import net.rose.customPlugin.season.SeasonCarryover;
+import net.rose.customplugin.feature.season.SeasonCarryover;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.collar;
+package net.rose.customplugin.weapon.collar;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

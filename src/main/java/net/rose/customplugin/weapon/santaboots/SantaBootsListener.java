@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.santaboots;
+package net.rose.customplugin.weapon.santaboots;
 
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.limit.WeaponLimit;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.limit.WeaponLimit;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;

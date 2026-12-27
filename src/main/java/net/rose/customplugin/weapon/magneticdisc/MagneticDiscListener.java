@@ -1,13 +1,13 @@
-package net.rose.customPlugin.weapon.magneticdisc;
+package net.rose.customplugin.weapon.magneticdisc;
 
-import net.rose.customPlugin.api.HeldWeapon;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.disc.DiscHooks;
-import net.rose.customPlugin.weapon.disc.ThrownDiscListener;
-import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
+import net.rose.customplugin.api.HeldWeapon;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.weapon.disc.DiscHooks;
+import net.rose.customplugin.weapon.disc.ThrownDiscListener;
+import net.rose.customplugin.weapon.disc.ZeusDiscFlight;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;

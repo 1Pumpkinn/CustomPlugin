@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.zeusdisc;
+package net.rose.customplugin.weapon.zeusdisc;
 
-import net.rose.customPlugin.api.HeldWeapon;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.weapon.disc.ThrownDiscListener;
-import net.rose.customPlugin.weapon.disc.ZeusDiscFlight;
+import net.rose.customplugin.api.HeldWeapon;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.weapon.disc.ThrownDiscListener;
+import net.rose.customplugin.weapon.disc.ZeusDiscFlight;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 

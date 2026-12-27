@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.frostspear;
+package net.rose.customplugin.weapon.frostspear;
 
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.EquipmentSlotGroup;

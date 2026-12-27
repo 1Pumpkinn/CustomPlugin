@@ -1,4 +1,4 @@
-package net.rose.customPlugin.spawn;
+package net.rose.customplugin.feature.spawn;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;

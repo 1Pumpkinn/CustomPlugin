@@ -1,4 +1,4 @@
-package net.rose.customPlugin.leaderboard;
+package net.rose.customplugin.feature.leaderboard;
 
 /** The three leaderboard tabs. Each player picks their own, so two players can read different tabs at once. */
 public enum LeaderboardTab {

@@ -1,12 +1,12 @@
-package net.rose.customPlugin.season;
+package net.rose.customplugin.feature.season;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.util.WeaponRewards;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.ShulkerBox;

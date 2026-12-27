@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.gingerbreadshield;
+package net.rose.customplugin.weapon.gingerbreadshield;
 
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;

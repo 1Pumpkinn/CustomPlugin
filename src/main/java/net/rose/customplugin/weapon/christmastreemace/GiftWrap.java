@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.christmastreemace;
+package net.rose.customplugin.weapon.christmastreemace;
 
 import org.bukkit.Location;
 import org.bukkit.Material;

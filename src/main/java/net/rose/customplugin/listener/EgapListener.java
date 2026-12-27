@@ -1,4 +1,4 @@
-package net.rose.customPlugin.listener;
+package net.rose.customplugin.listener;
 
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

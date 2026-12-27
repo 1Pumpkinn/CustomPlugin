@@ -1,6 +1,6 @@
-package net.rose.customPlugin.limit;
+package net.rose.customplugin.feature.limit;
 
-import net.rose.customPlugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.Customs;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;

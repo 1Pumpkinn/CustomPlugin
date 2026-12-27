@@ -1,6 +1,6 @@
-package net.rose.customPlugin.api;
+package net.rose.customplugin.api;
 
-import net.rose.customPlugin.api.enchant.MaxEnchants;
+import net.rose.customplugin.api.enchant.MaxEnchants;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -39,7 +39,7 @@ import java.util.Set;
  *     public List&lt;Ability&gt; abilities() { return List.of(Ability.offhand("Does a thing")); }
  *     public Listener createListener(WeaponContext ctx) { return new MyBowListener(ctx, this); }
  * }
- * // in net.rose.customPlugin.CustomPlugin.onEnable:  weapons.register(new MyBow(this));
+ * // in net.rose.customplugin.CustomPlugin.onEnable:  weapons.register(new MyBow(this));
  * </pre>
  *
  * See docs/ADDING_A_WEAPON.md for the full checklist (including the resource pack files).

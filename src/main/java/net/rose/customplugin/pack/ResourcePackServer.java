@@ -1,4 +1,4 @@
-package net.rose.customPlugin.pack;
+package net.rose.customplugin.pack;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

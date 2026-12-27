@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.harpoon;
+package net.rose.customplugin.weapon.harpoon;
 
 import net.kyori.adventure.text.format.TextColor;
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.weapon.metalicmace.ChainEffects;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.weapon.metalicmace.ChainEffects;
 import org.bukkit.Material;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;

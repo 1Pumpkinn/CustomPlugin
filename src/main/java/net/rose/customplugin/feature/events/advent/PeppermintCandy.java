@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.FoodProperties;

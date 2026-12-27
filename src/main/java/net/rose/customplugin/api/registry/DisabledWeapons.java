@@ -1,6 +1,6 @@
-package net.rose.customPlugin.api.registry;
+package net.rose.customplugin.api.registry;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 

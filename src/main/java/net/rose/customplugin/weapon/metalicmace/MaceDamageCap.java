@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.metalicmace;
+package net.rose.customplugin.weapon.metalicmace;
 
 import org.bukkit.Material;
 import org.bukkit.entity.LivingEntity;

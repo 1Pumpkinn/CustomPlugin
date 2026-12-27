@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.volcanicaxe;
+package net.rose.customplugin.weapon.volcanicaxe;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Aim;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Aim;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.LivingEntity;

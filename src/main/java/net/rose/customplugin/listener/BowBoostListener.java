@@ -1,6 +1,6 @@
-package net.rose.customPlugin.listener;
+package net.rose.customplugin.listener;
 
-import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.cooldown.CooldownBars;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;

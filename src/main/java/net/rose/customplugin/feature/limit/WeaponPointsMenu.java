@@ -1,6 +1,6 @@
-package net.rose.customPlugin.limit;
+package net.rose.customplugin.feature.limit;
 
-import net.rose.customPlugin.shop.ShopMenu;
+import net.rose.customplugin.feature.shop.ShopMenu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;

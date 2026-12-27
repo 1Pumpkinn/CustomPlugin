@@ -1,12 +1,12 @@
-package net.rose.customPlugin.weapon.skullbash;
+package net.rose.customplugin.weapon.skullbash;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
@@ -75,7 +75,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     /**
      * F with the shield in the OFFHAND and no other custom weapon in the main hand (a weapon there takes the key
-     * first, see {@link net.rose.customPlugin.api.AbilityListener}). F dashes, sneak + F moves the shield back.
+     * first, see {@link net.rose.customplugin.api.AbilityListener}). F dashes, sneak + F moves the shield back.
      */
     @EventHandler(ignoreCancelled = true)
     public void onOffhandPress(PlayerSwapHandItemsEvent event) {

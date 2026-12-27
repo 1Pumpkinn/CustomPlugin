@@ -1,4 +1,4 @@
-package net.rose.customPlugin.shop;
+package net.rose.customplugin.feature.shop;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 
 /**
  * /shop and /armorshop - open a shop menu, where items are bought with kill tokens. Players can't type it (see
- * {@link net.rose.customPlugin.shop.ShopCommandGuard}); an NPC runs it for them, or the console runs
+ * {@link net.rose.customplugin.feature.shop.ShopCommandGuard}); an NPC runs it for them, or the console runs
  * /shop &lt;player&gt; (for an NPC's console command).
  */
 public final class ShopCommand implements CommandExecutor {

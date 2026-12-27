@@ -1,10 +1,10 @@
-package net.rose.customPlugin.events.ticket;
+package net.rose.customplugin.feature.events.ticket;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.events.EventManager;
-import net.rose.customPlugin.events.ServerEvent;
-import net.rose.customPlugin.util.WeaponRewards;
+import net.rose.customplugin.feature.events.EventManager;
+import net.rose.customplugin.feature.events.ServerEvent;
+import net.rose.customplugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;

@@ -1,12 +1,12 @@
-package net.rose.customPlugin.team;
+package net.rose.customplugin.feature.team;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.chat.SlurDetector;
-import net.rose.customPlugin.combat.CombatListener;
-import net.rose.customPlugin.warp.WarpManager;
+import net.rose.customplugin.feature.chat.SlurDetector;
+import net.rose.customplugin.feature.combat.CombatListener;
+import net.rose.customplugin.feature.warp.WarpManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;

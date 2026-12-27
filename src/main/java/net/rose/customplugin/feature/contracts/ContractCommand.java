@@ -1,4 +1,4 @@
-package net.rose.customPlugin.contracts;
+package net.rose.customplugin.feature.contracts;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 
 /**
  * /contracts opens the daily contracts menu, like /shop. Players can't type it (see
- * {@link net.rose.customPlugin.shop.ShopCommandGuard}): the Contracts NPC runs it for them, or the console runs
+ * {@link net.rose.customplugin.feature.shop.ShopCommandGuard}): the Contracts NPC runs it for them, or the console runs
  * /contracts &lt;player&gt;. Give the NPC the command {@code contracts} (run as the player) or {@code contracts %player%}
  * (run as the console), depending on how the NPC plugin lets you add commands.
  */

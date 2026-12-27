@@ -1,4 +1,4 @@
-package net.rose.customPlugin.rank;
+package net.rose.customplugin.feature.rank;
 
 import org.bukkit.plugin.java.JavaPlugin;
 

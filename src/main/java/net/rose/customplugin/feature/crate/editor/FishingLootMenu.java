@@ -1,9 +1,9 @@
-package net.rose.customPlugin.crate.editor;
+package net.rose.customplugin.feature.crate.editor;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.fishing.FishingLoot;
-import net.rose.customPlugin.fishing.LootEntry;
+import net.rose.customplugin.feature.fishing.FishingLoot;
+import net.rose.customplugin.feature.fishing.LootEntry;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;

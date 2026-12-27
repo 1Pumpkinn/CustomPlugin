@@ -1,11 +1,11 @@
-package net.rose.customPlugin.team;
+package net.rose.customplugin.feature.team;
 
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customplugin.feature.combat.CombatListener;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

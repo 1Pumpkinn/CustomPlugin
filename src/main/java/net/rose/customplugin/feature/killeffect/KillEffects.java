@@ -1,6 +1,6 @@
-package net.rose.customPlugin.killeffect;
+package net.rose.customplugin.feature.killeffect;
 
-import net.rose.customPlugin.command.TestDummyCommand;
+import net.rose.customplugin.command.TestDummyCommand;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;

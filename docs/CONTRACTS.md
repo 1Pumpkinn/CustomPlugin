@@ -36,4 +36,4 @@ Damage is in half hearts (2 = 1 heart). In `contracts.yml`, `contracts.list.<id>
 skipping ones the player already carries when duplicates are off.
 
 Progress is saved in `plugins/CustomPlugin/contracts.yml` (every 30 seconds, on quit, on claim and on shutdown). Code:
-`contracts/` (`ContractManager` holds the rules, `ContractListener` does the counting, `ContractMenu` is the chest).
+`feature/contracts/` (`ContractManager` holds the rules, `ContractListener` does the counting, `ContractMenu` is the chest).

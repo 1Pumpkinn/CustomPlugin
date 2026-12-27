@@ -1,11 +1,11 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.crate.animation.CrateAnimations;
-import net.rose.customPlugin.util.ColorText;
+import net.rose.customplugin.feature.crate.animation.CrateAnimations;
+import net.rose.customplugin.util.ColorText;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
@@ -48,7 +48,7 @@ public final class CrateManager {
     private final Map<BlockPos, String> byBlock = new HashMap<>();
     private final CratePlayerData stats;
     private final CrateClaims claims;
-    private CrateDisplay display; // null until net.rose.customPlugin.CustomPlugin hooks it up
+    private CrateDisplay display; // null until net.rose.customplugin.CustomPlugin hooks it up
 
     public CrateManager(JavaPlugin plugin) {
         this.plugin = plugin;

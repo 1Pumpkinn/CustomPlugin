@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.santahat;
+package net.rose.customplugin.weapon.santahat;
 
-import net.rose.customPlugin.api.glow.GlowSource;
-import net.rose.customPlugin.api.glow.GlowTeams;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.limit.WeaponLimit;
+import net.rose.customplugin.api.glow.GlowSource;
+import net.rose.customplugin.api.glow.GlowTeams;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.limit.WeaponLimit;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;

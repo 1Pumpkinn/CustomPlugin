@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

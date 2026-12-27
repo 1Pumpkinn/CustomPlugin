@@ -1,4 +1,4 @@
-package net.rose.customPlugin.util;
+package net.rose.customplugin.util;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;

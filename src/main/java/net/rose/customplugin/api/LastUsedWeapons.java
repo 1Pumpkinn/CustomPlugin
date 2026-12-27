@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api;
+package net.rose.customplugin.api;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -14,7 +14,7 @@ import java.util.UUID;
 /**
  * Remembers, for every player, the weapon whose ability they primed or used last (the Mimic Wand copies it). A weapon
  * counts as used only when one of its abilities starts a cooldown or is primed (every weapon's listener reports that
- * through its own {@link net.rose.customPlugin.api.cooldown.CooldownBars} view); plain hits and shots do not count.
+ * through its own {@link net.rose.customplugin.api.cooldown.CooldownBars} view); plain hits and shots do not count.
  * Also learns which cooldown ids each weapon uses, so a copy of it can be kept apart from the real one. Kept in
  * memory only; a player is forgotten when they leave.
  */

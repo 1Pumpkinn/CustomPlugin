@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.frostspear;
+package net.rose.customplugin.weapon.frostspear;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

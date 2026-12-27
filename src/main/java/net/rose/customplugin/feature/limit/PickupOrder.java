@@ -1,4 +1,4 @@
-package net.rose.customPlugin.limit;
+package net.rose.customplugin.feature.limit;
 
 import org.bukkit.plugin.java.JavaPlugin;
 

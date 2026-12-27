@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.firewhip;
+package net.rose.customplugin.weapon.firewhip;
 
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;

@@ -1,7 +1,7 @@
-package net.rose.customPlugin.api.target;
+package net.rose.customplugin.api.target;
 
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.team.TeamManager;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.feature.team.TeamManager;
 import org.bukkit.GameMode;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;

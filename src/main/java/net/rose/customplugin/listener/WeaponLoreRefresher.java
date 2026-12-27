@@ -1,15 +1,15 @@
-package net.rose.customPlugin.listener;
+package net.rose.customplugin.listener;
 
-import net.rose.customPlugin.team.TeamManager;
+import net.rose.customplugin.feature.team.TeamManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.IntConsumer;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.api.registry.Customs;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.WeaponRegistry;
 import com.google.common.collect.Multimap;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -59,7 +59,7 @@ public final class WeaponLoreRefresher implements Listener {
     /** The tag the Verdant armor had (a piece name: helmet, chestplate, leggings or boots). */
     private static final NamespacedKey LEGACY_VERDANT = NamespacedKey.fromString("customplugin:verdant_armor");
 
-    private static final String OWN_PACKAGE = "net.rose.customPlugin.";
+    private static final String OWN_PACKAGE = "net.rose.customplugin.";
 
     private static final Set<InventoryType> STORAGE = Set.of(InventoryType.CHEST, InventoryType.BARREL,
             InventoryType.SHULKER_BOX, InventoryType.ENDER_CHEST, InventoryType.HOPPER, InventoryType.DISPENSER,

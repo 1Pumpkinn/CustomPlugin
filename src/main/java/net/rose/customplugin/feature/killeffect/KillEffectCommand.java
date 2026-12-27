@@ -1,4 +1,4 @@
-package net.rose.customPlugin.killeffect;
+package net.rose.customplugin.feature.killeffect;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

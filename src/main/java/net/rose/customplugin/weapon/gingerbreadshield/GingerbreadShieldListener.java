@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.gingerbreadshield;
+package net.rose.customplugin.weapon.gingerbreadshield;
 
 import io.papermc.paper.event.player.PlayerItemCooldownEvent;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;

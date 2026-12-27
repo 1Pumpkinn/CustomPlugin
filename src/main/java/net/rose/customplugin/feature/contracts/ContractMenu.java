@@ -1,4 +1,4 @@
-package net.rose.customPlugin.contracts;
+package net.rose.customplugin.feature.contracts;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

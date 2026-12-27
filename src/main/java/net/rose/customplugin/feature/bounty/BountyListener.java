@@ -1,8 +1,8 @@
-package net.rose.customPlugin.bounty;
+package net.rose.customplugin.feature.bounty;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.team.TeamManager;
+import net.rose.customplugin.feature.team.TeamManager;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

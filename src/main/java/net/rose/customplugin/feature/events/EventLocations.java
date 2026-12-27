@@ -1,6 +1,6 @@
-package net.rose.customPlugin.events;
+package net.rose.customplugin.feature.events;
 
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;

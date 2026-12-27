@@ -1,9 +1,9 @@
-package net.rose.customPlugin.command;
+package net.rose.customplugin.command;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.api.registry.DisabledWeapons;
+import net.rose.customplugin.api.registry.WeaponRegistry;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;

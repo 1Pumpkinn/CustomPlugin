@@ -1,11 +1,11 @@
-package net.rose.customPlugin.weapon.hat;
+package net.rose.customplugin.weapon.hat;
 
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.weapon.disc.SafeDrop;
-import net.rose.customPlugin.weapon.disc.WeaponReturns;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.weapon.disc.SafeDrop;
+import net.rose.customplugin.weapon.disc.WeaponReturns;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;

@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.disc;
+package net.rose.customplugin.weapon.disc;
 
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.ShieldBlocking;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.weapon.hat.HatEffects;
-import net.rose.customPlugin.weapon.zeusdisc.ZeusLightning;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.ShieldBlocking;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.weapon.hat.HatEffects;
+import net.rose.customplugin.weapon.zeusdisc.ZeusLightning;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;

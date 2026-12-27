@@ -1,7 +1,7 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
 import net.kyori.adventure.text.Component;
-import net.rose.customPlugin.util.ColorText;
+import net.rose.customplugin.util.ColorText;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;

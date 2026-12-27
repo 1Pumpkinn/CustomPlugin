@@ -1,4 +1,4 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
 import org.bukkit.inventory.ItemStack;
 

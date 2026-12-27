@@ -1,11 +1,11 @@
-package net.rose.customPlugin.weapon.huntersbow;
+package net.rose.customplugin.weapon.huntersbow;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.glow.GlowSource;
-import net.rose.customPlugin.api.glow.GlowTeams;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.glow.GlowSource;
+import net.rose.customplugin.api.glow.GlowTeams;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;

@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.bloodthirstscythe;
+package net.rose.customplugin.weapon.bloodthirstscythe;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;

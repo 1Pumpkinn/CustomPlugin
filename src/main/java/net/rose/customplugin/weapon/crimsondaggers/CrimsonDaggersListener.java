@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.crimsondaggers;
+package net.rose.customplugin.weapon.crimsondaggers;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 
@@ -10,7 +10,7 @@ import org.bukkit.inventory.EquipmentSlot;
  * <ul>
  *   <li>Passive: slow, light hits.</li>
  *   <li>Offhand (F): a barrage of slashes, see {@link FlurryEffect}.</li>
- *   <li>Visual: a second dagger is shown in the offhand, see {@link net.rose.customPlugin.api.OffhandCover}.</li>
+ *   <li>Visual: a second dagger is shown in the offhand, see {@link net.rose.customplugin.api.OffhandCover}.</li>
  * </ul>
  */
 public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers> {

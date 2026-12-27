@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.cooldown;
+package net.rose.customplugin.api.cooldown;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;

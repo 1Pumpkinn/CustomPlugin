@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.roseglaive;
+package net.rose.customplugin.weapon.roseglaive;
 
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;

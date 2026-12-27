@@ -1,4 +1,4 @@
-package net.rose.customPlugin.api.registry;
+package net.rose.customplugin.api.registry;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;

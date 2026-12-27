@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.firewhip;
+package net.rose.customplugin.weapon.firewhip;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.entity.Player;
 
 public final class FireWhipListener extends AbilityListener<FireWhip> {

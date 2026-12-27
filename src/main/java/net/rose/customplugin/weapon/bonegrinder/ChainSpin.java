@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.bonegrinder;
+package net.rose.customplugin.weapon.bonegrinder;
 
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;

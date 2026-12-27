@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.frostspear;
+package net.rose.customplugin.weapon.frostspear;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;

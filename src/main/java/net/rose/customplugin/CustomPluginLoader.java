@@ -1,4 +1,4 @@
-package net.rose.customPlugin;
+package net.rose.customplugin;
 
 import io.papermc.paper.plugin.loader.PluginClasspathBuilder;
 import io.papermc.paper.plugin.loader.PluginLoader;

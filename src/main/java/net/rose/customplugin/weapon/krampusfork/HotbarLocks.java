@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.krampusfork;
+package net.rose.customplugin.weapon.krampusfork;
 
 import org.bukkit.Sound;
 import org.bukkit.Material;

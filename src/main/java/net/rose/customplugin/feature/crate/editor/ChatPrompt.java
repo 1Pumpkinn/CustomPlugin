@@ -1,4 +1,4 @@
-package net.rose.customPlugin.crate.editor;
+package net.rose.customplugin.feature.crate.editor;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;

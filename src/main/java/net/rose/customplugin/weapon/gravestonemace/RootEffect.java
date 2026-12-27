@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.gravestonemace;
+package net.rose.customplugin.weapon.gravestonemace;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

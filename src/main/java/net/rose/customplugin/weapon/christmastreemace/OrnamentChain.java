@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.christmastreemace;
+package net.rose.customplugin.weapon.christmastreemace;
 
-import net.rose.customPlugin.weapon.metalicmace.ChainEffects;
+import net.rose.customplugin.weapon.metalicmace.ChainEffects;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;

@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.soultotem;
+package net.rose.customplugin.weapon.soultotem;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.inventory.EquipmentSlot;

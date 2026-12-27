@@ -1,6 +1,6 @@
-package net.rose.customPlugin.leaderboard;
+package net.rose.customplugin.feature.leaderboard;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.season;
+package net.rose.customplugin.feature.season;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.shop;
+package net.rose.customplugin.feature.shop;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;

@@ -1,6 +1,6 @@
-package net.rose.customPlugin.api;
+package net.rose.customplugin.api;
 
-import net.rose.customPlugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.cooldown.CooldownBars;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;

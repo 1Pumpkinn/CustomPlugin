@@ -1,4 +1,4 @@
-package net.rose.customPlugin.warp;
+package net.rose.customplugin.feature.warp;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

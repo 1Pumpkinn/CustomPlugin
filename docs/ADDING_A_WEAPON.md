@@ -16,6 +16,9 @@ weapon gets a new folder under `weapon/`. Code shared by several weapons lives i
 (`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; plugin-wide listeners that do not
 belong to one weapon — the fishing and egap listeners, the lore refresher — live in `listener/`).
 
+Gameplay modules (bounties, contracts, crates, events, fishing, kill effects, leaderboard, weapon points, shops,
+spawn zone, teams, warps, settings, chat, combat, seasons and ranks) each sit in their own package under `feature/`.
+
 | Package                | What is in it                                                                      |
 |------------------------|------------------------------------------------------------------------------------|
 | `api`                  | The weapon framework: `CustomWeapon`, `AbilityListener`, `WeaponManager`, ...      |
@@ -28,10 +31,10 @@ belong to one weapon — the fishing and egap listeners, the lore refresher — 
 | `weapon`               | One package per weapon (`weapon/<weaponname>/`) plus shared code (`weapon/disc`)   |
 | `command`              | `/weapon`, `/enchant`, `/customplugin reload`, ...                                  |
 | `listener`             | Plugin-wide listeners: lore refresh, dropped-item glow, fishing, egap, death       |
-| `limit`                | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
-| `combat`               | Combat tag, `/combattag`, container lock                                          |
-| `spawn`                | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
-| `shop`                 | The shop menu and the Shopkeepers hook                                             |
+| `feature/limit`        | Weapon points and the weapon limit (`WeaponLimit`, its menu, `/weaponpoints`)      |
+| `feature/combat`       | Combat tag, `/combattag`, container lock                                          |
+| `feature/spawn`        | Spawn zone, `/spawnzone`, `AbilityZone` (abilities off at spawn)                   |
+| `feature/shop`         | The shop menu and the Shopkeepers hook                                             |
 | `pack`                 | The bundled resource pack and its server                                           |
 
 ## 1. The item: extend `CustomWeapon`

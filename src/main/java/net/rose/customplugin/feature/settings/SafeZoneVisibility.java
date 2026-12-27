@@ -1,8 +1,8 @@
-package net.rose.customPlugin.settings;
+package net.rose.customplugin.feature.settings;
 
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.rose.customPlugin.spawn.SpawnZone;
+import net.rose.customplugin.feature.spawn.SpawnZone;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;

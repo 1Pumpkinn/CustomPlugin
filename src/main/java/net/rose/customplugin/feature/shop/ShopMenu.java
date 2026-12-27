@@ -1,9 +1,9 @@
-package net.rose.customPlugin.shop;
+package net.rose.customplugin.feature.shop;
 
-import net.rose.customPlugin.api.registry.Customs;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.limit.WeaponLimit;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.feature.limit.WeaponLimit;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;

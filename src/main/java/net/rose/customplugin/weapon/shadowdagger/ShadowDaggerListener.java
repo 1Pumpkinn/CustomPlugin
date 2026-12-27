@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.shadowdagger;
+package net.rose.customplugin.weapon.shadowdagger;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 

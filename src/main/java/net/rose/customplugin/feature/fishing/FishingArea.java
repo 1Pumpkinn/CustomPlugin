@@ -1,6 +1,6 @@
-package net.rose.customPlugin.fishing;
+package net.rose.customplugin.feature.fishing;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;

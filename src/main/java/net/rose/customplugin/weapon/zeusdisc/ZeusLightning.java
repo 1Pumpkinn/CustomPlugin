@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.zeusdisc;
+package net.rose.customplugin.weapon.zeusdisc;
 
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;

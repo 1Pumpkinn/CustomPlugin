@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * The gingerbread house NPC: the only way to open the advent calendar (/advent can't be typed, see
- * {@link net.rose.customPlugin.shop.ShopCommandGuard}). It is built from entities, so no NPC plugin is needed:
+ * {@link net.rose.customplugin.feature.shop.ShopCommandGuard}). It is built from entities, so no NPC plugin is needed:
  * an item display wearing the {@code customplugin:ginger} model, a text label above it and an invisible interaction
  * entity as the click box. Right-clicking the box opens the {@link AdventMenu}.
  *

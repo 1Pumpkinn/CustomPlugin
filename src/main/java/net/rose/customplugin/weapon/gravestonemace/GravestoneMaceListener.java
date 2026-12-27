@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.gravestonemace;
+package net.rose.customplugin.weapon.gravestonemace;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;

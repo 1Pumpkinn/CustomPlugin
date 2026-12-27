@@ -1,4 +1,4 @@
-package net.rose.customPlugin.team;
+package net.rose.customplugin.feature.team;
 
 import org.bukkit.Location;
 import org.bukkit.inventory.Inventory;

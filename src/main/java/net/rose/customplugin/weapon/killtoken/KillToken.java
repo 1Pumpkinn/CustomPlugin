@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.killtoken;
+package net.rose.customplugin.weapon.killtoken;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

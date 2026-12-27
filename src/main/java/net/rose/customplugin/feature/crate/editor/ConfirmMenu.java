@@ -1,4 +1,4 @@
-package net.rose.customPlugin.crate.editor;
+package net.rose.customplugin.feature.crate.editor;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

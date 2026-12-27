@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.santaleggings;
+package net.rose.customplugin.weapon.santaleggings;
 
-import net.rose.customPlugin.api.motion.Glide;
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.limit.WeaponLimit;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.feature.limit.WeaponLimit;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Particle;

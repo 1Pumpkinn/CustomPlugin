@@ -1,6 +1,6 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
-import net.rose.customPlugin.crate.animation.CrateAnimations;
+import net.rose.customplugin.feature.crate.animation.CrateAnimations;
 
 import org.bukkit.inventory.ItemStack;
 

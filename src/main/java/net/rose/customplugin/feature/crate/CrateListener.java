@@ -1,8 +1,8 @@
-package net.rose.customPlugin.crate;
+package net.rose.customplugin.feature.crate;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.util.ColorText;
+import net.rose.customplugin.util.ColorText;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;

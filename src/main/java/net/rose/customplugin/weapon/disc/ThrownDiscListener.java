@@ -1,12 +1,12 @@
-package net.rose.customPlugin.weapon.disc;
+package net.rose.customplugin.weapon.disc;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.HeldWeapon;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.RightClick;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.HeldWeapon;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.RightClick;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

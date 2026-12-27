@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.disc;
+package net.rose.customplugin.weapon.disc;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

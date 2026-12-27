@@ -1,9 +1,9 @@
-package net.rose.customPlugin.crate.editor;
+package net.rose.customplugin.feature.crate.editor;
 
-import net.rose.customPlugin.crate.CrateManager;
-import net.rose.customPlugin.crate.CrateOpener;
-import net.rose.customPlugin.crate.Crate;
-import net.rose.customPlugin.fishing.FishingLoot;
+import net.rose.customplugin.feature.crate.CrateManager;
+import net.rose.customplugin.feature.crate.CrateOpener;
+import net.rose.customplugin.feature.crate.Crate;
+import net.rose.customplugin.feature.fishing.FishingLoot;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

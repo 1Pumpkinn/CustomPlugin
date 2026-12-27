@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.turtlearmor;
+package net.rose.customplugin.weapon.turtlearmor;
 
-import net.rose.customPlugin.api.Ability;
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.util.ArmorDurability;
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.util.ArmorDurability;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Enchantable;
 import io.papermc.paper.datacomponent.item.Equippable;

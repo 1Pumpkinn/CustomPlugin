@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.bonegrinder;
+package net.rose.customplugin.weapon.bonegrinder;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.OffhandCover;
-import net.rose.customPlugin.api.RightClick;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.OffhandCover;
+import net.rose.customplugin.api.RightClick;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

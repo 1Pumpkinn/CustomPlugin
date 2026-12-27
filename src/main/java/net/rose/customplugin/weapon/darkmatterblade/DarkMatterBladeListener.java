@@ -1,10 +1,10 @@
-package net.rose.customPlugin.weapon.darkmatterblade;
+package net.rose.customplugin.weapon.darkmatterblade;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;

@@ -1,15 +1,15 @@
-package net.rose.customPlugin.weapon.unoreverseshield;
+package net.rose.customplugin.weapon.unoreverseshield;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.OffhandRouter;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.damage.TrueDamage;
-import net.rose.customPlugin.api.target.Aim;
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.weapon.metalicmace.MaceDamageCap;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.OffhandRouter;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.target.Aim;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.weapon.metalicmace.MaceDamageCap;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;

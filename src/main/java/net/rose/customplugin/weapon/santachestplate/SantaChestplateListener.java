@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.santachestplate;
+package net.rose.customplugin.weapon.santachestplate;
 
-import net.rose.customPlugin.api.cooldown.CooldownBars;
-import net.rose.customPlugin.api.damage.DeathMessages;
-import net.rose.customPlugin.spawn.AbilityZone;
-import net.rose.customPlugin.limit.WeaponLimit;
+import net.rose.customplugin.api.cooldown.CooldownBars;
+import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.feature.spawn.AbilityZone;
+import net.rose.customplugin.feature.limit.WeaponLimit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;

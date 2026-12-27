@@ -1,9 +1,9 @@
-package net.rose.customPlugin.contracts;
+package net.rose.customplugin.feature.contracts;
 
-import net.rose.customPlugin.api.CustomWeapon;
-import net.rose.customPlugin.api.ShopCategory;
-import net.rose.customPlugin.api.WeaponManager;
-import net.rose.customPlugin.shop.WeaponPurchaseEvent;
+import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.ShopCategory;
+import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.feature.shop.WeaponPurchaseEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;

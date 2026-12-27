@@ -1,9 +1,9 @@
-package net.rose.customPlugin.weapon.tempesttrident;
+package net.rose.customplugin.weapon.tempesttrident;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.PrimedAbility;
-import net.rose.customPlugin.api.WeaponContext;
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.PrimedAbility;
+import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;

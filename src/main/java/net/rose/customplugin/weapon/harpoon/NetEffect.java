@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.harpoon;
+package net.rose.customplugin.weapon.harpoon;
 
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;

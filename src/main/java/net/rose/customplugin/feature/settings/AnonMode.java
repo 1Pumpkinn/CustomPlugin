@@ -1,4 +1,4 @@
-package net.rose.customPlugin.settings;
+package net.rose.customplugin.feature.settings;
 
 import io.netty.channel.Channel;
 import io.papermc.paper.adventure.PaperAdventure;

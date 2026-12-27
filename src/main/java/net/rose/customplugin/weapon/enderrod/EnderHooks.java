@@ -1,8 +1,8 @@
-package net.rose.customPlugin.weapon.enderrod;
+package net.rose.customplugin.weapon.enderrod;
 
-import net.rose.customPlugin.api.target.Targets;
-import net.rose.customPlugin.combat.CombatTeleportGuard;
-import net.rose.customPlugin.spawn.AbilityZone;
+import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.feature.combat.CombatTeleportGuard;
+import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;

@@ -1,9 +1,9 @@
-package net.rose.customPlugin.events.advent;
+package net.rose.customplugin.feature.events.advent;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.api.registry.WeaponRegistry;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;

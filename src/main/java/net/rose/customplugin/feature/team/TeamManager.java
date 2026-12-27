@@ -1,8 +1,8 @@
-package net.rose.customPlugin.team;
+package net.rose.customplugin.feature.team;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -30,7 +30,7 @@ import java.util.function.Predicate;
 
 /**
  * All teams, one file each in teams/. Teammates can't hurt each other with weapon abilities or passives: every
- * ability asks {@link net.rose.customPlugin.api.target.Targets}, and true damage asks again. Normal melee and arrow
+ * ability asks {@link net.rose.customplugin.api.target.Targets}, and true damage asks again. Normal melee and arrow
  * hits are handled by {@link TeamListener} and the team's /team pvp setting.
  *
  * <p>The static methods exist because the target checks are static.

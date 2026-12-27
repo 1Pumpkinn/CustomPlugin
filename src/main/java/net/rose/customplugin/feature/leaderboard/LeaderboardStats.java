@@ -1,4 +1,4 @@
-package net.rose.customPlugin.leaderboard;
+package net.rose.customplugin.feature.leaderboard;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

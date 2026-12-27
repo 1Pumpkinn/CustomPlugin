@@ -1,6 +1,6 @@
-package net.rose.customPlugin.weapon.metalicmace;
+package net.rose.customplugin.weapon.metalicmace;
 
-import net.rose.customPlugin.api.target.Targets;
+import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;

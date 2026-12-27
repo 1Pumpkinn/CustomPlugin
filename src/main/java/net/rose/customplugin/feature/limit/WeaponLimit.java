@@ -1,8 +1,8 @@
-package net.rose.customPlugin.limit;
+package net.rose.customplugin.feature.limit;
 
-import net.rose.customPlugin.api.registry.DisabledWeapons;
-import net.rose.customPlugin.api.registry.Customs;
-import net.rose.customPlugin.api.registry.WeaponSettings;
+import net.rose.customplugin.api.registry.DisabledWeapons;
+import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.WeaponSettings;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;

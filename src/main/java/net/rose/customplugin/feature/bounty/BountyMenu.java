@@ -1,9 +1,9 @@
-package net.rose.customPlugin.bounty;
+package net.rose.customplugin.feature.bounty;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.combat.CombatListener;
+import net.rose.customplugin.feature.combat.CombatListener;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;

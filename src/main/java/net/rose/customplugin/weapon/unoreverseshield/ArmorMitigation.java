@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.unoreverseshield;
+package net.rose.customplugin.weapon.unoreverseshield;
 
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;

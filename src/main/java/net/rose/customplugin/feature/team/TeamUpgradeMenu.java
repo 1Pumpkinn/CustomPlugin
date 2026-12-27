@@ -1,9 +1,9 @@
-package net.rose.customPlugin.team;
+package net.rose.customplugin.feature.team;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.rose.customPlugin.weapon.killtoken.KillToken;
+import net.rose.customplugin.weapon.killtoken.KillToken;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;

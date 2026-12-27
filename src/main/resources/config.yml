@@ -1,4 +1,4 @@
-# net.rose.customPlugin.CustomPlugin settings are split over several files in this folder, one per topic:
+# net.rose.customplugin.CustomPlugin settings are split over several files in this folder, one per topic:
 #   config.yml    this file: resource pack, dropped-item beacon, kill effects, bounties, leaderboard
 #   weapons.yml   every weapon's tier / price / points, the weapon point limit, fishing drops
 #   shop.yml      kill token prices per tier, Shopkeepers hook
@@ -26,7 +26,7 @@ resource-pack:
   # Players who decline (or fail to download) the pack are kicked.
   required: false
   # Text shown on the client's resource pack prompt.
-  prompt: "net.rose.customPlugin.CustomPlugin weapon textures"
+  prompt: "net.rose.customplugin.CustomPlugin weapon textures"
 
 # Dropped weapons shoot a blinking beam of particles into the sky, in the weapon's own color (red for the scythe,
 # yellow for the Zeus Disc...), so they can be spotted from far away.
@@ -100,7 +100,7 @@ teams:
   vault-upgrade-costs: [15, 30, 45, 60, 75]
 
 # Anti-slur: a player who types a listed slur (the lists are in SlurDetector.java) is tempbanned at once and the message is never shown.
-# A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customPlugin.CustomPlugin/slur-evidence/:
+# A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customplugin.CustomPlugin/slur-evidence/:
 # the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
 # Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
 # Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, letters

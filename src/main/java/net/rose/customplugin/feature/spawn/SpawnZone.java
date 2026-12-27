@@ -1,6 +1,6 @@
-package net.rose.customPlugin.spawn;
+package net.rose.customplugin.feature.spawn;
 
-import net.rose.customPlugin.util.AsyncFiles;
+import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.Location;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import org.bukkit.World;
@@ -14,7 +14,7 @@ import java.io.IOException;
  * The spawn region. It is the WorldGuard region named by combat.spawn-zone.region in config.yml (spawnarea). When
  * WorldGuard or that region is missing in a world, it falls back to a cuboid saved in spawn-zone.yml (see
  * /spawnzone). Players in combat can't enter it (the "no combat entry" flag, see
- * {@link net.rose.customPlugin.spawn.SpawnZoneListener}).
+ * {@link net.rose.customplugin.feature.spawn.SpawnZoneListener}).
  */
 public final class SpawnZone {
 

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.command;
+package net.rose.customplugin.command;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -11,7 +11,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryHolder;
-import net.rose.customPlugin.util.ConfigFiles;
+import net.rose.customplugin.util.ConfigFiles;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -142,7 +142,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
     private void applyToServer(IntConsumer done) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder(false);
-            if (holder == null || !holder.getClass().getName().startsWith("net.rose.customPlugin.")) continue;
+            if (holder == null || !holder.getClass().getName().startsWith("net.rose.customplugin.")) continue;
             player.closeInventory();
             player.sendMessage(Component.text("The weapon settings changed: open the menu again to see them.",
                     NamedTextColor.YELLOW));

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.spawn;
+package net.rose.customplugin.feature.spawn;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

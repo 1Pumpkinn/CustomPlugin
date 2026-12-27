@@ -1,7 +1,7 @@
-package net.rose.customPlugin.weapon.axeblade;
+package net.rose.customplugin.weapon.axeblade;
 
-import net.rose.customPlugin.api.AbilityListener;
-import net.rose.customPlugin.api.WeaponContext;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.WeaponContext;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;

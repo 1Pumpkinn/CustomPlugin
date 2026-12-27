@@ -1,10 +1,10 @@
-package net.rose.customPlugin.crate.editor;
+package net.rose.customplugin.feature.crate.editor;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customPlugin.crate.Crate;
-import net.rose.customPlugin.crate.CrateManager;
-import net.rose.customPlugin.util.ColorText;
+import net.rose.customplugin.feature.crate.Crate;
+import net.rose.customplugin.feature.crate.CrateManager;
+import net.rose.customplugin.util.ColorText;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 

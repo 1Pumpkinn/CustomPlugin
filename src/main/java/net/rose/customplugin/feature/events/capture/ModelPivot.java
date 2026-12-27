@@ -1,4 +1,4 @@
-package net.rose.customPlugin.events.capture;
+package net.rose.customplugin.feature.events.capture;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;

@@ -1,4 +1,4 @@
-package net.rose.customPlugin.weapon.harpoon;
+package net.rose.customplugin.weapon.harpoon;
 
 import org.bukkit.Location;
 import org.bukkit.Material;

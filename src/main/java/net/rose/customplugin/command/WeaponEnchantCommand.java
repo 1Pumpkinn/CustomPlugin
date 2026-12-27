@@ -1,6 +1,6 @@
-package net.rose.customPlugin.command;
+package net.rose.customplugin.command;
 
-import net.rose.customPlugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.Customs;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.Component;
