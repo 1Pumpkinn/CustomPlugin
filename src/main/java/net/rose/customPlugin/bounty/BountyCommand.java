@@ -62,7 +62,7 @@ public final class BountyCommand implements CommandExecutor, TabCompleter {
                     send(sender, "There is no bounty on that player.", NamedTextColor.RED);
                 } else {
                     int refunded = bounties.refund(found.target());
-                    send(sender, "Cleared the bounty on " + found.name() + " and refunded " + refunded + " Kill Tokens.",
+                    send(sender, "Cleared the bounty on " + found.name() + " and refunded " + refunded + " Kill Tokens (waiting at the Bounty Board).",
                             NamedTextColor.GREEN);
                 }
             }

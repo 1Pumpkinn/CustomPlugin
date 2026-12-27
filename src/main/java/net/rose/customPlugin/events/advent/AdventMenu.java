@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * /advent: a 6 row chest with one door per day. The doors sit in rows 2 to 5, three on each side of the middle
  * column, which is left free for the artwork (a tree, a star). Days 1 to 12 are the left block, 13 to 24 the right
- * block, as numbered in the background picture. The background is a picture the resource pack draws
+ * block, as numbered in the background picture. Day 25 is the door at the top of the middle column, above the star. The background is a picture the resource pack draws
  * behind the slots (see docs/ADVENT_CALENDAR.md): the title is one special character in the pack's own font, and
  * that character is the whole picture.
  *
@@ -77,6 +77,7 @@ public final class AdventMenu implements Listener {
      * doors a row, four rows), the right block days 13 to 24 the same way, and the middle column is left free.
      */
     static int slotOf(int day) {
+        if (day == 25) return 4;
         int index = day - 1;
         boolean right = index >= 12;
         int inBlock = index % 12;
@@ -112,6 +113,10 @@ public final class AdventMenu implements Listener {
         if (item.lore() != null) lore.addAll(item.lore());
         lore.add(Component.empty());
         lore.add(Component.text("Day " + day + " - opened", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+        if (reward.bonus() != null) {
+            lore.add(Component.text("Also got: " + reward.bonus().label(), NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+        }
         item.lore(lore);
         return item;
     }
@@ -147,6 +152,10 @@ public final class AdventMenu implements Listener {
                 player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
                 player.sendMessage(Component.text("You opened day " + day + " and got ", NamedTextColor.GREEN)
                         .append(Component.text(reward.label(), NamedTextColor.WHITE)));
+                if (reward.bonus() != null) {
+                    player.sendMessage(Component.text("You also got the ", NamedTextColor.GREEN)
+                            .append(Component.text(reward.bonus().label(), NamedTextColor.GOLD)));
+                }
                 populate(holder, player);
             }
             // Can't claim it (not its day yet, a missed day, already opened, empty, no room): just a sound.

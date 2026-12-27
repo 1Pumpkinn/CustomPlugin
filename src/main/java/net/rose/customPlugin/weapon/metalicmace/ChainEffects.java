@@ -47,7 +47,9 @@ public final class ChainEffects {
         /** The Metalic Mace's iron chain (customplugin:item/chain). Width is scaled so it reads from a distance; it twists ~1 turn a second. */
         CHAIN("chain", 1.5f, 0.35f, 2, 0.0),
         /** The Harpoon's lead (customplugin:item/lead_rope): a thin brown rope that does not twist. */
-        LEAD("lead_rope", 1.0f, 0f, 1, 1.0);
+        LEAD("lead_rope", 1.0f, 0f, 1, 1.0),
+        /** The Christmas Tree Mace's ornament chain (customplugin:item/festive_chain): red and green links, same twist as the iron chain. */
+        FESTIVE("festive_chain", 1.5f, 0.35f, 2, 0.0);
 
         private final String model;
         private final float thickness;

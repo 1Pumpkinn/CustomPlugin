@@ -19,6 +19,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -28,7 +30,8 @@ import java.util.function.Supplier;
  * default), day 2 the next day, and so on. The day switches over at midnight in {@code advent.timezone}, which is
  * North American Eastern time (America/Toronto) by default.
  *
- * <p>A door can only be claimed on its own day. If a player misses a day, that door is gone for good (the menu just
+ * <p>A door can only be claimed on its own day, except the last one, which stays open
+ * for {@code advent.last-day-late} days after it (3 by default). If a player misses a day, that door is gone for good (the menu just
  * plays a sound when they click it). A new year starts a fresh calendar.
  *
  * <p>What a player has opened is saved in {@code advent-claims.yml} in the plugin folder (a bit per day, one number
@@ -39,9 +42,13 @@ import java.util.function.Supplier;
  */
 public final class AdventCalendar {
 
-    public static final int DAYS = 24;
+    public static final int DAYS = 25;
 
-    public record Reward(String label, Supplier<ItemStack> item) {
+    /** What a door gives. {@code bonus} is a second reward that is not an item (a rank), or null. */
+    public record Reward(String label, Supplier<ItemStack> item, Bonus bonus) {
+    }
+
+    public record Bonus(String label, Consumer<Player> give) {
     }
 
     public enum Result {
@@ -52,11 +59,17 @@ public final class AdventCalendar {
     private final Map<Integer, Reward> rewards = new TreeMap<>();
     private final File claimsFile;
     private final YamlConfiguration claims;
+    private BiConsumer<Player, ItemStack> claimListener;
 
     public AdventCalendar(JavaPlugin plugin) {
         this.plugin = plugin;
         this.claimsFile = new File(plugin.getDataFolder(), "advent-claims.yml");
         this.claims = YamlConfiguration.loadConfiguration(claimsFile);
+    }
+
+    /** Called with the player and the reward every time a door is opened (the season carryover writes it down). */
+    public void onClaim(BiConsumer<Player, ItemStack> listener) {
+        this.claimListener = listener;
     }
 
     /** Writes the claimed doors to disk. Called after every change and when the plugin shuts down. */
@@ -73,7 +86,14 @@ public final class AdventCalendar {
      */
     public void addReward(int day, String label, Supplier<ItemStack> item) {
         if (day < 1 || day > DAYS) throw new IllegalArgumentException("Advent day must be 1 to " + DAYS + ", not " + day);
-        rewards.put(day, new Reward(label, item));
+        rewards.put(day, new Reward(label, item, null));
+    }
+
+    /** Adds a second reward to a door that already has one; it is given when the door is opened. */
+    public void addBonus(int day, String label, Consumer<Player> give) {
+        Reward reward = rewards.get(day);
+        if (reward == null) throw new IllegalStateException("Advent day " + day + " has no reward to add a bonus to");
+        rewards.put(day, new Reward(reward.label(), reward.item(), new Bonus(label, give)));
     }
 
     public Reward reward(int day) {
@@ -118,6 +138,11 @@ public final class AdventCalendar {
         return plugin.getConfig().getBoolean("advent.unlock-all", false);
     }
 
+    /** How many days after its date a door can still be opened: only the last door (the 25th) stays open. */
+    private int daysLate(int day) {
+        return day == DAYS ? Math.max(0, plugin.getConfig().getInt("advent.last-day-late", 3)) : 0;
+    }
+
     /** Door's day has come (today or earlier). */
     public boolean isUnlocked(Player player, int day) {
         return unlockAll() || currentDay(player) >= day;
@@ -125,7 +150,7 @@ public final class AdventCalendar {
 
     /** Door's day has passed without it being claimed: it can't be claimed any more. */
     public boolean isMissed(Player player, int day) {
-        return !unlockAll() && currentDay(player) > day && !isClaimed(player, day);
+        return !unlockAll() && currentDay(player) > day + daysLate(day) && !isClaimed(player, day);
     }
 
     public boolean isClaimed(Player player, int day) {
@@ -158,6 +183,8 @@ public final class AdventCalendar {
             setMask(player, before);
             return Result.INVENTORY_FULL;
         }
+        if (claimListener != null) claimListener.accept(player, item.clone());
+        if (reward.bonus() != null) reward.bonus().give().accept(player);
         return Result.OPENED;
     }
 

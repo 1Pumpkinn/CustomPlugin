@@ -146,16 +146,12 @@ public final class BountyManager {
         return total;
     }
 
-    /** Removes the bounty and gives everyone their own tokens back. Returns the tokens refunded. */
+    /** Removes the bounty; everyone's own tokens wait for them at the Bounty Board. Returns the tokens refunded. */
     public int refund(UUID target) {
         Bounty bounty = bounties.remove(target);
         if (bounty == null) return 0;
         bounty.contributions.forEach((placer, amount) -> owed.merge(placer, amount, Integer::sum));
         save();
-        for (UUID placer : bounty.contributions.keySet()) {
-            Player online = plugin.getServer().getPlayer(placer);
-            if (online != null) collect(online);
-        }
         return bounty.total();
     }
 
