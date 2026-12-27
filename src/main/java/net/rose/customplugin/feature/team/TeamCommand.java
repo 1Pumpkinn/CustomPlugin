@@ -204,31 +204,22 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
             invites.computeIfAbsent(target.getUniqueId(), id -> new HashMap<>())
                     .put(team.id(), System.currentTimeMillis() + seconds * 1000L);
             info(player, Component.text("Invited " + target.getName() + "."));
-            target.sendMessage(inviteMessage(player.getName(), team.name(), seconds));
+            target.sendMessage(inviteMessage(player.getName(), team.name()));
         }
     }
 
-    /** The boxed-off message an invited player gets, with clickable accept and deny buttons. */
-    private static Component inviteMessage(String inviter, String team, int seconds) {
-        Component line = Component.text(" ".repeat(44), NamedTextColor.DARK_GRAY, TextDecoration.STRIKETHROUGH);
+    /** The message an invited player gets, with clickable accept and deny buttons. */
+    private static Component inviteMessage(String inviter, String team) {
         return Component.text()
-                .append(line).appendNewline()
-                .append(Component.text("  \u2694 TEAM INVITE", NamedTextColor.GOLD, TextDecoration.BOLD)).appendNewline()
-                .appendNewline()
-                .append(Component.text("  " + inviter, NamedTextColor.YELLOW))
+                .append(Component.text(inviter, NamedTextColor.YELLOW))
                 .append(Component.text(" invited you to join ", NamedTextColor.GRAY))
-                .append(Component.text(team, NamedTextColor.AQUA, TextDecoration.BOLD)).appendNewline()
-                .append(Component.text("  Teammates' abilities can't hurt each other.", NamedTextColor.GRAY))
+                .append(Component.text(team, NamedTextColor.AQUA))
                 .appendNewline()
+                .append(Component.text("Teammates can't hurt you.", NamedTextColor.GRAY))
                 .appendNewline()
+                .append(button("[ACCEPT]", NamedTextColor.GREEN, "/team accept " + team, "Click to join " + team))
                 .append(Component.text("  "))
-                .append(button("[\u2714 ACCEPT]", NamedTextColor.GREEN, "/team accept " + team, "Click to join " + team))
-                .append(Component.text("    "))
-                .append(button("[\u2716 DENY]", NamedTextColor.RED, "/team deny " + team, "Click to turn down the invite"))
-                .appendNewline()
-                .append(Component.text("  Expires in " + seconds + " seconds", NamedTextColor.DARK_GRAY,
-                        TextDecoration.ITALIC)).appendNewline()
-                .append(line)
+                .append(button("[DENY]", NamedTextColor.RED, "/team deny " + team, "Click to turn down the invite"))
                 .build();
     }
 
