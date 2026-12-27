@@ -23,6 +23,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -56,7 +58,11 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     static final int FORM_SECONDS = 3;
     private static final int FORM_TICKS = FORM_SECONDS * 20;
     private static final long FORM_COOLDOWN_MS = 30_000;
-    private static final float FORM_FLY_SPEED = 0.07f;      // vanilla creative flight is 0.05
+    private static final float FORM_FLY_SPEED = 0.07f;      // Bukkit's default is 0.1
+    // Fastest legitimate movement at FORM_FLY_SPEED, in blocks per client tick, with 15% leeway.
+    private static final double MAX_HORIZONTAL = 0.76 * 1.15;       // sprint flying
+    private static final double MAX_UP = 0.26 * 1.15;
+    private static final int BURST_TICKS = 10;                      // movement that can be saved up for lag spikes
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
@@ -80,6 +86,10 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         private final float wasFlySpeed;
         private ItemDisplay orb;
         private BukkitTask task;
+        /** Distance the player may still move; refills with real time, so ping and server lag don't eat into it. */
+        private double horizontalLeft = MAX_HORIZONTAL * BURST_TICKS;
+        private double upLeft = MAX_UP * BURST_TICKS;
+        private long refilledAt = System.nanoTime();
 
         private Form(Player player) {
             this.wasAllowFlight = player.getAllowFlight();
@@ -232,6 +242,44 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         form.orb.setInterpolationDelay(0);
         form.orb.setInterpolationDuration(1);
         player.setFallDistance(0);
+    }
+
+    /** Creative flight speed is set by the client, so moving further than the form allows is rolled back. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFlightMove(PlayerMoveEvent event) {
+        Form form = forms.get(event.getPlayer().getUniqueId());
+        if (form == null) return;
+
+        long now = System.nanoTime();
+        double ticks = (now - form.refilledAt) / 50_000_000.0;
+        form.refilledAt = now;
+        form.horizontalLeft = refill(form.horizontalLeft, MAX_HORIZONTAL, ticks);
+        form.upLeft = refill(form.upLeft, MAX_UP, ticks);
+
+        double horizontal = Math.hypot(event.getTo().getX() - event.getFrom().getX(),
+                event.getTo().getZ() - event.getFrom().getZ());
+        double up = Math.max(0, event.getTo().getY() - event.getFrom().getY());
+        if (horizontal > form.horizontalLeft || up > form.upLeft) {
+            event.setCancelled(true);
+            return;
+        }
+        form.horizontalLeft -= horizontal;
+        form.upLeft -= up;
+    }
+
+    private static double refill(double left, double perTick, double ticks) {
+        return Math.max(left, Math.min(perTick * BURST_TICKS, left + perTick * ticks));
+    }
+
+    /** Knockback and ability pulls get extra room, so they aren't rolled back. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPushed(PlayerVelocityEvent event) {
+        Form form = forms.get(event.getPlayer().getUniqueId());
+        if (form == null) return;
+
+        Vector velocity = event.getVelocity();
+        form.horizontalLeft += Math.hypot(velocity.getX(), velocity.getZ()) * 11; // total glide under flight drag
+        form.upLeft += Math.max(0, velocity.getY()) * 3;
     }
 
     private ItemDisplay spawnOrb(Player player) {

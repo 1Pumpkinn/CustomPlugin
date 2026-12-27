@@ -47,6 +47,8 @@ import net.rose.customPlugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customPlugin.weapon.unoreverseshield.UnoReverseShield;
 import net.rose.customPlugin.weapon.volcanicaxe.VolcanicAxe;
 import net.rose.customPlugin.weapon.zeusdisc.ZeusDisc;
+import net.rose.customPlugin.weapon.christmastreemace.ChristmasTreeMace;
+import net.rose.customPlugin.weapon.santachestplate.SantaChestplate;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -69,14 +71,18 @@ public final class WeaponCatalog {
     private final SantaBoots santaBoots;
     private final SantaLeggings santaLeggings;
 
+    private final SantaChestplate santaChestplate;
+
     private WeaponCatalog(MoleMiner moleMiner, Collar collar, TurtleArmor turtleArmor,
-                          SantaHat santaHat, SantaBoots santaBoots, SantaLeggings santaLeggings) {
+                          SantaHat santaHat, SantaBoots santaBoots, SantaLeggings santaLeggings,
+                          SantaChestplate santaChestplate) {
         this.moleMiner = moleMiner;
         this.collar = collar;
         this.turtleArmor = turtleArmor;
         this.santaHat = santaHat;
         this.santaBoots = santaBoots;
         this.santaLeggings = santaLeggings;
+        this.santaChestplate = santaChestplate;
     }
 
     /** Registers everything with the manager. {@code frostEffects} is shared by the Frost Spear and the stun listener. */
@@ -109,6 +115,7 @@ public final class WeaponCatalog {
         weapons.register(new SkullBash(plugin).tier(2).price(40));
         weapons.register(new UnoReverseShield(plugin).tier(2).price(32));
         weapons.register(new GingerbreadShield(plugin).limited().notInShop().noNamedRewards().tier(2).price(32));
+        weapons.register(new ChristmasTreeMace(plugin).limited().notInShop().noNamedRewards().tier(1));
         weapons.register(new SoulTotem(plugin).tier(1).price(64));
         MoleMiner moleMiner = weapons.register(new MoleMiner(plugin).tier(2).price(32));
         weapons.register(new MagneticDisc(plugin).tier(2).price(48));
@@ -137,7 +144,9 @@ public final class WeaponCatalog {
         SantaBoots santaBoots = weapons.register(new SantaBoots(plugin).limited().notInShop().armor().tier(2).price(32).points(1));
         SantaLeggings santaLeggings = weapons.register(new SantaLeggings(plugin).limited().notInShop().armor().tier(2).price(32).points(1));
 
-        return new WeaponCatalog(moleMiner, collar, turtleArmor, santaHat, santaBoots, santaLeggings);
+        SantaChestplate santaChestplate = weapons.register(new SantaChestplate(plugin).limited().notInShop().armor().tier(2).price(32).points(1));
+
+        return new WeaponCatalog(moleMiner, collar, turtleArmor, santaHat, santaBoots, santaLeggings, santaChestplate);
     }
 
     public MoleMiner moleMiner() {
@@ -162,5 +171,9 @@ public final class WeaponCatalog {
 
     public SantaLeggings santaLeggings() {
         return santaLeggings;
+    }
+
+    public SantaChestplate santaChestplate() {
+        return santaChestplate;
     }
 }

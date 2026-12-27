@@ -126,6 +126,10 @@ import net.rose.customPlugin.weapon.santaboots.SantaBootsListener;
 import net.rose.customPlugin.weapon.santahat.SantaHatListener;
 import net.rose.customPlugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customPlugin.weapon.turtlearmor.TurtleArmorListener;
+import net.rose.customPlugin.rank.Season1Rank;
+import net.rose.customPlugin.season.SeasonCarryover;
+import net.rose.customPlugin.season.SeasonCommand;
+import net.rose.customPlugin.weapon.santachestplate.SantaChestplateListener;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
@@ -156,7 +160,10 @@ public final class CustomPlugin extends JavaPlugin {
     private SantaHatListener santaListener;
     private SantaBootsListener santaBootsListener;
     private SantaLeggingsListener santaLeggingsListener;
+    private SantaChestplateListener santaChestplateListener;
+    private DeathMessages deathMessages;
     private AdventCalendar adventCalendar;
+    private SeasonCarryover seasonCarryover;
     private PeppermintCandy peppermintCandy;
     private ShopMenu shopMenu;
     private WeaponRewards weaponRewards;
@@ -211,6 +218,8 @@ public final class CustomPlugin extends JavaPlugin {
         setupWeaponPoints();
         setupRemoveWeapon();
         setupAdvent();
+        setupSeasonCarryover();
+        setupSeason1Rank();
         setupContracts();
         setupEvents();
         setupBounties();
@@ -236,7 +245,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.weaponReturns = new WeaponReturns(this); // a thrown disc that comes home to a full inventory waits for room
         TrueDamage.register(this); // registers its listener; ability damage ignores armor, enchants and resistance
         this.killToken = new KillToken(this);
-        DeathMessages deathMessages = new DeathMessages();
+        this.deathMessages = new DeathMessages();
         this.frostEffects = new FrostEffects(this, deathMessages, "frost_spear"); // shared by the Frost Spear and the stun listener
         this.cooldownBars = new CooldownBars(this);
 
@@ -278,6 +287,8 @@ public final class CustomPlugin extends JavaPlugin {
         listen(santaBootsListener);
         this.santaLeggingsListener = new SantaLeggingsListener(this, catalog.santaLeggings(), weaponLimit, cooldownBars);
         listen(santaLeggingsListener);
+        this.santaChestplateListener = new SantaChestplateListener(this, catalog.santaChestplate(), weaponLimit, cooldownBars, deathMessages);
+        listen(santaChestplateListener);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
         weaponManager.offhandRouter().disableHandWhen(
@@ -390,6 +401,23 @@ public final class CustomPlugin extends JavaPlugin {
         AdventNpc adventNpc = new AdventNpc(this, adventMenu);
         listen(adventNpc);
         bindWithTab("adventnpc", new AdventNpcCommand(adventNpc, advent));
+    }
+
+    /** Keeps the limited weapons players claimed across a season reset, see docs/SEASONS.md. Needs the calendar. */
+    private void setupSeasonCarryover() {
+        this.seasonCarryover = new SeasonCarryover(this, weaponManager, weaponRegistry);
+        adventCalendar.onClaim(seasonCarryover::recordClaim);
+        listen(seasonCarryover);
+        bindWithTab("season", new SeasonCommand(seasonCarryover));
+    }
+
+    /** The Season 1 rank, the second reward of advent day 25. Needs the calendar and the season carryover. */
+    private void setupSeason1Rank() {
+        Season1Rank season1Rank = new Season1Rank(this, seasonCarryover);
+        season1Rank.setupGroup();
+        listen(season1Rank);
+        seasonCarryover.onSeasonStart(season1Rank::restore);
+        adventCalendar.addBonus(25, "Season 1 rank", season1Rank::award);
     }
 
     /** Daily contracts. Opened by the Contracts NPC: /contracts can't be typed, same as /shop and /advent. */
@@ -573,6 +601,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (packManager != null) packManager.stop();
         // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
         if (adventCalendar != null) adventCalendar.save();
+        if (seasonCarryover != null) seasonCarryover.save();
         if (contractManager != null) contractManager.shutdown();
         if (eventManager != null) eventManager.shutdown();
         if (killEffects != null) killEffects.shutdown();
@@ -591,6 +620,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (santaListener != null) santaListener.shutdown();
         if (santaBootsListener != null) santaBootsListener.shutdown();
         if (santaLeggingsListener != null) santaLeggingsListener.shutdown();
+        if (santaChestplateListener != null) santaChestplateListener.shutdown();
         if (cooldownBars != null) cooldownBars.shutdown();
         if (frostEffects != null) frostEffects.shutdown();
         // Each weapon ends what it has running: flights, displays, tasks and its effects.
