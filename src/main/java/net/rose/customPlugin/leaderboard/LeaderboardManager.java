@@ -73,7 +73,35 @@ public final class LeaderboardManager implements Listener {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
-    private record Board(int id, Location base) {
+    /** A placed board. {@code base} holds its yaw and pitch, {@code roll} is the spin around the way it faces. */
+    private static final class Board {
+        private final int id;
+        private final Location base;
+        private float roll;
+
+        Board(int id, Location base, float roll) {
+            this.id = id;
+            this.base = base;
+            this.roll = roll;
+        }
+
+        int id() {
+            return id;
+        }
+
+        Location base() {
+            return base;
+        }
+
+        float roll() {
+            return roll;
+        }
+
+        /** The same turn a display entity applies for this yaw and pitch, with the roll added. */
+        Quaternionf rotation() {
+            return new Quaternionf().rotationYXZ((float) Math.toRadians(-base.getYaw()),
+                    (float) Math.toRadians(base.getPitch()), (float) Math.toRadians(roll));
+        }
     }
 
     private static final class Choice {
@@ -153,8 +181,8 @@ public final class LeaderboardManager implements Listener {
             }
             if (world == null) continue;
             Location base = new Location(world, b.getDouble("x"), b.getDouble("y"), b.getDouble("z"),
-                    (float) b.getDouble("yaw"), 0f);
-            boards.add(new Board(id, base));
+                    (float) b.getDouble("yaw"), (float) b.getDouble("pitch"));
+            boards.add(new Board(id, base, (float) b.getDouble("roll")));
         }
     }
 
@@ -167,13 +195,15 @@ public final class LeaderboardManager implements Listener {
             yaml.set(path + "y", board.base().getY());
             yaml.set(path + "z", board.base().getZ());
             yaml.set(path + "yaw", (double) board.base().getYaw());
+            yaml.set(path + "pitch", (double) board.base().getPitch());
+            yaml.set(path + "roll", (double) board.roll());
         }
         AsyncFiles.write(plugin, file, yaml.saveToString());
     }
 
-    /** Places a board 4 blocks in front of {@code player}, facing them (snapped to north, east, south or west). */
+    /** Places a board 4 blocks in front of {@code player}, facing them. */
     public void place(Player player) {
-        float facing = Math.round(player.getLocation().getYaw() / 90f) * 90f;
+        float facing = Math.round(player.getLocation().getYaw());
         double radians = Math.toRadians(facing);
         double x = Math.floor(player.getLocation().getX() - Math.sin(radians) * 4) + 0.5;
         double z = Math.floor(player.getLocation().getZ() + Math.cos(radians) * 4) + 0.5;
@@ -181,8 +211,21 @@ public final class LeaderboardManager implements Listener {
 
         int id = 1;
         for (Board board : boards) id = Math.max(id, board.id() + 1);
-        boards.add(new Board(id, new Location(player.getWorld(), x, y, z, facing + 180f, 0f)));
+        boards.add(new Board(id, new Location(player.getWorld(), x, y, z, wrap(facing + 180f), 0f), 0f));
         save();
+    }
+
+    /** The centre of the menu, which it rotates around. */
+    private Location middle(Board board) {
+        return board.base().clone().add(0, lift() + HEIGHT * scale() / 2, 0);
+    }
+
+    /** Brings an angle into -180 to 180. */
+    private static float wrap(float degrees) {
+        float wrapped = degrees % 360f;
+        if (wrapped >= 180f) wrapped -= 360f;
+        if (wrapped < -180f) wrapped += 360f;
+        return wrapped;
     }
 
     private Board nearest(Location at) {
@@ -190,7 +233,7 @@ public final class LeaderboardManager implements Listener {
         double bestDistance = REACH * REACH;
         for (Board board : boards) {
             if (!board.base().getWorld().equals(at.getWorld())) continue;
-            double distance = board.base().clone().add(0, lift() + HEIGHT * scale() / 2, 0).distanceSquared(at);
+            double distance = middle(board).distanceSquared(at);
             if (distance <= bestDistance) {
                 bestDistance = distance;
                 best = board;
@@ -214,7 +257,7 @@ public final class LeaderboardManager implements Listener {
         Board board = nearest(at);
         if (board == null) return false;
         despawnAll();
-        board.base().setYaw(board.base().getYaw() + 180f);
+        board.base().setYaw(wrap(board.base().getYaw() + 180f));
         save();
         return true;
     }
@@ -234,7 +277,7 @@ public final class LeaderboardManager implements Listener {
         return near == null ? null : nearest(near);
     }
 
-    /** Snaps a board to the middle of the block it stands on and to the nearest compass direction. Returns its id, or -1. */
+    /** Snaps a board to the middle of the block it stands on and to the nearest compass direction, upright. Returns its id, or -1. */
     public int center(Integer id, Location near) {
         Board board = select(id, near);
         if (board == null) return -1;
@@ -242,7 +285,41 @@ public final class LeaderboardManager implements Listener {
         Location base = board.base();
         base.setX(Math.floor(base.getX()) + 0.5);
         base.setZ(Math.floor(base.getZ()) + 0.5);
-        base.setYaw(Math.round(base.getYaw() / 90f) * 90f);
+        base.setYaw(wrap(Math.round(base.getYaw() / 90f) * 90f));
+        base.setPitch(0f);
+        board.roll = 0f;
+        save();
+        return board.id();
+    }
+
+    /**
+     * Sets a board's angles in degrees. A null angle is left as it is, and a relative one is added to the current value.
+     * Returns its id, or -1.
+     */
+    public int rotate(Integer id, Location near, Float yaw, Float pitch, Float roll,
+                      boolean relativeYaw, boolean relativePitch, boolean relativeRoll) {
+        Board board = select(id, near);
+        if (board == null) return -1;
+        despawnAll();
+        Location base = board.base();
+        if (yaw != null) base.setYaw(wrap(relativeYaw ? base.getYaw() + yaw : yaw));
+        if (pitch != null) base.setPitch(wrap(relativePitch ? base.getPitch() + pitch : pitch));
+        if (roll != null) board.roll = wrap(relativeRoll ? board.roll + roll : roll);
+        save();
+        return board.id();
+    }
+
+    /** Points a board straight at {@code eye}, tilting it up or down as needed. Returns its id, or -1. */
+    public int face(Integer id, Location eye) {
+        Board board = select(id, eye);
+        if (board == null || !board.base().getWorld().equals(eye.getWorld())) return -1;
+        Vector towards = eye.toVector().subtract(middle(board).toVector());
+        if (towards.lengthSquared() < 0.01) return -1;
+        despawnAll();
+        Location angles = new Location(eye.getWorld(), 0, 0, 0).setDirection(towards);
+        board.base().setYaw(wrap(angles.getYaw()));
+        board.base().setPitch(wrap(angles.getPitch()));
+        board.roll = 0f;
         save();
         return board.id();
     }
@@ -281,7 +358,9 @@ public final class LeaderboardManager implements Listener {
         List<String> lines = new ArrayList<>();
         for (Board board : boards) {
             lines.add("#" + board.id() + " " + board.base().getWorld().getName() + " "
-                    + board.base().getBlockX() + " " + board.base().getBlockY() + " " + board.base().getBlockZ());
+                    + board.base().getBlockX() + " " + board.base().getBlockY() + " " + board.base().getBlockZ()
+                    + " (yaw " + Math.round(board.base().getYaw()) + ", pitch " + Math.round(board.base().getPitch())
+                    + ", roll " + Math.round(board.roll()) + ")");
         }
         return lines;
     }
@@ -351,9 +430,13 @@ public final class LeaderboardManager implements Listener {
     private View create(Player player, Board board) {
         View view = new View();
         double s = scale();
+        Quaternionf rotation = board.rotation();
         for (int i = 0; i < LINES; i++) {
             int line = i;
-            Location at = board.base().clone().add(0, lift() + height(line) * s, 0);
+            Vector3f offset = rotation.transform(new Vector3f(0f, (float) ((height(line) - HEIGHT / 2) * s), 0f));
+            Location at = middle(board).add(offset.x, offset.y, offset.z);
+            at.setYaw(0f);
+            at.setPitch(0f);
             view.lines[line] = board.base().getWorld().spawn(at, TextDisplay.class, display -> {
                 display.setVisibleByDefault(false);
                 display.setPersistent(false);
@@ -364,18 +447,19 @@ public final class LeaderboardManager implements Listener {
                 display.setShadowed(true);
                 display.setLineWidth(1000);
                 display.setBrightness(new Display.Brightness(15, 15));
-                display.setTransformation(transformation(line, false));
+                display.setTransformation(transformation(board, line, false));
             });
             player.showEntity(plugin, view.lines[line]);
         }
         return view;
     }
 
-    private Transformation transformation(int line, boolean hovered) {
+    private Transformation transformation(Board board, int line, boolean hovered) {
         double s = scale();
         float size = (float) (size(line) * s * (hovered ? HOVER_GROW : 1.0));
         float drop = hovered ? (float) (-(HOVER_GROW - 1.0) * size(line) * s * TEXT_HEIGHT / 2) : 0f; // grow from the middle
-        return new Transformation(new Vector3f(0f, drop, 0f), new Quaternionf(),
+        Quaternionf rotation = board.rotation();
+        return new Transformation(rotation.transform(new Vector3f(0f, drop, 0f)), rotation,
                 new Vector3f(size, size, size), new Quaternionf());
     }
 
@@ -445,13 +529,14 @@ public final class LeaderboardManager implements Listener {
     private int lookedAt(Player player, Board board) {
         Location base = board.base();
         if (!player.getWorld().equals(base.getWorld())) return -1;
-        double radians = Math.toRadians(base.getYaw());
-        Vector normal = new Vector(-Math.sin(radians), 0, Math.cos(radians));
-        Vector right = new Vector(Math.cos(radians), 0, Math.sin(radians));
+        Quaternionf rotation = board.rotation();
+        Vector normal = axis(rotation, 0f, 0f, 1f);
+        Vector right = axis(rotation, 1f, 0f, 0f);
+        Vector up = axis(rotation, 0f, 1f, 0f);
 
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
-        Vector offset = eye.toVector().subtract(base.toVector());
+        Vector offset = eye.toVector().subtract(middle(board).toVector());
         double front = offset.dot(normal);
         double approach = direction.dot(normal);
         if (front <= 0 || approach >= -0.0001) return -1;
@@ -461,12 +546,18 @@ public final class LeaderboardManager implements Listener {
         Vector point = offset.add(direction.multiply(distance));
         double s = scale();
         double across = Math.abs(point.dot(right));
+        double along = point.dot(up) + HEIGHT * s / 2; // measured up the board from its bottom edge
         for (int line = FIRST_ROW; line < LINES; line++) {
-            double bottom = lift() + height(line) * s;
+            double bottom = height(line) * s;
             double top = bottom + TEXT_HEIGHT * size(line) * s;
-            if (point.getY() >= bottom && point.getY() <= top && across <= halfWidth(line) * s) return line;
+            if (along >= bottom && along <= top && across <= halfWidth(line) * s) return line;
         }
         return -1;
+    }
+
+    private static Vector axis(Quaternionf rotation, float x, float y, float z) {
+        Vector3f turned = rotation.transform(new Vector3f(x, y, z));
+        return new Vector(turned.x, turned.y, turned.z);
     }
 
     private void updateHover(Player player) {
@@ -479,8 +570,8 @@ public final class LeaderboardManager implements Listener {
                 int line = lookedAt(player, board);
                 if (line >= MODE) onButton = true;
                 if (line == view.hovered) continue;
-                grow(view, view.hovered, false);
-                grow(view, line, true);
+                grow(board, view, view.hovered, false);
+                grow(board, view, line, true);
                 view.hovered = line;
             }
         }
@@ -488,13 +579,13 @@ public final class LeaderboardManager implements Listener {
         else removeClickBox(player.getUniqueId());
     }
 
-    private void grow(View view, int line, boolean hovered) {
+    private void grow(Board board, View view, int line, boolean hovered) {
         if (line < 0) return;
         TextDisplay display = view.lines[line];
         if (display == null || !display.isValid()) return;
         display.setInterpolationDelay(0);
         display.setInterpolationDuration(3);
-        display.setTransformation(transformation(line, hovered));
+        display.setTransformation(transformation(board, line, hovered));
     }
 
     private void placeClickBox(Player player) {

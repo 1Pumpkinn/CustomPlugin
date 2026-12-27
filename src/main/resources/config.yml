@@ -133,6 +133,8 @@ anti-slur:
 # "Leaderboard" line to switch between kills, playtime and deaths, and the page lines to move through the ranks).
 # Move it with /lb center, /lb movehere or /lb move <x> <y> <z> [id] (~ works). Add the id from /lb list when
 # there are several boards and you are not standing next to the one you mean.
+# Angle it with /lb rotate <yaw> <pitch> <roll> [id] (degrees; ~ keeps a value, ~15 adds 15) or point it straight at
+# yourself with /lb face [id]. /lb center stands it upright again.
 leaderboard:
   # Size of the menu, 1 = normal. Applies after /leaderboard refresh.
   scale: 1.0

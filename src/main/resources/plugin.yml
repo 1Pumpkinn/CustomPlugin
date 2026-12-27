@@ -156,7 +156,7 @@ commands:
 
   leaderboard:
     description: Place or remove the floating leaderboard menu (kills, playtime and deaths)
-    usage: /leaderboard <spawn|remove|turn|center|movehere|move|refresh|list>
+    usage: /leaderboard <spawn|remove|turn|rotate|face|center|movehere|move|refresh|list>
     aliases: [ lb ]
     permission: customplugin.leaderboard.admin
 

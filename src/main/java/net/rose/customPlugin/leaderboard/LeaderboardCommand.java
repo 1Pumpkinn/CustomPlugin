@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /leaderboard spawn | remove | turn | center | movehere | move | refresh | list: admin tools for the leaderboard menus.
+ * /leaderboard spawn | remove | turn | rotate | face | center | movehere | move | refresh | list: admin tools for the leaderboard menus.
  * Needs customplugin.leaderboard.admin.
  */
 public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
@@ -35,7 +35,7 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length == 0) {
-            send(sender, "Usage: /" + label + " <spawn|remove|turn|center|movehere|move|refresh|list>", NamedTextColor.YELLOW);
+            send(sender, "Usage: /" + label + " <spawn|remove|turn|rotate|face|center|movehere|move|refresh|list>", NamedTextColor.YELLOW);
             return true;
         }
 
@@ -65,6 +65,45 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
                 int moved = leaderboard.center(id, sender instanceof Player p ? p.getLocation() : null);
                 if (moved < 0) noBoard(sender, id, label);
                 else send(sender, "Centered leaderboard #" + moved + " on its block and straightened it.", NamedTextColor.GREEN);
+            }
+            case "rotate" -> {
+                if (args.length < 4) {
+                    send(sender, "Usage: /" + label + " rotate <yaw> <pitch> <roll> [id]  (degrees, ~ keeps, ~15 adds 15)",
+                            NamedTextColor.YELLOW);
+                    return true;
+                }
+                Integer id = parseId(sender, args, 4, label);
+                if (id != null && id == INVALID) return true;
+                Float[] angles = new Float[3];
+                boolean[] relative = new boolean[3];
+                try {
+                    for (int i = 0; i < 3; i++) {
+                        String text = args[i + 1];
+                        relative[i] = text.startsWith("~");
+                        if (text.equals("~")) continue;
+                        float value = Float.parseFloat(relative[i] ? text.substring(1) : text);
+                        if (!Float.isFinite(value)) throw new NumberFormatException(text);
+                        angles[i] = value;
+                    }
+                } catch (NumberFormatException e) {
+                    send(sender, "Angles must be numbers (or ~ for relative).", NamedTextColor.RED);
+                    return true;
+                }
+                int turned = leaderboard.rotate(id, sender instanceof Player p ? p.getLocation() : null,
+                        angles[0], angles[1], angles[2], relative[0], relative[1], relative[2]);
+                if (turned < 0) noBoard(sender, id, label);
+                else send(sender, "Rotated leaderboard #" + turned + ".", NamedTextColor.GREEN);
+            }
+            case "face" -> {
+                if (!(sender instanceof Player player)) {
+                    send(sender, "Only a player can use face, use /" + label + " rotate instead.", NamedTextColor.RED);
+                    return true;
+                }
+                Integer id = parseId(sender, args, 1, label);
+                if (id != null && id == INVALID) return true;
+                int turned = leaderboard.face(id, player.getEyeLocation());
+                if (turned < 0) noBoard(sender, id, label);
+                else send(sender, "Leaderboard #" + turned + " now points at you.", NamedTextColor.GREEN);
             }
             case "movehere" -> {
                 if (!(sender instanceof Player player)) {
@@ -116,7 +155,7 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
                     for (String line : leaderboard.describe()) send(sender, line, NamedTextColor.YELLOW);
                 }
             }
-            default -> send(sender, "Usage: /" + label + " <spawn|remove|turn|center|movehere|move|refresh|list>", NamedTextColor.YELLOW);
+            default -> send(sender, "Usage: /" + label + " <spawn|remove|turn|rotate|face|center|movehere|move|refresh|list>", NamedTextColor.YELLOW);
         }
         return true;
     }
@@ -157,11 +196,13 @@ public final class LeaderboardCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (!sender.hasPermission(ADMIN)) return options;
-        if (args.length == 1) options.addAll(List.of("spawn", "remove", "turn", "center", "movehere", "move", "refresh", "list"));
+        if (args.length == 1) options.addAll(List.of("spawn", "remove", "turn", "rotate", "face", "center", "movehere", "move", "refresh", "list"));
         String sub = args.length > 1 ? args[0].toLowerCase(Locale.ROOT) : "";
-        if (args.length == 2 && (sub.equals("center") || sub.equals("movehere"))) options.addAll(leaderboard.ids());
+        if (args.length == 2 && (sub.equals("center") || sub.equals("movehere") || sub.equals("face"))) options.addAll(leaderboard.ids());
         if (sub.equals("move") && args.length >= 2 && args.length <= 4) options.add("~");
         if (sub.equals("move") && args.length == 5) options.addAll(leaderboard.ids());
+        if (sub.equals("rotate") && args.length >= 2 && args.length <= 4) options.addAll(List.of("~", "~15", "~-15", "0", "45", "90"));
+        if (sub.equals("rotate") && args.length == 5) options.addAll(leaderboard.ids());
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         options.removeIf(option -> !option.startsWith(typed));
         return options;
