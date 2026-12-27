@@ -243,6 +243,26 @@ public final class TeamManager {
         return removed;
     }
 
+    /** Every team's members (the owner first) with what is in its vaults right now. */
+    public List<VaultContents> vaultContents() {
+        List<VaultContents> result = new ArrayList<>();
+        for (Team team : teams.values()) {
+            List<UUID> members = new ArrayList<>(team.members.keySet());
+            members.sort(java.util.Comparator.comparing(member -> team.members.get(member) != Team.Role.OWNER));
+            List<ItemStack> items = new ArrayList<>();
+            for (Inventory vault : team.vaults.values()) {
+                for (ItemStack stack : vault.getContents()) {
+                    if (stack != null) items.add(stack);
+                }
+            }
+            result.add(new VaultContents(members, items));
+        }
+        return result;
+    }
+
+    public record VaultContents(List<UUID> members, List<ItemStack> items) {
+    }
+
     // ----- saving -----
 
     /** Saves within a few seconds (used for vault clicks). */

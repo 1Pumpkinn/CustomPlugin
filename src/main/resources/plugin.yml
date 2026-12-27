@@ -3,7 +3,7 @@ version: '${version}'
 
 main: net.rose.customplugin.CustomPlugin
 paper-plugin-loader: net.rose.customplugin.CustomPluginLoader
-api-version: '1.21.11'
+api-version: '26.2'
 load: POSTWORLD
 softdepend: [ WorldGuard, TAB, LuckPerms ]
 
@@ -51,8 +51,8 @@ commands:
     permission: customplugin.weapon.remove
 
   season:
-    description: Keep the limited weapons of every player across a season reset (snapshot, list, add, remove, start)
-    usage: /season <status|snapshot|end|unlock|list [player]|add <player> <weapon> [amount]|remove <player> <weapon> [amount]|start <number>>
+    description: Keep the limited weapons of every player across a season reset (info, save, view, addweapon, removeweapon, new)
+    usage: /season <info|save|view [player]|addweapon <player> <weapon> [amount]|removeweapon <player> <weapon> [amount]|new <number>>
     permission: customplugin.season.admin
 
   weaponpack:

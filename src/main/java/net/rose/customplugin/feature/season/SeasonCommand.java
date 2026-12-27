@@ -18,11 +18,11 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * /season status | snapshot | end | unlock | list [player] | add &lt;player&gt; &lt;weapon&gt; | remove &lt;player&gt; &lt;weapon&gt; | start &lt;number&gt;
+ * /season info | save | view [player] | addweapon &lt;player&gt; &lt;weapon&gt; | removeweapon &lt;player&gt; &lt;weapon&gt; | new &lt;number&gt;
  */
 public final class SeasonCommand implements CommandExecutor, TabCompleter {
 
-    private static final List<String> ACTIONS = List.of("status", "snapshot", "end", "unlock", "list", "add", "remove", "start");
+    private static final List<String> ACTIONS = List.of("info", "save", "view", "addweapon", "removeweapon", "new");
 
     private final SeasonCarryover carryover;
 
@@ -37,49 +37,31 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "status" -> status(sender);
-            case "snapshot" -> snapshot(sender, false);
-            case "end" -> snapshot(sender, true);
-            case "unlock" -> unlock(sender);
-            case "list" -> list(sender, args);
-            case "add" -> change(sender, args, true);
-            case "remove" -> change(sender, args, false);
-            case "start" -> start(sender, args);
+            case "info" -> status(sender);
+            case "save" -> snapshot(sender);
+            case "view" -> list(sender, args);
+            case "addweapon" -> change(sender, args, true);
+            case "removeweapon" -> change(sender, args, false);
+            case "new" -> start(sender, args);
             default -> usage(sender, label);
         }
         return true;
     }
 
     private void status(CommandSender sender) {
-        send(sender, "Season " + carryover.season() + (carryover.isLocked() ? " (the list is locked for the reset)" : "") + ". "
+        send(sender, "Season " + carryover.season() + ". "
                 + carryover.recordedPlayers() + " player(s) on the carryover list, " + carryover.pendingPlayers()
                 + " still waiting to get their weapons back.", NamedTextColor.GOLD);
         send(sender, "Carried weapons: " + String.join(", ", carryover.carriedIds()), NamedTextColor.GRAY);
     }
 
-    private void snapshot(CommandSender sender, boolean end) {
-        send(sender, end ? "Locking the list and reading every player's inventory and ender chest, online and offline..."
-                : "Reading every player's inventory and ender chest, online and offline...", NamedTextColor.YELLOW);
-        Consumer<SeasonCarryover.Snapshot> done = result -> {
-            send(sender, "Done. " + result.online() + " online player(s) and " + result.files() + " saved player file(s) read, "
-                    + result.changes() + " change(s) to the list."
-                    + (result.unreadable() > 0 ? " " + result.unreadable() + " file(s) could not be read, see the console." : ""),
-                    result.unreadable() > 0 ? NamedTextColor.YELLOW : NamedTextColor.GREEN);
-            if (end) {
-                send(sender, "The list is locked. Stop the server, wipe the worlds and the player data, start it again and run "
-                        + "/season start <number>.", NamedTextColor.GREEN);
-            }
-        };
-        if (end) {
-            carryover.end(done);
-        } else {
-            carryover.snapshotAll(done);
-        }
-    }
-
-    private void unlock(CommandSender sender) {
-        carryover.unlock();
-        send(sender, "The list is unlocked and follows what players carry again.", NamedTextColor.GREEN);
+    private void snapshot(CommandSender sender) {
+        send(sender, "Reading every player's inventory and ender chest, online and offline...", NamedTextColor.YELLOW);
+        Consumer<SeasonCarryover.Snapshot> done = result -> send(sender, "Done. " + result.online() + " online player(s) and "
+                + result.files() + " saved player file(s) read, " + result.changes() + " change(s) to the list."
+                + (result.unreadable() > 0 ? " " + result.unreadable() + " file(s) could not be read, see the console." : ""),
+                result.unreadable() > 0 ? NamedTextColor.YELLOW : NamedTextColor.GREEN);
+        carryover.snapshotAll(done);
     }
 
     private void list(CommandSender sender, String[] args) {
@@ -111,7 +93,7 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
 
     private void change(CommandSender sender, String[] args, boolean add) {
         if (args.length < 3) {
-            send(sender, "Usage: /season " + (add ? "add <player> <weapon> [amount]" : "remove <player> <weapon> [amount]"),
+            send(sender, "Usage: /season " + (add ? "addweapon <player> <weapon> [amount]" : "removeweapon <player> <weapon> [amount]"),
                     NamedTextColor.RED);
             return;
         }
@@ -151,7 +133,7 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
 
     private void start(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            send(sender, "Usage: /season start <number> (the number of the new season, above " + carryover.season() + ")",
+            send(sender, "Usage: /season new <number> (the number of the new season, above " + carryover.season() + ")",
                     NamedTextColor.RED);
             return;
         }
@@ -180,7 +162,7 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
     }
 
     private static void usage(CommandSender sender, String label) {
-        send(sender, "Usage: /" + label + " <status|snapshot|end|unlock|list [player]|add <player> <weapon> [amount]|remove <player> <weapon> [amount]|start <number>>",
+        send(sender, "Usage: /" + label + " <info|save|view [player]|addweapon <player> <weapon> [amount]|removeweapon <player> <weapon> [amount]|new <number>>",
                 NamedTextColor.YELLOW);
     }
 
@@ -193,9 +175,9 @@ public final class SeasonCommand implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
             options.addAll(ACTIONS);
-        } else if (args.length == 2 && List.of("list", "add", "remove").contains(args[0].toLowerCase(Locale.ROOT))) {
+        } else if (args.length == 2 && List.of("view", "addweapon", "removeweapon").contains(args[0].toLowerCase(Locale.ROOT))) {
             for (Player online : Bukkit.getOnlinePlayers()) options.add(online.getName());
-        } else if (args.length == 3 && List.of("add", "remove").contains(args[0].toLowerCase(Locale.ROOT))) {
+        } else if (args.length == 3 && List.of("addweapon", "removeweapon").contains(args[0].toLowerCase(Locale.ROOT))) {
             options.addAll(carryover.carriedIds());
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

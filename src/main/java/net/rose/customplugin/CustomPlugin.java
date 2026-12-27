@@ -412,8 +412,7 @@ public final class CustomPlugin extends JavaPlugin {
 
     /** Keeps the limited weapons players claimed across a season reset, see docs/SEASONS.md. Needs the calendar. */
     private void setupSeasonCarryover() {
-        this.seasonCarryover = new SeasonCarryover(this, weaponManager, weaponRegistry);
-        adventCalendar.onClaim(seasonCarryover::recordClaim);
+        this.seasonCarryover = new SeasonCarryover(this, weaponManager, weaponRegistry, teamManager);
         listen(seasonCarryover);
         bindWithTab("season", new SeasonCommand(seasonCarryover));
     }

@@ -6,6 +6,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customplugin.api.CustomWeapon;
 import net.rose.customplugin.api.WeaponManager;
 import net.rose.customplugin.api.registry.WeaponRegistry;
+import net.rose.customplugin.feature.team.TeamManager;
 import net.rose.customplugin.util.WeaponRewards;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -16,7 +17,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
@@ -30,7 +30,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,29 +41,21 @@ import java.util.function.Consumer;
  * Keeps the limited weapons (the advent calendar and other seasonal weapons, see {@link CustomWeapon#isLimited()}) of
  * every player across a season reset.
  *
- * <p>While a season runs, every limited weapon a player is seen with (inventory, armor, offhand, cursor and ender chest)
- * is written to {@code season-carryover.yml} in the plugin folder: when they join, when they leave, when they open an
- * advent door and on {@code /season snapshot}. The list always matches what the player was last seen carrying: a
- * limited weapon they died with and never got back falls off it, and one they picked up from someone else goes on it,
- * so it is the weapon they hold at the end of the season that carries over (shulker boxes they carry are looked into).
- * Weapons an admin adds with {@code /season add} are kept apart and stay until {@code /season remove}.
- *
- * <p>{@code /season snapshot} also reads the saved player files ({@code playerdata/<uuid>.dat}) of everyone who is
- * offline: inventory, ender chest, armor and offhand slots, shulker boxes and bundles included. {@code /season end}
- * does the same and then locks the list, so the wipe of the world and the player data (done by the server owner, the
- * plugin folder is left alone) can't overwrite it. {@code /season start <number>} moves the server to the next season,
- * unlocks the list, and each player with weapons on it gets them back once, a moment after they join: put in a shulker
- * box (more than one if there are over 27) in their ender chest, because the player data was wiped.
+ * <p>Players are only read when an admin runs {@code /season save}: inventory, armor, offhand and ender chest,
+ * shulker boxes and bundles included, plus team vaults, online players live and offline players from their saved player
+ * file ({@code playerdata/<uuid>.dat}). A snapshot replaces each player's list with what it finds, so lost weapons
+ * drop off. Joining and leaving never change the list.
+ * {@code /season new <number>} moves the server to the next season, and each player with weapons on the list gets
+ * them back once, a moment after they join, in a shulker box in their ender chest.
  *
  * <p>The file looks like this:
  * <pre>
  * season: 2
- * locked: false
  * players:
  *   &lt;uuid&gt;:
  *     name: Tyrone
  *     season: 1        (the season the weapons were recorded in; only an older season than the current one is handed back)
- *     extra: {}        (weapons added by hand with /season add, with how many)
+ *     extra: {}        (weapons added by hand with /season addweapon, with how many)
  *     granted: 2       (the last season the weapons were handed back for)
  *     weapons: {santahat: 1, peppermintcutlass: 5}
  * </pre>
@@ -77,10 +68,12 @@ public final class SeasonCarryover implements Listener {
     private final WeaponManager weapons;
     private final WeaponRegistry registry;
     private final File file;
+    private final TeamManager teams;
     private final YamlConfiguration data;
     private Consumer<Player> seasonStartListener;
 
-    public SeasonCarryover(JavaPlugin plugin, WeaponManager weapons, WeaponRegistry registry) {
+    public SeasonCarryover(JavaPlugin plugin, WeaponManager weapons, WeaponRegistry registry, TeamManager teams) {
+        this.teams = teams;
         this.plugin = plugin;
         this.weapons = weapons;
         this.registry = registry;
@@ -184,46 +177,14 @@ public final class SeasonCarryover implements Listener {
         return data.getInt(base + ".season", current) < current && data.getInt(base + ".granted", 0) < current;
     }
 
-    public boolean isLocked() {
-        return data.getBoolean("locked", false);
-    }
-
-    /** Stops the list from changing, so the player data wipe of a reset can't overwrite it. */
-    public void lock() {
-        data.set("locked", true);
-        save();
-    }
-
-    public void unlock() {
-        data.set("locked", false);
-        save();
-    }
-
-    /**
-     * Makes the player's list match the limited weapons they carry right now. Returns how many weapons were added or
-     * dropped from it. Does nothing while the list is locked.
-     */
-    public int record(Player player) {
-        if (isLocked()) return 0;
-        int changes = apply(player.getUniqueId(), player.getName(), carriedBy(player));
-        if (changes > 0) save();
-        return changes;
-    }
-
     /**
      * Writes down the limited weapons of every player: the online ones from what they carry right now, everyone else
-     * from their saved player file. The result goes to {@code done} on the main thread. Works while the list is locked.
+     * from their saved player file. Only ever adds to the lists. The result goes to {@code done} on the main thread.
      */
     public void snapshotAll(Consumer<Snapshot> done) {
         Set<UUID> live = new HashSet<>();
-        int changes = 0;
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            live.add(online.getUniqueId());
-            changes += apply(online.getUniqueId(), online.getName(), carriedBy(online));
-        }
-        save();
+        for (Player online : Bukkit.getOnlinePlayers()) live.add(online.getUniqueId());
 
-        int liveChanges = changes;
         List<File> files = playerDataFiles(live);
         List<PlayerDataScanner.Probe> probes = probes();
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
@@ -241,42 +202,67 @@ public final class SeasonCarryover implements Listener {
             }
             int unreadable = failed;
             plugin.getServer().getScheduler().runTask(plugin, () -> {
-                int offlineChanges = 0;
-                for (Map.Entry<UUID, Map<String, Integer>> result : results.entrySet()) {
-                    if (Bukkit.getPlayer(result.getKey()) != null) continue;
-                    offlineChanges += apply(result.getKey(), null, result.getValue());
+                // Online players and vaults are read in the same tick, so a weapon can't be moved in between.
+                Map<UUID, String> names = new LinkedHashMap<>();
+                Map<UUID, Map<String, Integer>> found = new LinkedHashMap<>(results);
+                int online = 0;
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    found.put(player.getUniqueId(), carriedBy(player));
+                    names.put(player.getUniqueId(), player.getName());
+                    online++;
                 }
+                int changes = applyAll(found, names);
                 save();
-                done.accept(new Snapshot(live.size(), results.size(), liveChanges + offlineChanges, unreadable));
+                done.accept(new Snapshot(online, results.size(), changes, unreadable));
             });
         });
     }
 
-    /** Locks the list and writes down everyone's limited weapons. Run it before the wipe. */
-    public void end(Consumer<Snapshot> done) {
-        lock();
-        snapshotAll(done);
+    private int applyAll(Map<UUID, Map<String, Integer>> found, Map<UUID, String> names) {
+        // Someone still waiting for their weapons keeps their list as it is.
+        found.keySet().removeIf(this::isDue);
+        Map<UUID, Map<String, Integer>> previous = new LinkedHashMap<>();
+        for (UUID uuid : recordedUuids()) {
+            Map<String, Integer> seen = seenOf(uuid);
+            seen.keySet().removeIf(id -> !isCarried(id));
+            previous.put(uuid, seen);
+        }
+
+        Map<UUID, Map<String, Integer>> shares = new LinkedHashMap<>();
+        for (TeamManager.VaultContents team : teams.vaultContents()) {
+            Map<String, Integer> vault = countsOf(team.items());
+            Map<String, Integer> reserved = new LinkedHashMap<>();
+            for (UUID member : team.members()) {
+                if (found.containsKey(member)) continue;
+                countsAt(path(member) + ".vault").forEach((id, amount) -> reserved.merge(id, amount, Integer::sum));
+            }
+            shares.putAll(SnapshotRules.shares(vault, team.members(), found, previous, reserved));
+        }
+
+        int changes = 0;
+        for (Map.Entry<UUID, Map<String, Integer>> entry : found.entrySet()) {
+            UUID uuid = entry.getKey();
+            Map<String, Integer> share = shares.getOrDefault(uuid, Map.of());
+            Map<String, Integer> has = new LinkedHashMap<>(entry.getValue());
+            share.forEach((id, amount) -> has.merge(id, amount, Integer::sum));
+            Map<String, Integer> before = previous.getOrDefault(uuid, Map.of());
+            if (has.isEmpty() && before.isEmpty()) continue;
+
+            String base = path(uuid);
+            if (!has.equals(before)) changes++;
+            setCounts(base + ".weapons", has);
+            setCounts(base + ".vault", share);
+            String shown = names.containsKey(uuid) ? names.get(uuid) : Bukkit.getOfflinePlayer(uuid).getName();
+            if (shown != null) data.set(base + ".name", shown);
+            if (!data.contains(base + ".season")) data.set(base + ".season", season());
+        }
+        return changes;
     }
 
-    private int apply(UUID uuid, String name, Map<String, Integer> found) {
-        if (isDue(uuid)) return 0;
-        Map<String, Integer> before = seenOf(uuid);
-        if (found.isEmpty() && before.isEmpty()) return 0;
-
-        Set<String> ids = new LinkedHashSet<>(found.keySet());
-        ids.addAll(before.keySet());
-        int changes = 0;
-        for (String id : ids) {
-            if (!found.getOrDefault(id, 0).equals(before.getOrDefault(id, 0))) changes++;
-        }
-        if (changes == 0) return 0;
-
-        String base = path(uuid);
-        setCounts(base + ".weapons", found);
-        String shown = name != null ? name : Bukkit.getOfflinePlayer(uuid).getName();
-        if (shown != null) data.set(base + ".name", shown);
-        if (!data.contains(base + ".season")) data.set(base + ".season", season());
-        return changes;
+    private Map<String, Integer> countsOf(List<ItemStack> items) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (ItemStack item : items) scanStack(item, counts, 1);
+        return counts;
     }
 
     private List<PlayerDataScanner.Probe> probes() {
@@ -352,15 +338,10 @@ public final class SeasonCarryover implements Listener {
     }
 
     /**
-     * Moves to the next season (the list is backed up first), unlocks the list and hands the weapons back to everyone
-     * online. Returns null when it worked, otherwise why it did not.
+     * Moves to the next season (the list is backed up first) and hands the weapons back to everyone online. Returns null when it worked, otherwise why it did not.
      */
     public String start(int number) {
         if (number <= season()) return "The new season has to be above the current one (" + season() + ").";
-        if (!isLocked()) {
-            return "Run /season end before the wipe first. It saves everyone's limited weapons and locks the list, so the "
-                    + "wiped player data can't overwrite it.";
-        }
         try {
             Files.copy(file.toPath(), new File(plugin.getDataFolder(), "season-carryover-season" + season() + "-backup.yml").toPath(),
                     StandardCopyOption.REPLACE_EXISTING);
@@ -368,7 +349,7 @@ public final class SeasonCarryover implements Listener {
             plugin.getLogger().warning("Could not back up season-carryover.yml: " + e.getMessage());
         }
         data.set("season", number);
-        data.set("locked", false);
+        data.set("locked", null);
         save();
         for (Player online : Bukkit.getOnlinePlayers()) {
             grantLater(online);
@@ -377,24 +358,8 @@ public final class SeasonCarryover implements Listener {
         return null;
     }
 
-    /** Called when an advent door is opened, so a reward is on the list even if the player never rejoins. */
-    public void recordClaim(Player player, ItemStack item) {
-        if (isLocked()) return;
-        String id = idOf(item);
-        if (id == null) return;
-        UUID uuid = player.getUniqueId();
-        Map<String, Integer> seen = seenOf(uuid);
-        seen.merge(id, Math.max(1, item.getAmount()), Integer::sum);
-        String base = path(uuid);
-        setCounts(base + ".weapons", seen);
-        data.set(base + ".name", player.getName());
-        if (!data.contains(base + ".season")) data.set(base + ".season", season());
-        save();
-    }
-
     /**
-     * Puts the player down as a Season 1 rank owner. Kept in this file, so it outlives the player data wipe; a locked
-     * list still takes it. The keys are still called {@code og} so existing owners are not lost.
+     * Puts the player down as a Season 1 rank owner. Kept in this file, so it outlives the player data wipe. The keys are still called {@code og} so existing owners are not lost.
      */
     public void recordSeason1(UUID uuid, String name) {
         data.set(path(uuid) + ".og", true);
@@ -448,14 +413,6 @@ public final class SeasonCarryover implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         grantLater(player);
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline()) record(player);
-        }, GRANT_DELAY_TICKS + 20L);
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        record(event.getPlayer());
     }
 
     private void grantLater(Player player) {
@@ -471,9 +428,16 @@ public final class SeasonCarryover implements Listener {
         Map<String, Integer> alreadyCarried = carriedBy(player);
         List<ItemStack> items = new ArrayList<>();
         List<String> names = new ArrayList<>();
+        // Team vaults survive a wipe: don't hand out a second copy of what is still in there.
+        Map<String, Integer> inVault = new LinkedHashMap<>();
+        for (TeamManager.VaultContents team : teams.vaultContents()) {
+            if (team.members().contains(uuid)) inVault = countsOf(team.items());
+        }
+        Map<String, Integer> counted = countsAt(path(uuid) + ".vault");
         for (Map.Entry<String, Integer> owned : weaponsOf(uuid).entrySet()) {
             String id = owned.getKey();
-            int missing = owned.getValue() - alreadyCarried.getOrDefault(id, 0);
+            int missing = owned.getValue() - alreadyCarried.getOrDefault(id, 0)
+                    - Math.min(counted.getOrDefault(id, 0), inVault.getOrDefault(id, 0));
             int given = 0;
             for (int i = 0; i < missing; i++) {
                 ItemStack item = registry.create(id);
