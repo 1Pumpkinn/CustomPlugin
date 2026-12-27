@@ -101,7 +101,7 @@ public final class SeasonCarryover implements Listener {
     public List<String> carriedIds() {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.isLimited()) ids.add(weapon.id());
+            if (weapon.isCarriedOver()) ids.add(weapon.id());
         }
         return ids;
     }
@@ -121,6 +121,7 @@ public final class SeasonCarryover implements Listener {
         for (Map.Entry<String, Integer> extra : extraOf(uuid).entrySet()) {
             all.merge(extra.getKey(), extra.getValue(), Integer::sum);
         }
+        all.keySet().removeIf(id -> !isCarried(id));
         return all;
     }
 
@@ -281,7 +282,7 @@ public final class SeasonCarryover implements Listener {
     private List<PlayerDataScanner.Probe> probes() {
         List<PlayerDataScanner.Probe> probes = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
-            if (!weapon.isLimited()) continue;
+            if (!weapon.isCarriedOver()) continue;
             probes.add(new PlayerDataScanner.Probe(weapon.id(), weapon.baseMaterial().getKey().toString(), weapon.key().toString()));
         }
         return probes;
@@ -557,7 +558,7 @@ public final class SeasonCarryover implements Listener {
     private String idOf(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         for (CustomWeapon weapon : weapons.all()) {
-            if (weapon.isLimited() && weapon.isWeapon(stack)) return weapon.id();
+            if (weapon.isCarriedOver() && weapon.isWeapon(stack)) return weapon.id();
         }
         return null;
     }

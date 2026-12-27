@@ -58,4 +58,4 @@ not rejoined since the season started are left as they were. The list keeps carr
 ## Which weapons are carried
 
 Every weapon that returns `limited() == true`. To carry another weapon (for example a normal one that was an advent reward),
-make it `limited()`. `/season add` only accepts limited weapons too.
+make it `limited()`. A limited weapon marked `notCarriedOver()` (the fishing-only Harpoon) is left behind. `/season add` only accepts limited weapons too.

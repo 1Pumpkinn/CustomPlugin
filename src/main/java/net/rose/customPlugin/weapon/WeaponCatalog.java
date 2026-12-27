@@ -107,7 +107,7 @@ public final class WeaponCatalog {
         weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
         // Fishing only: fishable() puts it in the loot table, the other tags keep it out of everything else.
-        weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().fishable(1.0).tier(2).price(24));
+        weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().notCarriedOver().fishable(1.0).tier(2).price(24));
         weapons.register(new Hat(plugin).tier(2).price(32));
         weapons.register(new HuntersBow(plugin).tier(3).price(16));
         weapons.register(new QueenBeeCrossbow(plugin).tier(3).price(16));

@@ -62,6 +62,7 @@ public abstract class CustomWeapon {
     private boolean soldInShop = true;
     private boolean namedRewards = true;
     private double fishingWeight;
+    private boolean carriedOver = true;
     private ShopCategory shopCategory = ShopCategory.WEAPON;
 
     /**
@@ -205,6 +206,18 @@ public abstract class CustomWeapon {
     }
 
     /** The weight this has in the default fishing loot table, 0 if it is not in it. */
+    /** Whether the season carryover keeps this weapon: limited, and not marked {@link #notCarriedOver()}. */
+    public final boolean isCarriedOver() {
+        return isLimited() && carriedOver;
+    }
+
+    /** Keeps a limited weapon out of the season carryover. Returns the weapon, so it can be chained into {@code register}. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T notCarriedOver() {
+        this.carriedOver = false;
+        return (T) this;
+    }
+
     public final double fishingWeight() {
         return fishingWeight;
     }
