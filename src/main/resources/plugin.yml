@@ -17,6 +17,11 @@ contributors:
 
 
 commands:
+  settings:
+    description: Open your settings (safe zone players, weapon cooldown, Anon Mode)
+    usage: /settings
+    permission: customplugin.settings
+
   customplugin:
     description: Reload or reset config.yml (weapon tiers, prices and points)
     usage: /customplugin <reload|reset>
@@ -185,6 +190,9 @@ commands:
     permission: customplugin.crate.use
 
 permissions:
+  customplugin.settings:
+    description: Allows /settings
+    default: true
   customplugin.crate.admin:
     description: Allows /crate (make crates, rewards, keys and crate blocks)
     default: op

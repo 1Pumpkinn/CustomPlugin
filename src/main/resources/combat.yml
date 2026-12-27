@@ -19,8 +19,7 @@ combat:
   # not with ender pearls or chorus fruit, not in boats, minecarts or on mounts, not with mace launches, wind charges,
   # riptide, elytra or knockback. Players already inside when combat starts can leave.
   spawn-zone:
-    enabled: true
-    region: spawnarea
+    region: spawn
     # Custom weapon abilities and passives do nothing in the spawn zone, and can't affect anyone standing in it
     # (arrows, discs, abilities, passives... from outside included).
     disable-abilities: true

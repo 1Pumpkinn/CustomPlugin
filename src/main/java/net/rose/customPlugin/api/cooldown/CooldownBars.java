@@ -13,9 +13,11 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -36,6 +38,8 @@ public final class CooldownBars {
     private final Map<UUID, Map<String, BossBar>> primed;
     /** Counts every cooldown started or ability primed per player, so callers can tell whether an ability fired. */
     private final Map<UUID, Integer> useCounts;
+    /** Players who turned cooldown bars off in /settings. */
+    private final Set<UUID> hiddenCooldowns;
     /** Told whenever a cooldown starts or an ability is primed through this instance; null on the shared one. */
     private final BiConsumer<Player, String> onUse;
 
@@ -44,6 +48,7 @@ public final class CooldownBars {
         this.cooldowns = new HashMap<>();
         this.primed = new HashMap<>();
         this.useCounts = new HashMap<>();
+        this.hiddenCooldowns = new HashSet<>();
         this.onUse = null;
     }
 
@@ -53,6 +58,7 @@ public final class CooldownBars {
         this.cooldowns = shared.cooldowns;
         this.primed = shared.primed;
         this.useCounts = shared.useCounts;
+        this.hiddenCooldowns = shared.hiddenCooldowns;
         this.onUse = onUse;
     }
 
@@ -198,6 +204,17 @@ public final class CooldownBars {
         if (perPlayer.isEmpty()) primed.remove(player.getUniqueId());
     }
 
+    /** Shows or hides the player's cooldown bars. The cooldowns themselves keep running either way. */
+    public void setCooldownsShown(Player player, boolean shown) {
+        if (shown) hiddenCooldowns.remove(player.getUniqueId());
+        else hiddenCooldowns.add(player.getUniqueId());
+        for (Cooldown cooldown : cooldowns.getOrDefault(player.getUniqueId(), Map.of()).values()) {
+            if (cooldown.bar == null) continue;
+            if (shown) player.showBossBar(cooldown.bar);
+            else player.hideBossBar(cooldown.bar);
+        }
+    }
+
     /** Hides all of the player's bars (e.g. on quit) but keeps the cooldowns running. Primed bars are dropped. */
     public void hideAll(Player player) {
         useCounts.remove(player.getUniqueId());
@@ -274,7 +291,7 @@ public final class CooldownBars {
         long remaining = Math.max(0, cooldown.endsAt - System.currentTimeMillis());
         cooldown.bar = BossBar.bossBar(title(cooldown, remaining), progress(cooldown, remaining),
                 BAR_COLOR, BossBar.Overlay.PROGRESS);
-        player.showBossBar(cooldown.bar);
+        if (!hiddenCooldowns.contains(player.getUniqueId())) player.showBossBar(cooldown.bar);
 
         cooldown.task = new BukkitRunnable() {
             @Override

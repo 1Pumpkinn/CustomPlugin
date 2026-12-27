@@ -93,6 +93,10 @@ import net.rose.customPlugin.listener.FishingWeaponListener;
 import net.rose.customPlugin.listener.WeaponLoreRefresher;
 import net.rose.customPlugin.pack.ResourcePackManager;
 import net.rose.customPlugin.pack.WeaponPackCommand;
+import net.rose.customPlugin.settings.AnonMode;
+import net.rose.customPlugin.settings.PlayerSettings;
+import net.rose.customPlugin.settings.SafeZoneVisibility;
+import net.rose.customPlugin.settings.SettingsMenu;
 import net.rose.customPlugin.shop.ShopCommand;
 import net.rose.customPlugin.shop.ShopCommandGuard;
 import net.rose.customPlugin.shop.ShopMenu;
@@ -178,6 +182,8 @@ public final class CustomPlugin extends JavaPlugin {
     private AnvilPrompt anvilPrompt;
     private CrateManager crateManager;
     private CrateDisplay crateDisplay;
+    private SafeZoneVisibility safeZoneVisibility;
+    private AnonMode anonMode;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -229,6 +235,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupSlurFilter();
         setupWarps();
         setupTeamCommands(); // needs the warp countdown
+        setupSettings(); // after the team chat tag, so Anon Mode's chat format replaces it
     }
 
 
@@ -561,6 +568,18 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("teamchat", teamCommand);
     }
 
+    /** /settings: per-player options, including Anon Mode. */
+    private void setupSettings() {
+        PlayerSettings settings = new PlayerSettings(this);
+        this.safeZoneVisibility = new SafeZoneVisibility(this, spawnZone, settings);
+        listen(safeZoneVisibility);
+        this.anonMode = new AnonMode(this, settings);
+        listen(anonMode);
+        SettingsMenu menu = new SettingsMenu(settings, cooldownBars, safeZoneVisibility, anonMode, combat);
+        listen(menu);
+        bind("settings", menu);
+    }
+
     private void listen(Listener listener) {
         getServer().getPluginManager().registerEvents(listener, this);
     }
@@ -599,6 +618,8 @@ public final class CustomPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (packManager != null) packManager.stop();
+        if (safeZoneVisibility != null) safeZoneVisibility.shutdown();
+        if (anonMode != null) anonMode.shutdown();
         // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
         if (adventCalendar != null) adventCalendar.save();
         if (seasonCarryover != null) seasonCarryover.save();
