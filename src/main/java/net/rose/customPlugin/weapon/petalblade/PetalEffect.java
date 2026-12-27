@@ -7,6 +7,7 @@ import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -47,7 +48,10 @@ public final class PetalEffect {
     private static final double ORBIT_RADIUS = 1.5;
     private static final double ORBIT_STEP = 0.22;          // radians per tick
     private static final double ORBIT_HEIGHT = 1.0;
-    private static final float PETAL_SCALE = 0.6f;
+    private static final int RING_INTERVAL_TICKS = 3;
+    private static final int RING_POINTS = 16;
+    private static final double RING_RADIUS = 0.9;
+    private static final float PETAL_SCALE = 0.9f;
 
     private static final double PETAL_DAMAGE = 2.0;         // 1 heart
     private static final double THROW_SPEED = 1.6;          // blocks per tick
@@ -69,7 +73,7 @@ public final class PetalEffect {
     }
 
     private static final class Petal {
-        /** The circling cherry leaf. */
+        /** The circling petal slash. */
         private final ItemDisplay display;
         private final double offset;
 
@@ -133,6 +137,7 @@ public final class PetalEffect {
                     return;
                 }
                 orbit(swarm);
+                if (swarm.age % RING_INTERVAL_TICKS == 0 && !owner.isInvisible()) drawRing(owner, swarm.age);
                 swarm.age++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
@@ -200,7 +205,7 @@ public final class PetalEffect {
             swarm.task.cancel();
             for (Petal petal : swarm.petals) {
                 Location at = petal.display.getLocation();
-                at.getWorld().spawnParticle(Particle.CHERRY_LEAVES, at, 6, 0.15, 0.15, 0.15, 0.02);
+                at.getWorld().spawnParticle(Particle.DUST, at, 6, 0.15, 0.15, 0.15, 0.0, PINK_DUST);
                 petal.display.remove();
             }
             swarm.petals.clear();
@@ -218,9 +223,16 @@ public final class PetalEffect {
                 at.getWorld().spawnParticle(Particle.DUST, at, 1, 0.05, 0.05, 0.05, 0.0, PINK_DUST);
             }
         }
-        if (swarm.age % 10 == 0 && !swarm.petals.isEmpty()) {
-            Location any = swarm.petals.get(0).display.getLocation();
-            any.getWorld().spawnParticle(Particle.CHERRY_LEAVES, any, 1, 0.2, 0.2, 0.2, 0.0);
+    }
+
+    /** A slowly turning pink ring around the waist, so others can tell the ability is active. */
+    private static void drawRing(Player owner, int age) {
+        Location centre = owner.getLocation().add(0, owner.getHeight() * 0.5, 0);
+        double offset = age * 0.08;
+        for (int i = 0; i < RING_POINTS; i++) {
+            double angle = offset + Math.PI * 2 * i / RING_POINTS;
+            Location point = centre.clone().add(Math.cos(angle) * RING_RADIUS, 0, Math.sin(angle) * RING_RADIUS);
+            owner.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, PINK_DUST);
         }
     }
 
@@ -231,7 +243,9 @@ public final class PetalEffect {
 
     private ItemDisplay spawnDisplay(Location at) {
         return at.getWorld().spawn(at, ItemDisplay.class, d -> {
-            d.setItemStack(new ItemStack(Material.CHERRY_LEAVES));
+            ItemStack slash = new ItemStack(Material.PINK_DYE);
+            slash.editMeta(meta -> meta.setItemModel(new NamespacedKey(plugin, "petal_slash")));
+            d.setItemStack(slash);
             d.setBillboard(Display.Billboard.CENTER);
             d.setBrightness(new Display.Brightness(15, 15));
             d.setTeleportDuration(2);
@@ -295,9 +309,6 @@ public final class PetalEffect {
                 Location next = from.clone().add(velocity);
                 display.teleport(next);
                 world.spawnParticle(Particle.DUST, next, 2, 0.05, 0.05, 0.05, 0.0, PINK_DUST);
-                if (ticks % 3 == 0) {
-                    world.spawnParticle(Particle.CHERRY_LEAVES, next, 1, 0.1, 0.1, 0.1, 0.0);
-                }
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -339,7 +350,7 @@ public final class PetalEffect {
         Location at = burst != null ? burst : display.isValid() ? display.getLocation() : null;
         if (at != null) {
             World world = at.getWorld();
-            world.spawnParticle(Particle.CHERRY_LEAVES, at, burst != null ? 16 : 6, 0.25, 0.25, 0.25, 0.04);
+            world.spawnParticle(Particle.DUST, at, burst != null ? 16 : 6, 0.25, 0.25, 0.25, 0.0, PINK_DUST);
             if (burst != null) {
                 world.spawnParticle(Particle.DUST, at, 10, 0.25, 0.25, 0.25, 0.0, PINK_DUST);
                 world.playSound(at, Sound.BLOCK_CHERRY_LEAVES_BREAK, SoundCategory.PLAYERS, 1.0f, 1.3f);
