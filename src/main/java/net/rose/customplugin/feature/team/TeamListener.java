@@ -95,12 +95,7 @@ public final class TeamListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) return;
         // The causing entity is the shooter for arrows and other projectiles.
         if (!(event.getDamageSource().getCausingEntity() instanceof Player attacker)) return;
-        if (teams.allied(attacker.getUniqueId(), victim.getUniqueId())) {
-            event.setCancelled(true);
-        } else if (teams.teammates(attacker.getUniqueId(), victim.getUniqueId())
-                && !teams.teamOf(victim.getUniqueId()).friendlyFire) {
-            event.setCancelled(true);
-        }
+        if (teams.blocksDamage(attacker.getUniqueId(), victim.getUniqueId())) event.setCancelled(true);
     }
 
     // After DeathMessages (HIGH) has written ability death messages.

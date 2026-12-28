@@ -31,7 +31,7 @@ public final class BountyListener implements Listener {
 
         if (!plugin.getConfig().getBoolean("bounty.trusted-can-claim", false)) {
             // teammates can't farm each other
-            if (TeamManager.protects(killer, victim)) {
+            if (TeamManager.sameSide(killer, victim)) {
                 killer.sendMessage(Component.text(victim.getName() + " is on your team or an ally, no bounty paid.",
                         NamedTextColor.RED));
                 return;

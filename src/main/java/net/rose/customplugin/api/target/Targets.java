@@ -25,7 +25,7 @@ public final class Targets {
         if (!(entity instanceof Player player)) return false;
         if (player.equals(caster) || player.isDead()) return false;
         if (AbilityZone.blocks(caster, player)) return false; // abilities are off in the spawn zone
-        if (TeamManager.protects(caster, player)) return false; // teammates can't hurt each other
+        if (TeamManager.protects(caster, player)) return false; // allies, and teammates with team PvP off
         GameMode mode = player.getGameMode();
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE;
     }

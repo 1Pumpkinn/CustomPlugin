@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
- * All teams, one file each in teams/. Teammates can't hurt each other with weapon abilities or passives: every
+ * All teams, one file each in teams/. While team PvP is off, teammates can't hurt each other: every
  * ability asks {@link net.rose.customplugin.api.target.Targets}, and true damage asks again. Normal melee and arrow
  * hits are handled by {@link TeamListener} and the team's /team pvp setting.
  *
@@ -89,12 +89,24 @@ public final class TeamManager {
         instance = null;
     }
 
-    /** Whether the two entities are players on the same team or on allied teams. */
+    /**
+     * Whether the caster's abilities must not hurt the victim: players on allied teams, or on the same team while
+     * team PvP is off.
+     */
     public static boolean protects(Entity caster, Entity victim) {
-        return instance != null
-                && caster instanceof Player a
-                && victim instanceof Player b
-                && (instance.teammates(a.getUniqueId(), b.getUniqueId())
+        return instance != null && caster instanceof Player a && victim instanceof Player b
+                && instance.blocksDamage(a.getUniqueId(), b.getUniqueId());
+    }
+
+    /** The damage rule for attacks and abilities alike. */
+    boolean blocksDamage(UUID attacker, UUID victim) {
+        if (allied(attacker, victim)) return true;
+        return teammates(attacker, victim) && !teamOf(victim).friendlyFire;
+    }
+
+    /** Same team or allied, whatever the PvP setting: such players can't claim each other's bounties. */
+    public static boolean sameSide(Player a, Player b) {
+        return instance != null && (instance.teammates(a.getUniqueId(), b.getUniqueId())
                 || instance.allied(a.getUniqueId(), b.getUniqueId()));
     }
 

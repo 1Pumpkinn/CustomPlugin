@@ -146,7 +146,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
                 Location l = player.getLocation();
                 teams.broadcast(team, Component.text("[Team] ", NamedTextColor.AQUA)
                         .append(Component.text(player.getName() + " is at " + l.getBlockX() + " " + l.getBlockY()
-                                + " " + l.getBlockZ() + " (" + l.getWorld().getName() + ")", NamedTextColor.WHITE)));
+                                + " " + l.getBlockZ())));
             }
             case "chat" -> chat(player, Arrays.copyOfRange(args, 1, args.length));
             case "home" -> {
@@ -176,7 +176,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
                 team.friendlyFire = !team.friendlyFire;
                 teams.saveNow(team);
                 teams.broadcast(team, Component.text("Teammates " + (team.friendlyFire ? "can now" : "can no longer")
-                        + " hit each other. Abilities and passives never hurt teammates.", NamedTextColor.YELLOW));
+                        + " hurt each other with attacks and abilities.", NamedTextColor.YELLOW));
             }
             default -> error(player, "Unknown subcommand: " + sub);
         }
@@ -374,7 +374,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
                 .append(Component.text(" invited you to join ", NamedTextColor.GRAY))
                 .append(Component.text(team, NamedTextColor.AQUA))
                 .appendNewline()
-                .append(Component.text("Teammates can't hurt you.", NamedTextColor.GRAY))
+                .append(Component.text("Teammates can't hurt you unless team PvP is on.", NamedTextColor.GRAY))
                 .appendNewline()
                 .append(button("[ACCEPT]", NamedTextColor.GREEN, "/team accept " + team, "Click to join " + team))
                 .append(Component.text("  "))

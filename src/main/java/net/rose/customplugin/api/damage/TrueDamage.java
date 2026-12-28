@@ -129,7 +129,7 @@ public final class TrueDamage implements Listener {
             }
             if (target.isInvulnerable()) return false;
             if (attacker != null && AbilityZone.blocks(attacker, target)) return false; // no ability damage in or into spawn
-            if (attacker != null && TeamManager.protects(attacker, target)) return false; // teammates are never hurt
+            if (attacker != null && TeamManager.protects(attacker, target)) return false; // allies, and teammates with team PvP off
 
             UUID id = target.getUniqueId();
             if (PENDING.containsKey(id)) return false; // no re-entrancy
