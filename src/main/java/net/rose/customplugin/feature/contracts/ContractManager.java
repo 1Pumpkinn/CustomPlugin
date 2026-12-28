@@ -1,5 +1,6 @@
 package net.rose.customplugin.feature.contracts;
 
+import net.rose.customplugin.feature.crate.CrateClaims;
 import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -84,7 +85,7 @@ public final class ContractManager {
     }
 
     public enum ClaimResult {
-        OK, NOT_DONE, ALREADY_CLAIMED, NO_REWARD, INVALID
+        OK, OK_WAITING, NOT_DONE, ALREADY_CLAIMED, NO_REWARD, INVALID
     }
 
     public static final int MAX_PER_DAY = 5;
@@ -123,6 +124,8 @@ public final class ContractManager {
     private final KillToken killToken;
     private final TurtleArmor turtleArmor;
     private final File file;
+    /** Rewards that did not fit in the inventory, waiting to be collected from the contracts menu. */
+    private final CrateClaims waiting;
     private final YamlConfiguration data;
     private final Map<UUID, Daily> cache = new HashMap<>();
     private volatile boolean dirty;
@@ -135,6 +138,7 @@ public final class ContractManager {
         this.rewards = rewards;
         this.killToken = killToken;
         this.turtleArmor = turtleArmor;
+        this.waiting = new CrateClaims(plugin, "contract-claims.yml");
         upgradeFiles();
         this.file = new File(plugin.getDataFolder(), DATA_FILE);
         this.data = YamlConfiguration.loadConfiguration(file);
@@ -412,10 +416,36 @@ public final class ContractManager {
         active.claimed = true;
         dirty = true;
         flush();
-        WeaponRewards.give(player, items);
+        boolean stored = false;
+        for (ItemStack item : items) {
+            for (ItemStack left : player.getInventory().addItem(item.clone()).values()) {
+                waiting.add(player.getUniqueId(), left, "a contract");
+                stored = true;
+            }
+        }
         String spec = rewardSpec(active.type);
         lastClaimed = spec.startsWith("tokens:") ? rewardLabel(spec) : items.get(0).effectiveName();
-        return ClaimResult.OK;
+        return stored ? ClaimResult.OK_WAITING : ClaimResult.OK;
+    }
+
+    /** How many reward stacks are waiting to be collected. */
+    public int waitingCount(UUID player) {
+        return waiting.count(player);
+    }
+
+    /** Moves as much of the waiting rewards as fits into the inventory. Returns how many items moved. */
+    public int collect(Player player) {
+        int moved = 0;
+        for (CrateClaims.Entry entry : waiting.get(player.getUniqueId())) {
+            ItemStack item = entry.item();
+            int before = item.getAmount();
+            Map<Integer, ItemStack> left = player.getInventory().addItem(item);
+            int rest = left.values().stream().mapToInt(ItemStack::getAmount).sum();
+            if (rest >= before) continue; // no room for this one, it keeps waiting
+            waiting.settle(player.getUniqueId(), entry, left.values());
+            moved += before - rest;
+        }
+        return moved;
     }
 
     private List<ItemStack> rewardItems(Player player, String spec) {

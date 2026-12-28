@@ -33,6 +33,7 @@ public final class ContractMenu implements Listener {
     private static final int ROWS = 3;
     private static final int BAR_LENGTH = 20;
     private static final int INFO_SLOT = 22;
+    private static final int COLLECT_SLOT = 24;
     /** Where the contracts sit for 1 to 5 of them, in the middle row. */
     private static final int[][] LAYOUT = {
             {},
@@ -88,6 +89,8 @@ public final class ContractMenu implements Listener {
             inventory.setItem(slots[i], icon(list.get(i)));
         }
         inventory.setItem(INFO_SLOT, info(daily));
+        int waiting = contracts.waitingCount(player.getUniqueId());
+        if (waiting > 0) inventory.setItem(COLLECT_SLOT, collectButton(waiting));
     }
 
     @EventHandler
@@ -101,6 +104,11 @@ public final class ContractMenu implements Listener {
         ClickType click = event.getClick();
         if (click != ClickType.LEFT && click != ClickType.RIGHT
                 && click != ClickType.SHIFT_LEFT && click != ClickType.SHIFT_RIGHT) return;
+
+        if (event.getSlot() == COLLECT_SLOT) {
+            if (contracts.waitingCount(player.getUniqueId()) > 0) collect(player, holder);
+            return;
+        }
 
         int count = contracts.daily(player).contracts().size();
         int[] slots = LAYOUT[Math.min(count, ContractManager.MAX_PER_DAY)];
@@ -128,6 +136,12 @@ public final class ContractMenu implements Listener {
                         .append(contracts.lastClaimed()));
                 populate(holder, player);
             }
+            case OK_WAITING -> {
+                player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+                player.sendMessage(Component.text("Your inventory is full. Make room, then collect your reward "
+                        + "from the chest in the contracts menu.", NamedTextColor.YELLOW));
+                populate(holder, player);
+            }
             case NOT_DONE -> {
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 0.8f);
                 populate(holder, player); // progress may have moved
@@ -140,6 +154,27 @@ public final class ContractMenu implements Listener {
             case INVALID -> {
             }
         }
+    }
+
+    private void collect(Player player, Holder holder) {
+        if (contracts.collect(player) > 0) {
+            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.8f, 1f);
+        } else {
+            player.sendMessage(Component.text("Make room in your inventory first.", NamedTextColor.RED));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+        }
+        populate(holder, player);
+    }
+
+    private ItemStack collectButton(int waiting) {
+        ItemStack item = new ItemStack(Material.CHEST);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(line("Collect rewards", NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
+        meta.lore(List.of(
+                line(waiting + " waiting", NamedTextColor.GRAY),
+                line("Click to collect what fits", NamedTextColor.GREEN)));
+        item.setItemMeta(meta);
+        return item;
     }
 
     private ItemStack icon(ContractManager.Active active) {

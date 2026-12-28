@@ -1,5 +1,7 @@
 package net.rose.customplugin.feature.contracts;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customplugin.api.CustomWeapon;
 import net.rose.customplugin.api.ShopCategory;
 import net.rose.customplugin.api.WeaponManager;
@@ -43,7 +45,12 @@ public final class ContractListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        contracts.daily(event.getPlayer()); // loads today's contracts, dealing them if it is a new day
+        Player player = event.getPlayer();
+        contracts.daily(player); // loads today's contracts, dealing them if it is a new day
+        if (contracts.waitingCount(player.getUniqueId()) > 0) {
+            player.sendMessage(Component.text("You have contract rewards waiting at the Contracts NPC.",
+                    NamedTextColor.YELLOW));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

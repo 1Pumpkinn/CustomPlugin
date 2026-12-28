@@ -44,8 +44,13 @@ public final class CrateClaims {
     private final Map<UUID, List<Entry>> pending = new HashMap<>();
 
     public CrateClaims(JavaPlugin plugin) {
+        this(plugin, "crate-claims.yml");
+    }
+
+    /** A separate store with its own file, for another kind of reward. */
+    public CrateClaims(JavaPlugin plugin, String fileName) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "crate-claims.yml");
+        this.file = new File(plugin.getDataFolder(), fileName);
         load();
     }
 
@@ -76,7 +81,7 @@ public final class CrateClaims {
                 }
                 ItemStack item = CrateManager.decode(entry.getString("item"));
                 if (item == null) {
-                    plugin.getLogger().warning("crate-claims.yml: an item of " + playerKey + " could not be read, skipped.");
+                    plugin.getLogger().warning(file.getName() + ": an item of " + playerKey + " could not be read, skipped.");
                     continue;
                 }
                 entries.add(new Entry(id, item, entry.getString("source", "a crate"), entry.getLong("added")));
