@@ -73,9 +73,6 @@ bounty:
     size: 1.85
     # Extra width, 1.15 = 15% wider.
     width-stretch: 1.15
-    label: "&6&lBounty Board"
-    # Gap between the board and its name.
-    label-gap: 0.3
 
 # Warps: /warp <name> teleports you to a saved warp after a countdown, during which you can't move. Admins save warps
 # with /warp set <name> (where they stand) and remove them with /warp delete <name>; they are kept in warps.yml.
@@ -145,6 +142,18 @@ leaderboard:
   refresh-seconds: 30
   # How many ranks can be paged through (10 per page).
   max-entries: 100
+
+# Daily rank keys: /vip, /legend and /mythic. Give a rank the permission customplugin.rank.<name>.
+# Each entry is crate id: amount. Each command can be used once every 24 hours.
+rank-keys:
+  vip:
+    bronze: 1
+  legend:
+    bronze: 1
+    silver: 1
+  mythic:
+    silver: 1
+    gold: 1
 
 # Crates. Make them in game with /crate (see docs/CRATES.md); they are saved in crates.yml. Names and key names take
 # color codes: &6, &l and hex colors like &#CD7F32 (e.g. &#CD7F32&lB&#C6792E&lr&#BF7329&lo).

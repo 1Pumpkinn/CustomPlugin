@@ -17,6 +17,21 @@ contributors:
 
 
 commands:
+  vip:
+    description: Claim your daily rank keys (1 Bronze key)
+    usage: /vip
+    permission: customplugin.rank.vip
+
+  legend:
+    description: Claim your daily rank keys (1 Bronze and 1 Silver key)
+    usage: /legend
+    permission: customplugin.rank.legend
+
+  mythic:
+    description: Claim your daily rank keys (1 Silver and 1 Gold key)
+    usage: /mythic
+    permission: customplugin.rank.mythic
+
   settings:
     description: Open your settings (safe zone players, weapon cooldown, Anon Mode)
     usage: /settings
@@ -190,6 +205,15 @@ commands:
     permission: customplugin.crate.use
 
 permissions:
+  customplugin.rank.vip:
+    description: Allows /vip
+    default: op
+  customplugin.rank.legend:
+    description: Allows /legend
+    default: op
+  customplugin.rank.mythic:
+    description: Allows /mythic
+    default: op
   customplugin.settings:
     description: Allows /settings
     default: true

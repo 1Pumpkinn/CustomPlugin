@@ -51,8 +51,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Mimic Wand. F while looking at a player (or a mannequin, which copies the weapon it holds) turns the wand into a fresh copy of the weapon whose ability they primed or
- * used last and that they still carry, for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
+ * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the weapon whose ability they primed or
+ * used last and that they still carry (sneak + F, or a mannequin: the weapon being held), for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
  * cooldown. While it is a copy, every ability and passive of that weapon works through the weapon's own listener,
  * because the item really is that weapon.
  *
@@ -94,7 +94,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
     }
 
-    /** F with the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
+    /** F copies the last used weapon, sneak + F the held one. With the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (onCooldown(player, COOLDOWN_ID)) return; // the boss bar already shows the time left
@@ -112,11 +112,11 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         LivingEntity target = lookedAtTarget(player);
         if (target == null) return;
         CustomWeapon used;
-        if (target instanceof Player targetPlayer) {
+        if (!sneaking && target instanceof Player targetPlayer) {
             used = lastUsed.lastUsedBy(targetPlayer);
             if (used == null || !carries(targetPlayer, used)) return;
         } else {
-            // A mannequin has no ability history: it copies the weapon the mannequin is holding.
+            // Sneaking copies what the target is holding. A mannequin has no ability history, so it always does.
             used = heldBy(target);
             if (used == null) return;
         }
@@ -136,7 +136,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         world.spawnParticle(Particle.PORTAL, at, 40, 0.4, 0.6, 0.4, 0.4);
     }
 
-    /** The copyable weapon a mannequin holds in its main hand or offhand, or null. */
+    /** The copyable weapon a player or mannequin holds in its main hand or offhand, or null. */
     private CustomWeapon heldBy(LivingEntity entity) {
         EntityEquipment equipment = entity.getEquipment();
         if (equipment == null) return null;

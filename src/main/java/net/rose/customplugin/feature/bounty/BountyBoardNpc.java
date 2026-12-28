@@ -1,6 +1,5 @@
 package net.rose.customplugin.feature.bounty;
 
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -16,6 +15,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The Bounty Board NPC: item display, name tag and an interaction entity for clicks. Spawn with /bountyboard spawn. */
+/** The Bounty Board NPC: item display and an interaction entity for clicks. Spawn with /bountyboard spawn. */
 public final class BountyBoardNpc implements Listener {
 
     private static final double REMOVE_RADIUS = 6;
@@ -52,6 +52,20 @@ public final class BountyBoardNpc implements Listener {
         meta.setItemModel(new NamespacedKey(plugin, "bounty_board"));
         stack.setItemMeta(meta);
         this.boardItem = stack;
+
+        // boards placed earlier still have a name tag saved in the world
+        plugin.getServer().getWorlds().forEach(world -> removeNameTags(world.getEntities()));
+    }
+
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        removeNameTags(event.getEntities());
+    }
+
+    private void removeNameTags(List<Entity> entities) {
+        for (Entity entity : List.copyOf(entities)) {
+            if (entity instanceof TextDisplay && isNpcPart(entity)) entity.remove();
+        }
     }
 
     /** Spawns the NPC at {@code feet} facing {@code yaw}. */
@@ -60,7 +74,6 @@ public final class BountyBoardNpc implements Listener {
         // width stretch only
         double stretch = Math.max(0.1, plugin.getConfig().getDouble("bounty.npc.width-stretch", 1.15));
         double height = MODEL_HEIGHT * scale;
-        double labelGap = plugin.getConfig().getDouble("bounty.npc.label-gap", 0.3);
 
         Location base = feet.clone();
         base.setYaw(Math.round(yaw / 45f) * 45f); // snap to 45 degrees
@@ -88,19 +101,6 @@ public final class BountyBoardNpc implements Listener {
             box.setPersistent(true);
             box.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
         });
-
-        String label = plugin.getConfig().getString("bounty.npc.label", "&6&lBounty Board");
-        if (label != null && !label.isBlank()) {
-            Location above = base.clone().add(0, height + labelGap, 0);
-            base.getWorld().spawn(above, TextDisplay.class, text -> {
-                text.text(LegacyComponentSerializer.legacyAmpersand().deserialize(label));
-                text.setBillboard(Display.Billboard.CENTER);
-                text.setSeeThrough(false);
-                protect(text);
-                text.setPersistent(true);
-                text.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
-            });
-        }
     }
 
     /** Invulnerable, no gravity. */

@@ -41,6 +41,7 @@ import net.rose.customplugin.feature.crate.CrateDisplay;
 import net.rose.customplugin.feature.crate.CrateListener;
 import net.rose.customplugin.feature.crate.CrateManager;
 import net.rose.customplugin.feature.crate.CrateOpener;
+import net.rose.customplugin.feature.crate.RankKeyCommand;
 import net.rose.customplugin.feature.crate.editor.AnvilPrompt;
 import net.rose.customplugin.feature.crate.editor.ChatPrompt;
 import net.rose.customplugin.feature.crate.editor.CrateEditor;
@@ -537,6 +538,9 @@ public final class CustomPlugin extends JavaPlugin {
         listen(claimMenu);
         bind("claim", claimMenu);
         bindWithTab("crate", new CrateCommand(crateManager, crateOpener, crateEditor));
+
+        RankKeyCommand rankKeys = new RankKeyCommand(this, crateManager);
+        for (String rank : new String[]{"vip", "legend", "mythic"}) bind(rank, rankKeys);
 
         // Fishing area: fishing only works inside the area set with /fishingarea (fishing-area.yml).
         FishingArea fishingArea = new FishingArea(this);
