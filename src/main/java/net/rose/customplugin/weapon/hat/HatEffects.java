@@ -74,9 +74,9 @@ public final class HatEffects {
     private static final double RAZOR_GRAVITY = 0.01;
     private static final int RAZOR_MAX_FLIGHT_TICKS = 25;
     private static final double RAZOR_RAY_SIZE = 0.4;
-    private static final int RAZOR_STICK_TICKS = 80;        // 4s on the victim
+    private static final int RAZOR_STICK_TICKS = 60;        // 3s on the victim
     private static final int RAZOR_HIT_INTERVAL = 10;       // a cut every half second
-    private static final double RAZOR_DAMAGE = 1.0;         // per cut, ignores armor
+    private static final double RAZOR_DAMAGE = 0.75;        // per cut, ignores armor (6 cuts = 2.25 hearts)
     private static final float RAZOR_SCALE = 1.3f;
 
     /** The hat model's center relative to the display's origin (the model is built around 8,8,8; the hat sits at y 0-4). */

@@ -21,6 +21,7 @@ public final class GridbreakerListener extends AbilityListener<Gridbreaker> {
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (player.isInsideVehicle() || player.isGliding()) return;
+        if (effects.isDashing(player)) return; // still in the air: no second dash, no wasted cooldown
         if (onCooldown(player, DASH_ID)) return;
         startCooldown(player, DASH_ID, "Overdrive", DASH_COOLDOWN_MS);
         effects.dash(player);

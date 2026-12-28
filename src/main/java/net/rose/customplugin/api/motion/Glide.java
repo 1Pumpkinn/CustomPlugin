@@ -60,6 +60,26 @@ public final class Glide {
     }
 
     /**
+     * Call after {@link #launch} for a dash that ends on the ground. Leaves a trace of gravity: with none at all the
+     * client stops counting as on the ground right after touching down, so friction never applies and they slide.
+     */
+    public static void keepGrounded(Plugin plugin, Player player, String id) {
+        NamespacedKey key = key(plugin, id);
+        AttributeInstance gravity = player.getAttribute(Attribute.GRAVITY);
+        if (gravity != null) gravity.removeModifier(key);
+        add(player, Attribute.GRAVITY, key, -0.95, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+    }
+
+    /**
+     * Doubles ground friction, so the player's own client stops them on touchdown whatever their ping. Does nothing
+     * in the air. Ended by {@link #stop} with the same id.
+     */
+    public static void stickyGround(Plugin plugin, Player player, String id) {
+        stop(plugin, player, id);
+        add(player, Attribute.FRICTION_MODIFIER, key(plugin, id), 1.0, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+    }
+
+    /**
      * For a pull that re-aims every tick: launches on the first call ({@code sent} null), then sends only when the
      * aim has really changed. Returns the velocity the client now has, to pass back in next tick.
      */

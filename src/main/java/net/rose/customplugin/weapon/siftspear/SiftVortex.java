@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 
 /**
  * Sneak + F with the Sift Spear: hold sneak to charge while souls spiral in, then let go (or reach full charge) to
- * shoot out a swirl on the ground that damages everyone inside at once.
+ * shoot out a swirl on the ground that damages everyone inside at once, more the nearer the centre.
  * It marks nobody. Radius and damage grow with the charge. Letting go too early, putting the spear away or entering
  * spawn cancels it for free.
  */
@@ -45,7 +45,10 @@ final class SiftVortex {
     private static final int FULL_CHARGE_TICKS = 40;  // 2s
     private static final int MIN_CHARGE_TICKS = 10;   // 0.5s
     private static final double MIN_RADIUS = 3.0;     // plus up to this much again at full charge
-    private static final double FULL_DAMAGE = 8.0;    // 4 hearts from the swirl at full charge
+    // Damage at full charge, by how far from the centre the target is (in thirds of the radius).
+    private static final double CENTRE_DAMAGE = 6.0;  // 3 hearts
+    private static final double MIDDLE_DAMAGE = 4.0;  // 2 hearts
+    private static final double EDGE_DAMAGE = 3.0;    // 1.5 hearts
     private static final int SWIRL_TICKS = 20;
     private static final int SWIRL_HIT_TICK = 4;      // when the swirl has opened to full size
     private static final int EDGE_POINTS = 32;
@@ -148,7 +151,6 @@ final class SiftVortex {
         Location centre = caster.getLocation();
         World world = centre.getWorld();
         double radius = MIN_RADIUS + MIN_RADIUS * charge;
-        double damage = FULL_DAMAGE * charge;
         world.playSound(centre, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.6f, 1.4f);
         world.playSound(centre, Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.8f);
 
@@ -168,7 +170,7 @@ final class SiftVortex {
                 }
                 animation.play(sprite, radius, ticks, SWIRL_TICKS);
                 if (ticks >= SWIRL_HIT_TICK && ticks % 2 == 0) drawEdge(centre, radius); // only once fully open
-                if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, damage);
+                if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, charge);
                 ticks++;
             }
         };
@@ -185,11 +187,18 @@ final class SiftVortex {
         }
     }
 
-    /** The swirl's hit: damages everyone in range once. */
-    private void damageArea(Player caster, Location centre, double radius, double damage) {
+    /** The swirl's hit: damages everyone in range once, more the nearer they are to the centre. */
+    private void damageArea(Player caster, Location centre, double radius, double charge) {
         for (LivingEntity entity : targetsIn(caster, centre, radius)) {
+            Location at = entity.getLocation();
+            double distance = Math.hypot(at.getX() - centre.getX(), at.getZ() - centre.getZ());
+            if (distance > radius) continue; // the search is a square: its corners are outside the ring
+
+            double damage = distance <= radius / 3 ? CENTRE_DAMAGE
+                    : distance <= radius * 2 / 3 ? MIDDLE_DAMAGE
+                    : EDGE_DAMAGE;
             deaths.mark(entity, caster, spear); // credits a kill to the spear (not a Sift mark)
-            TrueDamage.of(damage).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity);
+            TrueDamage.of(damage * charge).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity);
         }
     }
 
