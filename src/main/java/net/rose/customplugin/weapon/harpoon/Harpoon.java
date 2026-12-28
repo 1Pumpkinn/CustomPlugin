@@ -26,7 +26,7 @@ public final class Harpoon extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.of("Throw", "The harpoon hooks an entity and drags them to you"),
-                Ability.offhand("Shoot a net that lands on the ground and slows everyone standing in it for 5s"));
+                Ability.offhand("Shoot a net that lands on the ground and lasts 5s, slowing everyone in it and stopping them jumping"));
     }
 
     @Override

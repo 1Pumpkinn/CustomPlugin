@@ -4,6 +4,10 @@ import net.rose.customplugin.api.target.Targets;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -12,6 +16,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -25,12 +30,14 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * The Harpoon's net: a net flies out in an arc, and wherever it lands on the ground it stays for 5 seconds and
- * slows every valid target standing in it. It is drawn with display entities only, so no blocks are ever placed.
+ * slows every valid target standing in it and stops them jumping. It is drawn with display entities only, so no blocks are ever placed.
  */
 public final class NetEffect {
 
@@ -45,6 +52,7 @@ public final class NetEffect {
     private static final int CHECK_INTERVAL_TICKS = 2;
     private static final int SLOW_TICKS = 8;                // refreshed while inside, so it wears off right after leaving
     private static final int SLOW_AMPLIFIER = 2;            // Slowness III
+    private static final int JUMP_RELEASE_TICKS = 4;        // jumping comes back this soon after leaving
 
     private final class Active {
         private final ItemDisplay display;
@@ -64,8 +72,32 @@ public final class NetEffect {
     private final JavaPlugin plugin;
     private final Set<Active> active = new HashSet<>();
 
+    /** Entities that can't jump right now: the task that gives it back, refreshed while they stay in a net. */
+    private final Map<LivingEntity, BukkitTask> jumpLocks = new HashMap<>();
+    private final NamespacedKey jumpLockKey;
+
     public NetEffect(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.jumpLockKey = new NamespacedKey(plugin, "harpoon_net_jump");
+    }
+
+    private void lockJump(LivingEntity entity) {
+        AttributeInstance jump = entity.getAttribute(Attribute.JUMP_STRENGTH);
+        if (jump == null) return;
+        if (jump.getModifier(jumpLockKey) == null) {
+            jump.addTransientModifier(new AttributeModifier(jumpLockKey, -1.0,
+                    AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+        }
+        BukkitTask previous = jumpLocks.put(entity, plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            jumpLocks.remove(entity);
+            unlockJump(entity);
+        }, JUMP_RELEASE_TICKS));
+        if (previous != null) previous.cancel();
+    }
+
+    private void unlockJump(LivingEntity entity) {
+        AttributeInstance jump = entity.getAttribute(Attribute.JUMP_STRENGTH);
+        if (jump != null) jump.removeModifier(jumpLockKey);
     }
 
     /** Shoots a net from the player's eyes in the direction they are looking. */
@@ -140,6 +172,11 @@ public final class NetEffect {
     public void removeAll() {
         for (Active entry : new ArrayList<>(active)) entry.end();
         active.clear();
+        jumpLocks.forEach((entity, task) -> {
+            task.cancel();
+            unlockJump(entity);
+        });
+        jumpLocks.clear();
     }
 
     private static Location groundBelow(Location location) {
@@ -189,6 +226,7 @@ public final class NetEffect {
                     if (dx * dx + dz * dz > NET_RADIUS * NET_RADIUS) continue;
                     if (feet.getY() < centre.getY() - 0.5 || feet.getY() > centre.getY() + NET_HEIGHT) continue;
                     slow(entity);
+                    lockJump(entity);
                 }
 
                 if (ticks % 10 == 0) {
