@@ -53,6 +53,12 @@ public final class Glide {
         player.setVelocity(velocity);
     }
 
+    /** Gives ground friction back during a launch, for a dash that should not slide when it touches down. */
+    public static void restoreFriction(Plugin plugin, Player player, String id) {
+        AttributeInstance instance = player.getAttribute(Attribute.FRICTION_MODIFIER);
+        if (instance != null) instance.removeModifier(key(plugin, id));
+    }
+
     /**
      * For a pull that re-aims every tick: launches on the first call ({@code sent} null), then sends only when the
      * aim has really changed. Returns the velocity the client now has, to pass back in next tick.

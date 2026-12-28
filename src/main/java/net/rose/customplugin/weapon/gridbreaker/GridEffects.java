@@ -22,6 +22,7 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -53,6 +54,7 @@ public final class GridEffects {
     private static final float DASH_RING_SIZE = 2.6f;
     private static final int DASH_TIMEOUT = 120;
     private static final String GLIDE_ID = "gridbreaker";
+    private static final int BRAKE_TICKS = 4;
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_TICKS = 9;
@@ -60,11 +62,15 @@ public final class GridEffects {
     private static final float WAVE_SPRITE_SIZE = 16f;
     private static final double WAVE_DAMAGE = 4.0;   // 2 hearts, true damage
 
+    /** How big the first, second and third dash of a chain are: each one goes less high and less far. */
+    private static final double[] CHAIN_POWER = {1.0, 0.85, 0.7};
+
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
     private final String deathKey;
     private final Set<Display> displays = new HashSet<>();
     private final Set<UUID> fallSafe = new HashSet<>();
+    private final Set<UUID> dashing = new HashSet<>();
     private final ItemStack[] frames = new ItemStack[FRAMES];
     private final ItemStack[] waveFrames = new ItemStack[WAVE_FRAMES];
 
@@ -90,6 +96,13 @@ public final class GridEffects {
 
     /** Hops forward, hangs in the air, launches where the caster is looking and shockwaves where they land. */
     public void dash(Player owner) {
+        dash(owner, 1);
+    }
+
+    /** Dash number {@code number} of the chain. */
+    private void dash(Player owner, int number) {
+        double power = CHAIN_POWER[number - 1];
+        int launchTicks = (int) Math.round(LAUNCH_TICKS * power);
         World world = owner.getWorld();
         UUID id = owner.getUniqueId();
         Vector forward = owner.getLocation().getDirection().setY(0);
@@ -97,7 +110,8 @@ public final class GridEffects {
         else forward = new Vector();
 
         fallSafe.add(id);
-        owner.setVelocity(forward.multiply(HOP_FORWARD).setY(HOP_UP));
+        dashing.add(id);
+        owner.setVelocity(forward.multiply(HOP_FORWARD * power).setY(HOP_UP * power));
         ring(owner.getLocation().add(0, 0.2, 0), flat(), DASH_RING_SIZE * 1.5f, 2);
         world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, SoundCategory.PLAYERS, 1f, 1.3f);
 
@@ -115,6 +129,7 @@ public final class GridEffects {
                         || owner.isInsideVehicle() || AbilityZone.contains(owner)) {
                     Glide.stop(plugin, owner, GLIDE_ID);
                     fallSafe.remove(id);
+                    dashing.remove(id);
                     cancel();
                     return;
                 }
@@ -127,12 +142,14 @@ public final class GridEffects {
                     return;
                 }
                 if (tick == LAUNCH_TICK) {
-                    aim = launchDirection(owner);
+                    aim = launchDirection(owner, (float) (LAUNCH_MIN_PITCH * power));
                     // The ring sprite lies in the XY plane: turn it to face along the launch.
                     facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
                     last = chest(owner);
                     burst(last, facing);
                     Glide.launch(plugin, owner, GLIDE_ID, aim.clone().multiply(LAUNCH_SPEED));
+                    // Keep ground friction, so their client stops them on touchdown without waiting for the server.
+                    Glide.restoreFriction(plugin, owner, GLIDE_ID);
                     gliding = true;
                 }
 
@@ -143,20 +160,40 @@ public final class GridEffects {
                 // A couple of ticks' grace so the launch can leave the ground it may be starting near.
                 if (tick > LAUNCH_TICK + 2 && landed(owner)) {
                     Glide.stop(plugin, owner, GLIDE_ID);
-                    owner.setVelocity(new Vector());
-                    shockwave(owner);
-                    later(5, () -> fallSafe.remove(id)); // the landing itself can arrive a few ticks late
+                    dashing.remove(id);
+                    brake(owner);
+                    shockwave(owner, number);
+                    // The landing itself can arrive a few ticks late. The next dash of a chain keeps the protection.
+                    later(5, () -> {
+                        if (!dashing.contains(id)) fallSafe.remove(id);
+                    });
                     cancel();
                     return;
                 }
                 // The launch ends after its time, or on a wall or ceiling, and the caster drops from there.
-                if (gliding && (tick >= LAUNCH_TICK + LAUNCH_TICKS
+                if (gliding && (tick >= LAUNCH_TICK + launchTicks
                         || (tick > LAUNCH_TICK + 2 && blocked(owner, aim)))) {
                     Glide.stop(plugin, owner, GLIDE_ID);
                     gliding = false;
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** Kills the momentum left from the launch for a few ticks after landing, unless the next dash has started. */
+    private void brake(Player owner) {
+        new BukkitRunnable() {
+            int tick;
+
+            @Override
+            public void run() {
+                if (++tick > BRAKE_TICKS || !owner.isOnline() || owner.isDead() || dashing.contains(owner.getUniqueId())) {
+                    cancel();
+                    return;
+                }
+                owner.setVelocity(new Vector(0, -0.5, 0)); // straight down: no slide, no floating
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
     }
 
     public boolean isFallSafe(Player player) {
@@ -181,9 +218,9 @@ public final class GridEffects {
         world.playSound(at, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.PLAYERS, 0.6f, 1.8f);
     }
 
-    private static Vector launchDirection(Player owner) {
+    private static Vector launchDirection(Player owner, float minPitch) {
         Location eye = owner.getEyeLocation();
-        eye.setPitch(Math.max(eye.getPitch(), LAUNCH_MIN_PITCH));
+        eye.setPitch(Math.max(eye.getPitch(), minPitch));
         return eye.getDirection();
     }
 
@@ -212,7 +249,7 @@ public final class GridEffects {
         return new Quaternionf().rotationX((float) (Math.PI / 2));
     }
 
-    private void shockwave(Player owner) {
+    private void shockwave(Player owner, int number) {
         World world = owner.getWorld();
         Location centre = owner.getLocation().add(0, 0.15, 0);
         Quaternionf flat = new Quaternionf().rotationX((float) (Math.PI / 2));
@@ -225,6 +262,7 @@ public final class GridEffects {
 
         new BukkitRunnable() {
             int tick;
+            boolean chained;
 
             @Override
             public void run() {
@@ -248,6 +286,15 @@ public final class GridEffects {
                     if (!TrueDamage.of(WAVE_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target)) continue;
                     if (away.lengthSquared() > 0.01) away.normalize().multiply(1.1);
                     target.setVelocity(away.setY(0.55));
+
+                    // Hitting a player (or a test dummy) starts the next, smaller dash, once per wave.
+                    if (!chained && number < CHAIN_POWER.length
+                            && (target instanceof Player || target instanceof Mannequin)
+                            && !owner.isDead() && !owner.isInsideVehicle() && !owner.isGliding()
+                            && !AbilityZone.contains(owner)) {
+                        chained = true;
+                        dash(owner, number + 1);
+                    }
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
