@@ -82,19 +82,20 @@ warp:
   delay-seconds: 10
 
 # Teams (/team). Saved in the teams folder. Upgrades are bought in /team upgrade with Kill Tokens.
-# The team home and team warp use the warp countdown above.
+# The team home and team warps use the warp countdown above.
 teams:
   # Seconds an invite stays open.
   invite-seconds: 60
-  # Members a new team can have, and how many each slot upgrade adds.
+  # Members a new team can have, and how many each team level adds.
   base-slots: 4
   slots-per-upgrade: 1
-  # Price of each slot upgrade, in order. The length of the list is the number of upgrades.
-  slot-upgrade-costs: [10, 20, 30, 40]
-  # Rows in each vault (1 to 6).
+  # Price of each team level after the first, in order. Every level adds the slots above and one storage page.
+  upgrade-costs: [25, 50, 75, 100]
+  # Rows in each storage page (1 to 6).
   vault-rows: 3
-  # Price of each vault, in order (the first unlocks vault 1). The length of the list is the most vaults a team can have.
-  vault-upgrade-costs: [15, 30, 45, 60, 75]
+  # Most allies and named warps a team can have.
+  max-allies: 3
+  max-warps: 5
 
 # Anti-slur: a player who types a listed slur (the lists are in SlurDetector.java) is tempbanned at once and the message is never shown.
 # A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customplugin.CustomPlugin/slur-evidence/:

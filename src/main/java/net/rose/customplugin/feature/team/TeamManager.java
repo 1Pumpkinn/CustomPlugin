@@ -2,6 +2,7 @@ package net.rose.customplugin.feature.team;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.rose.customplugin.util.AsyncFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -88,12 +89,13 @@ public final class TeamManager {
         instance = null;
     }
 
-    /** Whether the two entities are players on the same team. */
+    /** Whether the two entities are players on the same team or on allied teams. */
     public static boolean protects(Entity caster, Entity victim) {
         return instance != null
                 && caster instanceof Player a
                 && victim instanceof Player b
-                && instance.teammates(a.getUniqueId(), b.getUniqueId());
+                && (instance.teammates(a.getUniqueId(), b.getUniqueId())
+                || instance.allied(a.getUniqueId(), b.getUniqueId()));
     }
 
     /**
@@ -128,9 +130,39 @@ public final class TeamManager {
         return team != null && team == byMember.get(b);
     }
 
+    public boolean allied(UUID a, UUID b) {
+        Team first = byMember.get(a);
+        Team second = byMember.get(b);
+        return first != null && second != null && first.allies.contains(second.id);
+    }
+
+    void ally(Team a, Team b) {
+        a.allies.add(b.id);
+        b.allies.add(a.id);
+        saveNow(a);
+        saveNow(b);
+    }
+
+    /** Former allies wait like former teammates before claiming each other's bounties. */
+    void unally(Team a, Team b) {
+        a.allies.remove(b.id);
+        b.allies.remove(a.id);
+        long now = System.currentTimeMillis();
+        for (UUID first : a.members.keySet()) {
+            for (UUID second : b.members.keySet()) partedAt.put(pairKey(first, second), now);
+        }
+        saveWaits();
+        saveNow(a);
+        saveNow(b);
+    }
+
+    List<Team> allies(Team team) {
+        return team.allies.stream().map(teams::get).filter(java.util.Objects::nonNull).toList();
+    }
+
     Team create(String name, UUID owner) {
         Team team = new Team(UUID.randomUUID(), name);
-        team.members.put(owner, Team.Role.OWNER);
+        team.members.put(owner, Team.Role.LEADER);
         teams.put(team.id, team);
         byMember.put(owner, team);
         saveNow(team);
@@ -169,6 +201,7 @@ public final class TeamManager {
 
     /** The caller checks that the vaults are empty first, so nothing is lost. */
     void disband(Team team) {
+        for (Team other : allies(team)) unally(team, other);
         for (UUID member : new ArrayList<>(team.members.keySet())) removeMember(team, member);
         teams.remove(team.id);
         dirty.remove(team);
@@ -185,19 +218,24 @@ public final class TeamManager {
     // ----- upgrades -----
 
     public int slots(Team team) {
-        return Math.max(1, plugin.getConfig().getInt("teams.base-slots", 4))
-                + team.slotLevel * Math.max(1, plugin.getConfig().getInt("teams.slots-per-upgrade", 1));
+        return Math.max(1, plugin.getConfig().getInt("teams.base-slots", 4)) + (team.level - 1) * slotsPerLevel();
+    }
+
+    int slotsPerLevel() {
+        return Math.max(0, plugin.getConfig().getInt("teams.slots-per-upgrade", 1));
     }
 
     /** Price of the next level in Kill Tokens, or -1 when there is no next level. */
-    int nextCost(String path, int level) {
-        List<Integer> costs = plugin.getConfig().getIntegerList(path);
-        return level < costs.size() ? Math.max(0, costs.get(level)) : -1;
+    int nextCost(Team team) {
+        List<Integer> costs = plugin.getConfig().getIntegerList("teams.upgrade-costs");
+        if (costs.isEmpty()) costs = List.of(25, 50, 75, 100);
+        int index = team.level - 1;
+        return index < costs.size() ? Math.max(0, costs.get(index)) : -1;
     }
 
     // ----- vaults -----
 
-    /** The inventory of vault {@code number} (1 to the team's vault level). */
+    /** The inventory of storage page {@code number} (1 to the team's level). */
     Inventory vault(Team team, int number) {
         return team.vaults.computeIfAbsent(number, n -> createVault(team, n, 0));
     }
@@ -207,7 +245,7 @@ public final class TeamManager {
         rows = Math.max(rows, highestSlot / 9 + 1); // fewer rows in the config never hides stored items
         Vault holder = new Vault(team);
         holder.inventory = Bukkit.createInventory(holder, rows * 9,
-                Component.text(team.name + " vault " + number, NamedTextColor.DARK_GRAY));
+                Component.text(team.name + " storage " + number, NamedTextColor.DARK_GRAY));
         return holder.inventory;
     }
 
@@ -221,6 +259,13 @@ public final class TeamManager {
             for (HumanEntity viewer : new ArrayList<>(vault.getViewers())) {
                 if (player == null || viewer.getUniqueId().equals(player)) viewer.closeInventory();
             }
+        }
+    }
+
+    /** Closes storage for members whose rank may no longer use it. */
+    void closeForbiddenVaults(Team team) {
+        for (UUID member : team.members.keySet()) {
+            if (!team.has(member, TeamPermission.STORAGE)) closeVaults(team, member);
         }
     }
 
@@ -243,12 +288,12 @@ public final class TeamManager {
         return removed;
     }
 
-    /** Every team's members (the owner first) with what is in its vaults right now. */
+    /** Every team's members (the leader first) with what is in its vaults right now. */
     public List<VaultContents> vaultContents() {
         List<VaultContents> result = new ArrayList<>();
         for (Team team : teams.values()) {
             List<UUID> members = new ArrayList<>(team.members.keySet());
-            members.sort(java.util.Comparator.comparing(member -> team.members.get(member) != Team.Role.OWNER));
+            members.sort(java.util.Comparator.comparing(member -> team.members.get(member) != Team.Role.LEADER));
             List<ItemStack> items = new ArrayList<>();
             for (Inventory vault : team.vaults.values()) {
                 for (ItemStack stack : vault.getContents()) {
@@ -276,11 +321,16 @@ public final class TeamManager {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("name", team.name);
         team.members.forEach((id, role) -> yaml.set("members." + id, role.name()));
-        yaml.set("slot-level", team.slotLevel);
-        yaml.set("vault-level", team.vaultLevel);
+        yaml.set("level", team.level);
         yaml.set("friendly-fire", team.friendlyFire);
+        yaml.set("color", team.color.asHexString());
+        yaml.set("icon", team.icon);
+        yaml.set("tag", team.tagStyle.name());
+        team.permissions.forEach((role, set) ->
+                yaml.set("permissions." + role.name(), set.stream().map(Enum::name).toList()));
+        yaml.set("allies", team.allies.stream().map(UUID::toString).toList());
         saveSpot(yaml, "home", team.home);
-        saveSpot(yaml, "warp", team.warp);
+        team.warps.forEach((name, spot) -> saveSpot(yaml, "warps." + name, spot));
         team.vaults.forEach((number, vault) -> {
             for (int slot = 0; slot < vault.getSize(); slot++) {
                 ItemStack stack = vault.getItem(slot);
@@ -341,13 +391,33 @@ public final class TeamManager {
 
         Team team = new Team(UUID.fromString(id), name);
         for (String key : members.getKeys(false)) {
-            team.members.put(UUID.fromString(key), Team.Role.valueOf(members.getString(key, "MEMBER").toUpperCase(Locale.ROOT)));
+            team.members.put(UUID.fromString(key), Team.Role.load(members.getString(key, "MEMBER")));
         }
-        team.slotLevel = yaml.getInt("slot-level");
-        team.vaultLevel = yaml.getInt("vault-level");
+        // Older files bought slots and vaults separately: take the level that keeps both.
+        team.level = Math.max(1, yaml.contains("level") ? yaml.getInt("level")
+                : Math.max(yaml.getInt("vault-level"), yaml.getInt("slot-level") + 1));
+        TextColor color = TextColor.fromHexString(yaml.getString("color", ""));
+        if (color != null) team.color = color;
+        team.icon = yaml.getString("icon");
+        team.tagStyle = Team.TagStyle.valueOf(yaml.getString("tag", "TEXT"));
+        for (Team.Role role : Team.Role.values()) {
+            if (role == Team.Role.LEADER || !yaml.isList("permissions." + role.name())) continue;
+            java.util.Set<TeamPermission> set = java.util.EnumSet.noneOf(TeamPermission.class);
+            yaml.getStringList("permissions." + role.name()).forEach(p -> set.add(TeamPermission.valueOf(p)));
+            team.permissions.put(role, set);
+        }
+        yaml.getStringList("allies").forEach(ally -> team.allies.add(UUID.fromString(ally)));
         team.friendlyFire = yaml.getBoolean("friendly-fire");
         team.home = loadSpot(yaml, "home");
-        team.warp = loadSpot(yaml, "warp");
+        Team.Spot oldWarp = loadSpot(yaml, "warp");
+        if (oldWarp != null) team.warps.put("warp", oldWarp);
+        ConfigurationSection warps = yaml.getConfigurationSection("warps");
+        if (warps != null) {
+            for (String warp : warps.getKeys(false)) {
+                Team.Spot spot = loadSpot(yaml, "warps." + warp);
+                if (spot != null) team.warps.put(warp, spot);
+            }
+        }
 
         ConfigurationSection vaults = yaml.getConfigurationSection("vaults");
         if (vaults != null) {

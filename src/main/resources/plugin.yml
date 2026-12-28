@@ -159,8 +159,8 @@ commands:
     permission: customplugin.killeffect
 
   team:
-    description: Teams, with a team home, team warp, vaults and upgrades
-    usage: /team <create|invite|accept|deny|leave|kick|promote|demote|transfer|disband|info|chat|home|sethome|delhome|warp|setwarp|delwarp|vault|upgrade|pvp|rename>
+    description: Teams, with ranks, allies, a home, warps, storage and upgrades
+    usage: /team <create|rename|color|icon|tag|info|invite|accept|deny|leave|kick|promote|demote|transfer|permissions|disband|ally|chat|cords|home|sethome|delhome|warp|setwarp|delwarp|storage|upgrade|pvp>
     permission: customplugin.team
 
   teamchat:

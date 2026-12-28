@@ -109,7 +109,8 @@ import net.rose.customplugin.feature.spawn.SpawnZoneListener;
 import net.rose.customplugin.feature.team.TeamCommand;
 import net.rose.customplugin.feature.team.TeamListener;
 import net.rose.customplugin.feature.team.TeamManager;
-import net.rose.customplugin.feature.team.TeamUpgradeMenu;
+import net.rose.customplugin.feature.team.TeamPermissionsMenu;
+import net.rose.customplugin.feature.team.TeamUpgrades;
 import net.rose.customplugin.util.ConfigFiles;
 import net.rose.customplugin.util.ConfigMigrator;
 import net.rose.customplugin.util.WeaponDefaultsSync;
@@ -564,9 +565,11 @@ public final class CustomPlugin extends JavaPlugin {
     private void setupTeamCommands() {
         TeamListener teamListener = new TeamListener(this, teamManager, combat);
         listen(teamListener);
-        TeamUpgradeMenu teamUpgrades = new TeamUpgradeMenu(teamManager, killToken);
-        listen(teamUpgrades);
-        TeamCommand teamCommand = new TeamCommand(this, teamManager, teamListener, teamUpgrades, warpManager, combat);
+        TeamUpgrades teamUpgrades = new TeamUpgrades(teamManager, killToken);
+        TeamPermissionsMenu teamPermissions = new TeamPermissionsMenu(teamManager);
+        listen(teamPermissions);
+        TeamCommand teamCommand = new TeamCommand(this, teamManager, teamListener, teamUpgrades, teamPermissions,
+                warpManager, combat);
         bindWithTab("team", teamCommand);
         bindWithTab("teamchat", teamCommand);
     }
