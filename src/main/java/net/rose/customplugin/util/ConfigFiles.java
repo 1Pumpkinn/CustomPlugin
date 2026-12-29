@@ -44,6 +44,7 @@ public final class ConfigFiles {
         SPLIT.put("events.yml", List.of("events"));
         SPLIT.put("advent.yml", List.of("advent"));
         SPLIT.put("contracts.yml", List.of("contracts"));
+        SPLIT.put("prestige.yml", List.of("prestige", "raffle"));
     }
 
     /** The files as last read from disk, so saving keeps their comments. */

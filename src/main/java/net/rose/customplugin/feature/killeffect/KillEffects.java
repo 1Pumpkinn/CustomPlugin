@@ -23,8 +23,8 @@ import java.util.Map;
  *
  * <p>A player (or any operator) may use an effect when they have its permission ({@code customplugin.killeffect.<id>}, or
  * {@code customplugin.killeffect.*} for all of them), so ranks can be given effects with a permissions plugin. They
- * pick which of theirs to use with /killeffect (saved on the player, so it survives restarts). Until they pick, the
- * first one they have permission for is used. Turn the whole thing off with {@code kill-effects.enabled} in config.yml.
+ * can also buy effects with Kill Points (ranks and prestige), and equip one with /killeffect (saved on the player, so
+ * it survives restarts). Turn the whole thing off with {@code kill-effects.enabled} in config.yml.
  */
 public final class KillEffects implements Listener {
 
@@ -42,6 +42,46 @@ public final class KillEffects implements Listener {
         this.dummyKey = new NamespacedKey(plugin, TestDummyCommand.DUMMY_KEY);
     }
 
+    /** Where Kill Points and bought effects come from besides rank permissions (prestige, which also saves them). */
+    public interface Purchases {
+        int points(Player player);
+
+        /** Bought effect ids, oldest first. */
+        List<String> bought(Player player);
+
+        void buy(Player player, String id);
+    }
+
+    private Purchases purchases;
+
+    public void purchases(Purchases purchases) {
+        this.purchases = purchases;
+    }
+
+    /** From the highest customplugin.killeffect.extra.&lt;n&gt; permission; they don't add up with each other. */
+    private static int rankPoints(Player player) {
+        for (int points = 3; points > 0; points--) {
+            if (player.hasPermission("customplugin.killeffect.extra." + points)) return points;
+        }
+        return 0;
+    }
+
+    private int totalPoints(Player player) {
+        return rankPoints(player) + (purchases == null ? 0 : purchases.points(player));
+    }
+
+    public int pointsLeft(Player player) {
+        int spent = purchases == null ? 0 : purchases.bought(player).size();
+        return Math.max(0, totalPoints(player) - spent);
+    }
+
+    /** Spends a Kill Point on the effect. False if there is none left or they already have it. */
+    public boolean buy(Player player, KillEffect effect) {
+        if (purchases == null || canUse(player, effect) || pointsLeft(player) == 0) return false;
+        purchases.buy(player, effect.id());
+        return true;
+    }
+
     public void register(KillEffect effect) {
         effects.put(effect.id().toLowerCase(Locale.ROOT), effect);
     }
@@ -54,9 +94,15 @@ public final class KillEffects implements Listener {
         return id == null ? null : effects.get(id.toLowerCase(Locale.ROOT));
     }
 
-    /** Whether the player may use the effect: they have its permission, or they are an operator. */
+    /**
+     * Whether the player may use the effect: they are an operator, have its permission, or bought it. Bought effects
+     * only count up to the points they still have, so losing a rank locks the newest purchases until it is back.
+     */
     public boolean canUse(Player player, KillEffect effect) {
-        return player.isOp() || player.hasPermission(effect.permission());
+        if (player.isOp() || player.hasPermission(effect.permission())) return true;
+        if (purchases == null) return false;
+        int index = purchases.bought(player).indexOf(effect.id());
+        return index >= 0 && index < totalPoints(player);
     }
 
     /** The effects this player may use, in registration order. */
@@ -68,17 +114,10 @@ public final class KillEffects implements Listener {
         return list;
     }
 
-    /** The effect that plays for this player's kills, or null for none. */
+    /** The equipped effect that plays for this player's kills, or null for none. */
     public KillEffect active(Player player) {
-        String chosen = player.getPersistentDataContainer().get(chosenKey, PersistentDataType.STRING);
-        if (NONE.equals(chosen)) return null;
-
-        KillEffect picked = byId(chosen);
-        if (picked != null && canUse(player, picked)) return picked;
-
-        // Nothing picked (or they lost the permission for it): the first one they are allowed.
-        List<KillEffect> available = available(player);
-        return available.isEmpty() ? null : available.get(0);
+        KillEffect picked = byId(player.getPersistentDataContainer().get(chosenKey, PersistentDataType.STRING));
+        return picked != null && canUse(player, picked) ? picked : null;
     }
 
     /** Saves the player's pick: an effect id or {@link #NONE}. */

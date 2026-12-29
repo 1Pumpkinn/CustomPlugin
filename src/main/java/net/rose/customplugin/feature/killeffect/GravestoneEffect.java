@@ -59,7 +59,7 @@ public final class GravestoneEffect extends AnimatedEffect {
         });
         TextDisplay name = world.spawn(base.clone().add(0, HEIGHT + 0.25, 0), TextDisplay.class, d -> {
             prepare(d);
-            d.text(Component.text("R.I.P. ", NamedTextColor.GRAY)
+            d.text(Component.text("R.I.P - ", NamedTextColor.GRAY)
                     .append(Component.text(victim.getName(), NamedTextColor.WHITE)));
             d.setBillboard(Display.Billboard.CENTER);
         });

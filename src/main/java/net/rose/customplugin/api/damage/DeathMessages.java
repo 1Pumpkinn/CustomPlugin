@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
@@ -92,6 +93,22 @@ public final class DeathMessages implements Listener {
         if (!(victim instanceof Player)) return;
         witherMarks.put(victim.getUniqueId(),
                 new Mark(killer.getUniqueId(), weapon, System.currentTimeMillis() + ticks * 50L));
+    }
+
+    /** The weapon key of the ability of {@code killer}'s that is killing {@code victim}, or null. Call during the death. */
+    public String markedWeapon(Player victim, Player killer) {
+        long now = System.currentTimeMillis();
+        Mark mark = marks.get(victim.getUniqueId());
+        if (mark != null && mark.killer().equals(killer.getUniqueId()) && now - mark.at() <= MARK_WINDOW_MS) {
+            return mark.weapon();
+        }
+        Mark wither = witherMarks.get(victim.getUniqueId());
+        EntityDamageEvent last = victim.getLastDamageCause();
+        if (wither != null && wither.killer().equals(killer.getUniqueId()) && now <= wither.at()
+                && last != null && last.getDamageSource().getDamageType() == DamageType.WITHER) {
+            return wither.weapon();
+        }
+        return null;
     }
 
     @EventHandler(priority = EventPriority.HIGH)

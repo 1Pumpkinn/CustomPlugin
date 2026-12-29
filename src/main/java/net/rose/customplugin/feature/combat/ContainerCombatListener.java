@@ -1,6 +1,7 @@
 package net.rose.customplugin.feature.combat;
 
 import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.feature.prestige.PrestigeStore;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -34,8 +35,10 @@ public final class ContainerCombatListener implements Listener {
     }
 
     /** Ender chests and shulker boxes are the inventories weapons can't be placed in (bundles are handled apart). */
-    private static boolean isGuarded(InventoryType type) {
-        return type == InventoryType.ENDER_CHEST || type == InventoryType.SHULKER_BOX;
+    private static boolean isGuarded(Inventory inventory) {
+        InventoryType type = inventory.getType();
+        return type == InventoryType.ENDER_CHEST || type == InventoryType.SHULKER_BOX
+                || inventory.getHolder() instanceof PrestigeStore.Vault;
     }
 
     /** A bundle, plain or dyed (BUNDLE, RED_BUNDLE...). */
@@ -61,7 +64,7 @@ public final class ContainerCombatListener implements Listener {
             return;
         }
 
-        if (!isGuarded(event.getView().getTopInventory().getType())) return;
+        if (!isGuarded(event.getView().getTopInventory())) return;
 
         Inventory top = event.getView().getTopInventory();
         boolean clickedTop = event.getClickedInventory() != null && event.getClickedInventory().equals(top);
@@ -90,7 +93,7 @@ public final class ContainerCombatListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!isGuarded(event.getView().getTopInventory().getType())) return;
+        if (!isGuarded(event.getView().getTopInventory())) return;
         if (!combat.isInCombat(player)) return;
         if (!isWeapon(event.getOldCursor())) return;
 

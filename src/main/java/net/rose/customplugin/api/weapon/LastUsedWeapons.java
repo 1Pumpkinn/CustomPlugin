@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * Remembers, for every player, the weapon whose ability they primed or used last (the Mimic Wand copies it). A weapon
@@ -23,8 +24,16 @@ public final class LastUsedWeapons implements Listener {
     private final Map<UUID, CustomWeapon> last = new HashMap<>();
     private final Map<CustomWeapon, Set<String>> cooldownIds = new HashMap<>();
 
+    private BiConsumer<Player, CustomWeapon> onUse = (player, weapon) -> { };
+
+    /** Told about every ability use, of any weapon. */
+    public void onUse(BiConsumer<Player, CustomWeapon> listener) {
+        this.onUse = listener;
+    }
+
     /** The player primed or used an ability of this weapon just now. Weapons the Mimic Wand cannot copy are not remembered. */
     public void record(Player player, CustomWeapon weapon, String cooldownId) {
+        onUse.accept(player, weapon);
         if (!weapon.mimickable()) return;
         last.put(player.getUniqueId(), weapon);
         cooldownIds.computeIfAbsent(weapon, w -> new HashSet<>()).add(cooldownId);

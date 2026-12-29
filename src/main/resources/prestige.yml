@@ -1,0 +1,54 @@
+# Prestige: players complete goals to rank up (/prestige). Progress is saved in prestige-players/.
+# Goals are totals since the start, not per level. Leave a goal out (or 0 / false) to not require it.
+prestige:
+  levels:
+    '1':
+      requirements:
+        playtime-hours: 12
+        player-kills: 25
+        use-all-shop-weapons: true
+      rewards:
+        effect-points: 1
+        tokens: 1
+        vaults: 1
+        # weapon tier: kill tokens off (adds up across prestige levels)
+        discounts:
+          '2': 4
+    '2':
+      requirements:
+        playtime-hours: 24
+        player-kills: 50
+        ability-kills: 25
+        raffle-wins: 1
+      rewards:
+        effect-points: 1
+        tokens: 2
+        vaults: 1
+        discounts:
+          '1': 8
+    '3':
+      requirements:
+        playtime-hours: 48
+        player-kills: 100
+        ability-kills: 50
+        weapon-challenge: true
+      rewards:
+        effect-points: 1
+        tokens: 3
+        vaults: 1
+  # The weapon challenge: each player is given this many random shop weapons and needs a player kill with each one.
+  challenge:
+    weapons: 5
+    exclude: [ unoreverseshield, soultotem, moleminer, mimic ]
+  # Weapons sold for Prestige Tokens: weapon id (as in /weapon) and price. For example:
+  #   special-weapons:
+  #     snowbow: 4
+  special-weapons: {}
+
+# /raffle: players buy tickets with kill tokens; one ticket wins a share of the pot.
+raffle:
+  ticket-price: 1
+  max-tickets: 10
+  draw-minutes: 10
+  min-players: 2
+  winner-share: 0.5

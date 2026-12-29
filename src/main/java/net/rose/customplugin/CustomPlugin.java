@@ -70,6 +70,7 @@ import net.rose.customplugin.feature.fishing.FishingAreaVisualizer;
 import net.rose.customplugin.feature.fishing.FishingLoot;
 import net.rose.customplugin.feature.killeffect.KillEffectCommand;
 import net.rose.customplugin.feature.killeffect.KillEffects;
+import net.rose.customplugin.feature.killeffect.KillEffectMenu;
 import net.rose.customplugin.feature.killeffect.SnowmanEffect;
 import net.rose.customplugin.feature.killeffect.SoulEffect;
 import net.rose.customplugin.feature.killeffect.SwordsEffect;
@@ -133,6 +134,12 @@ import net.rose.customplugin.weapon.santahat.SantaHatListener;
 import net.rose.customplugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customplugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customplugin.feature.rank.Season1Rank;
+import net.rose.customplugin.feature.prestige.Prestige;
+import net.rose.customplugin.feature.prestige.PrestigeMenu;
+import net.rose.customplugin.feature.prestige.PrestigeStore;
+import net.rose.customplugin.feature.prestige.PrestigeTracker;
+import net.rose.customplugin.feature.prestige.PrivateVaults;
+import net.rose.customplugin.feature.prestige.Raffle;
 import net.rose.customplugin.feature.season.SeasonCarryover;
 import net.rose.customplugin.feature.season.SeasonCommand;
 import net.rose.customplugin.weapon.santachestplate.SantaChestplateListener;
@@ -147,6 +154,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class CustomPlugin extends JavaPlugin {
 
     private KillToken killToken;
+    private PrestigeStore prestigeStore;
     private TeamManager teamManager;
     private WeaponManager weaponManager;
     private WeaponRegistry weaponRegistry;
@@ -172,6 +180,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SeasonCarryover seasonCarryover;
     private PeppermintCandy peppermintCandy;
     private ShopMenu shopMenu;
+    private RemoveWeaponCommand removeWeaponCommand;
     private WeaponRewards weaponRewards;
     private ContractManager contractManager;
     private EventManager eventManager;
@@ -233,6 +242,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupBounties();
         setupKillEffects();
         setupLeaderboard();
+        setupPrestige(); // after the shops and kill effects, which it adds to
         setupCratesAndFishing();
         setupSlurFilter();
         setupWarps();
@@ -388,6 +398,7 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new PeppermintCandyListener(peppermintCandy));
 
         RemoveWeaponCommand removeWeapon = new RemoveWeaponCommand(this);
+        this.removeWeaponCommand = removeWeapon;
         for (CustomWeapon weapon : weaponManager.all()) removeWeapon.addMatcher(weapon.id(), weapon::isWeapon);
         removeWeapon.addMatcher("peppermintcandy", peppermintCandy::isCandy);
         removeWeapon.addStorage(teamManager::removeFromVaults);
@@ -498,7 +509,31 @@ public final class CustomPlugin extends JavaPlugin {
         killEffects.register(new SwordsEffect(this));
         killEffects.register(new ChickensEffect(this));
         listen(killEffects);
-        bindWithTab("killeffect", new KillEffectCommand(killEffects));
+        KillEffectMenu killEffectMenu = new KillEffectMenu(this, killEffects);
+        listen(killEffectMenu);
+        bindWithTab("killeffect", new KillEffectCommand(killEffects, killEffectMenu));
+    }
+
+    /** Prestige levels, their private vaults and token shop, and the 50/50 raffle. */
+    private void setupPrestige() {
+        this.prestigeStore = new PrestigeStore(this);
+        Prestige prestige = new Prestige(this, prestigeStore, weaponManager, id -> sells(ShopCategory.WEAPON, id));
+        PrestigeTracker tracker = new PrestigeTracker(prestige, weaponRegistry, deathMessages);
+        listen(tracker);
+        weaponManager.lastUsed().onUse(tracker::used);
+        killEffects.purchases(prestige);
+        shopMenu.discounts(prestige::discount);
+
+        PrestigeMenu menu = new PrestigeMenu(prestige, killEffects, weaponRegistry);
+        listen(menu);
+        bindWithTab("prestige", menu);
+        PrivateVaults vaults = new PrivateVaults(prestige, combat);
+        listen(vaults);
+        bind("pv", vaults);
+        Raffle raffle = new Raffle(prestige, killToken);
+        listen(raffle);
+        bindWithTab("raffle", raffle);
+        removeWeaponCommand.addStorage(prestigeStore::removeFromVaults);
     }
 
     /** Floating leaderboard menu (kills / playtime / deaths, paged, one view per player). */
@@ -638,6 +673,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (crateManager != null) crateManager.shutdown();
         if (warpManager != null) warpManager.shutdown();
         if (leaderboard != null) leaderboard.shutdown();
+        if (prestigeStore != null) prestigeStore.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
         if (combat != null) combat.shutdown();
         TeamManager.shutdown();

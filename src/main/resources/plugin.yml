@@ -17,6 +17,21 @@ contributors:
 
 
 commands:
+  prestige:
+    description: See your prestige goals, rank up and spend Prestige Tokens
+    usage: /prestige
+    permission: customplugin.prestige
+
+  pv:
+    description: Open one of your private vaults
+    usage: /pv [number]
+    permission: customplugin.prestige
+
+  raffle:
+    description: 50/50 raffle paid with kill tokens
+    usage: /raffle [buy <tickets>|claim]
+    permission: customplugin.prestige
+
   vip:
     description: Claim your daily rank keys (1 Bronze key)
     usage: /vip
@@ -154,7 +169,7 @@ commands:
 
   killeffect:
     description: Pick the effect that plays when you kill a player, or turn it off
-    usage: /killeffect [list|none|<name>|preview <name>]
+    usage: /killeffect [list|none|<name>|preview <name>]  (no argument opens the menu)
     aliases: [ killeffects ]
     permission: customplugin.killeffect
 
@@ -205,6 +220,12 @@ commands:
     permission: customplugin.crate.use
 
 permissions:
+  customplugin.prestige:
+    description: Allows /prestige, /pv and /raffle
+    default: true
+  customplugin.prestige.admin:
+    description: Allows /prestige set
+    default: op
   customplugin.rank.vip:
     description: Allows /vip
     default: op
@@ -340,6 +361,15 @@ permissions:
   customplugin.killeffect.chickens:
     description: The Chicken Party kill effect
     default: op
+  customplugin.killeffect.extra.1:
+    description: 1 Kill Point (VIP)
+    default: false
+  customplugin.killeffect.extra.2:
+    description: 2 Kill Points (Legend)
+    default: false
+  customplugin.killeffect.extra.3:
+    description: 3 Kill Points
+    default: false
   customplugin.killeffect.*:
     description: Every kill effect
     default: op

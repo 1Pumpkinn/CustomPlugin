@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.function.ToIntBiFunction;
 
 /**
  * /shop and /armorshop (one instance each, see {@code include}): items for sale in kill tokens, one page per tier (the tabs along the bottom row switch pages).
@@ -101,6 +102,19 @@ public final class ShopMenu implements Listener {
         return limit.settings().price(weapon.id());
     }
 
+    private ToIntBiFunction<Player, Integer> discount = (player, tier) -> 0;
+
+    /** Kill tokens a player gets off weapons of a tier (prestige). */
+    public void discounts(ToIntBiFunction<Player, Integer> discount) {
+        this.discount = discount;
+    }
+
+    private int priceFor(Player player, Customs.WeaponInfo weapon) {
+        int price = priceOf(weapon);
+        int off = discount.applyAsInt(player, limit.tierOf(weapon));
+        return off <= 0 ? price : Math.max(Math.min(1, price), price - off);
+    }
+
     public void open(Player player) {
         Holder holder = new Holder(this);
         for (String id : weapons.ids()) {
@@ -138,7 +152,7 @@ public final class ShopMenu implements Listener {
         for (Map.Entry<String, Integer> entry : holder.tierOf.entrySet()) {
             if (entry.getValue() != holder.tier) continue;
             Customs.WeaponInfo weapon = limit.identify(weapons.create(entry.getKey()));
-            if (weapon != null) prices.put(entry.getKey(), priceOf(weapon));
+            if (weapon != null) prices.put(entry.getKey(), priceFor(player, weapon));
         }
         List<String> page = new ArrayList<>();
         for (String id : holder.tierOf.keySet()) {
@@ -150,7 +164,7 @@ public final class ShopMenu implements Listener {
         for (int i = 0; i < page.size() && i < WEAPONS_PER_ROW * WEAPON_ROWS; i++) {
             int slot = (1 + i / WEAPONS_PER_ROW) * 9 + 1 + i % WEAPONS_PER_ROW;
             holder.weaponAt.put(slot, page.get(i));
-            inventory.setItem(slot, icon(page.get(i), tokens, summary, limited, limit.blocksDuplicates(player)));
+            inventory.setItem(slot, icon(player, page.get(i), tokens, summary, limited, limit.blocksDuplicates(player)));
         }
 
         int bottom = inventory.getSize() - 9;
@@ -212,7 +226,7 @@ public final class ShopMenu implements Listener {
             return;
         }
 
-        int price = priceOf(info);
+        int price = priceFor(player, info);
         PlayerInventory inventory = player.getInventory();
         int tokens = killToken.count(inventory);
         if (tokens < price) {
@@ -248,7 +262,7 @@ public final class ShopMenu implements Listener {
         return summary.weapons().stream().anyMatch(carried -> carried.weapon().id().equals(id));
     }
 
-    private ItemStack icon(String id, int tokens, WeaponLimit.Summary summary, boolean limited, boolean noDuplicates) {
+    private ItemStack icon(Player player, String id, int tokens, WeaponLimit.Summary summary, boolean limited, boolean noDuplicates) {
         ItemStack item = weapons.create(id);
         Customs.WeaponInfo weapon = limit.identify(item);
 
@@ -259,7 +273,7 @@ public final class ShopMenu implements Listener {
         if (weapon != null) {
             int tier = limit.tierOf(weapon);
             int points = limit.pointsOf(weapon);
-            int price = priceOf(weapon);
+            int price = priceFor(player, weapon);
             boolean affordable = tokens >= price;
 
             lore.add(line("Tier " + tier, NamedTextColor.GOLD)

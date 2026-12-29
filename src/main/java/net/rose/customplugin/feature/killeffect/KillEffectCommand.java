@@ -24,8 +24,11 @@ public final class KillEffectCommand implements CommandExecutor, TabCompleter {
 
     private final KillEffects effects;
 
-    public KillEffectCommand(KillEffects effects) {
+    private final KillEffectMenu menu;
+
+    public KillEffectCommand(KillEffects effects, KillEffectMenu menu) {
         this.effects = effects;
+        this.menu = menu;
     }
 
     @Override
@@ -40,8 +43,13 @@ public final class KillEffectCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (args.length == 0) {
+            menu.open(player);
+            return true;
+        }
+
         List<KillEffect> available = effects.available(player);
-        if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
+        if (args[0].equalsIgnoreCase("list")) {
             list(player, available);
             return true;
         }
