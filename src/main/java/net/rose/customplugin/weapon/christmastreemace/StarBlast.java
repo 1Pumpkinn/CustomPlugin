@@ -37,7 +37,7 @@ import java.util.Set;
 public final class StarBlast {
 
     public static final double RADIUS = 5.0;
-    public static final double CENTER_DAMAGE = 8.0; // 4 hearts
+    public static final double CENTER_DAMAGE = 4.0; // 2 hearts
     public static final double EDGE_DAMAGE = 4.0;   // 2 hearts
 
     private static final double SPEED = 1.1;        // blocks per tick

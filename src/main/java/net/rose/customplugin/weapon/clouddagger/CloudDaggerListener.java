@@ -28,10 +28,10 @@ import java.util.UUID;
 public final class CloudDaggerListener extends AbilityListener<CloudDagger> {
 
     private static final String DASH_ID = "cloud_dagger_dash";
-    private static final long DASH_COOLDOWN_MS = 8_000;
+    private static final long DASH_COOLDOWN_MS = 30_000;
     private static final double DASH_FORWARD = 1.7;
     private static final double DASH_UP = 0.45;
-    private static final int SPEED_TICKS = 10 * 20;
+    private static final int SPEED_TICKS = 5 * 20;
     /** Ticks before "on the ground" counts as a landing for someone who never left it (covers high ping). */
     private static final int GROUNDED_GRACE_TICKS = 20;
     private static final int DASH_TIMEOUT_TICKS = 10 * 20;

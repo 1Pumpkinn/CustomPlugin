@@ -19,6 +19,12 @@ public final class EgapListener implements Listener {
 
     private final Map<UUID, Long> endsAt = new HashMap<>();
 
+    /** Ends the player's apple cooldown now. */
+    public void reset(Player player) {
+        endsAt.remove(player.getUniqueId());
+        player.setCooldown(Material.ENCHANTED_GOLDEN_APPLE, 0);
+    }
+
     /** Safety net (e.g. cooldown carried over a relog): don't let the apple be consumed. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onConsumeCheck(PlayerItemConsumeEvent event) {

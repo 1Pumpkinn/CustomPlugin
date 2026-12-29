@@ -41,7 +41,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
     private static final String REACH_ID = "rapier_reach";
     private static final long REACH_COOLDOWN_MS = 20_000;
-    private static final int REACH_DURATION_TICKS = 10 * 20;
+    private static final int REACH_DURATION_TICKS = 5 * 20;
     private static final double REACH_BONUS = 1.0;
 
     private static final int RING_INTERVAL_TICKS = 3;

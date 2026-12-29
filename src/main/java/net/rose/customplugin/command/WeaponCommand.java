@@ -16,33 +16,47 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.IntFunction;
 
-/** /weapon <name> [player] - gives a custom weapon. */
+/**
+ * /weapon <name> [player] - gives a custom weapon. It also hands out a few extra items (kill tokens, Peppermint Candy)
+ * as /weapon <item> [player] [amount]. Those are not weapons: they are not registered, so they cost no weapon points.
+ */
 public final class WeaponCommand implements CommandExecutor, TabCompleter {
 
     private final WeaponRegistry weapons;
 
-    public WeaponCommand(WeaponRegistry weapons) {
+    /** Extra item id -> a stack of that many. */
+    private final Map<String, IntFunction<ItemStack>> extras;
+
+    public WeaponCommand(WeaponRegistry weapons, Map<String, IntFunction<ItemStack>> extras) {
         this.weapons = weapons;
+        this.extras = extras;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length < 1) {
-            sender.sendMessage(Component.text("Usage: /" + label + " <" + String.join("|", weapons.ids())
-                    + "> [player]", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Usage: /" + label + " <" + String.join("|", names())
+                    + "> [player] [amount, items only]", NamedTextColor.RED));
             return true;
         }
 
         String name = args[0].toLowerCase(Locale.ROOT);
-        if (!weapons.has(name)) {
-            sender.sendMessage(Component.text("Unknown weapon. Available: " + String.join(", ", weapons.ids()),
+        IntFunction<ItemStack> extra = extras.get(name);
+        if (extra == null && !weapons.has(name)) {
+            sender.sendMessage(Component.text("Unknown weapon. Available: " + String.join(", ", names()),
                     NamedTextColor.RED));
             return true;
         }
 
+        // For an extra item the amount may come last, with or without a player before it
+        int amount = 1;
+        boolean hasAmount = extra != null && args.length >= 2 && args[args.length - 1].matches("\\d{1,4}");
+        if (hasAmount) amount = Math.clamp(Integer.parseInt(args[args.length - 1]), 1, 64);
+
         Player target;
-        if (args.length >= 2) {
+        if (args.length >= (hasAmount ? 3 : 2)) {
             target = Bukkit.getPlayerExact(args[1]);
             if (target == null) {
                 sender.sendMessage(Component.text("Player not found: " + args[1], NamedTextColor.RED));
@@ -57,12 +71,13 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
         }
 
         // Full inventory -> the leftover drops at the target's feet
-        Map<Integer, ItemStack> leftover = target.getInventory().addItem(weapons.create(name));
+        Map<Integer, ItemStack> leftover = target.getInventory().addItem(
+                extra != null ? extra.apply(amount) : weapons.create(name));
         for (ItemStack stack : leftover.values()) {
             target.getWorld().dropItemNaturally(target.getLocation(), stack);
         }
 
-        sender.sendMessage(Component.text("Gave " + name + " to " + target.getName(),
+        sender.sendMessage(Component.text("Gave " + (extra != null ? amount + "x " : "") + name + " to " + target.getName(),
                 NamedTextColor.GREEN));
         return true;
     }
@@ -72,7 +87,7 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (String name : weapons.ids()) {
+            for (String name : names()) {
                 if (name.startsWith(prefix)) out.add(name);
             }
         } else if (args.length == 2) {
@@ -82,5 +97,11 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
             }
         }
         return out;
+    }
+
+    private List<String> names() {
+        List<String> names = new ArrayList<>(weapons.ids());
+        names.addAll(extras.keySet());
+        return names;
     }
 }

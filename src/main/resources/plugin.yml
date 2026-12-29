@@ -56,10 +56,16 @@ commands:
     permission: customplugin.reload
 
   weapon:
-    description: Give yourself (or another player) a custom weapon
-    usage: /weapon <name> [player]
+    description: Give yourself (or another player) a custom weapon, kill tokens or Peppermint Candy
+    usage: /weapon <name> [player] [amount, items only]
     aliases: [ weapons ]
     permission: customplugin.weapon
+
+  cooldown:
+    description: Reset your (or another player's) cooldowns, for testing
+    usage: /cooldown [player]
+    aliases: [ cooldowns ]
+    permission: customplugin.cooldown
 
   testdummy:
     description: Spawn or remove mannequins with armor and weapons for testing
@@ -259,6 +265,9 @@ permissions:
     default: op
   customplugin.weapon:
     description: Allows use of /weapon
+    default: op
+  customplugin.cooldown:
+    description: Allows /cooldown
     default: op
   customplugin.testdummy:
     description: Allows /testdummy

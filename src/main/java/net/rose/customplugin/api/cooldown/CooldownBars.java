@@ -38,6 +38,8 @@ public final class CooldownBars {
     private final Map<UUID, Map<String, BossBar>> primed;
     /** Counts every cooldown started or ability primed per player, so callers can tell whether an ability fired. */
     private final Map<UUID, Integer> useCounts;
+    /** How many times each player's cooldowns have been reset, so an older stash is not put back after a reset. */
+    private final Map<UUID, Integer> resetCounts;
     /** Players who turned cooldown bars off in /settings. */
     private final Set<UUID> hiddenCooldowns;
     /** Told whenever a cooldown starts or an ability is primed through this instance; null on the shared one. */
@@ -49,6 +51,7 @@ public final class CooldownBars {
         this.primed = new HashMap<>();
         this.useCounts = new HashMap<>();
         this.hiddenCooldowns = new HashSet<>();
+        this.resetCounts = new HashMap<>();
         this.onUse = null;
     }
 
@@ -59,6 +62,7 @@ public final class CooldownBars {
         this.primed = shared.primed;
         this.useCounts = shared.useCounts;
         this.hiddenCooldowns = shared.hiddenCooldowns;
+        this.resetCounts = shared.resetCounts;
         this.onUse = onUse;
     }
 
@@ -113,6 +117,19 @@ public final class CooldownBars {
         if (perPlayer.isEmpty()) cooldowns.remove(player.getUniqueId());
     }
 
+    /**
+     * Ends every cooldown the player has, including ones stashed by the Mimic Wand. Primed bars stay, since those
+     * abilities are waiting to be used rather than cooling down.
+     */
+    public void reset(Player player) {
+        resetCounts.merge(player.getUniqueId(), 1, Integer::sum);
+        Map<String, Cooldown> perPlayer = cooldowns.remove(player.getUniqueId());
+        if (perPlayer == null) return;
+        for (Cooldown cooldown : perPlayer.values()) {
+            hide(player, cooldown);
+        }
+    }
+
     public boolean isOnCooldown(Player player, String id) {
         if (bypasses(player)) return false;
         Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
@@ -133,6 +150,7 @@ public final class CooldownBars {
     /** Cooldowns taken off a player for a while by {@link #stash}, to be put back by {@link #restore}. */
     public static final class Stash {
         private final List<Cooldown> held = new ArrayList<>();
+        private int resetCount;
     }
 
     /**
@@ -142,6 +160,7 @@ public final class CooldownBars {
      */
     public Stash stash(Player player, Collection<String> ids) {
         Stash stash = new Stash();
+        stash.resetCount = resetCounts.getOrDefault(player.getUniqueId(), 0);
         Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
         if (perPlayer == null) return stash;
         for (String id : ids) {
@@ -160,7 +179,7 @@ public final class CooldownBars {
      * same id is running in both places, the one that ends later wins.
      */
     public void restore(Player player, Stash stash) {
-        if (stash == null) return;
+        if (stash == null || stash.resetCount != resetCounts.getOrDefault(player.getUniqueId(), 0)) return;
         long now = System.currentTimeMillis();
         Map<String, Cooldown> perPlayer = cooldowns.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>());
         for (Cooldown cooldown : stash.held) {

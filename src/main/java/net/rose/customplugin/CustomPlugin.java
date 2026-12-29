@@ -24,6 +24,7 @@ import net.rose.customplugin.feature.combat.CombatListener;
 import net.rose.customplugin.feature.combat.CombatTagCommand;
 import net.rose.customplugin.feature.combat.CombatTeleportGuard;
 import net.rose.customplugin.feature.combat.ContainerCombatListener;
+import net.rose.customplugin.command.CooldownCommand;
 import net.rose.customplugin.command.CustomWeaponCommand;
 import net.rose.customplugin.command.ReloadCommand;
 import net.rose.customplugin.command.TestDummyCommand;
@@ -151,6 +152,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.Map;
+
 public final class CustomPlugin extends JavaPlugin {
 
     private KillToken killToken;
@@ -264,6 +267,7 @@ public final class CustomPlugin extends JavaPlugin {
         this.weaponReturns = new WeaponReturns(this); // a thrown disc that comes home to a full inventory waits for room
         TrueDamage.register(this); // registers its listener; ability damage ignores armor, enchants and resistance
         this.killToken = new KillToken(this);
+        this.peppermintCandy = new PeppermintCandy(this);
         this.deathMessages = new DeathMessages();
         this.frostEffects = new FrostEffects(this, deathMessages, "frost_spear"); // shared by the Frost Spear and the stun listener
         this.cooldownBars = new CooldownBars(this);
@@ -334,7 +338,9 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void setupWeaponListeners() {
-        listen(new EgapListener());
+        EgapListener egap = new EgapListener();
+        listen(egap);
+        bindWithTab("cooldown", new CooldownCommand(cooldownBars, egap));
         listen(new BowBoostListener(cooldownBars));
         listen(new StunListener(frostEffects));
         listen(new MaceDamageCap());
@@ -355,7 +361,8 @@ public final class CustomPlugin extends JavaPlugin {
         WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager);
         listen(loreRefresher);
         bindWithTab("customplugin", new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll));
-        bindWithTab("weapon", new WeaponCommand(weaponRegistry));
+        bindWithTab("weapon", new WeaponCommand(weaponRegistry,
+                Map.of("killtoken", killToken::create, "peppermintcandy", peppermintCandy::create)));
         bindWithTab("customweapon", new CustomWeaponCommand(weaponRegistry, disabledWeapons));
         listen(new WeaponEnchantCommand(customs));
         TestDummyCommand testDummy = new TestDummyCommand(this, weaponRegistry);
@@ -394,7 +401,6 @@ public final class CustomPlugin extends JavaPlugin {
 
     /** /removeweapon <item> <player|all>: every weapon and armor piece, plus the candy. */
     private void setupRemoveWeapon() {
-        this.peppermintCandy = new PeppermintCandy(this);
         listen(new PeppermintCandyListener(peppermintCandy));
 
         RemoveWeaponCommand removeWeapon = new RemoveWeaponCommand(this);
