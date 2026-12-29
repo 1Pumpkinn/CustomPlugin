@@ -1,7 +1,7 @@
 package net.rose.customplugin.weapon.volcanicaxe;
 
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.target.Aim;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

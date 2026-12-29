@@ -4,7 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.PrimedAbility;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;

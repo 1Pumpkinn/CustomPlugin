@@ -1,5 +1,6 @@
 package net.rose.customplugin.api;
 
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;

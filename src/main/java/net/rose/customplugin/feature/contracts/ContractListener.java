@@ -2,9 +2,9 @@ package net.rose.customplugin.feature.contracts;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.ShopCategory;
-import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.weapon.WeaponManager;
 import net.rose.customplugin.feature.shop.WeaponPurchaseEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Material;

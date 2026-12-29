@@ -1,5 +1,8 @@
-package net.rose.customplugin.api;
+package net.rose.customplugin.api.weapon;
 
+import net.rose.customplugin.api.Ability;
+import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.ShopCategory;
 import net.rose.customplugin.api.enchant.MaxEnchants;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;

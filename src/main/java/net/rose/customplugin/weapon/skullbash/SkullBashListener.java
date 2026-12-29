@@ -2,7 +2,7 @@ package net.rose.customplugin.weapon.skullbash;
 
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.OffhandRouter;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.motion.Glide;
 import net.rose.customplugin.api.target.Targets;

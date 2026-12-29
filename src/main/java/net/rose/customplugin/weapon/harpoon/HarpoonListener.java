@@ -2,7 +2,7 @@ package net.rose.customplugin.weapon.harpoon;
 
 import net.rose.customplugin.api.motion.Glide;
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import net.rose.customplugin.weapon.metalicmace.ChainEffects;

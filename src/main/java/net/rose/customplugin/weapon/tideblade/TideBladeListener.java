@@ -2,7 +2,7 @@ package net.rose.customplugin.weapon.tideblade;
 
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.PrimedAbility;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Particle;

@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.OffhandRouter;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Aim;
 import net.rose.customplugin.api.target.Targets;

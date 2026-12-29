@@ -1,8 +1,8 @@
 package net.rose.customplugin.weapon.axeblade;
 
 import net.rose.customplugin.api.Ability;
-import net.rose.customplugin.api.CustomWeapon;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.CustomWeapon;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Tool;
 import io.papermc.paper.registry.RegistryKey;

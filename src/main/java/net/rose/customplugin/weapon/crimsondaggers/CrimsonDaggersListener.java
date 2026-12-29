@@ -1,7 +1,7 @@
 package net.rose.customplugin.weapon.crimsondaggers;
 
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 

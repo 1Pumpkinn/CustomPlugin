@@ -3,7 +3,7 @@ package net.rose.customplugin.weapon.gingerbreadshield;
 import io.papermc.paper.event.player.PlayerItemCooldownEvent;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.OffhandRouter;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Material;
 import org.bukkit.Sound;

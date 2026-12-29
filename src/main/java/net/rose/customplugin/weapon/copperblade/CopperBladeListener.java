@@ -4,7 +4,7 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Location;

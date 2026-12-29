@@ -4,6 +4,8 @@ import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Targets;
+import net.rose.customplugin.api.weapon.CustomWeapon;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.AbstractArrow;

@@ -2,8 +2,8 @@ package net.rose.customplugin.weapon.christmastreemace;
 
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customplugin.api.Ability;
-import net.rose.customplugin.api.CustomWeapon;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.CustomWeapon;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.weapon.metalicmace.ChainEffects;
 import org.bukkit.Material;
 import org.bukkit.event.Listener;

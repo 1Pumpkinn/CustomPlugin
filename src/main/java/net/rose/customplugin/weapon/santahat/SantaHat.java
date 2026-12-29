@@ -6,7 +6,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customplugin.api.Ability;
 import net.rose.customplugin.util.ArmorDurability;
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;

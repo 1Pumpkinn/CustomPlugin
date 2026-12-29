@@ -2,7 +2,7 @@ package net.rose.customplugin.weapon.metalicmace;
 
 import net.rose.customplugin.api.motion.Glide;
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.target.Aim;
 import net.rose.customplugin.api.target.Targets;
 import net.kyori.adventure.text.Component;

@@ -1,8 +1,8 @@
 package net.rose.customplugin.weapon.magneticdisc;
 
-import net.rose.customplugin.api.HeldWeapon;
+import net.rose.customplugin.api.weapon.HeldWeapon;
 import net.rose.customplugin.api.PrimedAbility;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import net.rose.customplugin.weapon.disc.DiscHooks;

@@ -1,7 +1,7 @@
 package net.rose.customplugin.weapon.huntersbow;
 
 import net.rose.customplugin.api.AbilityListener;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.glow.GlowSource;
 import net.rose.customplugin.api.glow.GlowTeams;

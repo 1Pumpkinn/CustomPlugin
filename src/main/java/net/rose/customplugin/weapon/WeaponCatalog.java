@@ -1,6 +1,6 @@
 package net.rose.customplugin.weapon;
 
-import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.weapon.WeaponManager;
 import net.rose.customplugin.api.registry.Customs;
 import net.rose.customplugin.weapon.axeblade.AxeBlade;
 import net.rose.customplugin.weapon.bloodthirstscythe.BloodthirstScythe;

@@ -1,6 +1,6 @@
 package net.rose.customplugin.feature.fishing;
 
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.registry.DisabledWeapons;
 import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.util.AsyncFiles;
@@ -16,7 +16,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;

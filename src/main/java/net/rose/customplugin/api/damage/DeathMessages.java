@@ -5,7 +5,7 @@ import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import org.bukkit.Bukkit;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;

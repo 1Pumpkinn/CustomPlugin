@@ -2,9 +2,9 @@ package net.rose.customplugin.util;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.ShopCategory;
-import net.rose.customplugin.api.WeaponManager;
+import net.rose.customplugin.api.weapon.WeaponManager;
 import net.rose.customplugin.api.registry.DisabledWeapons;
 import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.limit.WeaponLimit;

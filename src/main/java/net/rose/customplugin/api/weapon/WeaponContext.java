@@ -1,5 +1,6 @@
-package net.rose.customplugin.api;
+package net.rose.customplugin.api.weapon;
 
+import net.rose.customplugin.api.OffhandRouter;
 import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.glow.GlowTeams;

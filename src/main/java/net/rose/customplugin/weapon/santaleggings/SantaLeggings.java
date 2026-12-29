@@ -5,7 +5,7 @@ import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.TextColor;
 import net.rose.customplugin.api.Ability;
-import net.rose.customplugin.api.CustomWeapon;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.util.ArmorDurability;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

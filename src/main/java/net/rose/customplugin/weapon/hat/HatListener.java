@@ -1,7 +1,7 @@
 package net.rose.customplugin.weapon.hat;
 
-import net.rose.customplugin.api.HeldWeapon;
-import net.rose.customplugin.api.WeaponContext;
+import net.rose.customplugin.api.weapon.HeldWeapon;
+import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.weapon.disc.ThrownDiscListener;
 import net.rose.customplugin.weapon.disc.ZeusDiscFlight;
 import org.bukkit.entity.LivingEntity;
