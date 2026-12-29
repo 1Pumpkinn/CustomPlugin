@@ -5,6 +5,7 @@ import net.rose.customplugin.api.registry.Customs;
 import net.rose.customplugin.weapon.axeblade.AxeBlade;
 import net.rose.customplugin.weapon.bloodthirstscythe.BloodthirstScythe;
 import net.rose.customplugin.weapon.bonegrinder.Bonegrinder;
+import net.rose.customplugin.weapon.clouddagger.CloudDagger;
 import net.rose.customplugin.weapon.collar.Collar;
 import net.rose.customplugin.weapon.copperblade.CopperBlade;
 import net.rose.customplugin.weapon.crimsondaggers.CrimsonDaggers;
@@ -102,6 +103,7 @@ public final class WeaponCatalog {
         weapons.register(new PetalBlade(plugin).tier(3).price(16));
         weapons.register(new ShadowDagger(plugin).tier(3).price(8));
         weapons.register(new CrimsonDaggers(plugin).tier(2).price(32));
+        weapons.register(new CloudDagger(plugin).tier(2).price(32));
         weapons.register(new Bonegrinder(plugin)); // no tier or price set: the defaults (tier 2, price 32)
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
