@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  * abilities, passives...). Most abilities choose their victims through {@link Targets}, which asks this class, and
  * all ability damage goes through {@link TrueDamage}, which asks it too.
  *
- * <p>Turn it off with combat.spawn-zone.disable-abilities: false in config.yml.
+ * <p>Turn it off with combat.spawn-zone.disable-abilities: false in combat.yml.
  */
 public final class AbilityZone {
 

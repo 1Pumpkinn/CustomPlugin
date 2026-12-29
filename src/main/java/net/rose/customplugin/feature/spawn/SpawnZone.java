@@ -11,7 +11,7 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * The spawn region. It is the WorldGuard region named by combat.spawn-zone.region in config.yml (spawnarea). When
+ * The spawn region. It is the WorldGuard region named by combat.spawn-zone.region in combat.yml (spawnarea). When
  * WorldGuard or that region is missing in a world, it falls back to a cuboid saved in spawn-zone.yml (see
  * /spawnzone). Players in combat can't enter it (the "no combat entry" flag, see
  * {@link net.rose.customplugin.feature.spawn.SpawnZoneListener}).

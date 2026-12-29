@@ -50,7 +50,7 @@ public final class RankKeyCommand implements CommandExecutor {
         }
 
         // Every crate has to exist first, so a missing one does not use up the day's claim.
-        // A server with an older config.yml has no rank-keys yet, so fall back to the jar's defaults.
+        // A server with an older config has no rank-keys yet, so fall back to the jar's defaults.
         Configuration config = plugin.getConfig();
         String setting = "rank-keys." + rank;
         if (!config.isSet(setting) && config.getDefaults() != null) config = config.getDefaults();

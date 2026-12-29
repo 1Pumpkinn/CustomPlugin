@@ -89,7 +89,7 @@ as a lucky pull. Openings are counted per player and crate in `crate-data.yml`; 
 `/crate opens <player> [id]` and clear them with `/crate resetopens <player> <id>`. A key that is given back because
 the spin could not start does not count as an opening.
 
-## Settings (`crates` in config.yml)
+## Settings (`crates` in crate-settings.yml)
 
 - `spin-steps`: how long the spin lasts (10 - 80).
 - `broadcast-below-percent`: a win with a chance below this is announced to the server (0 = never).
@@ -108,7 +108,7 @@ chance: under 1% legendary, under 5% epic, under 15% rare, under 35% uncommon, o
 always count as legendary.
 
 A win is announced to the whole server when its chance is below `crates.broadcast-below-percent` or its rarity is at
-least `crates.broadcast-from-rarity` (config.yml, `none` turns the rarity check off). Guaranteed rewards are never
+least `crates.broadcast-from-rarity` (crate-settings.yml, `none` turns the rarity check off). Guaranteed rewards are never
 announced.
 
 ## Claim menu
@@ -173,6 +173,6 @@ Keys without a case (and everyone without the pack) still look like a tripwire h
 
 The pack already has textures for the `bronze`, `silver` and `gold` keys (`textures/item/crate_key_<id>.png`, with
 `models/item/crate_key_<id>.json` and `items/crate_key_<id>.json` next to them), and keys of the crates listed in
-`crates.key-models` (config.yml) use them through the item model `customplugin:crate_key_<crate id>`. For another
+`crates.key-models` (crate-settings.yml) use them through the item model `customplugin:crate_key_<crate id>`. For another
 crate, add those three files for it and put its id in `crates.key-models`. Keys made before this change have no model
 data; they still open crates, and are replaced by new ones as they are given out.

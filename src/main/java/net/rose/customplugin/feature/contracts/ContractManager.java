@@ -478,10 +478,10 @@ public final class ContractManager {
                         }
                     }
                 }
-                default -> plugin.getLogger().warning("Unknown contract reward '" + spec + "' in config.yml");
+                default -> plugin.getLogger().warning("Unknown contract reward '" + spec + "' in contracts.yml");
             }
         } catch (NumberFormatException e) {
-            plugin.getLogger().warning("Bad contract reward '" + spec + "' in config.yml");
+            plugin.getLogger().warning("Bad contract reward '" + spec + "' in contracts.yml");
         }
         return items;
     }

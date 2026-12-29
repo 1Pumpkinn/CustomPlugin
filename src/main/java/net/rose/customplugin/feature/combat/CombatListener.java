@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The combat system ({@code combat} in config.yml). A player who hits another player, or is hit by one, is in combat
+ * The combat system ({@code combat} in combat.yml). A player who hits another player, or is hit by one, is in combat
  * for {@code combat.duration-seconds} (30 by default), and while they are, they can't run commands. Ability damage
  * counts like a hit, so this works for every weapon: abilities deal their damage through the normal damage event
  * with the caster as the source. Hitting mobs does not put anyone in combat. Dying ends it.

@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
 
 /**
  * The saved warps (warps.yml) and the countdowns of players who are warping. A warp is a named location; /warp
- * &lt;name&gt; starts a countdown (warp.delay-seconds in config.yml, 10 by default) during which the player can't move,
+ * &lt;name&gt; starts a countdown (warp.delay-seconds in teams.yml, 10 by default) during which the player can't move,
  * then teleports them. See {@link WarpListener} for what freezes or cancels a warp in progress.
  */
 public final class WarpManager {

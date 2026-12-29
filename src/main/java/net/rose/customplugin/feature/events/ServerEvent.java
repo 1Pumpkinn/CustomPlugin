@@ -12,7 +12,7 @@ public interface ServerEvent {
 
     String displayName();
 
-    /** The section under {@code events:} in config.yml ("supply-drop"). */
+    /** The section under {@code events:} in events.yml ("supply-drop"). */
     String configKey();
 
     boolean isActive();

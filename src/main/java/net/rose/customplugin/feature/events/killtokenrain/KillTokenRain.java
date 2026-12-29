@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  * nobody can sit in spawn and collect tokens. A token that is not picked up vanishes after
  * {@code token-lifetime-seconds} (60) so the rain does not pile up. Spots in chunks that are not loaded are skipped.
  *
- * <p>Everything is read from {@code events.kill-token-rain} in config.yml. Nothing is saved: a restart ends the rain.
+ * <p>Everything is read from {@code events.kill-token-rain} in events.yml. Nothing is saved: a restart ends the rain.
  */
 public final class KillTokenRain implements ServerEvent, Listener {
 

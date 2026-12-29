@@ -37,7 +37,7 @@ import java.util.function.ToIntBiFunction;
  * /shop and /armorshop (one instance each, see {@code include}): items for sale in kill tokens, one page per tier (the tabs along the bottom row switch pages).
  * Each page lists its weapons from the lowest price to the highest. Clicking a weapon takes the tokens out of the player's inventory and gives them the weapon.
  *
- * <p>Prices come from config.yml (see WeaponSettings). A weapon's price is, in order: {@code weapons.<id>.price},
+ * <p>Prices come from weapons.yml and shop.yml (see WeaponSettings). A weapon's price is, in order: {@code weapons.<id>.price},
  * then its tier's {@code shop.tier-prices.<tier>}, then {@code shop.default-price}. Buying has nothing to do with the weapon limit:
  * a weapon bought past the limit is simply disabled until the player has room for it
  * (see {@link WeaponLimit}).

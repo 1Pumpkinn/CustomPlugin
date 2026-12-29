@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Anti-slur: a player who types a listed slur is tempbanned straight away (anti-slur.command in config.yml, by default
+ * Anti-slur: a player who types a listed slur is tempbanned straight away (anti-slur.command in chat.yml, by default
  * {@code advancedbanz:tempban <player> 14d <reason>}) and the message never reaches the chat.
  *
  * <p>A server can't take a screenshot of a player's screen, so the proof is a text file instead: the last few chat
@@ -179,7 +179,7 @@ public final class SlurFilter implements Listener {
         boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
         if (!ok) {
             plugin.getLogger().warning("Anti-slur: " + name + " used a slur but the ban command did not run (\"" + command + "\"); "
-                    + what + ". Check anti-slur.command in config.yml: the name before the colon has to match your ban plugin.");
+                    + what + ". Check anti-slur.command in chat.yml: the name before the colon has to match your ban plugin.");
         } else {
             plugin.getLogger().info("Anti-slur: " + name + " was tempbanned for " + duration + " (" + source + "), " + what + ".");
         }

@@ -457,7 +457,7 @@ public final class CustomPlugin extends JavaPlugin {
 
     /** Server events (supply drop, capture the point, kill token rain) and the tickets that start them. */
     private void setupEvents() {
-        // They start on their own (events.* in config.yml) or with /event.
+        // They start on their own (events.* in events.yml) or with /event.
         EventLocations eventLocations = new EventLocations(this);
         this.eventManager = new EventManager(this);
         SupplyDrop supplyDrop = new SupplyDrop(this, eventLocations, weaponRewards, killToken, peppermintCandy);
@@ -585,12 +585,12 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("fishlootable", new FishLootableCommand(fishingLoot, crateEditor));
     }
 
-    /** Anti-slur: a slur in chat is a tempban (anti-slur in config.yml) and the proof is saved to slur-evidence/. */
+    /** Anti-slur: a slur in chat is a tempban (anti-slur in chat.yml) and the proof is saved to slur-evidence/. */
     private void setupSlurFilter() {
         listen(new SlurFilter(this));
     }
 
-    /** Warps: /warp <name> teleports after a countdown (warp.delay-seconds in config.yml) during which you can't move. */
+    /** Warps: /warp <name> teleports after a countdown (warp.delay-seconds in teams.yml) during which you can't move. */
     private void setupWarps() {
         this.warpManager = new WarpManager(this, combat);
         listen(new WarpListener(warpManager));

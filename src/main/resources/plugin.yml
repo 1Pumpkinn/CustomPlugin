@@ -14,8 +14,6 @@ contributors:
   - Chapalulu
   - SantaEevee
 
-
-
 commands:
   prestige:
     description: See your prestige goals, rank up and spend Prestige Tokens
@@ -53,7 +51,7 @@ commands:
     permission: customplugin.settings
 
   customplugin:
-    description: Reload or reset config.yml (weapon tiers, prices and points)
+    description: Reload or reset the config files
     usage: /customplugin <reload|reset>
     permission: customplugin.reload
 
@@ -384,13 +382,13 @@ permissions:
       customplugin.killeffect.swords: true
       customplugin.killeffect.chickens: true
   customplugin.weaponlimit.bypass:
-    description: Not affected by the weapon limit (weapon-limit in config.yml)
+    description: Not affected by the weapon limit (weapon-limit in weapons.yml)
     default: false
   customplugin.combat.bypass:
-    description: Never put in combat, and can always run commands (combat in config.yml)
+    description: Never put in combat, and can always run commands (combat in combat.yml)
     default: false
   customplugin.antislur.bypass:
-    description: Never checked by the anti-slur filter (anti-slur in config.yml)
+    description: Never checked by the anti-slur filter (anti-slur in chat.yml)
     default: false
   customplugin.antislur.notify:
     description: Is told in chat when the anti-slur filter bans someone

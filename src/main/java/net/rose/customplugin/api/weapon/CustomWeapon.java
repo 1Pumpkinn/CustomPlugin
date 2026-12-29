@@ -32,7 +32,7 @@ import java.util.Set;
 /**
  * Base class for a custom weapon. Describe the weapon here and {@link WeaponManager#register} does the rest:
  * the /weapon command, the shop, the weapon limit, death messages for carried weapons, the dropped-item beacon,
- * lore refreshing, and the {@code weapons.<id>} entry in config.yml.
+ * lore refreshing, and the {@code weapons.<id>} entry in weapons.yml.
  *
  * <pre>
  * public final class MyBow extends CustomWeapon {
@@ -69,7 +69,7 @@ public abstract class CustomWeapon {
     private ShopCategory shopCategory = ShopCategory.WEAPON;
 
     /**
-     * @param id          the /weapon name and the key under {@code weapons:} in config.yml, lower case, no spaces
+     * @param id          the /weapon name and the key under {@code weapons:} in weapons.yml, lower case, no spaces
      * @param keyName     the item's persistent-data tag AND its resource pack model name
      *                    ({@code customplugin:<keyName>}, i.e. assets/customplugin/items/&lt;keyName&gt;.json)
      * @param displayName the name shown on the item and in messages

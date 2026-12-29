@@ -1,0 +1,17 @@
+# Teams and warps. Apply changes with /customplugin reload.
+
+teams:
+  # How long an invite lasts.
+  invite-seconds: 60
+  base-slots: 4
+  slots-per-upgrade: 1
+  # Kill token cost of each team level. A level adds slots and a storage page.
+  upgrade-costs: [25, 50, 75, 100]
+  # Rows per storage page, 1 to 6.
+  vault-rows: 3
+  max-allies: 3
+  max-warps: 5
+
+warp:
+  # Countdown before any warp, including team home and team warps. 0 = instant.
+  delay-seconds: 10

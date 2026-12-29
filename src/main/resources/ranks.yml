@@ -1,0 +1,27 @@
+# Ranks and Anon Mode. Apply changes with /customplugin reload.
+
+# Keys from /vip, /legend and /mythic, once a day. Format is crate: amount.
+rank-keys:
+  vip:
+    bronze: 1
+  legend:
+    bronze: 1
+    silver: 1
+  mythic:
+    silver: 1
+    gold: 1
+
+# Given on advent day 25 (needs LuckPerms). Applied on every start, so edit it here and not with /lp.
+season1-rank:
+  group: season1
+  # Keep below your staff ranks.
+  weight: 2
+  prefix: "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr "
+
+# Turned on by players in /settings.
+anon-mode:
+  rank-prefix: "&7Player "
+  # Signed skin from https://mineskin.org. Empty = default Minecraft skin.
+  skin:
+    value: "ewogICJ0aW1lc3RhbXAiIDogMTc5ODM2NTA3NDc3MSwKICAicHJvZmlsZUlkIiA6ICI4Y2UzMDAxMDIzZDY0Nzk0YWM2ODIyNzE4M2FjNzYzMCIsCiAgInByb2ZpbGVOYW1lIiA6ICJTb25pY1R1bmRlcjciLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDgxODJmOTA3MzNhZTZmYTY4NzZiNjg0YmY4YmRjY2UzZDBmZmVlMGY4YTNjYzgyZjZkMDExZmNmMjU3NmI4YiIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"
+    signature: "OsH3Vywp2KTPJoXOJqZGz3RK4d2iDZJDedErc4CmabX9aONkscKioXw8sQejWAnF8AKNKEqDqwvDNFAX5nV2Jjim5TIwVnYGJrINgFU+24A7dxdFi4XLALDWwaGxPEuM6fZUwJBvmmJFt58qxC43ZF6GOwg6egE8XC6UAjJMbayEurfCso5z5bFWKZRJxoD2YFD9Ep1kWDHsevwlk979fRP88/YgwX3iYjRlqMXUdSS9Mt594wnX2hcNejUijAIlLAwMcIm3c9Vb47nl7/XAAjRsGBtqc5JG+rT+w/vWdrprDfYfTDEnAIDl+9M9g3+WQ0NhwBkMD9m/VZndkbPu/zmuZsAx8yuaf4tBBha81QUChI8tKXANgR4UPSuO/rN4VTIhUpDmC091gN3SccZ3R9LqKdqWMuDL028I1ZJARWhGET3ROI3kVZXE/TOKTs/+DT1jmE/oDCxiO8KCdxs0wzLJGeXlTOORq6vtFGqgJNifNM+c6uT7S28X8VBgafLCuObjILLCKDwzRnh4vBOiIqnKc2NtbrbPblcRczgmSyXI2LOBomaRU5POFzOVIUlpGxvxIzy6KNKg/LgohT3qRVS2Uji47KpOY8FBudx3qa/KkXzJy55sekzFtCfgC1hhFoccudaxEY/vdf8HHTXLJ+ETp80BvETOi9I3YDspvcU="

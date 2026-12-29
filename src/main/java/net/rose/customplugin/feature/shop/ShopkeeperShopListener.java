@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lets a Shopkeepers NPC open one of this plugin's shops (the weapon shop: {@code shopkeepers.open-shop-names}, the armor shop: {@code shopkeepers.open-armor-shop-names} in config.yml). Shopkeepers
+ * Lets a Shopkeepers NPC open one of this plugin's shops (the weapon shop: {@code shopkeepers.open-shop-names}, the armor shop: {@code shopkeepers.open-armor-shop-names} in shop.yml). Shopkeepers
  * can't run commands, so instead of a command the trading screen it is about to open is swapped for the {@link ShopMenu}.
  *
  * <p>No Shopkeepers API is used (so no version breakage): the trading screen is a merchant inventory, the shopkeeper is

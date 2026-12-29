@@ -63,7 +63,7 @@ import java.util.function.Consumer;
  * feet are between those two (give or take a little headroom) counts, and while the point is up nobody can break,
  * place or pour blocks inside the circle, so nobody can dig down into it or build up over it.
  *
- * <p>Everything is read from {@code events.capture-point} in config.yml. Nothing is saved: a restart removes the point.
+ * <p>Everything is read from {@code events.capture-point} in events.yml. Nothing is saved: a restart removes the point.
  */
 public final class CapturePoint implements ServerEvent, Listener {
 

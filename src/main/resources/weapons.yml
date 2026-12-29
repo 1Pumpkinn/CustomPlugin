@@ -1,36 +1,25 @@
-# Weapons: tiers, prices and weapon points, the weapon point limit, and fishing drops.
-# Edit, then run /customplugin reload (no restart needed). It applies everywhere at once: the limit, the shops and every
-# weapon players already own. /customplugin reset <section> puts the defaults back.
-#
-# The weapons: section is written by the plugin from each weapon's built-in defaults. Values you change stay yours; a line
-# you delete is put back on the next reload. If an update changes a built-in default, your value follows it only if you
-# had left it at the old default.
-#   tier:   1 = best / most expensive. Points per tier are set in weapon-limit.tier-points.
-#   price:  kill tokens in /shop.
-#   points: weapon points used. Only written for weapons that don't cost their tier's points (armor); add it to override.
-# Example (the id is the weapon's /weapon name):
+# Weapons, weapon limit and fishing. Apply changes with /customplugin reload.
 
+# The plugin adds a "weapons" section here with every weapon's tier and price. Edit those to override them.
+# Tier 1 is the best. Example:
 #   weapons:
 #     frostspear:
 #       tier: 2
 #       price: 30
 #       points: 3
 
-# Weapon points: every custom weapon a player carries costs points by its tier. Past max-points, the newest weapon
-# that goes over is disabled until the player drops enough others. Two copies of the same weapon: only the first works
-# (set allow-duplicates to allow both). Players with customplugin.weaponlimit.bypass are not limited.
-# /weaponpoints shows what a player carries.
+# Weapons cost points by tier. Going over max-points disables the newest one.
+# Bypass permission: customplugin.weaponlimit.bypass
 weapon-limit:
   enabled: true
   max-points: 6
   allow-duplicates: false
-  # Points each tier costs. Every tier used in weapons needs an entry.
+  # Points per tier.
   tier-points:
     1: 3
     2: 2
     3: 1
-  # Sets cost less together: a player carrying every weapon of a set pays `points` for the whole set instead of the
-  # pieces added up. Worn armor counts like any other weapon; a worn piece the limit disables is taken off.
+  # A full set costs "points" instead of the pieces added together.
   sets:
     turtlearmor:
       name: Turtle Shell armor
@@ -40,14 +29,13 @@ weapon-limit:
       name: Santa armor
       weapons: [santahat, santachestplate, santaleggings, santaboots]
       points: 2
-  # Tier for a weapon with no tier under weapons.
+  # For weapons without a tier.
   default-tier: 1
 
-# Fishing: every catch is replaced by one roll on this loot table. The numbers are percent weights (relative, so they
-# don't have to add up to exactly 100). Set one to 0 to remove it. The keys open the crates with the ids bronze,
-# silver and gold (/crate create bronze); if a crate doesn't exist its key is skipped and the vanilla catch is kept.
+# Each catch rolls once on this table.
 fishing:
   enabled: true
+  # Chances are weights, so they don't need to total 100. 0 = removed.
   loot:
     cod: 31
     salmon: 31
@@ -59,9 +47,9 @@ fishing:
     bronze-key: 0.5
     silver-key: 0.1
     gold-key: 0.01
-  # Extra chance (percent) of a random custom weapon instead of the loot table roll. Off by default.
+  # Extra chance of a random weapon.
   weapon-chance-percent: 0
-  # A catch goes straight into the inventory instead of flying to the player (what doesn't fit drops at their feet).
+  # Put catches straight into the inventory.
   direct-to-inventory: true
-  # Logs every special catch to the console (for testing).
+  # Log special catches.
   debug: false

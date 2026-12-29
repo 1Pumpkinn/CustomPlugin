@@ -4,7 +4,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * A weapon's tier, weapon points and shop price, read from {@code weapons.<id>} in config.yml every time they are
+ * A weapon's tier, weapon points and shop price, read from {@code weapons.<id>} in weapons.yml every time they are
  * asked for, so a {@code /customplugin reload} is all it takes for an edit to show up in game.
  */
 public final class WeaponSettings {

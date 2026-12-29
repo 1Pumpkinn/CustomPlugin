@@ -1,0 +1,18 @@
+# Crate settings. Apply changes with /customplugin reload.
+# The crates themselves are made with /crate, see docs/CRATES.md.
+
+crates:
+  # Length of the spin animation, 10 to 80.
+  spin-steps: 30
+  # Announce wins with a chance below this percent. 0 = never, 100 = always.
+  broadcast-below-percent: 10.0
+  # Also announce this rarity or higher: common, uncommon, rare, epic, legendary or none.
+  broadcast-from-rarity: legendary
+  # Height of the text above a crate block. Apply with /crate reload.
+  hologram-height: 0.4
+  # end_rod, enchant, flame, happy_villager, portal, totem or none.
+  idle-particle: end_rod
+  # Keys with their own texture in the resource pack.
+  key-models: [ bronze, silver, gold ]
+  # Give every key an item model. Only turn on if the pack has one for each crate.
+  key-item-model: false

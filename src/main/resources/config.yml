@@ -1,201 +1,47 @@
-# net.rose.customplugin.CustomPlugin settings are split over several files in this folder, one per topic:
-#   config.yml    this file: resource pack, dropped-item beacon, kill effects, bounties, leaderboard
-#   weapons.yml   every weapon's tier / price / points, the weapon point limit, fishing drops
-#   shop.yml      kill token prices per tier, Shopkeepers hook
-#   combat.yml    combat tag and the spawn zone
-#   events.yml    supply drop and capture the point
-#   advent.yml    advent calendar
-#   contracts.yml daily contracts
-# After editing any of them run /customplugin reload (or restart). Resource-pack and dropped-item beacon settings need
-# /weaponpack reload or a restart. /customplugin reset <all|section> confirm puts the defaults back (never the
-# resource-pack section, so your host and port stay); your current files are backed up first.
+# General settings. Apply changes with /customplugin reload.
+#
+# The rest is split by topic:
+#   weapons.yml    weapon tiers, weapon limit, fishing
+#   shop.yml       kill token prices, Shopkeepers hook
+#   combat.yml     combat tag, spawn zone
+#   events.yml     supply drop, kill token rain, capture the point
+#   teams.yml      teams, warps
+#   chat.yml       anti-slur filter
+#   ranks.yml      rank keys, Season 1 rank, Anon Mode
+#   crate-settings.yml  crate animation and announcements
+#   boards.yml     leaderboard, bounty board
+#   advent.yml     advent calendar
+#   contracts.yml  daily contracts
+#   prestige.yml   prestige, raffle
 
-# Weapon texture pack. The pack is bundled inside this plugin's jar (src/main/resources/customplugin/) and served
-# by a tiny built-in web server, so there is nothing to upload or link. Players only re-download it when it changes.
-# After editing this section run /weaponpack reload.
+# Don't edit this.
+config-version: 5
+
+# Weapon texture pack, served by the plugin itself. Apply changes with /weaponpack reload.
 resource-pack:
-  # Set to false to stop sending the pack.
   enabled: true
-  # What players connect to for the download: your server's public IP or domain, without http:// or a port
-  # (use localhost when testing on your own PC).
+  # Your server's IP or domain, without http:// or a port.
   host: localhost
-  # TCP port the plugin opens for the download. It has to be open / forwarded on your server.
+  # Must be open on your server.
   port: 8080
-  # Interface to listen on (0.0.0.0 = all).
   bind-address: 0.0.0.0
-  # Players who decline (or fail to download) the pack are kicked.
+  # Kick players who decline the pack.
   required: false
-  # Text shown on the client's resource pack prompt.
-  prompt: "net.rose.customplugin.CustomPlugin weapon textures"
+  prompt: "CustomPlugin weapon textures"
 
-# Dropped weapons shoot a blinking beam of particles into the sky, in the weapon's own color (red for the scythe,
-# yellow for the Zeus Disc...), so they can be spotted from far away.
+# Particle beam above dropped weapons. Apply changes with /weaponpack reload or a restart.
 dropped-item-beacon:
   enabled: true
-  # Blink the beam on and off instead of keeping it solid.
   blink: true
-  # How tall the beam is, in blocks.
+  # In blocks.
   height: 64
-  # Blocks between particles in the beam (bigger = fewer particles).
+  # Blocks between particles.
   spacing: 1.5
-  # Size of each particle (0.5 - 4).
+  # Particle size, 0.5 to 4.
   size: 2.5
-  # How often the beam is redrawn. While blinking, every redraw switches the beam on or off, so this is half a blink.
+  # Redraw speed. When blinking, this is half a blink.
   interval-ticks: 10
 
-# Bumped by the plugin when the layout of the config files changes. Don't edit it. (Older files are backed up
-# as config-backup-v<old version>.yml and upgraded on startup; your values are carried over.)
-config-version: 4
-
-# Kill effects: an effect plays where a player dies to another player. A killer uses an effect when they have its
-# permission: customplugin.killeffect.<name>, where <name> is snowman, soul, smite, gravestone, blackhole, fireworks,
-# jackpot, swords or chickens, or customplugin.killeffect.* for all of them, so ranks can get effects from a permissions plugin. Players pick theirs
-# with /killeffect (until they do, the first one they have is used). Operators can use every effect. Admins can try one
-# with /killeffect preview <name>.
+# Players pick an effect with /killeffect. Permission: customplugin.killeffect.<name> (or .*)
 kill-effects:
   enabled: true
-
-# Bounty Board. Spawn it with /bountyboard spawn, bounties are saved in bounties.yml.
-bounty:
-  # Minimum tokens per bounty.
-  minimum: 1
-  # Broadcast new and claimed bounties.
-  broadcast: true
-  # Days before a bounty expires if nobody adds to it. Tokens are refunded. 0 = never.
-  expire-days: 7
-  # Let teammates claim each other's bounties.
-  trusted-can-claim: false
-  # Days two players must wait after they stop being teammates before they can claim each other's bounty. This stops
-  # teaming up with a friend, leaving right before the kill, and collecting. 0 = no wait.
-  untrust-wait-days: 3
-  npc:
-    # Board size, 1.85 is about 2.7 blocks tall. Only affects new boards.
-    size: 1.85
-    # Extra width, 1.15 = 15% wider.
-    width-stretch: 1.15
-
-# Warps: /warp <name> teleports you to a saved warp after a countdown, during which you can't move. Admins save warps
-# with /warp set <name> (where they stand) and remove them with /warp delete <name>; they are kept in warps.yml.
-# Taking damage, being teleported by something else, dying or leaving cancels the warp in progress.
-warp:
-  # Seconds the countdown lasts (0 warps instantly).
-  delay-seconds: 10
-
-# Teams (/team). Saved in the teams folder. Upgrades are bought in /team upgrade with Kill Tokens.
-# The team home and team warps use the warp countdown above.
-teams:
-  # Seconds an invite stays open.
-  invite-seconds: 60
-  # Members a new team can have, and how many each team level adds.
-  base-slots: 4 
-  slots-per-upgrade: 1
-  # Price of each team level after the first, in order. Every level adds the slots above and one storage page.
-  upgrade-costs: [25, 50, 75, 100]
-  # Rows in each storage page (1 to 6).
-  vault-rows: 3
-  # Most allies and named warps a team can have.
-  max-allies: 3
-  max-warps: 5
-
-# Anti-slur: a player who types a listed slur (the lists are in SlurDetector.java) is tempbanned at once and the message is never shown.
-# A server can't screenshot a player's screen, so the proof is a text file in plugins/net.rose.customplugin.CustomPlugin/slur-evidence/:
-# the chat leading up to the slur plus the last lines of logs/latest.log (IP addresses are hidden).
-# Players with customplugin.antislur.bypass are never checked; customplugin.antislur.notify tells staff about each ban.
-# Disguises are caught: look-alikes (n1gg3r), symbols and dots between letters, repeated letters, accents, letters
-# spread over single-letter words (n i g g e r), and a symbol, number or foreign letter standing in for one letter
-# (f*ggot, f#ggot, f%ggot, f$ggot, f**got). Also two neighbouring letters swapped, and fancy or foreign look-alikes.
-# Common respellings of the words list (other endings, a dropped vowel, q for g, ph for f) are caught too. The word they really typed is written to the server log and the evidence file.
-anti-slur:
-  enabled: true
-  # Log matches instead of banning (nothing is blocked). Handy for testing the lists on a live server.
-  dry-run: false
-  # Run by the console. {player}, {duration} and {reason} are filled in. The part before the colon has to be your ban
-  # plugin's name; if the ban does not happen, the server log says so.
-  command: "advancedbanz:tempban {player} {duration} {reason}"
-  duration: 14d
-  reason: "Using a slur in chat"
-  # Also check what is typed after these commands (private messages, /me...). Leave empty to check public chat only.
-  check-commands: []
-  # Short messages sent within this many seconds are also read together. 0 turns this off.
-  split-message-seconds: 20
-  # How many lines of the server log the Discord report includes. 0 leaves the log out.
-  report-log-lines: 8
-  # What is saved with each ban.
-  evidence:
-    # Chat lines kept in memory and saved before the slur.
-    chat-lines: 15
-    # Lines of logs/latest.log to copy (0 = none).
-    log-lines: 20
-
-# Floating leaderboard menu. Place one with /leaderboard spawn; every player browses it on their own (click the
-# "Leaderboard" line to switch between kills, playtime and deaths, and the page lines to move through the ranks).
-# Move it with /lb center, /lb movehere or /lb move <x> <y> <z> [id] (~ works). Add the id from /lb list when
-# there are several boards and you are not standing next to the one you mean.
-# Angle it with /lb rotate <yaw> <pitch> <roll> [id] (degrees; ~ keeps a value, ~15 adds 15) or point it straight at
-# yourself with /lb face [id]. /lb center stands it upright again.
-leaderboard:
-  # Size of the menu, 1 = normal. Applies after /leaderboard refresh.
-  scale: 1.0
-  # How many blocks the whole menu floats above the spot it was placed at, so the buttons at the bottom aren't on the
-  # ground. 0 = bottom button on the floor. Applies after /leaderboard refresh.
-  height-offset: 1.2
-  # How often the numbers are re-read, in seconds (5 or more).
-  refresh-seconds: 30
-  # How many ranks can be paged through (10 per page).
-  max-entries: 100
-
-# Daily rank keys: /vip, /legend and /mythic. Give a rank the permission customplugin.rank.<name>.
-# Each entry is crate id: amount. Each command can be used once every 24 hours.
-rank-keys:
-  vip:
-    bronze: 1
-  legend:
-    bronze: 1
-    silver: 1
-  mythic:
-    silver: 1
-    gold: 1
-
-# Crates. Make them in game with /crate (see docs/CRATES.md); they are saved in crates.yml. Names and key names take
-# color codes: &6, &l and hex colors like &#CD7F32 (e.g. &#CD7F32&lB&#C6792E&lr&#BF7329&lo).
-crates:
-  # How many rewards scroll past in the opening animation before the prize stops (10 - 80). More = a longer spin.
-  spin-steps: 30
-  # A win with a chance below this many percent is announced to the whole server (0 = never, 100 = every win).
-  broadcast-below-percent: 10.0
-  # A win of this rarity or higher is announced to the whole server too: common, uncommon, rare, epic, legendary,
-  # or none. Rewards with no rarity set get one from their chance (under 1% legendary, 5% epic, 15% rare, 35% uncommon).
-  broadcast-from-rarity: legendary
-  # How high the hologram floats above a crate block, in blocks above its top face. Applies after /crate reload.
-  hologram-height: 0.4
-  # Particles that drift around crate blocks while players are nearby: end_rod, enchant, flame, happy_villager,
-  # portal, totem, or none.
-  idle-particle: end_rod
-  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can select
-  # a texture from it. Keys of the crates listed here also get the item model customplugin:crate_key_<crate id>.
-  # The pack ships bronze, silver and gold; add a crate id here once the pack has assets/customplugin/items/crate_key_<id>.json
-  # for it (a listed crate without one shows a missing texture).
-  key-models: [ bronze, silver, gold ]
-  # Crate keys always carry custom model data (a string: the crate's id, e.g. "bronze") so a resource pack can give
-  # each key its own texture. Turn this on to also give them the item model customplugin:crate_key_<crate id>
-  # (e.g. crate_key_gold), the same way the weapons do it. Only turn it on once the pack has those models, or the
-  # keys show as a missing texture.
-  key-item-model: false
-
-
-# The Season 1 rank, given with the Christmas Tree Mace on advent day 25 (needs LuckPerms). The group inherits "default"; the
-# weight and prefix below are applied to it on every start, so change them here rather than with /lp. Keep the weight
-# below your staff ranks. Owners are kept in season-carryover.yml and get the rank again each new season.
-season1-rank:
-  group: season1
-  weight: 2
-  prefix: "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr "
-
-# Anon Mode (/settings). The skin needs a signed texture: upload anon_skin.png at https://mineskin.org
-# and paste the value and signature here. While they are empty, anon players get a default Minecraft skin.
-anon-mode:
-  rank-prefix: "&7Player "
-  skin:
-    value: "ewogICJ0aW1lc3RhbXAiIDogMTc5ODM2NTA3NDc3MSwKICAicHJvZmlsZUlkIiA6ICI4Y2UzMDAxMDIzZDY0Nzk0YWM2ODIyNzE4M2FjNzYzMCIsCiAgInByb2ZpbGVOYW1lIiA6ICJTb25pY1R1bmRlcjciLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDgxODJmOTA3MzNhZTZmYTY4NzZiNjg0YmY4YmRjY2UzZDBmZmVlMGY4YTNjYzgyZjZkMDExZmNmMjU3NmI4YiIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"
-    signature: "OsH3Vywp2KTPJoXOJqZGz3RK4d2iDZJDedErc4CmabX9aONkscKioXw8sQejWAnF8AKNKEqDqwvDNFAX5nV2Jjim5TIwVnYGJrINgFU+24A7dxdFi4XLALDWwaGxPEuM6fZUwJBvmmJFt58qxC43ZF6GOwg6egE8XC6UAjJMbayEurfCso5z5bFWKZRJxoD2YFD9Ep1kWDHsevwlk979fRP88/YgwX3iYjRlqMXUdSS9Mt594wnX2hcNejUijAIlLAwMcIm3c9Vb47nl7/XAAjRsGBtqc5JG+rT+w/vWdrprDfYfTDEnAIDl+9M9g3+WQ0NhwBkMD9m/VZndkbPu/zmuZsAx8yuaf4tBBha81QUChI8tKXANgR4UPSuO/rN4VTIhUpDmC091gN3SccZ3R9LqKdqWMuDL028I1ZJARWhGET3ROI3kVZXE/TOKTs/+DT1jmE/oDCxiO8KCdxs0wzLJGeXlTOORq6vtFGqgJNifNM+c6uT7S28X8VBgafLCuObjILLCKDwzRnh4vBOiIqnKc2NtbrbPblcRczgmSyXI2LOBomaRU5POFzOVIUlpGxvxIzy6KNKg/LgohT3qRVS2Uji47KpOY8FBudx3qa/KkXzJy55sekzFtCfgC1hhFoccudaxEY/vdf8HHTXLJ+ETp80BvETOi9I3YDspvcU="
-

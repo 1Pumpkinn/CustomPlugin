@@ -1,27 +1,21 @@
-# Advent calendar and its gingerbread house NPC.
-# Edit, then run /customplugin reload. /customplugin reset <section> puts the defaults back.
+# Advent calendar. Apply changes with /customplugin reload.
+# Place the NPC with /adventnpc spawn. Door rewards are set in the code.
 
-# Advent calendar (opened by the gingerbread house NPC, place it with /adventnpc spawn; /advent can't be typed). Day 1 is start-month / start-day of the current year, day 2 the next day, and so on up to
-# day 25. A door can only be opened on its own day (door 25 also later, see last-day-late): a day that was missed can't be claimed later. A new year starts a new
-# calendar. The day changes at midnight in the time zone below.
-# Which reward is behind which door is set in net.rose.customplugin.CustomPlugin.onEnable (one addReward line per day).
 advent:
+  # Date of door 1. Each door opens only on its day.
   start-month: 12
   start-day: 1
-  # The time zone the day changes at midnight in. North America (Canada): America/Toronto (Eastern), America/Vancouver
-  # (Pacific), America/Winnipeg, America/Halifax...
+  # When the day changes, e.g. America/Toronto.
   timezone: America/Toronto
-  # For testing: every door that has a reward can be opened right now, whatever the date (missed days included). Use /adventnpc reset <player> to close
-  # a player's doors again.
+  # Testing: open any door.
   unlock-all: false
-  # Door 25 stays open for this many days after the 25th (3 = up to and including the 28th). 0 turns it off.
+  # Extra days door 25 stays open.
   last-day-late: 3
-  # The gingerbread house NPC. scale 1 is one block tall; label is the floating name over it (& colour codes work,
-  # leave it empty for no label). Changes apply to NPCs placed after a reload, so remove and place it again.
+  # Respawn the NPC after changing these.
   npc:
     scale: 4.5
-    # Height multiplier on top of scale (1 = original proportions, below 1 = squatter and wider-looking, above 1 = taller).
+    # Below 1 = squatter, above 1 = taller.
     height-scale: 0.95
-    # Blocks between the top of the house and the label, raise it if the label sits too low.
+    # Space between the house and label.
     label-gap: 1.2
     label: "&c&lAdvent Calendar"

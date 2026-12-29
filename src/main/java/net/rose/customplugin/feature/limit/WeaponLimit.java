@@ -23,12 +23,12 @@ import java.util.UUID;
 
 /**
  * The weapon limit's rules. Every custom weapon in the inventory costs weapon points by tier ({@code weapon-limit}
- * in config.yml, shown to players by /weaponpoints). Weapons are counted in the order they were picked up, oldest
+ * in weapons.yml, shown to players by /weaponpoints). Weapons are counted in the order they were picked up, oldest
  * first (see {@link PickupOrder}), and a weapon that would take the total over {@code weapon-limit.max-points} is
  * disabled. So when a player carries too much, it is the latest weapon that goes over the points that stops working,
  * and everything picked up before it keeps working.
  *
- * <p>A set of weapons (see {@code weapon-limit.sets} in config.yml, e.g. the Turtle Shell armor) costs less than its
+ * <p>A set of weapons (see {@code weapon-limit.sets} in weapons.yml, e.g. the Turtle Shell armor) costs less than its
  * pieces added up: the piece that completes the set is discounted so the whole set costs the set's points. Pieces of
  * a set count wherever they are, worn armor slots included. Every weapon in an armor slot costs points like any other,
  * and a worn weapon that the limit disables is taken off (see {@link #removeDisabledArmor}).
@@ -104,7 +104,7 @@ public final class WeaponLimit {
     public record SetBonus(String name, List<Carried> pieces, int points, int separately) {
     }
 
-    /** Tier, points and price of every weapon, straight from config.yml ({@code weapons.<id>}). */
+    /** Tier, points and price of every weapon, straight from weapons.yml ({@code weapons.<id>}). */
     public WeaponSettings settings() {
         return settings;
     }
@@ -124,7 +124,7 @@ public final class WeaponLimit {
         return settings.points(weapon.id());
     }
 
-    /** Every tier from config.yml with its point cost, lowest tier first. */
+    /** Every tier from weapons.yml with its point cost, lowest tier first. */
     public Map<Integer, Integer> tiers() {
         Map<Integer, Integer> tiers = new TreeMap<>();
         ConfigurationSection section = plugin.getConfig().getConfigurationSection("weapon-limit.tier-points");

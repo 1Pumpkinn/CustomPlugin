@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 /**
  * The advent calendar: which reward sits behind which door, when a door opens and which doors a player has opened.
  *
- * <p>Day 1 is the date set by {@code advent.start-month} / {@code advent.start-day} in config.yml (December 1st by
+ * <p>Day 1 is the date set by {@code advent.start-month} / {@code advent.start-day} in advent.yml (December 1st by
  * default), day 2 the next day, and so on. The day switches over at midnight in {@code advent.timezone}, which is
  * North American Eastern time (America/Toronto) by default.
  *

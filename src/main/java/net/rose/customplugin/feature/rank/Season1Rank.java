@@ -14,7 +14,7 @@ import java.util.UUID;
 /**
  * The Season 1 rank (advent day 25): a LuckPerms group that inherits {@code default} and has a higher weight and its own
  * prefix. Who owns it is kept by {@link SeasonCarryover}, and it is handed out again in every new season. LuckPerms is
- * driven through its console commands, so the plugin still runs without it. Settings are {@code season1-rank.*} in config.yml.
+ * driven through its console commands, so the plugin still runs without it. Settings are {@code season1-rank.*} in ranks.yml.
  * The group used to be called {@code og}; its owners are moved over once.
  */
 public final class Season1Rank implements Listener {

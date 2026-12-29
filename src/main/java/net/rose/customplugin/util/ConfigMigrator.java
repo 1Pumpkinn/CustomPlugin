@@ -6,23 +6,25 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Upgrades an older config.yml to the current layout. The old file is kept as config-backup-v&lt;old version&gt;.yml, fresh
- * commented files are written, and every value the server owner had set is carried over (the old
- * {@code weapon-limit.weapon-tiers.<id>} and {@code shop.<id>} entries become {@code weapons.<id>.tier / price}).
- * Settings that no longer exist (version 3 dropped the {@code hat} and {@code petal-blade} sections) are left behind.
- * Version 4 split the one config.yml into several files (see {@link ConfigFiles}); nothing changes path, so every
- * value of a version 3 file is carried over as it is.
+ * Upgrades an older config layout. Every config file is backed up, fresh files are written and the server owner's
+ * values are carried over into them. Versions 4 and 5 only moved settings between files, so their paths are unchanged.
+ * Versions below 3 used different paths for weapon tiers and prices.
  */
 public final class ConfigMigrator {
 
-    public static final int CURRENT_VERSION = 4;
+    public static final int CURRENT_VERSION = 5;
+
+    /** The files version 4 had besides config.yml. */
+    private static final List<String> VERSION_4_FILES = List.of(
+            "weapons.yml", "shop.yml", "combat.yml", "events.yml", "advent.yml", "contracts.yml", "prestige.yml");
+
+    private static final String OLD_PACK_PROMPT = "net.rose.customplugin.CustomPlugin weapon textures";
 
     private static final Set<String> SHOP_NON_WEAPON_KEYS = Set.of("default-price");
 
@@ -30,27 +32,39 @@ public final class ConfigMigrator {
     }
 
     public static void run(JavaPlugin plugin) {
-        plugin.saveDefaultConfig();
+        // Only config.yml here: the other files are created after the version check, so an upgrade can tell the
+        // owner's files from fresh ones.
         File file = new File(plugin.getDataFolder(), "config.yml");
+        if (!file.exists()) {
+            plugin.saveDefaultConfig();
+            return;
+        }
         // Read the raw file, without the defaults that come with the jar.
         YamlConfiguration old = YamlConfiguration.loadConfiguration(file);
         int oldVersion = old.getInt("config-version", 1);
-        if (oldVersion >= CURRENT_VERSION) return;
+        if (oldVersion >= CURRENT_VERSION) {
+            plugin.saveDefaultConfig();
+            return;
+        }
 
-        String backupName = "config-backup-v" + oldVersion + ".yml";
+        File backup;
         try {
-            Files.copy(file.toPath(), new File(plugin.getDataFolder(), backupName).toPath(),
-                    StandardCopyOption.REPLACE_EXISTING);
+            backup = ConfigFiles.backup(plugin);
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not back up the old config.yml, leaving it as it is: " + e.getMessage());
+            plugin.getLogger().warning("Could not back up the old config files, leaving them as they are: " + e.getMessage());
+            plugin.saveDefaultConfig();
             return;
         }
 
         Map<String, Object> carried = new LinkedHashMap<>();
-        for (String key : old.getKeys(true)) {
-            if (old.isConfigurationSection(key)) continue;
-            carried.put(key, old.get(key));
+        carry(old, carried);
+        if (oldVersion >= 4) {
+            for (String name : VERSION_4_FILES) {
+                File split = new File(plugin.getDataFolder(), name);
+                if (split.exists()) carry(YamlConfiguration.loadConfiguration(split), carried);
+            }
         }
+        carried.remove("resource-pack.prompt", OLD_PACK_PROMPT);
 
         ConfigFiles.installAll(plugin);
         plugin.reloadConfig();
@@ -72,6 +86,12 @@ public final class ConfigMigrator {
         config.set("config-version", CURRENT_VERSION);
         plugin.saveConfig();
         plugin.getLogger().info("Upgraded the config to version " + CURRENT_VERSION
-                + " (the old one is saved as " + backupName + ").");
+                + " (the old files are saved in " + backup.getName() + ").");
+    }
+
+    private static void carry(YamlConfiguration from, Map<String, Object> into) {
+        for (String key : from.getKeys(true)) {
+            if (!from.isConfigurationSection(key)) into.put(key, from.get(key));
+        }
     }
 }

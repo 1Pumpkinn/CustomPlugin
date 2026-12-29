@@ -5,7 +5,7 @@ import org.bukkit.Material;
 /**
  * Every contract a player can be given. Each day a player gets a few of them at random (see {@link ContractManager}).
  *
- * <p>The target and the reward written here are only the defaults: {@code contracts.list.<id>} in config.yml can
+ * <p>The target and the reward written here are only the defaults: {@code contracts.list.<id>} in contracts.yml can
  * change a contract's {@code target} and {@code reward}, or turn it off with {@code enabled: false}.
  * A reward is one of {@code tier:<n>} (a random weapon from tier n), {@code tokens:<n>} (kill tokens) or
  * {@code weapon:<id>} (one specific weapon). Several ids separated by commas ({@code weapon:<id>,<id>}) give one of
@@ -45,7 +45,7 @@ public enum ContractType {
         this.defaultReward = defaultReward;
     }
 
-    /** The key under {@code contracts.list} in config.yml, and what is saved for a player. */
+    /** The key under {@code contracts.list} in contracts.yml, and what is saved for a player. */
     public String id() {
         return id;
     }

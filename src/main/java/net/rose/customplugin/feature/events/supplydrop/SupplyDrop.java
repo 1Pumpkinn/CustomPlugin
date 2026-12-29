@@ -67,7 +67,7 @@ import java.util.function.Consumer;
  * Several crates can be dropped at once by hand with /event supplydrop start (the automatic timer only starts a new
  * drop while none is running).
  *
- * <p>Everything is read from {@code events.supply-drop} in config.yml. Nothing is saved: a restart removes the crate.
+ * <p>Everything is read from {@code events.supply-drop} in events.yml. Nothing is saved: a restart removes the crate.
  */
 public final class SupplyDrop implements ServerEvent, Listener {
 
@@ -189,7 +189,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
     }
 
     /**
-     * Starts a drop of the given tier (the key from config.yml), or of a random tier by weight when {@code tierKey}
+     * Starts a drop of the given tier (the key from events.yml), or of a random tier by weight when {@code tierKey}
      * is null, which is what the automatic drops do.
      */
     public void start(Location at, String tierKey, Consumer<String> reply) {
@@ -230,7 +230,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
         starting = 0;
     }
 
-    /** The tiers in config.yml, in file order. */
+    /** The tiers in events.yml, in file order. */
     private List<Tier> tiers() {
         List<Tier> tiers = new ArrayList<>();
         ConfigurationSection section = plugin.getConfig().getConfigurationSection(PATH + "tiers");
@@ -650,7 +650,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 return new ItemStack(material, Math.min(amount, material.getMaxStackSize()));
             }
             default:
-                plugin.getLogger().warning("Unknown supply drop loot type '" + kind + "' in config.yml");
+                plugin.getLogger().warning("Unknown supply drop loot type '" + kind + "' in events.yml");
                 return null;
         }
     }

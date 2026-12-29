@@ -1,0 +1,20 @@
+# Anti-slur filter. Apply changes with /customplugin reload.
+# The word lists are in SlurDetector.java. Proof of each ban is saved in the slur-evidence folder.
+
+anti-slur:
+  enabled: true
+  # Only log matches, don't ban.
+  dry-run: false
+  # Run by console. The part before the colon must be your ban plugin's name.
+  command: "advancedbanz:tempban {player} {duration} {reason}"
+  duration: 14d
+  reason: "Using a slur in chat"
+  # Commands to check too, like msg or me. Empty = chat only.
+  check-commands: []
+  # Joins short messages sent this close together. 0 = off.
+  split-message-seconds: 20
+  # Log lines in the Discord report. 0 = none.
+  report-log-lines: 8
+  evidence:
+    chat-lines: 15
+    log-lines: 20

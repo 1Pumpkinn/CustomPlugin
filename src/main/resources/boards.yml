@@ -1,0 +1,29 @@
+# Leaderboard and bounty board. Apply changes with /customplugin reload.
+
+# Place with /leaderboard spawn. Move and rotate it with /lb.
+leaderboard:
+  # Apply scale and height with /leaderboard refresh.
+  scale: 1.0
+  # Blocks the menu floats above its spot.
+  height-offset: 1.2
+  # At least 5.
+  refresh-seconds: 30
+  # 10 ranks per page.
+  max-entries: 100
+
+# Place with /bountyboard spawn.
+bounty:
+  # Smallest bounty in tokens.
+  minimum: 1
+  broadcast: true
+  # Unclaimed bounties are refunded after this many days. 0 = never.
+  expire-days: 7
+  # Can teammates claim each other's bounties?
+  trusted-can-claim: false
+  # Days ex-teammates must wait before claiming each other's bounty. 0 = no wait.
+  untrust-wait-days: 3
+  npc:
+    # Only affects new boards.
+    size: 1.85
+    # 1.15 = 15% wider.
+    width-stretch: 1.15
