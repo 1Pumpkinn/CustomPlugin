@@ -41,7 +41,10 @@ public final class Season1Rank implements Listener {
             lp("creategroup " + group());
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 int weight = plugin.getConfig().getInt("season1-rank.weight", 2);
-                String prefix = plugin.getConfig().getString("season1-rank.prefix", "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr &r").replace("\"", "");
+                String prefix = plugin.getConfig().getString("season1-rank.prefix", "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr ").replace("\"", "")
+                        // A reset at the end would turn the name white: it has to carry on the prefix's last color.
+                        // Stripped here too, because existing servers still have it in their config.
+                        .replaceAll("(?i)(&r)+$", "");
                 lp("group " + group() + " parent add default");
                 lp("group " + group() + " setweight " + weight);
                 lp("group " + group() + " meta setprefix " + weight + " \"" + prefix + "\"");
