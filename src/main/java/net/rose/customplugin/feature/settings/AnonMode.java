@@ -85,7 +85,7 @@ public final class AnonMode implements Listener {
         });
     }
 
-    boolean isAnon(UUID id) {
+    public boolean isAnon(UUID id) {
         return anon.contains(id);
     }
 

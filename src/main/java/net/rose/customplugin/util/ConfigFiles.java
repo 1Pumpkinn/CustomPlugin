@@ -44,7 +44,7 @@ public final class ConfigFiles {
         SPLIT.put("prestige.yml", List.of("prestige", "raffle"));
         SPLIT.put("teams.yml", List.of("teams", "warp"));
         SPLIT.put("chat.yml", List.of("anti-slur"));
-        SPLIT.put("ranks.yml", List.of("rank-keys", "season1-rank", "anon-mode"));
+        SPLIT.put("ranks.yml", List.of("rank-keys", "season1-rank", "anon-mode", "name-colors", "nametags"));
         SPLIT.put("crate-settings.yml", List.of("crates"));
         SPLIT.put("boards.yml", List.of("leaderboard", "bounty"));
     }

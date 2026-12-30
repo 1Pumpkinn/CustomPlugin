@@ -112,6 +112,12 @@ public final class GlowTeams implements Listener {
         syncTeam(entityId, glowed, Bukkit.getCurrentTick());
     }
 
+    /** True while a glow color is being shown through the player's TAB tagprefix. */
+    public boolean isTabColored(UUID entityId) {
+        GlowedEntity glowed = glowedEntities.get(entityId);
+        return glowed != null && glowed.tabColor != null;
+    }
+
     private void refreshAllGlows() {
         int now = Bukkit.getCurrentTick();
         for (Map.Entry<UUID, GlowedEntity> entry : new ArrayList<>(glowedEntities.entrySet())) {

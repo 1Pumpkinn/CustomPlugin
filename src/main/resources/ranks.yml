@@ -18,6 +18,30 @@ season1-rank:
   weight: 2
   prefix: "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr  "
 
+# Color of the name above a player's head, per LuckPerms group (needs TAB). Without an entry, TAB picks the closest
+# color to the end of the prefix, which can look wrong with hex prefixes. Only these 16 work, not hex:
+# black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray,
+# dark_gray, blue, green, aqua, red, light_purple, yellow, white  (or codes like "&5")
+# Example (remove the {} and use your own group names):
+# name-colors:
+#   headadmin: dark_purple
+name-colors: {}
+
+# Exact hex colors and gradients above the head, per LuckPerms group (needs TAB). Uses MiniMessage; <player> is the
+# name. Without "prefix", the group's normal TAB prefix is used. These groups ignore name-colors above the head.
+# Example (remove the {} and use your own group names):
+# nametags:
+#   height: 0.3
+#   groups:
+#     headadmin:
+#       prefix: "<gradient:#3a0ca3:#b5179e><bold>Head Admin</bold></gradient> "
+#       name: "<gradient:#700050:#ff3377><player></gradient>"
+nametags:
+  height: 0.3
+  groups:
+    head-admin:
+      name: <#660042><player></#660042>
+
 # Turned on by players in /settings.
 anon-mode:
   rank-prefix: "&7Player "

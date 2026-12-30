@@ -138,6 +138,8 @@ import net.rose.customplugin.weapon.santaboots.SantaBootsListener;
 import net.rose.customplugin.weapon.santahat.SantaHatListener;
 import net.rose.customplugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customplugin.weapon.turtlearmor.TurtleArmorListener;
+import net.rose.customplugin.feature.rank.GradientNametags;
+import net.rose.customplugin.feature.rank.NameColors;
 import net.rose.customplugin.feature.rank.Season1Rank;
 import net.rose.customplugin.feature.prestige.Prestige;
 import net.rose.customplugin.feature.prestige.PrestigeMenu;
@@ -202,6 +204,7 @@ public final class CustomPlugin extends JavaPlugin {
     private CrateDisplay crateDisplay;
     private SafeZoneVisibility safeZoneVisibility;
     private AnonMode anonMode;
+    private GradientNametags gradientNametags;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -244,6 +247,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupAdvent();
         setupSeasonCarryover();
         setupSeason1Rank();
+        new NameColors(this, glowTeams).start();
         setupContracts();
         setupEvents();
         setupBounties();
@@ -256,6 +260,13 @@ public final class CustomPlugin extends JavaPlugin {
         setupTeamCommands(); // needs the warp countdown
         setupSettings(); // after the team chat tag, so Anon Mode's chat format replaces it
         setupRules();
+        setupGradientNametags(); // after the settings, which create Anon Mode
+    }
+
+    private void setupGradientNametags() {
+        this.gradientNametags = new GradientNametags(this, anonMode);
+        listen(gradientNametags);
+        gradientNametags.start();
     }
 
 
@@ -695,6 +706,7 @@ public final class CustomPlugin extends JavaPlugin {
     public void onDisable() {
         if (packManager != null) packManager.stop();
         if (safeZoneVisibility != null) safeZoneVisibility.shutdown();
+        if (gradientNametags != null) gradientNametags.shutdown();
         if (anonMode != null) anonMode.shutdown();
         // Make sure the advent claims are on disk, so a restart never forgets which days were opened.
         if (adventCalendar != null) adventCalendar.save();
