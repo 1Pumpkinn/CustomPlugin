@@ -6,6 +6,7 @@ import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.motion.Glide;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
+import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
@@ -20,6 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -37,7 +39,12 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private static final long DASH_COOLDOWN_MS = 20_000;
     private static final int DASH_TICKS = 7;
     private static final double DASH_SPEED = 1.3;
-    private static final double HIT_RADIUS = 1.6;
+    /** Extra ticks of hit checks after the dash: with ping, the server sees the player arrive late. */
+    private static final int LATE_HIT_TICKS = 5;
+    /** How far a target may be from the player's hitbox on the dash path. */
+    private static final double HIT_REACH = 1.2;
+    private static final double HIT_HEIGHT = 1.3;
+    private static final double PATH_STEP = 0.5;
     private static final double KNOCKBACK = 1.1;
     private static final double KNOCKBACK_LIFT = 0.35;
     private static final double HELMET_WEAR = 0.8;
@@ -104,35 +111,63 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         Set<UUID> hit = new HashSet<>();
         BukkitTask task = new BukkitRunnable() {
             private int ticks = 0;
+            private Location previous = player.getLocation();
 
             @Override
             public void run() {
-                if (!player.isOnline() || player.isDead() || ticks >= DASH_TICKS) {
+                if (!player.isOnline() || player.isDead() || ticks >= DASH_TICKS + LATE_HIT_TICKS
+                        || !player.getWorld().equals(previous.getWorld())) {
                     stopDash(player);
                     return;
                 }
 
+                boolean moving = ticks < DASH_TICKS;
                 if (ticks == 0) {
                     Vector velocity = direction.clone().multiply(DASH_SPEED);
                     velocity.setY(Math.max(player.getVelocity().getY(), 0.0));
                     Glide.launch(plugin, player, GLIDE_ID, velocity);
+                } else if (ticks == DASH_TICKS) {
+                    Glide.stop(plugin, player, GLIDE_ID);
                 }
-                player.setFallDistance(0);
-                player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 3, 0.3, 0.1, 0.3, 0.02);
+                if (moving) {
+                    player.setFallDistance(0);
+                    player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 0.2, 0), 3, 0.3, 0.1, 0.3, 0.02);
+                }
 
-                for (Entity entity : player.getNearbyEntities(HIT_RADIUS, 1.3, HIT_RADIUS)) {
-                    if (!Targets.canTarget(player, entity) || !hit.add(entity.getUniqueId())) continue;
-                    bash(player, (LivingEntity) entity, direction);
-                }
+                Location now = player.getLocation();
+                // Everything passed since the last check, and while dashing one step ahead too.
+                Vector ahead = moving ? direction.clone().multiply(DASH_SPEED) : new Vector();
+                sweep(player, previous.toVector(), now.toVector().add(ahead), direction, hit);
+                previous = now;
                 ticks++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
         dashes.put(player.getUniqueId(), task);
     }
 
+    /** Bashes every target the player's hitbox comes close to anywhere between the two points. */
+    private void sweep(Player player, Vector from, Vector to, Vector direction, Set<UUID> hit) {
+        Vector here = player.getLocation().toVector();
+        BoundingBox body = player.getBoundingBox().expand(HIT_REACH, HIT_HEIGHT, HIT_REACH);
+        Vector path = to.clone().subtract(from);
+        int steps = Math.max(1, (int) Math.ceil(path.length() / PATH_STEP));
+
+        for (int i = 0; i <= steps; i++) {
+            Vector point = from.clone().add(path.clone().multiply((double) i / steps));
+            BoundingBox area = body.clone().shift(point.subtract(here));
+            for (Entity entity : player.getWorld().getNearbyEntities(area)) {
+                if (!(entity instanceof LivingEntity victim) || hit.contains(victim.getUniqueId())) continue;
+                if (!Targets.canTarget(player, victim) || !player.hasLineOfSight(victim)) continue; // not through walls
+                hit.add(victim.getUniqueId());
+                bash(player, victim, direction);
+            }
+        }
+    }
+
     private void bash(Player player, LivingEntity victim, Vector direction) {
         Vector away = victim.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
-        if (away.lengthSquared() < 1.0E-6) away = direction.clone();
+        // Someone already passed is still knocked the way the dash is going, not back towards it.
+        if (away.lengthSquared() < 1.0E-6 || away.dot(direction) < 0) away = direction.clone();
         away.normalize().multiply(KNOCKBACK).setY(KNOCKBACK_LIFT);
         victim.setVelocity(away);
         victim.getWorld().spawnParticle(Particle.CRIT, victim.getLocation().add(0, 1, 0), 12, 0.3, 0.4, 0.3, 0.2);
