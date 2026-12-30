@@ -257,9 +257,24 @@ public final class CustomPlugin extends JavaPlugin {
     private void loadConfig() {
         // Creates the config files, and upgrades an older layout to the current one (the old file is backed up).
         ConfigMigrator.run(this);
+        updateTierPoints();
         // A config.yml that is missing a setting gets it added; values it already has are kept.
         getConfig().options().copyDefaults(true);
         saveConfig();
+    }
+
+    /**
+     * Once per server: moves a weapons.yml still holding the old tier costs (tier 1 = 3, tier 3 = 1) to tier 1 = 1 and
+     * tier 3 = 3. Costs the owner set to anything else are kept.
+     */
+    private void updateTierPoints() {
+        String done = "weapon-limit.tier-points-version";
+        if (getConfig().contains(done, true)) return;
+        if (getConfig().getInt("weapon-limit.tier-points.1") == 3 && getConfig().getInt("weapon-limit.tier-points.3") == 1) {
+            getConfig().set("weapon-limit.tier-points.1", 1);
+            getConfig().set("weapon-limit.tier-points.3", 3);
+        }
+        getConfig().set(done, 2);
     }
 
     /** The pieces every weapon is built on: kill tokens, cooldown bars, death messages, glow, the manager itself. */
@@ -394,7 +409,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void setupWeaponPoints() {
-        WeaponPointsMenu weaponPointsMenu = new WeaponPointsMenu(this, weaponLimit, shopMenu);
+        WeaponPointsMenu weaponPointsMenu = new WeaponPointsMenu(weaponLimit);
         listen(weaponPointsMenu);
         bind("weaponpoints", new WeaponPointsCommand(weaponPointsMenu));
     }
