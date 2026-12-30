@@ -5,7 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-/** Finds the floor under a spot, for things that have to sit on the ground. */
+/** Finds the floor under a spot. */
 final class Ground {
 
     private static final double SEARCH_UP = 1.5;
@@ -15,7 +15,7 @@ final class Ground {
     private Ground() {
     }
 
-    /** The Y of the floor under {@code at}, looking from just above {@code referenceY}; {@code referenceY} if none. */
+    /** Floor Y searching from just above {@code referenceY}, or {@code referenceY} if none. */
     static double y(Location at, double referenceY) {
         Location from = at.clone();
         from.setY(referenceY + SEARCH_UP);

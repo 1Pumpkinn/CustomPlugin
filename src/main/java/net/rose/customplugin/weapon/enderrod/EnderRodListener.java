@@ -14,9 +14,8 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 
 /**
- * Ender Rod: F primes the rod. While primed, your next normal fishing-line cast (right-click) swaps places with the
- * player or mob the bobber hits, or with whatever it is hooked onto when you reel it in. The swap spends the prime and
- * starts the cooldown. A cast that only hits the ground or a wall keeps the prime for the next one.
+ * F primes the rod. The next cast that hits or reels in a player or mob swaps places and starts the cooldown.
+ * Hitting a block keeps the prime.
  */
 public final class EnderRodListener extends AbilityListener<EnderRod> {
 
@@ -31,7 +30,7 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
         this.swap = primedAbility("ender_rod", "Ender Rod", SWAP_COOLDOWN_MS);
     }
 
-    /** F with the rod primes the next bobber. Right-click is left to vanilla: it casts a normal fishing line. */
+    /** F primes the next bobber; right-click casts as normal. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (swap.prime(player)) {
@@ -39,7 +38,7 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
         }
     }
 
-    /** The primed bobber hit a player or mob: swap with it right away. */
+    /** Swap as soon as the bobber hits. */
     @EventHandler(ignoreCancelled = true)
     public void onHit(ProjectileHitEvent event) {
         Projectile projectile = event.getEntity();
@@ -49,11 +48,11 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
 
         if (trySwap(player, victim)) {
             hook.remove();
-            event.setCancelled(true); // no vanilla hooking: the swap is the whole effect
+            event.setCancelled(true); // no vanilla hooking
         }
     }
 
-    /** Reeling in a primed bobber that is hooked onto a player or mob swaps with whatever it is hooked on. */
+    /** Swap when reeling in a hooked target. */
     @EventHandler(ignoreCancelled = true)
     public void onReel(PlayerFishEvent event) {
         if (event.getState() != PlayerFishEvent.State.CAUGHT_ENTITY) return;
@@ -62,12 +61,12 @@ public final class EnderRodListener extends AbilityListener<EnderRod> {
         if (!swap.isPrimed(player) || !holdingRod(player)) return;
 
         if (trySwap(player, victim)) {
-            event.setCancelled(true); // no vanilla pull towards the player
+            event.setCancelled(true); // no vanilla pull
             event.getHook().remove();
         }
     }
 
-    /** Spends the prime for the swap; if the swap could not happen the prime is put back. */
+    /** Uses the prime, restoring it if the swap fails. */
     private boolean trySwap(Player player, LivingEntity victim) {
         if (AbilityZone.contains(player) || !swap.disarm(player)) return false;
         if (hooks.swap(player, victim)) {

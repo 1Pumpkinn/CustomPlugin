@@ -24,16 +24,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Gingerbread Shield's wall. It is drawn with block displays and made solid with invisible, inert shulkers (a
- * shulker's hitbox stops players the way a boat does), so no block in the world is ever changed. Every entity is non
- * persistent and is removed when the wall expires or the plugin disables.
+ * Wall made of block displays, with invisible shulkers for collision, so no world blocks change. Entities are
+ * not saved and are removed on expiry or disable.
  */
 final class GingerbreadWalls {
 
     static final int WIDTH = 5;
     static final int HEIGHT = 3;
     static final int STAND_TICKS = 6 * 20;
-    /** Ticks the wall takes to rise out of the ground. */
+    /** Ticks to rise. */
     static final int RISE_TICKS = 8;
 
     private static final double DISTANCE = 2.5;
@@ -41,7 +40,7 @@ final class GingerbreadWalls {
     private static final float TRIM = 0.18f;
     private static final float TRIM_DEPTH = 0.62f;
     private static final float GUMDROP = 0.3f;
-    /** The top icing sticks up this much above the body so the two top faces are never in the same plane. */
+    /** Avoids z-fighting between top faces. */
     private static final float TRIM_LIFT = 0.02f;
 
     private static final BlockData BODY = Material.ORANGE_TERRACOTTA.createBlockData();
@@ -117,11 +116,11 @@ final class GingerbreadWalls {
             shulker.setGravity(false);
             shulker.setPersistent(false);
             shulker.setPeek(0f);
-            shulker.addScoreboardTag(Targets.HELPER_TAG); // aim and area hits pass through it
+            shulker.addScoreboardTag(Targets.HELPER_TAG); // attacks pass through
         });
     }
 
-    /** A box centered on the entity's X and Z, standing on its feet, sized in blocks. */
+    /** Box centred on X/Z with its base at {@code at}, sized in blocks. */
     private BlockDisplay box(Location at, BlockData block, float width, float height, float depth) {
         return at.getWorld().spawn(at, BlockDisplay.class, display -> {
             display.setBlock(block);
@@ -133,7 +132,7 @@ final class GingerbreadWalls {
         });
     }
 
-    /** Where a part starts: a full wall height under its final spot, so the wall climbs out of the ground. */
+    /** Start position one wall height underground. */
     private static Location buried(Location rest) {
         return rest.clone().subtract(0, HEIGHT, 0);
     }
@@ -150,7 +149,7 @@ final class GingerbreadWalls {
             rests.add(rest);
         }
 
-        /** Moves every part up from under the ground to its place over {@link #RISE_TICKS}, easing out. */
+        /** Eases parts up over {@link #RISE_TICKS}. */
         private void rise(World world) {
             rising = plugin.getServer().getScheduler().runTaskTimer(plugin, new Runnable() {
                 private int tick = 0;

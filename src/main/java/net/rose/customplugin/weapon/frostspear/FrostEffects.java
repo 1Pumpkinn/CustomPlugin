@@ -30,15 +30,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Freezing (frost overlay, slowness, periodic freeze damage) and stun (can't walk or jump, everything else works).
- * Works on players and mobs; a stunned mob has its AI switched off for the duration.
- */
+/** Freeze (frost overlay, slow, damage) and stun (no walking or jumping) for players and mobs. */
 public final class FrostEffects {
 
     private static final double FREEZE_DAMAGE = 1.0;      // per pulse, ignores armor
-    private static final int FREEZE_FIRST_PULSE = 15;     // after the hit's own invulnerability frames
-    private static final int FREEZE_PULSE_INTERVAL = 20;  // then once per second
+    private static final int FREEZE_FIRST_PULSE = 15;     // after the hit's i-frames
+    private static final int FREEZE_PULSE_INTERVAL = 20;  // then once a second
     private static final int FREEZE_SLOWNESS_AMPLIFIER = 1;
 
     private static final BlockData ICE = Material.ICE.createBlockData();
@@ -50,11 +47,11 @@ public final class FrostEffects {
     private final DeathMessages deaths;
     private final String deathKey;
     private final Map<UUID, BukkitTask> freezing = new HashMap<>();
-    /** Game tick (see {@link Bukkit#getCurrentTick()}) at which each stun ends. */
+    /** Tick when each stun ends. */
     private final Map<UUID, Integer> stunnedUntil = new HashMap<>();
     private final Set<UUID> harmlessFreeze = new HashSet<>();
 
-    /** True while our own freeze damage is being dealt, so listeners can tell it apart from a real stab. */
+    /** True while dealing freeze damage, so it isn't mistaken for a stab. */
     private boolean applyingDamage = false;
 
     public FrostEffects(JavaPlugin plugin, DeathMessages deaths, String deathKey) {
@@ -66,22 +63,22 @@ public final class FrostEffects {
         this.knockbackKey = new NamespacedKey(plugin, "frost_stun_knockback");
     }
 
-    /** Whether the damage event currently being handled is the freeze's own damage pulse. */
+    /** Whether the current damage event is our freeze pulse. */
     public boolean isApplyingDamage() {
         return applyingDamage;
     }
 
-    /** Whether the entity is under a chill (frost overlay and slowness only), so any freeze damage on it should be cancelled. */
+    /** Whether chilled only, so freeze damage should be cancelled. */
     public boolean isHarmlessFreeze(LivingEntity player) {
         return harmlessFreeze.contains(player.getUniqueId());
     }
 
     public void stun(LivingEntity victim, int ticks) {
-        // Kills any sprint or slide. Done before the stun is recorded, so the listener lets this velocity through.
+        // stop momentum first, before the stun blocks velocity changes
         victim.setVelocity(new Vector(0, Math.min(0, victim.getVelocity().getY()), 0));
 
         int tick = Bukkit.getCurrentTick();
-        stunnedUntil.values().removeIf(until -> until < tick - 20); // entities never asked about again
+        stunnedUntil.values().removeIf(until -> until < tick - 20); // clean up stale entries
         stunnedUntil.put(victim.getUniqueId(), tick + ticks);
         lock(victim, Attribute.MOVEMENT_SPEED, speedLockKey);
         lock(victim, Attribute.JUMP_STRENGTH, jumpLockKey);
@@ -90,11 +87,11 @@ public final class FrostEffects {
             knockback.addTransientModifier(new AttributeModifier(knockbackKey, 1.0,
                     AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
         }
-        // No AI for mobs: they can't walk, target or attack. Gravity and knockback still work.
+        // disable mob AI; gravity and knockback still apply
         if (victim instanceof Mob mob) mob.setAware(false);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            // A newer stun may have extended it; only the last one releases.
-            // isStunned goes first: it also drops the expired entry, even for a mob that has since died.
+            // only the latest stun releases
+            // isStunned first so expired entries are removed
             if (!isStunned(victim)) release(victim);
         }, ticks + 1L);
     }
@@ -126,19 +123,12 @@ public final class FrostEffects {
         return true;
     }
 
-    /**
-     * Freezes the victim: the frost overlay is held at max every tick, they are slowed, and they
-     * take {@link #FREEZE_DAMAGE} (freeze damage, credited to the attacker) once per second.
-     * Re-freezing a frozen player restarts the timer.
-     */
+    /** Frost overlay, slowness and {@link #FREEZE_DAMAGE} per second. Re-applying resets the timer. */
     public void freeze(Player attacker, LivingEntity victim, int durationTicks) {
         startFreeze(attacker, victim, durationTicks, true);
     }
 
-    /**
-     * Chills the victim: the frost overlay is held at max every tick and they are slowed, but they
-     * take no freeze damage at all (neither ours nor vanilla's). Re-chilling restarts the timer.
-     */
+    /** Frost overlay and slowness with no damage. Re-applying resets the timer. */
     public void chill(LivingEntity victim, int durationTicks) {
         startFreeze(null, victim, durationTicks, false);
     }
@@ -161,7 +151,7 @@ public final class FrostEffects {
                     return;
                 }
 
-                // Vanilla thaws a few ticks at a time when you're not in powder snow, so keep it full.
+                // vanilla thaws outside powder snow, so keep refilling
                 victim.setFreezeTicks(victim.getMaxFreezeTicks());
 
                 if (damaging && ticks >= FREEZE_FIRST_PULSE && (ticks - FREEZE_FIRST_PULSE) % FREEZE_PULSE_INTERVAL == 0) {
@@ -194,14 +184,14 @@ public final class FrostEffects {
         if (victim.isValid()) victim.setFreezeTicks(0);
     }
 
-    /** Clears all frost state for a player (e.g. on quit). */
+    /** Clears a player's frost state. */
     public void clear(Player player) {
         stopFreeze(player);
         stunnedUntil.remove(player.getUniqueId());
         release(player);
     }
 
-    /** Stops every freeze; call from onDisable. */
+    /** Stops all freezes on disable. */
     public void shutdown() {
         for (UUID id : new ArrayList<>(freezing.keySet())) {
             if (Bukkit.getEntity(id) instanceof LivingEntity living) stopFreeze(living);

@@ -30,11 +30,11 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     private static final long DASH_COOLDOWN_MS = 20_000;
     private static final int DASH_TICKS = 8;
     private static final double DASH_SPEED = 1.2;           // blocks per tick, ~9 blocks total
-    private static final double DASH_HIT_EXPAND = 1.0;      // how far around you counts as "dashed into"
+    private static final double DASH_HIT_EXPAND = 1.0;      // dash hit range
     private static final int DASH_FREEZE_TICKS = 20;        // 1s
     private static final int DASH_STUN_TICKS = 50;          // 2.5s
 
-    private static final int TRAIL_LINGER_TICKS = 30;       // how long the stun area stays marked after the dash
+    private static final int TRAIL_LINGER_TICKS = 30;       // stun trail lifetime
     private static final int TRAIL_REFRESH_TICKS = 2;
 
     private static final int PASSIVE_FREEZE_TICKS = 20;     // 1s
@@ -49,21 +49,21 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         this.frost = frost;
     }
 
-    /** Offhand key (F) while holding the Frost Spear dashes forward. The swap itself is always cancelled. */
+    /** F dashes forward. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         dash(player);
     }
 
-    /** Passive: stabbing a player with the spear chills them (frost overlay and slowness, no damage). Only melee hits count, so the freeze's own damage can't retrigger it. */
+    /** Passive: melee hits chill (no damage). */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        if (frost.isApplyingDamage()) return; // the freeze's own damage pulse must not re-freeze (it can be reported as ENTITY_ATTACK)
+        if (frost.isApplyingDamage()) return; // freeze pulses can show as ENTITY_ATTACK
 
         frost.chill(victim, PASSIVE_FREEZE_TICKS);
     }
 
-    /** A chilled player holds a full frost overlay, which makes vanilla deal freeze damage; the passive must not hurt. */
+    /** Cancels vanilla freeze damage from a chill. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFreezeDamage(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FREEZE) return;
@@ -72,7 +72,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
         if (frost.isHarmlessFreeze(living)) event.setCancelled(true);
     }
 
-    /** Leaves snowflakes along the whole dash path for a moment, showing where players get stunned. */
+    /** Snowflakes along the dash path to show the stun area. */
     private void markStunArea(World world, List<Location> trail) {
         if (trail.isEmpty()) return;
 
@@ -99,7 +99,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
     }
 
     private void dash(Player player) {
-        if (cooldowns.isOnCooldown(player, DASH_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, DASH_ID)) return; // boss bar shows time left
 
         cooldowns.start(player, DASH_ID, "Dash", DASH_COOLDOWN_MS);
 
@@ -115,7 +115,7 @@ public final class FrostSpearListener extends AbilityListener<FrostSpear> {
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || ticks >= DASH_TICKS) {
-                    // No velocity change here: the player keeps the dash's momentum and normal physics slows it.
+                    // keep momentum and let physics slow it
                     Glide.stop(plugin, player, GLIDE_ID);
                     markStunArea(world, trail);
                     cancel();

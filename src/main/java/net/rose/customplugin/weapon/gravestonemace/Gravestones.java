@@ -35,14 +35,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Gravestone Mace's first ability. The caster throws a gravestone: it flies in an arc and does nothing until it
- * touches the ground (players and mobs in its way don't stop it, and a wall just makes it drop). Where it lands it
- * gives every valid target Weakness and Wither and knocks them back (no impact damage); a moment later the stone itself rises and stays for
- * {@link #STAND_TICKS}. A stone that is still in the air after {@link #MAX_FLIGHT_TICKS} is removed and does nothing.
+ * Thrown gravestone that arcs until it hits the ground, then applies Weakness, Wither and knockback (no impact
+ * damage) and stands for {@link #STAND_TICKS}. Removed if airborne longer than {@link #MAX_FLIGHT_TICKS}.
  *
- * <p>The stone is drawn with an item display (the gravestone model) and made solid with invisible, inert shulkers (a shulker's hitbox stops
- * players the way a boat does), so no block in the world is ever changed. Every entity is non persistent and is
- * removed when the stone expires or the plugin disables.
+ * <p>Built from an item display and invisible shulkers, so no world blocks change. Entities are removed on
+ * expiry or disable.
  */
 public final class Gravestones {
 
@@ -51,7 +48,7 @@ public final class Gravestones {
 
     private static final double THROW_SPEED = 1.1;
     private static final double THROW_GRAVITY = 0.04;
-    /** Longest a thrown stone may stay in the air (20 seconds) before it is removed without doing anything. */
+    /** Max flight time (20s). */
     public static final int MAX_FLIGHT_TICKS = 20 * 20;
     private static final double TERMINAL_FALL_SPEED = 3.0;
     private static final double WALL_FRICTION = 0.5;
@@ -83,7 +80,7 @@ public final class Gravestones {
         this.deathKey = deathKey;
     }
 
-    /** Throws a gravestone from the caster's eyes along their look direction. */
+    /** Throws a stone where the owner is looking. */
     public void throwStone(Player owner) {
         Location eye = owner.getEyeLocation();
         owner.getWorld().playSound(eye, Sound.ENTITY_SNOWBALL_THROW, 1f, 0.5f);
@@ -98,7 +95,7 @@ public final class Gravestones {
         for (Stone stone : new ArrayList<>(stones)) stone.remove();
     }
 
-    /** The stone has landed at {@code impact}: settle it on the ground there, strike, and raise it shortly after. */
+    /** Grounds the stone, applies effects, then raises it. */
     private void land(Player owner, Location impact, Vector facingHint) {
         Location spot = groundBelow(impact);
         Vector facing = facingHint.clone().setY(0);
@@ -116,7 +113,7 @@ public final class Gravestones {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> raise(spot), RISE_DELAY_TICKS);
     }
 
-    /** The first solid floor at or below {@code from} (within a few blocks), or {@code from} itself if there is none. */
+    /** First solid floor at or just below {@code from}, else {@code from}. */
     private Location groundBelow(Location from) {
         World world = from.getWorld();
         Location above = from.clone().add(0, 0.5, 0);
@@ -133,8 +130,8 @@ public final class Gravestones {
             if (!Targets.canTarget(owner, entity)) continue;
             LivingEntity target = (LivingEntity) entity;
 
-            // No impact damage, so combat and the kill have to be claimed here. The server remembers a killer for
-            // 100 ticks, which covers the Wither.
+            // no impact damage, so tag combat and kill credit here;
+            // the 100 tick killer memory covers the Wither
             if (target instanceof Player victim) CombatListener.hit(owner, victim);
             target.setKiller(owner);
             deaths.markWither(target, owner, deathKey, EFFECT_TICKS);
@@ -194,7 +191,7 @@ public final class Gravestones {
         });
     }
 
-    /** A gravestone in the air: moves a display along an arc until it hits a block or a valid target. */
+    /** A stone in flight. */
     private final class Flight {
         private final Player owner;
         private final Vector velocity;
@@ -227,7 +224,7 @@ public final class Gravestones {
                 return;
             }
             World world = position.getWorld();
-            // Out of time, or fell out of the world: it is simply gone, nothing happens.
+            // timed out or fell out of the world
             if (++ticks > MAX_FLIGHT_TICKS || position.getY() < world.getMinHeight() - 16) {
                 world.spawnParticle(Particle.BLOCK, position, 20, 0.3, 0.3, 0.3, 0.1, RUBBLE);
                 stop();
@@ -241,10 +238,10 @@ public final class Gravestones {
                 BlockFace face = hit.getHitBlockFace();
                 Location at = hit.getHitPosition().toLocation(world);
                 if (face == BlockFace.UP) {
-                    finish(at); // touched the ground: now it activates
+                    finish(at); // activate on the floor
                     return;
                 }
-                // A wall or a ceiling only stops the stone going that way; it keeps falling.
+                // walls and ceilings only stop that direction
                 position = at;
                 if (face != null) {
                     Vector normal = face.getDirection();

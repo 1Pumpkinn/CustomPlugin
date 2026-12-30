@@ -10,7 +10,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 
-/** Enforces stun: no walking or jumping. Looking, falling, eating, attacking, items and abilities all still work. */
+/** Stops stunned players walking or jumping. Everything else still works. */
 public final class StunListener implements Listener {
 
     private final FrostEffects frost;
@@ -36,13 +36,13 @@ public final class StunListener implements Listener {
         event.setTo(locked);
     }
 
-    /** Stops explosions, wind charges, riptide and dashes from launching a stunned player. */
+    /** Blocks launches (explosions, wind charges, riptide, dashes). */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onVelocity(PlayerVelocityEvent event) {
         if (frost.isStunned(event.getPlayer())) event.setCancelled(true);
     }
 
-    /** Pearls and chorus fruit can still be used, they just don't move a stunned player. */
+    /** Pearls and chorus fruit work but don't move a stunned player. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         PlayerTeleportEvent.TeleportCause cause = event.getCause();

@@ -43,37 +43,37 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** The Gridbreaker's overdrive dash and shockwave, drawn with the animated ring from the resource pack. */
+/** Gridbreaker dash and shockwave, using the resource pack's animated ring. */
 public final class GridEffects {
 
     private static final int FRAMES = 9;
 
     private static final double HOP_FORWARD = 0.9;
     private static final double HOP_UP = 0.85;
-    private static final int HANG_START = 7;            // ticks: the hop ends and the caster stops in the air
+    private static final int HANG_START = 7;            // ticks until the hop ends and the caster hangs
     private static final int LAUNCH_TICK = 18;
     private static final double LAUNCH_SPEED = 2.0;     // blocks per tick
-    private static final int LAUNCH_TICKS = 12;         // up to about 24 blocks
-    private static final float LAUNCH_MIN_PITCH = -45;  // how steeply the launch can aim up (negative is up)
+    private static final int LAUNCH_TICKS = 12;         // ~24 blocks max
+    private static final float LAUNCH_MIN_PITCH = -45;  // max upward aim (negative is up)
     private static final float DASH_RING_SIZE = 2.6f;
     private static final int DASH_TIMEOUT = 120;
     private static final String GLIDE_ID = "gridbreaker";
-    private static final String LANDING_ID = "gridbreaker_landing";   // extra ground friction, outlasts the glide
+    private static final String LANDING_ID = "gridbreaker_landing";   // extra landing friction
     private static final int BRAKE_TICKS = 4;
-    private static final int SETTLE_MAX_TICKS = 6;      // longest wait after touchdown for the caster to stop
-    private static final double SETTLED_STEP = 0.3;     // moving less than this per tick sideways counts as stopped
-    private static final double LAND_RADIUS = 2.5;      // how close to the aimed spot a dive counts as arrived
+    private static final int SETTLE_MAX_TICKS = 6;      // max wait to stop after landing
+    private static final double SETTLED_STEP = 0.3;     // sideways speed counted as stopped
+    private static final double LAND_RADIUS = 2.5;      // counts as reaching the dive target
 
     private static final double WAVE_RADIUS = 7.0;
     private static final int WAVE_GROW_FRAMES = 9;
-    private static final int WAVE_FRAMES = 15;  // the frames after WAVE_GROW_FRAMES are the fade out
-    private static final int WAVE_SPEED = 2;    // growth frames per tick: full radius in 5 ticks
+    private static final int WAVE_FRAMES = 15;  // frames after WAVE_GROW_FRAMES fade out
+    private static final int WAVE_SPEED = 2;    // full radius in 5 ticks
     private static final float WAVE_SPRITE_SIZE = 16f;
     private static final double WAVE_DAMAGE = 4.0;   // 2 hearts, true damage
-    /** One caster's waves can't hurt the same target again within this many ticks, so waves never stack. */
+    /** Minimum ticks between one caster's wave hits on a target. */
     private static final int WAVE_HIT_GAP = 20;
 
-    /** How high the first, second and third dash of a chain go: each one goes higher. */
+    /** Height of each dash in a chain. */
     private static final double[] CHAIN_HEIGHT = {1.0, 1.35, 1.7};
 
     private final JavaPlugin plugin;
@@ -82,7 +82,7 @@ public final class GridEffects {
     private final Set<Display> displays = new HashSet<>();
     private final Set<UUID> fallSafe = new HashSet<>();
     private final Set<UUID> dashing = new HashSet<>();
-    /** Game tick of the last shockwave hit, per caster and target. */
+    /** Last wave hit tick per caster and target. */
     private final Map<WaveHit, Integer> lastWaveHit = new HashMap<>();
     private final ItemStack[] frames = new ItemStack[FRAMES];
     private final ItemStack[] waveFrames = new ItemStack[WAVE_FRAMES];
@@ -110,27 +110,27 @@ public final class GridEffects {
         return stack;
     }
 
-    /** Hops forward, hangs in the air, launches where the caster is looking and shockwaves where they land. */
+    /** Hop, hang, launch, shockwave on landing. */
     public void dash(Player owner) {
         dash(owner, 1);
     }
 
-    /** True while a dash is in progress: from the hop until it lands or is called off. */
+    /** True from the hop until landing or cancel. */
     public boolean isDashing(Player player) {
         return dashing.contains(player.getUniqueId());
     }
 
-    /** False if this caster's waves hit the target too recently; otherwise records this hit. */
+    /** Records a hit unless this target was hit too recently. */
     private boolean claimWaveHit(UUID caster, UUID target) {
         int now = Bukkit.getCurrentTick();
         lastWaveHit.values().removeIf(tick -> now - tick >= WAVE_HIT_GAP);
         return lastWaveHit.putIfAbsent(new WaveHit(caster, target), now) == null;
     }
 
-    /** Dash number {@code number} of the chain. */
+    /** Runs dash {@code number} of a chain. */
     private void dash(Player owner, int number) {
         UUID id = owner.getUniqueId();
-        if (!dashing.add(id)) return; // never two dashes at once: each would end in its own shockwave
+        if (!dashing.add(id)) return; // one dash at a time
 
         double height = CHAIN_HEIGHT[number - 1];
         World world = owner.getWorld();
@@ -139,7 +139,7 @@ public final class GridEffects {
         else forward = new Vector();
 
         fallSafe.add(id);
-        Glide.stop(plugin, owner, LANDING_ID); // a chained dash hops off the ground: it needs normal friction
+        Glide.stop(plugin, owner, LANDING_ID); // restore normal friction for the chained hop
         owner.setVelocity(forward.multiply(HOP_FORWARD).setY(HOP_UP * height));
         ring(owner.getLocation().add(0, 0.2, 0), flat(), DASH_RING_SIZE * 1.5f, 2);
         world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, SoundCategory.PLAYERS, 1f, 1.3f);
@@ -150,10 +150,10 @@ public final class GridEffects {
             Quaternionf facing;
             Location last;
             boolean gliding;
-            Location target;    // the spot being dived at, or null for a level or upward launch
+            Location target;    // dive target, null if level or upward
             int flightTicks = LAUNCH_TICKS;
-            int touchdown;      // the tick they first reached the ground, 0 until then
-            Location previous;  // where they were on the tick before, after touchdown
+            int touchdown;      // first ground contact tick, 0 until then
+            Location previous;  // last tick's position after touchdown
 
             @Override
             public void run() {
@@ -181,11 +181,11 @@ public final class GridEffects {
                 }
                 if (tick == LAUNCH_TICK) {
                     aim = launchDirection(owner, (float) (LAUNCH_MIN_PITCH * height));
-                    // The ring sprite lies in the XY plane: turn it to face along the launch.
+                    // turn the ring to face the launch
                     facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
                     target = diveTarget(owner, LAUNCH_SPEED * LAUNCH_TICKS);
                     if (target != null) {
-                        // Aim from the feet, not parallel to the eyes, or they land short of the crosshair.
+                        // aim from the feet or they land short
                         Vector path = target.toVector().subtract(owner.getLocation().toVector());
                         aim = path.clone().normalize();
                         facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
@@ -194,7 +194,7 @@ public final class GridEffects {
                     last = chest(owner);
                     burst(last, facing);
                     Glide.launch(plugin, owner, GLIDE_ID, aim.clone().multiply(LAUNCH_SPEED));
-                    // Let their client stop them on touchdown, without waiting for the server.
+                    // client-side stop on touchdown
                     Glide.restoreFriction(plugin, owner, GLIDE_ID);
                     if (target != null) {
                         Glide.keepGrounded(plugin, owner, GLIDE_ID);
@@ -207,7 +207,7 @@ public final class GridEffects {
                 trail(last, now, facing);
                 last = now;
 
-                // While gliding, only arriving at the aimed spot counts: skimming other ground doesn't end the dash.
+                // while gliding, only reaching the target counts
                 boolean canLand = !gliding || (target != null && near(owner, target));
                 if (tick > LAUNCH_TICK && canLand && landed(owner)) {
                     Glide.stop(plugin, owner, GLIDE_ID);
@@ -217,17 +217,17 @@ public final class GridEffects {
                     previous = owner.getLocation();
                     return;
                 }
-                // The launch ends after its time, or on a wall or ceiling, and the caster drops from there.
-                // A dive runs into its own target, so only level and upward launches stop early for blocks.
+                // launch ends on time, wall or ceiling;
+                // dives ignore blocks since they aim into one
                 if (gliding && (tick >= LAUNCH_TICK + flightTicks
                         || (target == null && tick > LAUNCH_TICK + 2 && blocked(owner, aim)))) {
                     Glide.stop(plugin, owner, GLIDE_ID);
-                    Glide.stickyGround(plugin, owner, LANDING_ID); // no slide when the drop ends
+                    Glide.stickyGround(plugin, owner, LANDING_ID); // no slide on landing
                     gliding = false;
                 }
             }
 
-            /** Releases the shockwave once the caster has come to rest, so it is centred under them. */
+            /** Shockwaves once the caster has stopped, so it's centred. */
             private void settle() {
                 Location at = owner.getLocation();
                 double dx = at.getX() - previous.getX();
@@ -238,7 +238,7 @@ public final class GridEffects {
                 if (!still && tick - touchdown < SETTLE_MAX_TICKS) return;
 
                 shockwave(owner, number);
-                // The landing itself can arrive a few ticks late. The next dash of a chain keeps the protection.
+                // landing can be late; chained dashes keep protection
                 later(5, () -> {
                     if (!dashing.contains(id)) fallSafe.remove(id);
                 });
@@ -247,7 +247,7 @@ public final class GridEffects {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Kills the momentum left from the launch for a few ticks after landing, unless the next dash has started. */
+    /** Kills leftover momentum for a few ticks unless a new dash starts. */
     private void brake(Player owner) {
         new BukkitRunnable() {
             int tick;
@@ -255,12 +255,12 @@ public final class GridEffects {
             @Override
             public void run() {
                 if (++tick > BRAKE_TICKS || !owner.isOnline() || owner.isDead() || dashing.contains(owner.getUniqueId())) {
-                    // A new dash manages the friction itself.
+                    // new dash handles friction
                     if (!dashing.contains(owner.getUniqueId())) Glide.stop(plugin, owner, LANDING_ID);
                     cancel();
                     return;
                 }
-                owner.setVelocity(new Vector(0, -0.5, 0)); // straight down: no slide, no floating
+                owner.setVelocity(new Vector(0, -0.5, 0)); // straight down, no slide or float
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }
@@ -269,7 +269,7 @@ public final class GridEffects {
         return fallSafe.contains(player.getUniqueId());
     }
 
-    /** Holds the caster still in the air while sparks gather around them. */
+    /** Holds the caster mid-air with sparks. */
     private void hang(Player owner, int tick) {
         World world = owner.getWorld();
         Location centre = chest(owner);
@@ -302,7 +302,7 @@ public final class GridEffects {
                 new Vector(0, -1, 0), 0.6, FluidCollisionMode.NEVER, true) != null;
     }
 
-    /** The top of the block the caster is looking down at, if the launch can reach it, or null. */
+    /** Top of the targeted block if in range, else null. */
     private static Location diveTarget(Player owner, double range) {
         Location eye = owner.getEyeLocation();
         RayTraceResult hit = owner.getWorld().rayTraceBlocks(eye, eye.getDirection(), range,
@@ -323,10 +323,10 @@ public final class GridEffects {
         return owner.getWorld().rayTraceBlocks(chest(owner), aim, 1.2, FluidCollisionMode.NEVER, true) != null;
     }
 
-    /** A ring on the stretch just covered. */
+    /** Ring over the last stretch. */
     private void trail(Location from, Location to, Quaternionf facing) {
         double length = from.distance(to);
-        // Anything this long was a teleport, not the launch.
+        // that long means a teleport
         if (length < 0.3 || length > LAUNCH_SPEED * 4) return;
         ring(to, facing, DASH_RING_SIZE, 1);
     }
@@ -339,8 +339,8 @@ public final class GridEffects {
         World world = owner.getWorld();
         Location centre = owner.getLocation().add(0, 0.15, 0);
         Quaternionf flat = new Quaternionf().rotationX((float) (Math.PI / 2));
-        // 64 pixels over 16 blocks: every frame keeps the same pixel size, the drawing is what grows.
-        // The art is centred on pixel (32, 32), half a pixel past the sprite's middle: nudge it back.
+        // 64px over 16 blocks keeps pixel size constant
+        // nudge the half-pixel off-centre art
         ItemDisplay display = spawn(centre.clone().add(0.125, 0, 0.125), flat, WAVE_SPRITE_SIZE);
         display.setItemStack(waveFrames[0]);
         Set<UUID> hit = new HashSet<>();
@@ -358,7 +358,7 @@ public final class GridEffects {
                     return;
                 }
                 boolean growing = frame < WAVE_GROW_FRAMES;
-                // Skip through the growth, then fade out at one frame per tick.
+                // skip growth, then fade
                 frame = growing ? Math.min(frame + WAVE_SPEED, WAVE_GROW_FRAMES) : frame + 1;
                 display.setItemStack(waveFrames[frame - 1]);
                 if (!growing) return;
@@ -376,7 +376,7 @@ public final class GridEffects {
                     if (away.lengthSquared() > 0.01) away.normalize().multiply(1.1);
                     target.setVelocity(away.setY(0.55));
 
-                    // Hitting a player (or a test dummy) starts the next, higher dash, once per wave.
+                    // hitting a player or dummy chains a higher dash, once per wave
                     if (!chained && number < CHAIN_HEIGHT.length
                             && (target instanceof Player || target instanceof Mannequin)
                             && !owner.isDead() && !owner.isInsideVehicle() && !owner.isGliding()
@@ -389,7 +389,7 @@ public final class GridEffects {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Kicks up a circle of the actual ground blocks as the wave passes under them. */
+    /** Lifts ground blocks as the wave passes. */
     private void heave(Location centre, double radius) {
         World world = centre.getWorld();
         Set<Block> done = new HashSet<>();
@@ -405,7 +405,7 @@ public final class GridEffects {
             BlockDisplay tile = world.spawn(ground.getLocation(), BlockDisplay.class, d -> {
                 d.setPersistent(false);
                 d.setBlock(ground.getBlockData());
-                // Lit like the air above it, otherwise a block inside the ground renders black.
+                // use light from above, or it renders black
                 d.setBrightness(new Display.Brightness(above.getLightFromBlocks(), above.getLightFromSky()));
                 d.setTransformation(lifted(0));
             });
@@ -420,7 +420,7 @@ public final class GridEffects {
         if (!tiles.isEmpty()) animate(tiles, heights);
     }
 
-    /** Raises, drops and removes one ring of tiles with a single task. */
+    /** Raises and removes a ring of tiles with one task. */
     private void animate(List<BlockDisplay> tiles, List<Float> heights) {
         new BukkitRunnable() {
             int tick;
@@ -428,7 +428,7 @@ public final class GridEffects {
             @Override
             public void run() {
                 tick++;
-                // Two ticks, so the client has the tile at rest before it is told to move it.
+                // delay so the client sees the start position
                 if (tick == 2) {
                     for (int i = 0; i < tiles.size(); i++) lift(tiles.get(i), heights.get(i), 2);
                 } else if (tick == 5) {
@@ -441,7 +441,7 @@ public final class GridEffects {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** The solid block with open space above it, within a block of the caster's feet, or null. */
+    /** Solid block with air above near the feet, or null. */
     private static Block surface(Location at) {
         for (int dy = 0; dy >= -2; dy--) {
             Block block = at.getBlock().getRelative(0, dy, 0);
@@ -465,7 +465,7 @@ public final class GridEffects {
         plugin.getServer().getScheduler().runTaskLater(plugin, task, ticks);
     }
 
-    /** A ring that plays through every frame once, {@code period} ticks each, then disappears. */
+    /** Plays each ring frame once, then removes it. */
     private void ring(Location at, Quaternionf rotation, float size, long period) {
         ItemDisplay display = spawn(at, rotation, size);
         new BukkitRunnable() {
@@ -484,7 +484,7 @@ public final class GridEffects {
     }
 
     private ItemDisplay spawn(Location at, Quaternionf rotation, float size) {
-        // No yaw or pitch: the transformation alone decides which way the ring faces.
+        // rotation comes only from the transformation
         Location location = new Location(at.getWorld(), at.getX(), at.getY(), at.getZ());
         ItemDisplay display = at.getWorld().spawn(location, ItemDisplay.class, d -> {
             d.setPersistent(false);

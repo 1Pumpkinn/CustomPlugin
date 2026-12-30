@@ -15,7 +15,7 @@ public final class FrostSpear extends CustomWeapon {
 
     private final FrostEffects frost;
 
-    /** @param frost shared with the stun listener, which is why the plugin creates it and shuts it down */
+    /** @param frost shared with the stun listener; owned by the plugin */
     public FrostSpear(JavaPlugin plugin, FrostEffects frost) {
         super(plugin, "frostspear", "frost_spear", "Frost Spear", NamedTextColor.AQUA, spearMaterial());
         this.frost = frost;
@@ -43,10 +43,10 @@ public final class FrostSpear extends CustomWeapon {
 
     @Override
     protected Set<String> skippedEnchants() {
-        return Set.of("fire_aspect"); // fully enchanted, but a frost spear never burns
+        return Set.of("fire_aspect"); // never burns
     }
 
-    /** Netherite spear (1.21.11+), falling back to a trident on versions without spears. */
+    /** Netherite spear (1.21.11+), else trident. */
     private static Material spearMaterial() {
         Material spear = Material.matchMaterial("NETHERITE_SPEAR");
         return spear != null ? spear : Material.TRIDENT;

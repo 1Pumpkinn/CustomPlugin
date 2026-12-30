@@ -20,9 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Gravestone Mace's second ability: the player leaps into the air, then slams straight down. Where they land,
- * every valid target nearby takes true damage and every player is rooted for {@link #ROOT_TICKS}. The caster takes
- * no fall damage from it.
+ * Leap up and slam down, dealing true damage and rooting nearby targets for {@link #ROOT_TICKS}. No fall damage
+ * for the caster.
  */
 public final class LeapSlam {
 

@@ -45,12 +45,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The Energy Blade.
  * <ul>
- *   <li>Passive: a fully charged hit (no spam clicking) has a {@value #ZAP_PERCENT}% chance to zap from the tip of the blade, dealing
- *       {@value #ZAP_HEARTS} heart of true damage on top of that hit.</li>
- *   <li>Offhand (F): after a short charge a light beam fires for 3 seconds, following the player's aim. Anything
- *       standing in it takes up to {@value #BEAM_HEARTS} hearts of true damage over the whole beam.</li>
+ *   <li>Passive: fully charged hits have a {@value #ZAP_PERCENT}% chance to zap for {@value #ZAP_HEARTS} extra heart of true damage.</li>
+ *   <li>F: after a short charge, fires an aimable 3s beam dealing up to {@value #BEAM_HEARTS} hearts of true damage.</li>
  * </ul>
  */
 public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
@@ -63,7 +60,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     private static final int HIT_INTERVAL = 5;
     private static final double PULSE_DAMAGE = BEAM_HEARTS * 2.0 * HIT_INTERVAL / BEAM_TICKS;
     private static final double BEAM_RANGE = 24;
-    private static final double BEAM_WIDTH = 0.75;                 // how close the beam has to pass to hit
+    private static final double BEAM_WIDTH = 0.75;                 // hit radius
     private static final float BEAM_THICKNESS = 0.9f;
     private static final double HELIX_RADIUS = 0.45;
     private static final double HELIX_STEP = 1.2;
@@ -74,16 +71,16 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     static final int ZAP_PERCENT = 5;
     private static final double ZAP_CHANCE = ZAP_PERCENT / 100.0;
     static final int ZAP_HEARTS = 1;
-    private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // true damage, dealt on top of the hit
-    private static final double ZAP_JITTER = 0.12;                 // how far the bolt wobbles off a straight line
+    private static final double ZAP_DAMAGE = ZAP_HEARTS * 2.0;     // on top of the hit
+    private static final double ZAP_JITTER = 0.12;                 // bolt wobble
 
     private static final Particle.DustOptions BEAM_CORE = new Particle.DustOptions(Color.fromRGB(0xE8, 0xFB, 0xFF), 0.8f);
     private static final Particle.DustOptions BEAM_EDGE = new Particle.DustOptions(Color.fromRGB(0x5C, 0xC8, 0xFF), 1.0f);
 
-    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    /** Attack cooldown above this counts as fully charged. */
     private static final float FULL_CHARGE = 0.9f;
 
-    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    /** Charge of each player's latest swing. */
     private final Map<UUID, Float> swingCharge = new HashMap<>();
 
     private final Map<UUID, Beam> beams = new HashMap<>();
@@ -97,7 +94,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         context.onDisable(this::shutdown);
     }
 
-    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    /** Read here because the damage event runs after the charge resets. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPreAttack(PrePlayerAttackEntityEvent event) {
         Player player = event.getPlayer();
@@ -120,10 +117,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         stopBeam(player);
     }
 
-    /**
-     * MONITOR, so only a hit that really landed can zap. Only a plain melee hit rolls: not a sweep, and not the
-     * beam's or the zap's own true damage.
-     */
+    /** Only landed melee hits can zap (not sweeps, the beam or the zap itself). */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         Float charge = swingCharge.remove(attacker.getUniqueId());
@@ -136,7 +130,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         }
     }
 
-    /** A bolt that jumps from the tip of the blade to the victim, with a crackle at both ends. */
+    /** Lightning bolt from blade tip to victim. */
     private void zapEffect(Player attacker, LivingEntity victim) {
         World world = victim.getWorld();
         Location tip = tip(attacker);
@@ -150,7 +144,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         int points = Math.max(3, (int) (length / 0.25));
         for (int i = 0; i <= points; i++) {
             double along = length * i / points;
-            // The two ends stay put; the points between them wobble. nextDouble(-0, 0) throws, so skip it.
+            // ends stay fixed; nextDouble(-0, 0) throws
             boolean end = i == 0 || i == points;
             world.spawnParticle(Particle.ELECTRIC_SPARK,
                     tip.getX() + step.getX() * along + (end ? 0 : random.nextDouble(-ZAP_JITTER, ZAP_JITTER)),
@@ -166,7 +160,7 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (beams.containsKey(player.getUniqueId())) return;
-        if (onCooldown(player, BEAM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, BEAM_ID)) return; // boss bar shows time left
 
         startCooldown(player, BEAM_ID, "Light Beam", BEAM_COOLDOWN_MS);
         player.swingMainHand();
@@ -343,15 +337,12 @@ public final class EnergyBladeListener extends AbilityListener<EnergyBlade> {
         }
     }
 
-    /**
-     * About where the point of the blade is: just ahead of the eyes, a little to the side of the hand holding it and
-     * a little below eye level.
-     */
+    /** Approximate blade tip: just ahead of and below the eyes, on the hand side. */
     private static Location tip(Player player) {
         Location eye = player.getEyeLocation();
         Vector forward = eye.getDirection().normalize();
         double yaw = Math.toRadians(eye.getYaw());
-        // Minecraft: yaw 0 faces +Z, and the player's right is -X.
+        // yaw 0 faces +Z, player's right is -X
         Vector right = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
         double side = player.getMainHand() == MainHand.LEFT ? -0.3 : 0.3;
         return eye.clone().add(forward.multiply(1.6)).add(right.multiply(side)).add(0, -0.25, 0);

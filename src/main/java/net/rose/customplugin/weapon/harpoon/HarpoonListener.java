@@ -40,16 +40,16 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     private static final long HARPOON_COOLDOWN_MS = 10_000;
     private static final long NET_COOLDOWN_MS = 25_000;
 
-    private static final double MAX_RANGE = 30.0;           // a harpoon that flies this far from the thrower is recalled
+    private static final double MAX_RANGE = 30.0;           // recall distance
     private static final int MAX_FLIGHT_TICKS = 100;
-    private static final double LEAD_HAND_DROP = 0.65;      // the lead leaves this far below the eyes
-    private static final double LEAD_TARGET_HEIGHT = 0.85;  // and ends this far above the target's feet
+    private static final double LEAD_HAND_DROP = 0.65;      // lead start below eyes
+    private static final double LEAD_TARGET_HEIGHT = 0.85;  // lead end above feet
 
     private static final double PULL_SPEED = 1.6;            // blocks per tick
-    private static final double PULL_LIFT = 0.1;             // keeps the target off the floor while dragged
+    private static final double PULL_LIFT = 0.1;             // keeps target off the floor
     private static final double PULL_STOP_DISTANCE = 2.0;
     private static final int PULL_MAX_TICKS = 16;
-    private static final double PULL_EXIT_SPEED = 0.25;      // fraction of the pull's speed a pulled player keeps
+    private static final double PULL_EXIT_SPEED = 0.25;      // speed kept after a player pull
     private static final String PULL_GLIDE_ID = "harpoon_pull";
 
     private final class Flight {
@@ -72,7 +72,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     private final ChainEffects chains;
     private final NetEffect nets;
     private final HarpoonVisual visual;
-    /** Harpoons in the air: trident entity id -> its flight. Each entry is removed when the harpoon hits or is recalled. */
+    /** Harpoons in flight by trident ID. */
     private final Map<UUID, Flight> flights = new HashMap<>();
     private final Set<BukkitRunnable> pulls = new HashSet<>();
 
@@ -84,7 +84,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         this.visual = visual;
     }
 
-    /** Offhand key (F) while holding the Harpoon shoots the net. The swap itself is always cancelled. */
+    /** F shoots the net. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (limitDisabled(player, EquipmentSlot.HAND)) return;
@@ -94,13 +94,13 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         startCooldown(player, NET_ID, "Net", NET_COOLDOWN_MS);
     }
 
-    /** A Harpoon thrown while the ability is ready becomes the leashing harpoon; on cooldown it is a plain trident throw. */
+    /** A throw with the ability ready leashes; otherwise it's a normal trident. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
         if (!(thrown.getShooter() instanceof Player player)) return;
         if (!weapon.isWeapon(thrown.getItemStack())) return;
-        visual.attach(thrown); // every Harpoon throw is drawn with the harpoon model, ability or not
+        visual.attach(thrown); // every throw uses the harpoon model
         if (AbilityZone.contains(player) || onCooldown(player, HARPOON_ID)) return;
         EquipmentSlot hand = weapon.isWeapon(player.getInventory().getItemInMainHand())
                 ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
@@ -137,7 +137,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** The harpoon hit something: a valid target is dragged to the thrower, and the harpoon goes back to them either way. */
+    /** Pulls a valid target in and returns the harpoon. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onHit(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -153,7 +153,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         ItemStack returned = thrown.getItemStack().clone();
         Location hitAt = thrown.getLocation();
 
-        // One tick later, after vanilla has finished handling the hit.
+        // wait for vanilla hit handling
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             visual.detach(thrown);
             if (thrown.isValid()) thrown.remove();
@@ -182,7 +182,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         }
     }
 
-    /** Ends every harpoon in the air and every pull in progress; call from the weapon's onDisable. */
+    /** Ends all flights and pulls on disable. */
     public void shutdown() {
         for (Flight flight : new ArrayList<>(flights.values())) {
             flight.stop();
@@ -197,7 +197,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         return player.getEyeLocation().subtract(0, LEAD_HAND_DROP, 0);
     }
 
-    /** Takes a harpoon out of the world and hands it back to the thrower (dropped at {@code at} if they are gone). */
+    /** Returns the harpoon, or drops it at {@code at} if the thrower is gone. */
     private void takeBack(Player thrower, Trident trident, Location at) {
         trident.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack item = trident.getItemStack().clone();
@@ -207,9 +207,9 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
     }
 
     private static void giveBack(Player thrower, ItemStack item, Location fallback) {
-        if (thrower.isOnline() && thrower.getGameMode() == GameMode.CREATIVE) return; // creative throws never used the item up
+        if (thrower.isOnline() && thrower.getGameMode() == GameMode.CREATIVE) return; // creative throws don't use the item
         if (!thrower.isOnline() || thrower.isDead()) {
-            fallback.getWorld().dropItemNaturally(fallback, item); // the harpoon must not vanish with them
+            fallback.getWorld().dropItemNaturally(fallback, item); // don't lose the item
             return;
         }
         for (ItemStack leftover : thrower.getInventory().addItem(item).values()) {
@@ -226,12 +226,12 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
         thrower.getWorld().playSound(target.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 1.2f);
         boolean startedInWeb = inCobweb(target);
 
-        // A pulled player flies on their own, so their pull is timed: the server sees them arrive a ping late.
+        // Player pulls are timed, as their position lags by ping.
         int travelTicks = !(target instanceof Player) ? PULL_MAX_TICKS : Math.min(PULL_MAX_TICKS, (int) Math.ceil(
                 (thrower.getLocation().distance(target.getLocation()) - PULL_STOP_DISTANCE) / PULL_SPEED));
 
         BukkitRunnable pull = new BukkitRunnable() {
-            private Vector sent; // only for a pulled player
+            private Vector sent; // players only
             private int ticks = 0;
 
             @Override
@@ -243,7 +243,7 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
                 }
 
                 boolean arrived = thrower.getLocation().distance(target.getLocation()) <= PULL_STOP_DISTANCE;
-                boolean caughtInWeb = !startedInWeb && inCobweb(target); // the pull stops where the web is and they stay in it
+                boolean caughtInWeb = !startedInWeb && inCobweb(target); // stop the pull in a new cobweb
                 if (arrived || caughtInWeb || ticks >= travelTicks) {
                     finish();
                     return;
@@ -253,14 +253,14 @@ public final class HarpoonListener extends AbilityListener<Harpoon> {
 
                 Vector toward = thrower.getLocation().toVector().subtract(target.getLocation().toVector());
                 Vector velocity = toward.normalize().multiply(PULL_SPEED);
-                // Lift off the floor only when the target is level with or below the thrower; a target above them
-                // keeps the downward part of the pull so it actually comes down.
+                // only lift if the target isn't above the thrower,
+                // so higher targets still come down
                 boolean above = target.getLocation().getY() > thrower.getLocation().getY() + 0.5;
                 if (!above) velocity.setY(Math.max(velocity.getY(), PULL_LIFT));
                 if (target instanceof Player pulled) {
                     sent = Glide.steer(plugin, pulled, PULL_GLIDE_ID, sent, velocity);
                 } else {
-                    target.setVelocity(velocity); // mobs are moved by the server, nothing to rubber band
+                    target.setVelocity(velocity); // mobs are server-moved, no rubber banding
                 }
                 ticks++;
             }

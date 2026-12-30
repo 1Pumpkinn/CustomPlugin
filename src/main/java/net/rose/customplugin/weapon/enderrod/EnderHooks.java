@@ -10,13 +10,13 @@ import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
-/** The Ender Rod's swap: the player and whatever their primed bobber hit or is hooked onto trade places. */
+/** Swaps the player with whatever their primed bobber hit or hooked. */
 public final class EnderHooks {
 
     /**
-     * The two trade places and keep looking the way they were.
+     * Swaps positions; both keep their facing.
      *
-     * @return whether the swap happened (false if either side is not a valid target or is in the spawn zone)
+     * @return false if either is an invalid target or in spawn
      */
     public boolean swap(Player player, LivingEntity victim) {
         if (!player.isOnline() || player.isDead() || !Targets.canTarget(player, victim)) return false;
@@ -33,7 +33,7 @@ public final class EnderHooks {
 
         effects(mine);
         effects(theirs);
-        // The swap is the rod's ability, so it works in combat (the combat teleport guard lets it through).
+        // allowed in combat since it's an ability
         CombatTeleportGuard.allow(() -> {
             player.teleport(toPlayer);
             victim.teleport(toVictim);

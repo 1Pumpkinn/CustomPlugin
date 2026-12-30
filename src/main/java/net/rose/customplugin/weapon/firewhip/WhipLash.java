@@ -19,22 +19,19 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /**
- * The Fire Whip's crack: a wavy line of fire particles from the player's hand to wherever they are looking (it
- * stops at the first block), and everything standing in that line takes true damage. The damage grows with the
- * distance from the player: a target right at the start of the whip takes {@link #MIN_DAMAGE_FRACTION} of
- * {@link #DAMAGE}, and one {@link #FULL_DAMAGE_DISTANCE} blocks out or further takes all of it. Instant, so there is
- * nothing running afterwards to clean up.
+ * Instant line of fire to where the player looks (stops at blocks), dealing true damage that scales with
+ * distance, from {@link #MIN_DAMAGE_FRACTION} up to full at {@link #FULL_DAMAGE_DISTANCE}.
  */
 public final class WhipLash {
 
     public static final double RANGE = 18.0;
-    public static final double DAMAGE = 4.0;            // 2 hearts, at the tip of the whip
-    /** The share of {@link #DAMAGE} dealt to a target right next to the player (0.25 = half a heart). */
+    public static final double DAMAGE = 4.0;            // 2 hearts max
+    /** Damage fraction at point blank (0.25 = half a heart). */
     public static final double MIN_DAMAGE_FRACTION = 0.25;
-    /** From this far out the whip deals its full damage. */
+    /** Distance for full damage. */
     public static final double FULL_DAMAGE_DISTANCE = 13.5;
 
-    private static final double HIT_MARGIN = 0.3;       // how generous the line is around a target's hitbox
+    private static final double HIT_MARGIN = 0.3;       // extra hit width
     private static final double PARTICLE_STEP = 0.4;
 
     private static final Particle.DustOptions ORANGE_DUST = new Particle.DustOptions(Color.fromRGB(255, 110, 20), 1.2f);
@@ -74,7 +71,7 @@ public final class WhipLash {
     }
 
     private void drawLine(World world, Vector origin, Vector direction, double length) {
-        // Two axes at right angles to the line, so the particles can wave around it like a cracking whip.
+        // perpendicular axes for the wave
         Vector right = direction.clone().crossProduct(new Vector(0, 1, 0));
         if (right.lengthSquared() < 1.0E-4) right = new Vector(1, 0, 0); // looking straight up or down
         right.normalize();
@@ -88,7 +85,7 @@ public final class WhipLash {
                     .add(direction.clone().multiply(d))
                     .add(right.clone().multiply(Math.cos(phase) * amplitude))
                     .add(up.clone().multiply(Math.sin(phase) * amplitude));
-            if (d < 3.0) point.add(new Vector(0, -0.35 * (1.0 - d / 3.0), 0)); // the line leaves the hand, not the eyes
+            if (d < 3.0) point.add(new Vector(0, -0.35 * (1.0 - d / 3.0), 0)); // start at the hand, not the eyes
 
             Location at = point.toLocation(world);
             world.spawnParticle(Particle.FLAME, at, 1, 0, 0, 0, 0.0);

@@ -25,7 +25,7 @@ public final class GridbreakerListener extends AbilityListener<Gridbreaker> {
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (player.isInsideVehicle() || player.isGliding()) return;
-        if (effects.isDashing(player)) return; // still in the air: no second dash, no wasted cooldown
+        if (effects.isDashing(player)) return; // already dashing: don't waste the cooldown
         if (onCooldown(player, DASH_ID)) return;
         startCooldown(player, DASH_ID, "Overdrive", DASH_COOLDOWN_MS);
         effects.dash(player);
@@ -39,7 +39,7 @@ public final class GridbreakerListener extends AbilityListener<Gridbreaker> {
         }
     }
 
-    /** Landing from the dash must not trample crops or crush turtle eggs. */
+    /** No trampling crops or eggs on landing. */
     @EventHandler
     public void onTrample(PlayerInteractEvent event) {
         if (event.getAction() != Action.PHYSICAL || !effects.isFallSafe(event.getPlayer())) return;

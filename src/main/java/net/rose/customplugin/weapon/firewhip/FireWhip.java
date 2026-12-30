@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A sword whose offhand key (F) cracks a line of fire that deals up to 2 hearts of true damage to what it hits (less the closer it is to you). */
+/** Sword: F cracks a line of fire dealing up to 2 hearts of true damage (more at range). */
 public final class FireWhip extends CustomWeapon {
 
     public static final TextColor ORANGE = TextColor.color(0xFF8A1F);

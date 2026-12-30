@@ -14,8 +14,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /**
- * Gravestone Mace: a mace hit slows the target, F throws a gravestone ({@link Gravestones}) and sneaking + F leaps and
- * slams ({@link LeapSlam}), which roots the players it hits ({@link RootEffect}).
+ * Hits slow. F throws a gravestone ({@link Gravestones}); sneak + F leap slams ({@link LeapSlam}) and roots
+ * ({@link RootEffect}).
  */
 public final class GravestoneMaceListener extends AbilityListener<GravestoneMace> {
 
@@ -39,11 +39,11 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         this.roots = roots;
     }
 
-    /** F throws the gravestone; sneaking + F leaps and slams. The swap itself is always cancelled. */
+    /** F throws; sneak + F slams. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (sneaking) {
-            if (limitDisabled(player, EquipmentSlot.HAND)) return; // the right-click it replaces had this check
+            if (limitDisabled(player, EquipmentSlot.HAND)) return; // same check as right-click
             if (slam.isActive(player) || onCooldown(player, SLAM_ID)) return;
 
             slam.start(player);
@@ -56,7 +56,7 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         startCooldown(player, GRAVESTONE_ID, "Gravestone", GRAVESTONE_COOLDOWN_MS);
     }
 
-    /** The slam damage slows too, as a swing does. */
+    /** Slam damage slows too. */
     @Override
     protected boolean abilityDamageCounts() {
         return true;

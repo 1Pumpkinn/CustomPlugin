@@ -35,24 +35,21 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The Harpoon's net: a net flies out in an arc, and wherever it lands on the ground it stays for 5 seconds and
- * slows every valid target standing in it and stops them jumping. It is drawn with display entities only, so no blocks are ever placed.
- */
+/** Thrown net that lasts 5s on the ground, slowing targets and blocking jumps. Display entities only. */
 public final class NetEffect {
 
     private static final double THROW_SPEED = 1.2;          // blocks per tick
-    private static final double GRAVITY = 0.05;             // blocks per tick, every tick
+    private static final double GRAVITY = 0.05;             // per tick
     private static final int MAX_FLIGHT_TICKS = 100;
-    private static final double CATCH_RADIUS = 0.7;         // a target this close to the flying net is caught in it
+    private static final double CATCH_RADIUS = 0.7;         // mid-air catch radius
 
     private static final double NET_RADIUS = 3.0;
-    private static final double NET_HEIGHT = 1.5;           // how far above the ground a target still counts as standing in it
+    private static final double NET_HEIGHT = 1.5;           // height that still counts as inside
     private static final int NET_TICKS = 100;               // 5s
     private static final int CHECK_INTERVAL_TICKS = 2;
-    private static final int SLOW_TICKS = 8;                // refreshed while inside, so it wears off right after leaving
+    private static final int SLOW_TICKS = 8;                // refreshed while inside
     private static final int SLOW_AMPLIFIER = 2;            // Slowness III
-    private static final int JUMP_RELEASE_TICKS = 4;        // jumping comes back this soon after leaving
+    private static final int JUMP_RELEASE_TICKS = 4;        // jump returns this soon after leaving
 
     private final class Active {
         private final ItemDisplay display;
@@ -72,7 +69,7 @@ public final class NetEffect {
     private final JavaPlugin plugin;
     private final Set<Active> active = new HashSet<>();
 
-    /** Entities that can't jump right now: the task that gives it back, refreshed while they stay in a net. */
+    /** Jump-locked entities and their release tasks. */
     private final Map<LivingEntity, BukkitTask> jumpLocks = new HashMap<>();
     private final NamespacedKey jumpLockKey;
 
@@ -100,7 +97,7 @@ public final class NetEffect {
         if (jump != null) jump.removeModifier(jumpLockKey);
     }
 
-    /** Shoots a net from the player's eyes in the direction they are looking. */
+    /** Shoots a net where the player is looking. */
     public void launch(Player caster) {
         World world = caster.getWorld();
         Vector direction = caster.getEyeLocation().getDirection().normalize();
@@ -160,7 +157,7 @@ public final class NetEffect {
                     return;
                 }
 
-                // A wall or a ceiling: the net stops there and slides down to the ground.
+                // hit a wall or ceiling: drop down
                 if (face != null) point.add(face.getDirection().multiply(0.1));
                 velocity.setX(0).setZ(0).setY(Math.min(velocity.getY(), 0));
                 display.teleport(point);
@@ -168,7 +165,7 @@ public final class NetEffect {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Ends every flying net and every net on the ground; call from onDisable. */
+    /** Removes all nets on disable. */
     public void removeAll() {
         for (Active entry : new ArrayList<>(active)) entry.end();
         active.clear();
@@ -185,7 +182,7 @@ public final class NetEffect {
         return hit == null ? location : hit.getHitPosition().toLocation(location.getWorld());
     }
 
-    /** The net settles at {@code ground} and slows whoever stands in it until it is gone. */
+    /** Places the net and applies effects while it lasts. */
     private void land(Player caster, Location ground) {
         World world = ground.getWorld();
         Location centre = ground.clone();
@@ -194,7 +191,7 @@ public final class NetEffect {
         ItemDisplay decal = world.spawn(centre.clone().add(0, 0.03, 0), ItemDisplay.class, spawned -> {
             spawned.setItemStack(new ItemStack(Material.COBWEB));
             spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            // The sprite lies in the XY plane; turned onto its back it covers the ground.
+            // rotate the sprite flat
             spawned.setTransformation(new Transformation(new Vector3f(),
                     new Quaternionf().rotationX((float) (-Math.PI / 2)),
                     new Vector3f(diameter, diameter, 1f), new Quaternionf()));
@@ -240,7 +237,7 @@ public final class NetEffect {
 
     private static void slow(LivingEntity entity) {
         PotionEffect current = entity.getPotionEffect(PotionEffectType.SLOWNESS);
-        if (current != null && current.getAmplifier() > SLOW_AMPLIFIER) return; // never weaken a stronger slow
+        if (current != null && current.getAmplifier() > SLOW_AMPLIFIER) return; // don't weaken a stronger slow
         entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, true, true));
     }
 }

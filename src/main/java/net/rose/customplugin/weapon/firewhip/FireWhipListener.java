@@ -16,10 +16,10 @@ public final class FireWhipListener extends AbilityListener<FireWhip> {
         this.lash = lash;
     }
 
-    /** Offhand key (F) while holding the whip cracks it. The swap itself is cancelled by AbilityListener. */
+    /** F cracks the whip. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, LASH_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, LASH_ID)) return; // boss bar shows time left
 
         lash.crack(player);
         startCooldown(player, LASH_ID, "Fire Whip", LASH_COOLDOWN_MS);

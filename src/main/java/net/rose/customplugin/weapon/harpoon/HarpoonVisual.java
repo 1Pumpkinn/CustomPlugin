@@ -20,37 +20,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Draws a thrown Harpoon with the real harpoon model instead of the vanilla trident entity model, which a resource
- * pack cannot change. The trident entity still does the flying, the hitting and the damage, but it is hidden from
- * every player, and an item display with the harpoon model follows it and points along its flight.
- */
+/** Hides the trident and shows the harpoon model (item display) following it. The trident still handles hits. */
 public final class HarpoonVisual {
 
-    /** The model name in the resource pack: assets/customplugin/items/harpoon.json. */
+    /** assets/customplugin/items/harpoon.json */
     private static final String MODEL_KEY = "harpoon";
 
     /**
-     * Where the tip of the harpoon is in its own model space, in blocks from the middle of the model: the blade of
-     * harpoon.json ends at z=-12.3 and y=-3 (pixels), and the middle of the model is 8,8,8. The display is shifted so
-     * this point sits exactly on the trident entity, which is where hits are detected. If the harpoon seems to
-     * fly too far ahead of or behind where it hits, change this.
+     * Tip offset from model centre in blocks, so it lines up with the hit point. Adjust if it looks ahead or behind
+     * the hits.
      */
     private static final Vector3f MODEL_TIP = new Vector3f(0f, -0.69f, -1.27f);
 
-    /** An item display always turns the model half a circle before drawing it, so the model's -Z ends up facing +Z, the way the entity looks. */
+    /** Item displays flip models 180°, so -Z faces forward. */
     private static final Quaternionf ITEM_DISPLAY_FLIP = new Quaternionf().rotationY((float) Math.PI);
 
-    /**
-     * Extra turn on top of that. None is needed: the blade, at -Z in the model, then points where the entity looks,
-     * which is the way the trident flies. If the harpoon ever flies handle first, set this to a half turn
-     * ({@code new Quaternionf().rotationY((float) Math.PI)}).
-     */
+    /** Extra rotation; use a half turn if it ever flies handle first. */
     private static final Quaternionf MODEL_TURN = new Quaternionf();
 
     private static final float SCALE = 1.0f;
 
-    /** Length of the harpoon from its tip to the back of the shaft, in blocks (z -12.3 to 29.25 pixels in harpoon.json). */
+    /** Tip to tail in blocks. */
     private static final double LENGTH = 2.6;
 
     private static final class Active {
@@ -65,13 +55,13 @@ public final class HarpoonVisual {
     }
 
     private final JavaPlugin plugin;
-    private final Map<UUID, Active> active = new HashMap<>(); // keyed by the trident entity
+    private final Map<UUID, Active> active = new HashMap<>(); // keyed by trident
 
     public HarpoonVisual(JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
-    /** Hides the thrown trident and shows the harpoon model in its place, until the trident is gone. */
+    /** Swaps the trident's look for the harpoon model. */
     public void attach(Trident trident) {
         detach(trident);
         trident.setVisibleByDefault(false);
@@ -86,7 +76,7 @@ public final class HarpoonVisual {
 
         ItemDisplay display = trident.getWorld().spawn(start, ItemDisplay.class, spawned -> {
             spawned.setItemStack(item);
-            // NONE falls through to the real 3D model in items/harpoon.json.
+            // NONE uses the raw 3D model
             spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             spawned.setTransformation(transform());
             spawned.setBrightness(new Display.Brightness(15, 15));
@@ -105,7 +95,7 @@ public final class HarpoonVisual {
                     return;
                 }
 
-                // A harpoon stuck in the ground has no velocity: it keeps pointing the way it went in.
+                // stuck harpoons keep their angle
                 Vector velocity = trident.getVelocity();
                 if (velocity.lengthSquared() > 1.0e-4) entry.facing = velocity.clone().normalize();
 
@@ -118,7 +108,7 @@ public final class HarpoonVisual {
         active.put(trident.getUniqueId(), entry);
     }
 
-    /** Removes the model that follows this trident, if it has one. */
+    /** Removes this trident's model. */
     public void detach(Trident trident) {
         Active entry = active.remove(trident.getUniqueId());
         if (entry == null) return;
@@ -126,7 +116,7 @@ public final class HarpoonVisual {
         if (entry.display.isValid()) entry.display.remove();
     }
 
-    /** The back end of the shaft, where the lead attaches; the trident's own position if it has no model. */
+    /** Lead attach point at the shaft end, or the trident position. */
     public Location tail(Trident trident) {
         Location at = trident.getLocation();
         Active entry = active.get(trident.getUniqueId());
@@ -134,7 +124,7 @@ public final class HarpoonVisual {
         return at.subtract(entry.facing.clone().multiply(LENGTH));
     }
 
-    /** Removes every harpoon model; call from onDisable. */
+    /** Removes all models on disable. */
     public void removeAll() {
         for (Active entry : new ArrayList<>(active.values())) {
             entry.task.cancel();
@@ -143,7 +133,7 @@ public final class HarpoonVisual {
         active.clear();
     }
 
-    /** Applies the extra turn and moves the model so its tip is on the entity. */
+    /** Rotates the model and puts its tip on the entity. */
     private static Transformation transform() {
         Vector3f tip = new Vector3f(MODEL_TIP).mul(SCALE).rotate(ITEM_DISPLAY_FLIP).rotate(MODEL_TURN);
         Vector3f offset = tip.negate();

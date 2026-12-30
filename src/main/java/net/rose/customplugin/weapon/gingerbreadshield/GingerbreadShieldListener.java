@@ -23,12 +23,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Gingerbread Shield.
  * <ul>
- *   <li>F: places a gingerbread wall in front of the player. Tapping F twice moves the shield between the main hand
- *       and the offhand instead.</li>
- *   <li>Passive: whenever the shield is disabled, crumbs spill on the ground (enemies on them are slowed and can't
- *       sprint) and the shield stays disabled 20% longer.</li>
+ *   <li>F: place a wall. Double-tap F to swap the shield between hands.</li>
+ *   <li>Passive: when disabled, spills crumbs and stays disabled 20% longer.</li>
  * </ul>
  */
 public final class GingerbreadShieldListener extends AbilityListener<GingerbreadShield> {
@@ -36,7 +33,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
     private static final String WALL_ID = "gingerbread_wall";
     static final long WALL_COOLDOWN_MS = 30_000;
     private static final double DISABLE_EXTRA = 0.2;
-    /** Longest wait between two F taps. Short, so the wall appears quickly after a single tap. */
+    /** Double-tap window, kept short so single taps feel quick. */
     private static final int TAP_WINDOW_TICKS = 6;
     private static final int TAPS_TO_SWAP = 2;
 
@@ -45,7 +42,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
     private final CrumbPatches crumbs;
     private final Map<UUID, Taps> taps = new HashMap<>();
 
-    /** F presses on the shield: how many so far, and the wait that decides what they mean. */
+    /** F tap count and the pending resolve task. */
     private static final class Taps {
         private int count;
         private BukkitTask wait;
@@ -64,12 +61,12 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
             placeWall(player);
             return;
         }
-        // Wall on cooldown and another weapon in the offhand: that weapon gets the key.
+        // wall on cooldown: let the offhand weapon use F
         if (onCooldown(player, WALL_ID) && router.isCustomWeapon(player.getInventory().getItemInOffHand())) return;
         tap(player, EquipmentSlot.HAND);
     }
 
-    /** F with the shield in the OFFHAND and nothing custom in the main hand. */
+    /** F with the shield in the offhand and no custom main-hand weapon. */
     @EventHandler(ignoreCancelled = true)
     public void onOffhandPress(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
@@ -79,13 +76,13 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
         if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
 
         event.setCancelled(true);
-        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
+        if (AbilityZone.contains(player)) return; // no abilities in spawn
         if (limitDisabled(player, EquipmentSlot.OFF_HAND)) return;
         tap(player, EquipmentSlot.OFF_HAND);
     }
 
     private void tap(Player player, EquipmentSlot hand) {
-        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
+        markOffhandUsed(player); // stops the other hand's weapon using this press
         Taps state = taps.computeIfAbsent(player.getUniqueId(), id -> new Taps());
         if (state.wait != null) state.wait.cancel();
         state.count++;
@@ -121,10 +118,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
         startCooldown(player, WALL_ID, "Gingerbread Wall", WALL_COOLDOWN_MS);
     }
 
-    /**
-     * Any shield cooldown (an axe hit, or an ability that breaks shields) on a player holding the Gingerbread Shield:
-     * it lasts 20% longer and crumbs spill. The event also covers cooldowns other weapons set directly.
-     */
+    /** On shield disable: 20% longer and spill crumbs. Also catches cooldowns set by other weapons. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onShieldDisabled(PlayerItemCooldownEvent event) {
         if (event.getType() != Material.SHIELD || event.getCooldown() <= 0) return;
@@ -138,7 +132,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
         crumbs.spill(player);
     }
 
-    /** No sprinting on the crumbs. */
+    /** No sprinting on crumbs. */
     @EventHandler(ignoreCancelled = true)
     public void onSprint(PlayerToggleSprintEvent event) {
         if (event.isSprinting() && crumbs.isCrumbed(event.getPlayer())) event.setCancelled(true);
@@ -160,7 +154,7 @@ public final class GingerbreadShieldListener extends AbilityListener<Gingerbread
         clearTaps(player);
     }
 
-    /** Ends everything this weapon has running: called when the plugin disables. */
+    /** Cleans up on disable. */
     void shutdown() {
         for (Taps state : new ArrayList<>(taps.values())) {
             if (state.wait != null) state.wait.cancel();

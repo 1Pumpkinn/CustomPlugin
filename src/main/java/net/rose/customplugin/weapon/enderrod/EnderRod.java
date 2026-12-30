@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A fishing rod primed with the offhand key (F): the next bobber that hits or is reeled in on a player or mob swaps places with them. */
+/** Fishing rod: F primes it, and the next bobber to hit or reel in a target swaps places with them. */
 public final class EnderRod extends CustomWeapon {
 
     public static final TextColor TEAL = TextColor.color(0x2FD6A8);

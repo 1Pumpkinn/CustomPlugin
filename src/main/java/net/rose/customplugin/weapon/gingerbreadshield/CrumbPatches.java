@@ -19,19 +19,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Crumbs on the ground left by a disabled Gingerbread Shield. Enemies standing on them get Slowness and can't
- * sprint. One shared task runs while any patch exists. A patch is just particles and a check, no entities.
- */
+/** Crumb patches that slow enemies and stop sprinting. Particles only, run by one shared task. */
 final class CrumbPatches {
 
     static final int LAST_TICKS = 8 * 20;
 
     private static final double RADIUS = 2.2;
-    /** For this long after the shield breaks, crumbs keep falling from the owner as they move. */
+    /** How long crumbs keep trailing the owner. */
     private static final int TRAIL_TICKS = 70;
     private static final double TRAIL_RADIUS = 1.5;
-    /** A new trail patch is dropped once the owner is this far from the last one. */
+    /** Distance between trail patches. */
     private static final double TRAIL_SPACING = 1.5;
     private static final double BELOW = 0.6;
     private static final double ABOVE = 1.0;
@@ -51,7 +48,7 @@ final class CrumbPatches {
         this.plugin = plugin;
     }
 
-    /** Crumbs fall around {@code owner} and then keep following them for 3.5s. Their earlier crumbs are replaced. */
+    /** Drops crumbs at the owner and trails them for 3.5s, replacing old patches. */
     void spill(Player owner) {
         removeOwned(owner);
         Location spot = owner.getLocation();
@@ -114,7 +111,7 @@ final class CrumbPatches {
             }
             for (Entity entity : world.getNearbyEntities(patch.center, patch.radius, ABOVE + 1, patch.radius)) {
                 if (!(entity instanceof LivingEntity living) || !covers(patch, living)) continue;
-                if (!Targets.canTarget(patch.owner, living)) continue; // players, mobs and mannequins
+                if (!Targets.canTarget(patch.owner, living)) continue; // players, mobs, mannequins
                 slow(living);
                 if (living instanceof Player player && player.isSprinting()) player.setSprinting(false);
             }
@@ -122,7 +119,7 @@ final class CrumbPatches {
         stopIfIdle();
     }
 
-    /** While the trail lasts, a new small patch is left wherever the owner has walked far enough from the last one. */
+    /** Adds a trail patch when the owner has moved far enough. */
     private void dropTrail(Patch origin) {
         origin.trailLeft--;
         Player owner = origin.owner;
@@ -153,7 +150,7 @@ final class CrumbPatches {
         private final Location center;
         private final double radius;
         private int age;
-        /** Only on the patch left where the shield broke: how long it keeps dropping trail patches. */
+        /** Trail time left (first patch only). */
         private int trailLeft;
         private Location lastDrop;
 
