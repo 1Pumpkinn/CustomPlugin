@@ -1,5 +1,6 @@
 package net.rose.customplugin.feature.settings;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -22,6 +23,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,6 +36,8 @@ public final class SettingsMenu implements Listener, CommandExecutor {
 
     private static final int[] SLOTS = {11, 13, 15};
     private static final long ANON_DELAY_MS = 3000L;
+    /** Whose head is the Anon Mode icon. */
+    private static final String ANON_HEAD_OWNER = "Consummated";
 
     private final PlayerSettings settings;
     private final CooldownBars cooldownBars;
@@ -41,6 +45,8 @@ public final class SettingsMenu implements Listener, CommandExecutor {
     private final AnonMode anonMode;
     private final CombatListener combat;
     private final Map<UUID, Long> lastAnonToggle = new HashMap<>();
+    /** The Anon Mode head with its skin, null until Mojang has answered. Set off the main thread. */
+    private volatile PlayerProfile anonHead;
 
     public SettingsMenu(PlayerSettings settings, CooldownBars cooldownBars, SafeZoneVisibility safeZone,
                         AnonMode anonMode, CombatListener combat) {
@@ -50,6 +56,7 @@ public final class SettingsMenu implements Listener, CommandExecutor {
         this.anonMode = anonMode;
         this.combat = combat;
         Bukkit.getOnlinePlayers().forEach(this::applyCooldownSetting);
+        loadAnonHead();
     }
 
     @Override
@@ -58,6 +65,7 @@ public final class SettingsMenu implements Listener, CommandExecutor {
             sender.sendMessage(Component.text("Only players have settings.", NamedTextColor.RED));
             return true;
         }
+        if (anonHead == null) loadAnonHead(); // the first try failed or is still running
         Holder holder = new Holder();
         holder.inventory = Bukkit.createInventory(holder, 27, Component.text("Settings"));
         draw(player, holder.inventory);
@@ -72,8 +80,13 @@ public final class SettingsMenu implements Listener, CommandExecutor {
 
     private ItemStack icon(Player player, Setting setting) {
         boolean on = settings.get(player.getUniqueId(), setting);
-        ItemStack item = new ItemStack(on ? Material.LIME_DYE : Material.GRAY_DYE);
+        ItemStack item = new ItemStack(switch (setting) {
+            case SHOW_SAFE_ZONE_PLAYERS, ANON_MODE -> Material.PLAYER_HEAD;
+            case SHOW_WEAPON_COOLDOWN -> Material.CLOCK;
+        });
         ItemMeta meta = item.getItemMeta();
+        PlayerProfile head = anonHead;
+        if (setting == Setting.ANON_MODE && head != null && meta instanceof SkullMeta skull) skull.setPlayerProfile(head);
         meta.displayName(line(setting.title(), NamedTextColor.GOLD));
         List<Component> lore = new ArrayList<>();
         for (String text : setting.description()) lore.add(line(text, NamedTextColor.GRAY));
@@ -83,6 +96,13 @@ public final class SettingsMenu implements Listener, CommandExecutor {
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;
+    }
+
+    /** Looks the skin up by name without holding up the server. */
+    private void loadAnonHead() {
+        Bukkit.createProfile(ANON_HEAD_OWNER).update().thenAccept(profile -> {
+            if (profile.hasTextures()) anonHead = profile;
+        });
     }
 
     private static Component line(String text, NamedTextColor color) {
