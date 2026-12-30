@@ -11,7 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** Moler Miner: a pickaxe that digs two blocks at a time (/toggle mole) and can trap a player under a cobweb. */
+/** Pickaxe with 1x2 mining (/toggle mole) and a cobweb trap. */
 public final class MoleMiner extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x8B6B4A);
@@ -41,7 +41,7 @@ public final class MoleMiner extends CustomWeapon {
         return listener;
     }
 
-    /** Flips the player's 1x2 mining on or off. Returns the new state. */
+    /** Toggles 1x2 mining; returns the new state. */
     public boolean toggleMole(Player player) {
         return listener != null && listener.toggle(player);
     }

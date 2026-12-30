@@ -8,12 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-/**
- * Peppermint Cutlass.
- * <ul>
- *   <li>Offhand (F): Sugar Rush, Speed II and Regeneration II for 5 seconds on you.</li>
- * </ul>
- */
+/** F: Sugar Rush (Speed II and Regeneration II for 5s). */
 public final class PeppermintCutlassListener extends AbilityListener<PeppermintCutlass> {
 
     private static final String RUSH_ID = "sugar_rush";
@@ -26,10 +21,10 @@ public final class PeppermintCutlassListener extends AbilityListener<PeppermintC
         super(context, weapon);
     }
 
-    /** F with the cutlass in hand. The swap is already cancelled by the base class. */
+    /** F triggers Sugar Rush. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, RUSH_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, RUSH_ID)) return; // boss bar shows time left
 
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, RUSH_TICKS, RUSH_SPEED_AMPLIFIER, false, true, true));
         player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, RUSH_TICKS, RUSH_REGENERATION_AMPLIFIER, false, true, true));

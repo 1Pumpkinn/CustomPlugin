@@ -14,9 +14,7 @@ public final class KillTokenListener implements Listener {
     private final KillToken killToken;
     private final IntSupplier tokensPerKill;
 
-    /**
-     * @param tokensPerKill how many tokens a kill drops right now (1 normally, more while the Kill Token Rain runs)
-     */
+    /** @param tokensPerKill current drop amount (higher during Kill Token Rain) */
     public KillTokenListener(KillToken killToken, IntSupplier tokensPerKill) {
         this.killToken = killToken;
         this.tokensPerKill = tokensPerKill;
@@ -26,17 +24,13 @@ public final class KillTokenListener implements Listener {
         this(killToken, () -> 1);
     }
 
-    /**
-     * Drops kill tokens on the ground where the victim died.
-     * They are not placed in anyone's inventory; players pick them up like any other item.
-     * A victim wearing no armor at all (naked) drops nothing.
-     */
+    /** Drops tokens at the death spot. Victims with no armor drop nothing. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim)) return;
-        if (Armor.isNaked(victim)) return; // the inventory is still intact while the death event runs
+        if (Armor.isNaked(victim)) return; // inventory is still intact here
 
         int amount = Math.max(1, tokensPerKill.getAsInt());
         victim.getWorld().dropItemNaturally(victim.getLocation(), killToken.create(amount));

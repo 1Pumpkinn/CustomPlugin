@@ -51,36 +51,31 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Mimic Wand. F while looking at a player turns the wand into a fresh copy of the weapon whose ability they primed or
- * used last and that they still carry (sneak + F, or a mannequin: the weapon being held), for {@value #FORM_MS} ms; then the very same wand comes back and the ability goes on
- * cooldown. While it is a copy, every ability and passive of that weapon works through the weapon's own listener,
- * because the item really is that weapon.
+ * F on a player turns the wand into a copy of the weapon they last used (sneak or mannequin: the held one) for
+ * {@value #FORM_MS} ms, then it reverts and goes on cooldown.
  *
- * <p>The copy never leaves its owner: it can't be dropped, put in a chest, an item frame or an armor stand, and if it
- * ends up anywhere else (death drops, a disc that comes home late) it turns back into the wand. It runs out by the
- * clock (stored on the item), so it also turns back after a relog, and every copy is turned back when the plugin
- * stops.
+ * <p>Copies can't be dropped or stored, and revert if they end up elsewhere, expire or the plugin stops.
  */
 public final class MimicListener extends AbilityListener<MimicWand> {
 
     private static final String COOLDOWN_ID = "mimic";
-    /** How long the wand stays a copy. */
+    /** Copy duration. */
     private static final long FORM_MS = 60_000;
-    /** Cooldown before the wand can copy again, counted from the moment it turns back. */
+    /** Cooldown after reverting. */
     private static final long COOLDOWN_MS = 60_000;
     private static final double RANGE = 40.0;
     private static final double RAY_SIZE = 0.5;
     private static final long SWEEP_TICKS = 5L;
-    /** Last inventory slot that holds items: 0-35 storage, 36-39 armor, 40 offhand. */
+    /** 0-35 storage, 36-39 armor, 40 offhand. */
     private static final int LAST_SLOT = 40;
 
     private final WeaponContext context;
     private final LastUsedWeapons lastUsed;
     private final OffhandRouter offhandRouter;
     private final BukkitTask sweepTask;
-    /** One boss bar per player that carries a live copy, counting down to when it turns back. */
+    /** Countdown bar per player with a copy. */
     private final Map<UUID, BossBar> formBars = new HashMap<>();
-    /** The weapon each player is copying and the cooldowns of the real one, set aside until the copy turns back. */
+    /** Copied weapon and saved cooldowns per player. */
     private final Map<UUID, Held> held = new HashMap<>();
 
     private record Held(CustomWeapon weapon, CooldownBars.Stash stash) {
@@ -94,10 +89,10 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
     }
 
-    /** F copies the last used weapon, sneak + F the held one. With the wand in hand (or in the offhand, when the weapon in the main hand could not use the key). */
+    /** F copies the last used weapon, sneak + F the held one. Also works from the offhand. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, COOLDOWN_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, COOLDOWN_ID)) return; // boss bar shows time left
 
         PlayerInventory inventory = player.getInventory();
         int slot;
@@ -116,18 +111,18 @@ public final class MimicListener extends AbilityListener<MimicWand> {
             used = lastUsed.lastUsedBy(targetPlayer);
             if (used == null || !carries(targetPlayer, used)) return;
         } else {
-            // Sneaking copies what the target is holding. A mannequin has no ability history, so it always does.
+            // mannequins have no history, so copy held
             used = heldBy(target);
             if (used == null) return;
         }
 
         ItemStack wand = inventory.getItem(slot);
-        // The copy starts with clean cooldowns; the real weapon's are set aside and come back when the copy turns back.
+        // fresh cooldowns for the copy; real ones restored later
         Set<String> ids = new HashSet<>(lastUsed.cooldownIdsOf(used));
         held.put(player.getUniqueId(), new Held(used, cooldowns.stash(player, ids)));
         ItemStack form = weapon.makeForm(used, player, wand, System.currentTimeMillis() + FORM_MS);
         inventory.setItem(slot, form);
-        cooldowns.recordUse(player); // the F press was used, even though the form's bar is not a cooldown
+        cooldowns.recordUse(player); // count the F press
         updateFormBar(player);
 
         Location at = player.getLocation().add(0, 1.0, 0);
@@ -136,7 +131,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         world.spawnParticle(Particle.PORTAL, at, 40, 0.4, 0.6, 0.4, 0.4);
     }
 
-    /** The copyable weapon a player or mannequin holds in its main hand or offhand, or null. */
+    /** Copyable weapon in either hand, or null. */
     private CustomWeapon heldBy(LivingEntity entity) {
         EntityEquipment equipment = entity.getEquipment();
         if (equipment == null) return null;
@@ -147,7 +142,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return null;
     }
 
-    /** The first other player or mannequin along the crosshair (walls stop it; other mobs are ignored), or null. */
+    /** First player or mannequin on the crosshair, or null. */
     private static LivingEntity lookedAtTarget(Player player) {
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
@@ -159,7 +154,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return hit != null && hit.getHitEntity() instanceof LivingEntity target ? target : null;
     }
 
-    /** Whether the player still has the weapon anywhere in their inventory (armor and offhand included). */
+    /** Whether the player still has the weapon. */
     private static boolean carries(Player player, CustomWeapon weapon) {
         for (ItemStack stack : player.getInventory().getContents()) {
             if (weapon.isWeapon(stack)) return true;
@@ -167,11 +162,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return false;
     }
 
-    /**
-     * Puts back the cooldowns the real weapon had before the copy was made. The copy's own cooldowns are NOT ended:
-     * an ability used while mimicking keeps its own cooldown (30s for Hunter's Sight, say) instead of being swapped
-     * for the Mimic Wand's.
-     */
+    /** Restores the real weapon's saved cooldowns. The copy's cooldowns keep running. */
     private void restoreCooldowns(Player player) {
         Held was = held.remove(player.getUniqueId());
         if (was == null) return;
@@ -187,7 +178,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
 
     @Override
     protected void onPlayerJoin(Player player) {
-        sweep(player, false, true); // a copy that ran out while they were away turns back now
+        sweep(player, false, true); // revert copies that expired while offline
         updateFormBar(player);
     }
 
@@ -196,10 +187,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         hideFormBar(player);
     }
 
-    /**
-     * Shows how long the player's copy has left (read from the time stored on the item, so it does not depend on the
-     * cooldown system and also shows in creative and after a relog), or hides the bar if they carry none.
-     */
+    /** Updates the countdown bar from the item's expiry time. */
     private void updateFormBar(Player player) {
         ItemStack form = ownForm(player);
         if (form == null) {
@@ -229,7 +217,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         if (bar != null) player.hideBossBar(bar);
     }
 
-    /** The live copy the player owns and carries (hotbar, inventory, armor, offhand or cursor), or null. */
+    /** The player's own live copy, or null. */
     private ItemStack ownForm(Player player) {
         long now = System.currentTimeMillis();
         for (ItemStack stack : player.getInventory().getContents()) {
@@ -239,11 +227,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return weapon.isForm(cursor) && !over(cursor, player, now) ? cursor : null;
     }
 
-    /**
-     * Turns back every copy the player carries that has run out (or, with {@code force}, every one of them), and any
-     * copy that is not theirs. {@code cooldown} starts the wand's cooldown for their own copies; it is off while the
-     * plugin shuts down.
-     */
+    /** Reverts expired (or all, with {@code force}) and foreign copies. {@code cooldown} is off during shutdown. */
     private void sweep(Player player, boolean force, boolean cooldown) {
         PlayerInventory inventory = player.getInventory();
         long now = System.currentTimeMillis();
@@ -262,10 +246,10 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return weapon.until(form) <= now || !holder.getUniqueId().equals(weapon.owner(form));
     }
 
-    /** Takes the copy away from the player's weapon systems and returns the wand to put in its place. */
+    /** Cleans up the copy and returns the wand. */
     private ItemStack turnBack(Player player, ItemStack form, boolean cooldown) {
         ItemStack wand = weapon.wandOf(form);
-        offhandRouter.weaponReleased(player, form); // whatever the copied weapon had armed is cancelled
+        offhandRouter.weaponReleased(player, form); // cancel anything the copy armed
         if (player.getUniqueId().equals(weapon.owner(form))) {
             hideFormBar(player);
             restoreCooldowns(player);
@@ -278,7 +262,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         return wand;
     }
 
-    /** Called when the plugin stops: every copy turns back, so none survives a restart. */
+    /** Reverts all copies on shutdown. */
     public void shutdown() {
         sweepTask.cancel();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -287,14 +271,14 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         }
     }
 
-    /** The copy can't be dropped. */
+    /** No dropping copies. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onFormDrop(PlayerDropItemEvent event) {
         if (!weapon.isForm(event.getItemDrop().getItemStack())) return;
         event.setCancelled(true);
     }
 
-    /** Dying with a copy drops the wand, not the copy. (With keepInventory it stays and runs out as usual.) */
+    /** Death drops the wand, not the copy. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onFormDeath(PlayerDeathEvent event) {
         if (event.getKeepInventory()) return;
@@ -307,7 +291,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         }
     }
 
-    /** A copy lying around (a disc that could not come home, say) is picked up as the wand, unless it is the owner's own live one. */
+    /** Loose copies are picked up as the wand, unless it's your own live one. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onFormPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
@@ -318,7 +302,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         item.setItemStack(weapon.wandOf(stack));
     }
 
-    /** The copy can't go into a chest, ender chest, anvil or any other container. */
+    /** No putting copies in containers. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onFormClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();
@@ -327,8 +311,8 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         boolean intoTop = clicked != null && clicked.equals(top);
 
         boolean moves = false;
-        if (intoTop && weapon.isForm(event.getCursor())) moves = true; // placed from the cursor
-        if (!intoTop && event.getClick().isShiftClick() && weapon.isForm(event.getCurrentItem())) moves = true; // shift-clicked in
+        if (intoTop && weapon.isForm(event.getCursor())) moves = true; // from cursor
+        if (!intoTop && event.getClick().isShiftClick() && weapon.isForm(event.getCurrentItem())) moves = true; // shift-click
         if (intoTop && event.getClick() == ClickType.NUMBER_KEY && event.getWhoClicked() instanceof Player player) {
             int button = event.getHotbarButton();
             if (button >= 0 && weapon.isForm(player.getInventory().getItem(button))) moves = true;
@@ -367,7 +351,7 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         if (weapon.isForm(event.getPlayerItem())) event.setCancelled(true);
     }
 
-    /** The player's own inventory screen (its crafting grid) is fine; any real container is not. */
+    /** Own inventory is fine, containers aren't. */
     private static boolean foreign(Inventory top) {
         return top.getType() != InventoryType.CRAFTING && top.getType() != InventoryType.PLAYER;
     }

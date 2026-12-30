@@ -25,14 +25,13 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         this.petals = petals;
     }
 
-    /** Offhand key (F) while holding the Petal Blade summons the petals. The swap itself is always cancelled. */
+    /** F summons the petals. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         summon(player);
     }
 
-    // Not ignoreCancelled: a click on air has no block to use, so Bukkit reports it as cancelled from the start.
-    // What matters is whether another plugin denied using the item.
+    // Not ignoreCancelled: air clicks arrive already cancelled.
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         if (!RightClick.isUse(event) || event.getHand() != EquipmentSlot.HAND) return;
@@ -41,9 +40,9 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         Player player = event.getPlayer();
         if (player.getGameMode() == GameMode.SPECTATOR) return;
         if (!petals.isActive(player)) return;
-        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
+        if (AbilityZone.contains(player)) return; // no abilities in spawn
 
-        if (RightClick.yieldsToBlock(event)) return; // chests, doors, buttons... still work like normal
+        if (RightClick.yieldsToBlock(event)) return; // let chests, doors etc. work
         event.setCancelled(true);
         petals.throwPetal(player);
     }
@@ -54,7 +53,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         cooldowns.unprime(player, PETALS_ID);
     }
 
-    /** Dropping the blade ends the petals and takes the boss bar with it (the cooldown still counts). */
+    /** Dropping ends the petals; cooldown continues. */
     @Override
     protected void onWeaponDropped(Player player) {
         if (!petals.isActive(player)) return;
@@ -64,7 +63,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
         cooldowns.start(player, PETALS_ID, "Petal Blade", PETALS_COOLDOWN_MS);
     }
 
-    /** Leaving with petals out still costs the cooldown, so a relog can't be used to skip it. */
+    /** Quitting still costs the cooldown. */
     @Override
     protected void onPlayerQuit(Player player) {
         if (petals.isActive(player)) {
@@ -85,7 +84,7 @@ public final class PetalBladeListener extends AbilityListener<PetalBlade> implem
     }
 
     private void summon(Player player) {
-        if (cooldowns.isOnCooldown(player, PETALS_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, PETALS_ID)) return; // boss bar shows time left
         if (petals.isActive(player)) return;
 
         petals.summon(player, this);

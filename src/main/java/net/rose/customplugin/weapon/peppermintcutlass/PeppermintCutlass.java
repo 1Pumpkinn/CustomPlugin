@@ -10,10 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * The Peppermint Cutlass: a netherite sword with its own model ({@code customplugin:peppermint_cutlass}).
- * Its abilities are in {@link PeppermintCutlassListener}.
- */
+/** Netherite sword; abilities in {@link PeppermintCutlassListener}. */
 public final class PeppermintCutlass extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xE8334A);

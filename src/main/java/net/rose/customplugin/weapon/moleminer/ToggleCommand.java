@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.Locale;
 
-/** /toggle mole - turns the Moler Miner's 1x2 mining on or off for you. */
+/** /toggle mole: toggles 1x2 mining. */
 public final class ToggleCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> OPTIONS = List.of("mole");

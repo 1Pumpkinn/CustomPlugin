@@ -9,20 +9,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 
-/**
- * Hitting anything with ANY mace (vanilla, Metalic, Gravestone) puts the mace on a 15s cooldown (hotbar overlay only,
- * no boss bar), and while it is on cooldown it can't hurt anything. The cooldown is per item type, so every mace
- * shares it.
- */
+/** All maces share a 15s hit cooldown (hotbar overlay only) and deal no damage during it. */
 public final class MaceHitCooldown implements Listener {
 
     private static final long HIT_COOLDOWN_MS = 15_000;
 
-    /**
-     * Ability damage (the Gravestone slam, the gravestone itself...) is dealt as true damage with the player as the
-     * attacker, which Bukkit reports as ENTITY_ATTACK. It is not a mace hit: it must not start the cooldown, and the
-     * cooldown must not cancel it.
-     */
+    /** Ability damage also reports as ENTITY_ATTACK but must be ignored. */
     private static boolean isAbilityDamage(EntityDamageByEntityEvent event) {
         return TrueDamage.isTrueDamage(event.getEntity());
     }
@@ -31,7 +23,7 @@ public final class MaceHitCooldown implements Listener {
         return player.getInventory().getItemInMainHand().getType() == Material.MACE;
     }
 
-    /** While the mace is on its hit cooldown it can't hurt anything. */
+    /** No damage while on cooldown. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMaceAttack(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
@@ -42,7 +34,7 @@ public final class MaceHitCooldown implements Listener {
         event.setCancelled(true);
     }
 
-    /** Hitting any player, mob or entity with a mace starts the cooldown. */
+    /** Hitting anything starts the cooldown. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMaceHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;

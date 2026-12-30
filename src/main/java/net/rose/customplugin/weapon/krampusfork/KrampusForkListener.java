@@ -46,13 +46,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Krampus Fork.
  * <ul>
- *   <li>Offhand (F): primes the next hit on a player. That hit locks one random item in the target's hotbar (only
- *       the nine hotbar slots, never the rest of the inventory) for {@link KrampusFork#LOCK_SECONDS} seconds: they
- *       can't use, place, eat, throw, shoot, swing, move or drop it.</li>
- *   <li>Passive: a fully charged melee hit (no spam clicking) drains {@link KrampusFork#EXTRA_ARMOR_WEAR} extra durability from every piece of armor
- *       the target is wearing.</li>
+ *   <li>F: primes the next hit to lock a random hotbar item for {@link KrampusFork#LOCK_SECONDS} seconds.</li>
+ *   <li>Passive: fully charged hits deal {@link KrampusFork#EXTRA_ARMOR_WEAR} extra armor durability damage.</li>
  * </ul>
  */
 public final class KrampusForkListener extends AbilityListener<KrampusFork> {
@@ -62,12 +58,12 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
     private static final EquipmentSlot[] ARMOR = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    /** Attack cooldown above this counts as fully charged. */
     private static final float FULL_CHARGE = 0.9f;
 
     private final HotbarLocks locks;
     private final KrampusForkVisual visual;
-    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    /** Charge of each player's latest swing. */
     private final Map<UUID, Float> swingCharge = new HashMap<>();
     private final PrimedAbility lock;
 
@@ -78,42 +74,42 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         this.lock = primedAbility("krampus_lock", "Krampus Lock", LOCK_COOLDOWN_MS);
     }
 
-    /** F with the fork in hand arms the next hit. */
+    /** F primes the next hit. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (lock.prime(player)) player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 0.8f, 0.7f);
     }
 
-    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    /** Read here because the damage event runs after the charge resets. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPreAttack(PrePlayerAttackEntityEvent event) {
         Player player = event.getPlayer();
         swingCharge.put(player.getUniqueId(), player.getAttackCooldown());
     }
 
-    /** MONITOR, so only a hit that really landed spends the charge or wears armor. */
+    /** Only landed hits count. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        // Passive: a fully charged hit wears the armor down faster, whether or not the lock is armed.
+        // passive armor wear
         Float charge = swingCharge.remove(attacker.getUniqueId());
         if (charge != null && charge >= FULL_CHARGE && !victim.isDead()) drainArmor(victim);
 
-        // Ability: the next hit on a player locks one of their hotbar items.
+        // primed lock
         if (victim instanceof Player target && lock.isPrimed(attacker)) {
             int slot = randomHotbarSlot(target);
-            if (slot < 0) return; // nothing in their hotbar to lock: keep the charge for the next hit
+            if (slot < 0) return; // empty hotbar: keep the prime
             lock.spend(attacker);
             locks.lock(target, slot, KrampusFork.LOCK_SECONDS);
             target.getWorld().playSound(target.getLocation(), Sound.ENTITY_IRON_GOLEM_REPAIR, 0.8f, 0.6f);
         } else if (victim instanceof Mannequin dummy && lock.isPrimed(attacker)) {
-            // A mannequin has no hotbar: the item in its hand is the one that gets locked.
+            // mannequins lock the held item
             if (!locks.lockMannequin(dummy, KrampusFork.LOCK_SECONDS)) return;
             lock.spend(attacker);
             dummy.getWorld().playSound(dummy.getLocation(), Sound.ENTITY_IRON_GOLEM_REPAIR, 0.8f, 0.6f);
         }
     }
 
-    /** A random non-empty hotbar slot (0-8) of the player, or -1 if the whole hotbar is empty. */
+    /** Random non-empty hotbar slot, or -1. */
     private static int randomHotbarSlot(Player player) {
         List<Integer> filled = new ArrayList<>();
         for (int slot = 0; slot < 9; slot++) {
@@ -124,10 +120,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         return filled.get(ThreadLocalRandom.current().nextInt(filled.size()));
     }
 
-    /**
-     * Takes {@link KrampusFork#EXTRA_ARMOR_WEAR} durability from each worn piece. Unbreakable pieces and items
-     * without durability are left alone; a piece that runs out breaks.
-     */
+    /** Damages each worn piece, skipping unbreakables. */
     private static void drainArmor(LivingEntity victim) {
         EntityEquipment equipment = victim.getEquipment();
         if (equipment == null) return;
@@ -152,9 +145,9 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    // LOWEST, so the other weapons' handlers (which skip cancelled events) never see the use either.
+    // LOWEST so other weapons see the event as cancelled.
 
-    /** Right/left click with the locked item in hand does nothing (blocks still open and press). */
+    /** Blocks using the locked item (blocks still work). */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
@@ -172,7 +165,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         if (event.getHand() == EquipmentSlot.HAND && deny(event.getPlayer())) event.setCancelled(true);
     }
 
-    /** The locked item can't be swung at anything. */
+    /** No attacking with it. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSwing(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
@@ -214,7 +207,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    /** Snowballs, pearls, potions, wind charges... */
+    /** Projectiles and potions. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onLaunch(PlayerLaunchProjectileEvent event) {
         Player player = event.getPlayer();
@@ -223,7 +216,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    /** Thrown tridents (the fork itself, the Tempest Trident, the Harpoon...). */
+    /** Tridents. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onTridentThrow(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -233,7 +226,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    /** Every throw of the fork is drawn with the fork model; the trident entity still flies and hits as usual. */
+    /** Every thrown fork uses the fork model. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onThrown(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -242,10 +235,7 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         visual.attach(thrown);
     }
 
-    /**
-     * A fork lying in the world when its chunk loads (or the server starts) is hidden by the last session, so it
-     * gets its model back. One tick later, because entities can't be added while the chunk is still loading.
-     */
+    /** Restores models on chunk load, delayed a tick since entities can't spawn during loading. */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent event) {
         for (Entity entity : event.getEntities()) {
@@ -256,19 +246,19 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         }
     }
 
-    /** F would move the locked item to the offhand, where it could be used. */
+    /** No swapping it to the offhand. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
         if (deny(event.getPlayer())) event.setCancelled(true);
     }
 
-    /** Dropping it and picking it up again would shake the lock off. */
+    /** No dropping it to reset the lock. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDropLocked(PlayerDropItemEvent event) {
         if (deny(event.getPlayer())) event.setCancelled(true);
     }
 
-    /** The locked slot can't be emptied, swapped or sent to the offhand from an inventory either. */
+    /** No moving it in inventories. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -283,14 +273,14 @@ public final class KrampusForkListener extends AbilityListener<KrampusFork> {
         locks.denied(player);
     }
 
-    /** True (after telling the player) if the item in their selected hotbar slot is locked. */
+    /** True (and re-shows the lock) if the held slot is locked. */
     private boolean deny(Player player) {
         if (!locks.holdingLocked(player)) return false;
         locks.denied(player);
         return true;
     }
 
-    /** A lock does not survive death or leaving. */
+    /** Locks clear on death or quit. */
     @Override
     protected void onPlayerDeath(Player player) {
         locks.clear(player);

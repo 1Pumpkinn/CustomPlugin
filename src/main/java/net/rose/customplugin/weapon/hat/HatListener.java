@@ -15,12 +15,12 @@ import java.util.function.Consumer;
 
 public final class HatListener extends ThrownDiscListener<Hat> {
 
-    /** How fast the thrown hat flies compared to the Zeus Disc (1.0). Lower is slower. */
+    /** Flight speed relative to the Zeus Disc. */
     private static final double FLIGHT_SPEED_SCALE = 0.6;
 
     private static final long PAD_COOLDOWN_MS = 20_000;
     private static final long RAZOR_COOLDOWN_MS = 25_000;
-    private static final long RAZOR_MISS_COOLDOWN_MS = 8_000; // shorter when the razor hat hits nobody
+    private static final long RAZOR_MISS_COOLDOWN_MS = 8_000; // shorter cooldown on a miss
 
     private static final String PAD_ID = "hat_bounce";
     private static final String RAZOR_ID = "hat_razor";
@@ -32,14 +32,14 @@ public final class HatListener extends ThrownDiscListener<Hat> {
         this.effects = effects;
     }
 
-    /** Offhand key (F) while holding the Hat: throw the bounce hat, or the razor hat when crouching. The swap is always cancelled. */
+    /** F throws the bounce hat, or the razor hat when crouching. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         throwHat(player);
     }
 
     private void throwHat(Player player) {
-        if (effects.hasThrown(player)) return; // only one hat out at a time
+        if (effects.hasThrown(player)) return; // one hat at a time
         if (player.isSneaking()) {
             throwRazor(player);
         } else {
@@ -49,7 +49,7 @@ public final class HatListener extends ThrownDiscListener<Hat> {
 
     @Override
     protected boolean canThrow(Player player) {
-        return super.canThrow(player) && !effects.hasThrown(player); // one hat out at a time
+        return super.canThrow(player) && !effects.hasThrown(player); // one hat at a time
     }
 
     @Override
@@ -59,7 +59,7 @@ public final class HatListener extends ThrownDiscListener<Hat> {
     }
 
     private void throwPad(Player player) {
-        if (cooldowns.isOnCooldown(player, PAD_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, PAD_ID)) return; // boss bar shows time left
         HeldWeapon taken = HeldWeapon.take(player, EquipmentSlot.HAND, weapon);
         if (taken == null) return;
         try {
@@ -85,7 +85,7 @@ public final class HatListener extends ThrownDiscListener<Hat> {
         cooldowns.start(player, RAZOR_ID, "Razor Hat", RAZOR_COOLDOWN_MS);
     }
 
-    /** Whoever the bounce hat launched takes no fall damage when they come back down. */
+    /** Cancels fall damage after a bounce. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFall(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL) return;
@@ -96,7 +96,7 @@ public final class HatListener extends ThrownDiscListener<Hat> {
 
     @Override
     protected void onPlayerDeath(Player player) {
-        effects.cancelAndDrop(player); // the hat is not in the inventory, so it drops where it is
+        effects.cancelAndDrop(player); // hat isn't in inventory, so drop it
     }
 
     @Override

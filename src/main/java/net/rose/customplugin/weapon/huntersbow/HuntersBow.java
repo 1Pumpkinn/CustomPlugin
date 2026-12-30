@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** Reference implementation of the weapon API: the item is described here, the abilities live in the listener. */
+/** Reference weapon: item defined here, abilities in the listener. */
 public final class HuntersBow extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xE8890C);

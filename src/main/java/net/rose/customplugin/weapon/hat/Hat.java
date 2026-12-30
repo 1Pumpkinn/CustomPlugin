@@ -20,7 +20,7 @@ public final class Hat extends CustomWeapon {
     private final JavaPlugin plugin;
 
     public Hat(JavaPlugin plugin) {
-        // A music disc is a flat round sprite, like the Zeus Disc; the pack model replaces how it looks.
+        // Disc sprite; the pack model replaces the look.
         super(plugin, "hat", "hat", "Old Man's Hat", COLOR, Material.MUSIC_DISC_CAT);
         this.plugin = plugin;
     }
@@ -51,7 +51,7 @@ public final class Hat extends CustomWeapon {
 
     @Override
     protected boolean maxEnchanted() {
-        return false; // the hat carries no enchantments
+        return false; // no enchantments
     }
 
     @Override
@@ -61,9 +61,9 @@ public final class Hat extends CustomWeapon {
 
     @Override
     protected void finishItem(ItemStack item) {
-        // No jukebox use, and no music disc line in the tooltip.
+        // no jukebox or disc tooltip
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE);
     }
 
-    /** Ends every flight (each hat goes back to its thrower) and every hat that is out. */
+    /** Ends every flight and thrown hat. */
 }

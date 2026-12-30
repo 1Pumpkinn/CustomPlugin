@@ -38,7 +38,7 @@ public final class KillToken {
         return create(1);
     }
 
-    /** How many kill tokens are in the player's main inventory (hotbar and storage, not the offhand or armor). */
+    /** Counts tokens in hotbar and storage. */
     public int count(PlayerInventory inventory) {
         int total = 0;
         for (ItemStack stack : inventory.getStorageContents()) {
@@ -47,7 +47,7 @@ public final class KillToken {
         return total;
     }
 
-    /** Takes that many kill tokens from the main inventory. Returns false, taking nothing, if there aren't enough. */
+    /** Removes {@code amount} tokens, or returns false and takes nothing. */
     public boolean take(PlayerInventory inventory, int amount) {
         if (amount <= 0) return true;
         if (count(inventory) < amount) return false;

@@ -21,19 +21,19 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 
 /**
- * Hunter's Bow. Highlighting is the glowing effect: the target gets a yellow outline that everyone can see, through walls.
+ * Highlight = yellow glow visible through walls.
  * <ul>
- *   <li>Passive: a player or mob hit by an arrow from this bow is highlighted for 10s.</li>
- *   <li>Offhand (F): every player and mob within {@value #PULSE_RANGE} blocks glows for 5s, and the ones within
- *       {@value #CLOSE_RANGE} blocks also take 1 heart of damage.</li>
+ *   <li>Passive: arrow hits highlight for 10s.</li>
+ *   <li>F: highlights everything within {@value #PULSE_RANGE} blocks for 5s; within {@value #CLOSE_RANGE} also
+ *       deals 1 heart.</li>
  * </ul>
  */
 public final class HuntersBowListener extends AbilityListener<HuntersBow> {
 
-    private static final int HIT_HIGHLIGHT_TICKS = 200;       // 10s on whatever the bow hit
-    private static final double PULSE_RANGE = 15.0;           // blocks around the shooter that get highlighted
-    private static final double CLOSE_RANGE = 5.0;            // blocks: targets this close also take damage
-    private static final int PULSE_HIGHLIGHT_TICKS = 100;     // 5s on everything the offhand reveals
+    private static final int HIT_HIGHLIGHT_TICKS = 200;       // 10s
+    private static final double PULSE_RANGE = 15.0;           // highlight radius
+    private static final double CLOSE_RANGE = 5.0;            // damage radius
+    private static final int PULSE_HIGHLIGHT_TICKS = 100;     // 5s
     private static final double PULSE_DAMAGE = 2.0;           // 1 heart
 
     private static final long PULSE_COOLDOWN_MS = 30_000;
@@ -47,13 +47,13 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         this.glowTeams = context.glow();
     }
 
-    /** F with the bow in hand: highlight everything nearby, and hurt what is close. The swap is already cancelled by the base class. */
+    /** F highlights nearby targets and damages close ones. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         pulseHighlight(player);
     }
 
-    /** Arrows shot from this bow are tagged, so the passive knows them when they land. */
+    /** Tags arrows from this bow. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player)) return;
@@ -63,7 +63,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         arrow.getPersistentDataContainer().set(arrowKey, PersistentDataType.BYTE, (byte) 1);
     }
 
-    /** Passive: MONITOR, so only an arrow that really damaged the target (not one a shield or another plugin stopped) counts. */
+    /** Only arrows that actually dealt damage count. */
     @Override
     protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         if (!arrow.getPersistentDataContainer().has(arrowKey, PersistentDataType.BYTE)) return;
@@ -73,7 +73,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
     }
 
     private void pulseHighlight(Player player) {
-        if (cooldowns.isOnCooldown(player, PULSE_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, PULSE_ID)) return; // boss bar shows time left
 
         List<LivingEntity> nearby = player.getWorld().getNearbyLivingEntities(player.getLocation(), PULSE_RANGE).stream()
                 .filter(other -> Targets.canTarget(player, other))
@@ -94,7 +94,7 @@ public final class HuntersBowListener extends AbilityListener<HuntersBow> {
         player.getWorld().spawnParticle(Particle.CRIT, player.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.2);
     }
 
-    /** Glowing in yellow: an outline everyone can see, even through walls. Never cuts a longer glow short. */
+    /** Yellow glow; never shortens a longer one. */
     private void showHunterGlow(LivingEntity target, int ticks) {
         glowTeams.showGlow(target, GlowSource.HUNTERS_BOW, ticks);
     }

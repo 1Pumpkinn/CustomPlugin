@@ -13,7 +13,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** Magnetic Disc: thrown like the Zeus Disc; pulls what it hits towards you, and can glue several enemies together. */
+/** Zeus-style thrown disc that pulls targets and can bind several together. */
 public final class MagneticDisc extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD43A3A);
@@ -47,7 +47,7 @@ public final class MagneticDisc extends CustomWeapon {
 
     @Override
     protected boolean maxEnchanted() {
-        return false; // the disc carries no enchantments
+        return false; // no enchantments
     }
 
     @Override
@@ -58,6 +58,6 @@ public final class MagneticDisc extends CustomWeapon {
 
     @Override
     protected void finishItem(ItemStack item) {
-        item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE); // no jukebox use, no "C418" tooltip line
+        item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE); // no jukebox or "C418" tooltip
     }
 }

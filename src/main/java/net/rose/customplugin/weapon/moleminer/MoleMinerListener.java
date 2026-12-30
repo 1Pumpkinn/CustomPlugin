@@ -38,11 +38,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Moler Miner.
  * <ul>
- *   <li>Passive (/toggle mole): breaking a block also breaks the one right behind it in the direction you mine, so you tunnel in a straight line.</li>
- *   <li>F: the player you aim at is trapped for a few seconds: a cobweb at their head and a pressure plate at their
- *       feet (real blocks that are put back afterwards; nobody can break them in the meantime).</li>
+ *   <li>Passive (/toggle mole): also mines the block behind the one you break.</li>
+ *   <li>F: traps the aimed player with a temporary cobweb and pressure plate.</li>
  * </ul>
  */
 public final class MoleMinerListener extends AbilityListener<MoleMiner> {
@@ -51,13 +49,13 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
     private static final long TRAP_COOLDOWN_MS = 30_000;
     private static final double TRAP_RANGE = 30.0;
     private static final double AIM_RAY_SIZE = 0.6;
-    private static final long TRAP_TICKS = 100; // 5 seconds
+    private static final long TRAP_TICKS = 100; // 5s
     private static final float MAX_HARDNESS = 50f;
 
     private final NamespacedKey moleKey;
-    /** Players whose own extra block is being broken right now (the break fires BlockBreakEvent again). */
+    /** Guards against recursive BlockBreakEvent. */
     private final Set<UUID> breaking = new HashSet<>();
-    /** Trap blocks currently placed, by position -> the type that was put there. */
+    /** Placed trap blocks by location. */
     private final Map<Location, Material> trapBlocks = new HashMap<>();
     private final Set<Trap> traps = new HashSet<>();
 
@@ -71,7 +69,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         this.moleKey = key("mole_mining");
     }
 
-    /** Flips 1x2 mining for the player (kept on the player). Returns the new state. */
+    /** Toggles 1x2 mining; returns the new state. */
     public boolean toggle(Player player) {
         boolean on = !isMole(player);
         if (on) {
@@ -91,7 +89,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         Player player = event.getPlayer();
         if (breaking.contains(player.getUniqueId())) return;
         if (!isMole(player) || !wields(player)) return;
-        if (AbilityZone.contains(player)) return; // passives are off in the spawn zone
+        if (AbilityZone.contains(player)) return; // no passives in spawn
 
         Block block = event.getBlock();
         Block extra = extraBlock(player, block);
@@ -105,10 +103,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         }
     }
 
-    /**
-     * The second block of the 1x2: the one straight behind the mined block, in the direction you are mining, so the
-     * tunnel is a straight line (into a wall it goes deeper, into the floor it goes down).
-     */
+    /** The block behind the mined one, in the mining direction. */
     private Block extraBlock(Player player, Block block) {
         RayTraceResult hit = player.rayTraceBlocks(8.0);
         if (hit != null && hit.getHitBlock() != null && hit.getHitBlock().equals(block) && hit.getHitBlockFace() != null) {
@@ -134,11 +129,11 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         Material type = block.getType();
         if (type.isAir() || block.isLiquid()) return false;
         float hardness = type.getHardness();
-        if (hardness < 0 || hardness > MAX_HARDNESS) return false; // bedrock, barriers, obsidian-and-harder
+        if (hardness < 0 || hardness > MAX_HARDNESS) return false; // skip unbreakable and very hard blocks
         if (trapBlocks.containsKey(block.getLocation())) return false;
         if (AbilityZone.contains(block.getLocation())) return false;
         BlockState state = block.getState();
-        return !(state instanceof TileState); // chests, spawners, signs... are left alone
+        return !(state instanceof TileState); // skip chests, spawners, signs etc.
     }
 
     @Override
@@ -158,7 +153,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ROOTED_DIRT_BREAK, 1f, 0.7f);
     }
 
-    /** Cobweb at the target's head, pressure plate at its feet. False if neither fits. */
+    /** Cobweb at head, plate at feet. False if neither fits. */
     private boolean trap(LivingEntity target) {
         Block feet = target.getLocation().getBlock();
         Block head = feet.getRelative(BlockFace.UP);
@@ -191,7 +186,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         trap.blocks.add(block.getLocation());
     }
 
-    /** Puts the trap's blocks back to air (only if they are still what was placed). */
+    /** Removes trap blocks if unchanged. */
     private void release(Trap trap) {
         if (!traps.remove(trap)) return;
         if (trap.task != null) trap.task.cancel();
@@ -203,7 +198,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         trap.blocks.clear();
     }
 
-    // The trap's blocks can't be broken, blown up or pushed while they are up.
+    // Protect active trap blocks.
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTrapBreak(BlockBreakEvent event) {
@@ -240,7 +235,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
         }
     }
 
-    /** Removes every trap block (plugin disabling), so none is left in the world. */
+    /** Removes all traps on disable. */
     public void shutdown() {
         for (Trap trap : new ArrayList<>(traps)) release(trap);
         trapBlocks.clear();

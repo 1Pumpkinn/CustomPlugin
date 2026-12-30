@@ -37,7 +37,7 @@ public final class MetalicMace extends CustomWeapon {
 
     @Override
     protected Set<String> skippedEnchants() {
-        return Set.of("fire_aspect"); // no fire aspect on the mace
+        return Set.of("fire_aspect"); // no fire aspect
     }
 
     @Override

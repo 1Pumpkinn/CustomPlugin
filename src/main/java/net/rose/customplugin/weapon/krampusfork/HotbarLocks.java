@@ -16,11 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The hotbar slot the Krampus Fork has locked on each player (at most one per player). A lock follows the slot, not
- * the item, and ends by itself after its time, when the player dies or leaves, or when the plugin shuts down.
- * <p>
- * The lock is shown as the vanilla item cooldown (the same grey sweep a shield gets after being disabled) on the
- * locked item in the hotbar, so there is no action bar message.
+ * Hotbar slot locks from the Krampus Fork (one per player). Shown as the vanilla item cooldown; cleared on expiry,
+ * death, quit or shutdown.
  */
 final class HotbarLocks {
 
@@ -34,7 +31,7 @@ final class HotbarLocks {
         this.plugin = plugin;
     }
 
-    /** Locks the hotbar slot (0-8) of the player for {@code seconds}, replacing a lock they already had. */
+    /** Locks slot 0-8 for {@code seconds}, replacing any existing lock. */
     void lock(Player player, int slot, int seconds) {
         UUID id = player.getUniqueId();
         Lock old = locks.remove(id);
@@ -54,21 +51,20 @@ final class HotbarLocks {
         }, seconds * 20L);
         locks.put(id, new Lock(slot, material, System.currentTimeMillis() + seconds * 1000L, expiry));
 
-        // The cooldown overlay on the item in the hotbar is the only indicator of the lock.
+        // cooldown overlay is the only indicator
         player.setCooldown(material, seconds * 20);
         player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
     }
 
-    /** What a mannequin had in its hand when it was locked, put back when the lock ends. */
+    /** Item taken from a mannequin, returned when the lock ends. */
     private record HandLock(EquipmentSlot hand, ItemStack item, BukkitTask expiry) {
     }
 
     private final Map<UUID, HandLock> handLocks = new HashMap<>();
 
     /**
-     * A mannequin has no hotbar, so its "locked item" is whatever it holds: the main hand (or the offhand when the main
-     * hand is empty) is taken away for {@code seconds} and put back afterwards. An empty-handed mannequin has nothing
-     * to take, but the hit still lands so the ability can be tested on it. Returns false if it is already locked.
+     * Mannequins have no hotbar, so their held item is taken for {@code seconds}. Returns false if already
+     * locked.
      */
     boolean lockMannequin(Mannequin mannequin, int seconds) {
         UUID id = mannequin.getUniqueId();
@@ -96,7 +92,7 @@ final class HotbarLocks {
         return true;
     }
 
-    /** A mannequin has no cooldown overlay to see, so the lock is shown in the world. */
+    /** Shows the lock in the world. */
     private static void showLock(Mannequin mannequin) {
         mannequin.getWorld().playSound(mannequin.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
         mannequin.getWorld().spawnParticle(Particle.CRIT, mannequin.getLocation().add(0, 1.0, 0),
@@ -113,7 +109,7 @@ final class HotbarLocks {
         }
     }
 
-    /** The locked hotbar slot, or -1 if the player has none. */
+    /** Locked slot, or -1. */
     int slotOf(Player player) {
         Lock lock = locks.get(player.getUniqueId());
         return lock == null ? -1 : lock.slot();
@@ -123,15 +119,12 @@ final class HotbarLocks {
         return slot >= 0 && slotOf(player) == slot;
     }
 
-    /** The item in the player's selected hotbar slot is the locked one. */
+    /** Whether the selected slot is locked. */
     boolean holdingLocked(Player player) {
         return isLocked(player, player.getInventory().getHeldItemSlot());
     }
 
-    /**
-     * Called when the player tries to use the locked item. There is no message: the cooldown overlay in the hotbar
-     * already shows the lock, so this only re-applies it in case something (another plugin, a client desync) cleared it.
-     */
+    /** Re-applies the overlay when a locked item is used. */
     void denied(Player player) {
         Lock lock = locks.get(player.getUniqueId());
         if (lock == null) return;
@@ -154,6 +147,6 @@ final class HotbarLocks {
             if (player != null) player.setCooldown(lock.material(), 0);
         }
         locks.clear();
-        for (UUID id : new java.util.ArrayList<>(handLocks.keySet())) returnHand(id); // mannequins get their item back
+        for (UUID id : new java.util.ArrayList<>(handLocks.keySet())) returnHand(id); // return mannequin items
     }
 }

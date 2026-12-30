@@ -35,14 +35,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * The Petal Blade's petals: a ring of pink petals that circles the owner, and the throw that fires one
- * of them at whatever the owner is looking at. A petal that connects deals one heart of true damage.
- */
+/** Petals that circle the owner and can be thrown for 1 heart of true damage. */
 public final class PetalEffect {
 
     public static final int PETAL_COUNT = 2;
-    public static final int LIFETIME_TICKS = 600;           // unthrown petals fade after 30s
+    public static final int LIFETIME_TICKS = 600;           // unthrown petals last 30s
 
     private static final double ORBIT_RADIUS = 1.5;
     private static final double ORBIT_STEP = 0.22;          // radians per tick
@@ -59,17 +56,17 @@ public final class PetalEffect {
 
     private static final Particle.DustOptions PINK_DUST = new Particle.DustOptions(Color.fromRGB(255, 143, 200), 1.1f);
 
-    /** What the owner's listener needs to hear about. */
+    /** Listener callbacks. */
     public interface Callbacks {
-        /** A petal was thrown; {@code remaining} are still circling. */
+        /** A petal was thrown. */
         void onPetalsChanged(Player owner, int remaining);
 
-        /** The swarm is over: every petal was thrown, or they faded. Not called when cancelled. */
+        /** All petals thrown or faded. Not called on cancel. */
         void onSwarmEnded(Player owner);
     }
 
     private static final class Petal {
-        /** The circling cherry leaf. */
+        /** circling leaf */
         private final ItemDisplay display;
         private final double offset;
 
@@ -109,7 +106,7 @@ public final class PetalEffect {
         return swarms.containsKey(owner.getUniqueId());
     }
 
-    /** Spawns the petals around the owner. Does nothing if they already have a swarm. */
+    /** Spawns petals if none are active. */
     public void summon(Player owner, Callbacks callbacks) {
         if (isActive(owner)) return;
 
@@ -138,7 +135,7 @@ public final class PetalEffect {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Throws one petal at what the owner is looking at. Returns false if they have no petals out. */
+    /** Throws one petal; false if none. */
     public boolean throwPetal(Player owner) {
         Swarm swarm = swarms.get(owner.getUniqueId());
         if (swarm == null || swarm.petals.isEmpty()) return false;
@@ -148,7 +145,7 @@ public final class PetalEffect {
         Location eye = owner.getEyeLocation();
         Vector look = eye.getDirection();
 
-        // Throw the petal that is currently closest to where the owner is looking.
+        // throw the one closest to the crosshair
         Petal best = swarm.petals.get(0);
         double bestDot = -2;
         for (Petal petal : swarm.petals) {
@@ -162,7 +159,7 @@ public final class PetalEffect {
         }
         swarm.petals.remove(best);
 
-        // The thrown petal starts where it was circling.
+        // starts from its orbit spot
         ItemDisplay thrown = best.display;
         Location start = thrown.getLocation();
         Vector velocity = aimPoint(owner, eye, look).subtract(start.toVector());
@@ -178,13 +175,13 @@ public final class PetalEffect {
         return true;
     }
 
-    /** Removes the owner's circling petals without ending the ability (death, quit). Petals already thrown keep flying. */
+    /** Removes circling petals; thrown ones keep flying. */
     public void cancel(Player owner) {
         Swarm swarm = swarms.get(owner.getUniqueId());
         if (swarm != null) finish(swarm, false);
     }
 
-    /** Removes every petal; call from onDisable. */
+    /** Removes all on disable. */
     public void removeAll() {
         for (Swarm swarm : new ArrayList<>(swarms.values())) {
             finish(swarm, false);
@@ -241,7 +238,7 @@ public final class PetalEffect {
         });
     }
 
-    /** Where the crosshair points: the first valid target or block in range, or a point at full range. */
+    /** First target or block in range, else max range. */
     private static Vector aimPoint(Player owner, Location eye, Vector look) {
         World world = eye.getWorld();
         RayTraceResult blocks = world.rayTraceBlocks(eye, look, AIM_RANGE, FluidCollisionMode.NEVER, true);
@@ -302,7 +299,7 @@ public final class PetalEffect {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Nearest valid target the petal passes through this tick, or null. */
+    /** Nearest target hit this tick, or null. */
     private static LivingEntity firstHit(Player owner, Location from, Vector direction, double reach) {
         Vector origin = from.toVector();
         Location middle = from.clone().add(direction.clone().multiply(reach / 2));
@@ -330,7 +327,7 @@ public final class PetalEffect {
 
     private void hit(Player owner, LivingEntity victim) {
         deaths.mark(victim, owner, deathKey);
-        // True damage; ignores i-frames so each petal lands even right after another one.
+        // true damage, ignoring i-frames so every petal lands
         TrueDamage.of(PETAL_DAMAGE).attacker(owner).type(DamageType.MAGIC).apply(victim);
     }
 

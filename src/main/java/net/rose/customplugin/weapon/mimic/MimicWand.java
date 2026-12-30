@@ -21,22 +21,19 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Mimic Wand. F while looking at a player turns the wand into a copy of the weapon whose ability that player primed or used last,
- * with all of its abilities and passives, for a minute; then it turns back (see {@link MimicListener}).
+ * F on a player turns the wand into their last used weapon for a minute ({@link MimicListener}).
  *
- * <p>The copy is a real, freshly made copy of that weapon, so every ability and passive of it works with no extra
- * code. It carries three tags that this class owns: when it runs out, who it belongs to, and the wand it replaced
- * (so the very same wand comes back).
+ * <p>The copy is a real weapon item tagged with its expiry, owner and original wand.
  */
 public final class MimicWand extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xB45CFF);
 
-    /** Melee damage of the wand and of every copy: 2 (one heart), weaker than any real weapon. */
+    /** One heart, for the wand and copies. */
     private static final double MELEE_DAMAGE = 2.0;
-    /** The wand's own attacks per second. A copy swings at the speed of the weapon it copies. */
+    /** Wand attack speed; copies use their weapon's. */
     private static final double MELEE_SPEED = 0.8;
-    private static final double BASE_SWING_SPEED = 4.0; // a player's attacks per second with no modifiers
+    private static final double BASE_SWING_SPEED = 4.0; // base player attack speed
 
     private final JavaPlugin plugin;
     private final NamespacedKey formUntil;
@@ -67,7 +64,7 @@ public final class MimicWand extends CustomWeapon {
         return listener;
     }
 
-    /** A stick would stack; the wand never does. Its melee hits are weak and slow. */
+    /** Never stacks; weak, slow melee. */
     @Override
     protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
@@ -79,25 +76,22 @@ public final class MimicWand extends CustomWeapon {
         return false;
     }
 
-    /** The wand copies other weapons; copying a copy of itself would do nothing. */
+    /** Can't copy itself. */
     @Override
     public boolean mimickable() {
         return false;
     }
 
-    /** The tag every copy carries (a LONG: when it runs out). The weapon limit counts anything with it as this wand. */
+    /** Expiry tag (LONG). The weapon limit counts tagged items as the wand. */
     public NamespacedKey formKey() {
         return formUntil;
     }
 
-    /**
-     * A new copy of {@code target} for {@code owner}, good until {@code until} (milliseconds). The wand it replaces is
-     * stored in it, so {@link #wandOf} gives that same wand back.
-     */
+    /** Creates a copy of {@code target} valid until {@code until} ms, storing the wand inside. */
     public ItemStack makeForm(CustomWeapon target, Player owner, ItemStack wand, long until) {
         ItemStack form = target.create();
         ItemMeta meta = form.getItemMeta();
-        // Read before applyMelee: once an item has any modifier of its own, its material's defaults stop applying.
+        // read before applyMelee replaces material defaults
         applyMelee(meta, MELEE_DAMAGE, swingSpeed(form.getType(), meta));
         PersistentDataContainer data = meta.getPersistentDataContainer();
         data.set(formUntil, PersistentDataType.LONG, until);
@@ -107,7 +101,7 @@ public final class MimicWand extends CustomWeapon {
         return form;
     }
 
-    /** Attacks per second of the item: from its own modifiers, or from its material's when it has none. */
+    /** Attack speed from modifiers or material. */
     private static double swingSpeed(Material material, ItemMeta meta) {
         var modifiers = meta.hasAttributeModifiers()
                 ? meta.getAttributeModifiers()
@@ -117,20 +111,20 @@ public final class MimicWand extends CustomWeapon {
         return speed;
     }
 
-    /** Whether the stack is a copy made by a wand. Safe to call with null or air. */
+    /** Whether the stack is a copy. Null safe. */
     public boolean isForm(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return false;
         return stack.getItemMeta().getPersistentDataContainer().has(formUntil, PersistentDataType.LONG);
     }
 
-    /** When the copy runs out (milliseconds), or 0 if it is not a copy. */
+    /** Expiry in ms, or 0. */
     public long until(ItemStack form) {
         if (!isForm(form)) return 0L;
         Long until = form.getItemMeta().getPersistentDataContainer().get(formUntil, PersistentDataType.LONG);
         return until == null ? 0L : until;
     }
 
-    /** Whose copy it is, or null if it is not one. */
+    /** Copy owner, or null. */
     public UUID owner(ItemStack form) {
         if (!isForm(form)) return null;
         String id = form.getItemMeta().getPersistentDataContainer().get(formOwner, PersistentDataType.STRING);
@@ -142,7 +136,7 @@ public final class MimicWand extends CustomWeapon {
         }
     }
 
-    /** The wand the copy replaced (a fresh wand if that one can't be read back). */
+    /** The stored wand, or a new one if unreadable. */
     public ItemStack wandOf(ItemStack form) {
         byte[] bytes = form.hasItemMeta()
                 ? form.getItemMeta().getPersistentDataContainer().get(formWand, PersistentDataType.BYTE_ARRAY)
@@ -152,7 +146,7 @@ public final class MimicWand extends CustomWeapon {
                 ItemStack wand = ItemStack.deserializeBytes(bytes);
                 if (!wand.isEmpty()) return wand;
             } catch (RuntimeException ignored) {
-                // fall through to a fresh wand
+                // use a fresh wand
             }
         }
         return create();

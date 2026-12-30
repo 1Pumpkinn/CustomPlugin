@@ -26,22 +26,19 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Magnetic Disc, thrown like the Zeus Disc (same flight).
  * <ul>
- *   <li>Passive: whatever the disc hits is pulled towards the thrower.</li>
- *   <li>F primes the next throw: if it hits two or more enemies they are stuck together, kept within a block of
- *       each other, for a few seconds. Enemies hit later in the same throw join the bind, up to {@link #MAX_BOUND}.
- *       No enemy leads the bind: they are all drawn towards their common centre.</li>
+ *   <li>Passive: disc hits pull targets towards you.</li>
+ *   <li>F: primes the next throw to bind 2+ enemies (up to {@link #MAX_BOUND}) together around their centre.</li>
  * </ul>
  */
 public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc> {
 
     private static final long BIND_COOLDOWN_MS = 20_000;
     private static final int BIND_TICKS = 100;
-    /** The most enemies one Magnetic Bind can hold together. */
+    /** Max enemies per bind. */
     private static final int MAX_BOUND = 6;
     private static final double MAX_GAP = 1.0;
-    /** How far from the group's centre an enemy may be: every enemy inside this is within {@link #MAX_GAP} of the rest. */
+    /** Max distance from the group centre. */
     private static final double MAX_RADIUS = MAX_GAP / 2.0;
     private static final double MAX_BIND_PULL = 0.5;
     private static final double PULL_STRENGTH = 0.9;
@@ -49,7 +46,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
 
     private final PrimedAbility bind;
     private final Set<BukkitTask> bindTasks = new HashSet<>();
-    /** The enemies of every bind that is running, so a death can be applied to it. */
+    /** Active bind groups. */
     private final List<List<LivingEntity>> activeBinds = new ArrayList<>();
 
     public MagneticDiscListener(WeaponContext context, MagneticDisc disc) {
@@ -57,7 +54,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         this.bind = primedAbility("magnetic_bind", "Magnetic Bind", BIND_COOLDOWN_MS);
     }
 
-    /** F with the disc primes the next throw. */
+    /** F primes the next throw. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (bind.prime(player)) {
@@ -65,7 +62,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         }
     }
 
-    /** Ends every flight and every bind; call from onDisable. */
+    /** Ends flights and binds on disable. */
     @Override
     public void shutdown() {
         super.shutdown();
@@ -74,11 +71,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         activeBinds.clear();
     }
 
-    /**
-     * Death is handled here and not left to the bind's tick: a player who respawns at once is no longer dead by the
-     * next tick, and would otherwise stay bound (and be dragged to their respawn point). Whoever dies just leaves the
-     * bind; the rest stay stuck together until fewer than two are left.
-     */
+    /** Removed here since an instant respawn could otherwise stay bound. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBoundDeath(EntityDeathEvent event) {
         LivingEntity dead = event.getEntity();
@@ -98,7 +91,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
                 player, held.item(), held.slot(), false, weapon.key().getKey(), false, 1.0, new Throw(primed));
     }
 
-    /** One throw: pulls every hit towards the thrower and, when primed, glues the enemies it hit together. */
+    /** One throw: pulls hits and binds them if primed. */
     private final class Throw implements DiscHooks {
         private final boolean primed;
         private final List<LivingEntity> hit = new ArrayList<>();
@@ -115,17 +108,17 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
             hit.add(target);
             if (!bound && hit.size() >= 2) {
                 bound = true;
-                stick(owner, hit); // the live list: enemies hit after this one join the bind
+                stick(owner, hit); // live list, so later hits join
             }
         }
 
         @Override
         public void onEnd(Player owner) {
-            // nothing to clean up: a bind runs on its own task
+            // binds run on their own task
         }
     }
 
-    /** Passive: shoves the target towards the owner. */
+    /** Passive pull. */
     private void pull(Player owner, LivingEntity target) {
         Vector toOwner = owner.getLocation().toVector().subtract(target.getLocation().toVector());
         toOwner.setY(0);
@@ -135,10 +128,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1, 0), 10, 0.3, 0.5, 0.3, 0.05);
     }
 
-    /**
-     * Keeps the enemies within {@link #MAX_GAP} blocks of each other for {@link #BIND_TICKS} ticks by drawing all of
-     * them towards their common centre (there is no anchor); the list may still grow up to {@link #MAX_BOUND}.
-     */
+    /** Draws the group to its centre for {@link #BIND_TICKS} ticks. */
     private void stick(Player owner, List<LivingEntity> group) {
         owner.getWorld().playSound(group.get(0).getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.5f);
         activeBinds.add(group);
@@ -161,18 +151,18 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         bindTasks.add(self[0]);
     }
 
-    /** Whether the entity can no longer be held by a bind: offline, dead, or in the spawn zone. */
+    /** Offline, dead or in spawn. */
     private static boolean unbound(LivingEntity entity) {
         return Targets.isGone(entity) || AbilityZone.contains(entity);
     }
 
-    /** Pulls every enemy towards the group's centre until it is within {@link #MAX_RADIUS} of it, and draws the links. */
+    /** Pulls the group together and draws the links. */
     private void gather(List<LivingEntity> group) {
         World world = group.get(0).getWorld();
         Vector centre = new Vector();
         int count = 0;
         for (LivingEntity entity : group) {
-            if (!entity.getWorld().equals(world)) continue; // changed dimension: left behind until the bind drops it
+            if (!entity.getWorld().equals(world)) continue; // changed dimension
             centre.add(middle(entity));
             count++;
         }
@@ -197,7 +187,7 @@ public final class MagneticDiscListener extends ThrownDiscListener<MagneticDisc>
         return entity.getLocation().add(0, entity.getHeight() * 0.5, 0).toVector();
     }
 
-    /** Draws a line of sparks from an enemy to the centre of the bind. */
+    /** Spark line to the bind centre. */
     private static void link(World world, Vector from, Vector to, double distance) {
         int steps = Math.max(2, (int) Math.ceil(distance * 3));
         Vector delta = to.clone().subtract(from);

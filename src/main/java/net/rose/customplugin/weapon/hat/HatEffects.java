@@ -38,10 +38,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The two ways to throw the Hat. Both are an item display carrying the hat model:
+ * The two hat throws, both using an item display:
  * <ul>
- *   <li>Bounce hat: arcs out, lands on a top face and stays for 2.5s, launching whatever steps on it like a slime block.</li>
- *   <li>Razor hat: flies straight; if it hits a player or mob it sticks to their head, spinning and cutting them.</li>
+ *   <li>Bounce hat: lands for 2.5s and launches whatever steps on it.</li>
+ *   <li>Razor hat: flies straight, sticks to a target's head and cuts them.</li>
  * </ul>
  */
 public final class HatEffects {
@@ -51,23 +51,23 @@ public final class HatEffects {
     private static final int PAD_MAX_FLIGHT_TICKS = 80;
     private static final float PAD_SCALE = 1.4f;
     private static final double PAD_HALF_WIDTH = 0.5;
-    private static final double PAD_ZONE_HEIGHT = 0.45;     // feet inside this much above the floor count as "on it"
+    private static final double PAD_ZONE_HEIGHT = 0.45;     // height that counts as on the pad
     private static final int BOUNCE_COOLDOWN_TICKS = 10;
-    /** Upward launch speed of a bounce, in blocks per tick (1.6 is roughly a 20+ block jump). */
+    /** Launch speed in blocks per tick (1.6 is a 20+ block jump). */
     private static final double VERTICAL_BOOST = 1.6;
-    /** Extra push in the direction the bouncer is facing, in blocks per tick. 0 = straight up. */
+    /** Forward push in blocks per tick (0 = straight up). */
     private static final double HORIZONTAL_BOOST = 1.4;
-    /** A bounce hat that has flown further than this many blocks from the thrower freezes in the air and works as a jump pad there. */
+    /** Past this distance a bounce hat freezes mid-air. */
     private static final double FREEZE_DISTANCE = 6.0;
-    /** How long the pad stays out once it has landed or frozen, in ticks (20 ticks = 1 second). */
+    /** Pad lifetime in ticks. */
     private static final int PAD_LIFETIME_TICKS = 50;
-    /** The most horizontal speed (blocks/tick) a bounce can leave someone with, so a big boost can't fling them out of the world. */
+    /** Caps horizontal speed after a bounce. */
     private static final double MAX_HORIZONTAL_SPEED = 4.0;
-    /** A pad frozen in mid-air catches things falling this far above it too (a fast fall covers a lot per tick). */
+    /** Extra catch height for a mid-air pad, for fast falls. */
     private static final double FROZEN_ZONE_BELOW = 1.2;
-    /** A pad frozen in mid-air only bounces things that are not already rising, so a rising player passes through it. */
+    /** A mid-air pad ignores things rising faster than this. */
     private static final double FROZEN_MAX_RISE = 0.3;
-    /** After a bounce, the fall that ends it (however long the flight) does no damage for this long. */
+    /** Fall damage immunity window after a bounce. */
     private static final int BOUNCE_NO_FALL_TICKS = 200;
 
     private static final double RAZOR_SPEED = 1.3;
@@ -75,11 +75,11 @@ public final class HatEffects {
     private static final int RAZOR_MAX_FLIGHT_TICKS = 25;
     private static final double RAZOR_RAY_SIZE = 0.4;
     private static final int RAZOR_STICK_TICKS = 60;        // 3s on the victim
-    private static final int RAZOR_HIT_INTERVAL = 10;       // a cut every half second
+    private static final int RAZOR_HIT_INTERVAL = 10;       // cut every 0.5s
     private static final double RAZOR_DAMAGE = 0.75;        // per cut, ignores armor (6 cuts = 2.25 hearts)
     private static final float RAZOR_SCALE = 1.3f;
 
-    /** The hat model's center relative to the display's origin (the model is built around 8,8,8; the hat sits at y 0-4). */
+    /** Hat model centre relative to the display origin. */
     private static final Vector3f HAT_CENTER = new Vector3f(0f, -0.375f, 0f);
 
     private final JavaPlugin plugin;
@@ -89,7 +89,7 @@ public final class HatEffects {
     private final Set<Job> jobs = new HashSet<>();
     private final Set<UUID> thrown = new HashSet<>();
     private final Map<UUID, Integer> lastBounce = new HashMap<>();
-    /** Game tick until which a bounced entity's next fall damage is cancelled. */
+    /** Tick until which fall damage is cancelled. */
     private final Map<UUID, Integer> noFallUntil = new HashMap<>();
 
     public HatEffects(JavaPlugin plugin, Hat hat, DeathMessages deaths) {
@@ -98,41 +98,41 @@ public final class HatEffects {
         this.deaths = deaths;
     }
 
-    /** True while one of this player's thrown hats is still out (so a second one is not thrown at the same time). */
+    /** Whether the player has a hat out. */
     public boolean hasThrown(Player player) {
         return thrown.contains(player.getUniqueId());
     }
 
-    /** Ends this player's thrown hats right away; each hat goes back to its owner (quit, etc.). */
+    /** Ends the player's hats and returns them. */
     public void cancel(Player player) {
         for (Job job : new ArrayList<>(jobs)) {
             if (job.owner.getUniqueId().equals(player.getUniqueId())) job.stop(false);
         }
     }
 
-    /** Ends this player's thrown hats right away, and drops each one where it is (the owner just died). */
+    /** Ends the player's hats and drops them (on death). */
     public void cancelAndDrop(Player player) {
         for (Job job : new ArrayList<>(jobs)) {
             if (job.owner.getUniqueId().equals(player.getUniqueId())) job.stop(true);
         }
     }
 
-    /** Ends every thrown hat; call from onDisable. */
+    /** Ends all hats on disable. */
     public void removeAll() {
         for (Job job : new ArrayList<>(jobs)) job.stop(false);
         lastBounce.clear();
         noFallUntil.clear();
     }
 
-    /** True (once) if this entity was bounced by a hat recently: the fall damage it is about to take should be cancelled. */
+    /** True once if a recent bounce should cancel this fall damage. */
     public boolean consumeFallImmunity(LivingEntity entity) {
         Integer until = noFallUntil.remove(entity.getUniqueId());
         return until != null && Bukkit.getCurrentTick() <= until;
     }
 
     /**
-     * @param stack    the hat item, already taken out of the owner's inventory; it is handed back when the hat ends
-     * @param homeSlot the slot it was taken from
+     * @param stack    hat already removed from inventory; returned when done
+     * @param homeSlot original slot
      */
     public void throwPad(Player owner, ItemStack stack, int homeSlot) {
         Location eye = owner.getEyeLocation();
@@ -144,9 +144,9 @@ public final class HatEffects {
     }
 
     /**
-     * @param stack    the hat item, already taken out of the owner's inventory; it is handed back when the hat ends
-     * @param homeSlot the slot it was taken from
-     * @param onMiss   runs if the hat ends without hitting anyone
+     * @param stack    hat already removed from inventory; returned when done
+     * @param homeSlot original slot
+     * @param onMiss   runs if nothing is hit
      */
     public void throwRazor(Player owner, ItemStack stack, int homeSlot, Runnable onMiss) {
         Location eye = owner.getEyeLocation();
@@ -168,8 +168,8 @@ public final class HatEffects {
     }
 
     /**
-     * Rotates and scales the hat about its own center, then places that center {@code centerAt} away from the
-     * display's origin (null = on the origin). Interpolates over the next tick.
+     * Rotates and scales about the hat's centre, placed at {@code centerAt} (null = origin). Interpolates over one
+     * tick.
      */
     public static void pose(ItemDisplay display, Quaternionf rotation, Vector3f scale, Vector3f centerAt) {
         Vector3f offset = new Vector3f(HAT_CENTER).mul(scale).rotate(rotation).negate();
@@ -178,12 +178,12 @@ public final class HatEffects {
         display.setTransformation(new Transformation(offset, rotation, scale, new Quaternionf()));
     }
 
-    /** Back into the slot it came from if that is free, else anywhere in the inventory, else held until there is room. */
+    /** Returns to the original slot, any slot, or holds it. */
     private static void giveBack(Player owner, ItemStack item, int homeSlot) {
         WeaponReturns.give(owner, item, homeSlot);
     }
 
-    /** Dropped on safe ground (see {@link SafeDrop}): a hole, the void or a block can no longer swallow the hat. */
+    /** Drops via {@link SafeDrop}. */
     private static void drop(Location at, ItemStack item, Player owner) {
         SafeDrop.drop(at, item, owner);
     }
@@ -192,7 +192,7 @@ public final class HatEffects {
         final Player owner;
         final ItemDisplay display;
         private final int homeSlot;
-        /** The real hat item while this throw is out; null once it has been handed back. */
+        /** Held hat item, null once returned. */
         private ItemStack stack;
 
         Job(Player owner, ItemDisplay display, ItemStack stack, int homeSlot) {
@@ -208,16 +208,16 @@ public final class HatEffects {
             runTaskTimer(plugin, 0L, 1L);
         }
 
-        /** @return false once the hat is done and should be removed */
+        /** @return false when done */
         abstract boolean step();
 
         @Override
         public void run() {
-            // A display that is gone (its chunk unloaded, say) ends the job instead of ticking on a dead entity.
+            // stop if the display is gone
             if (!display.isValid() || !step()) stop(false);
         }
 
-        /** Ends the throw and gives the hat back: to its owner, or dropped where it is if {@code dropHere} or the owner is gone. */
+        /** Ends the throw; drops the hat if {@code dropHere} or the owner is gone. */
         void stop(boolean dropHere) {
             try {
                 cancel();
@@ -253,7 +253,7 @@ public final class HatEffects {
         private final Location origin;
 
         private boolean landed = false;
-        /** True when the hat stopped in mid-air instead of landing on a floor. */
+        /** Stopped mid-air. */
         private boolean frozen = false;
         private double landX;
         private double landY;
@@ -273,13 +273,13 @@ public final class HatEffects {
             return landed ? rest() : fly();
         }
 
-        /** Stops the hat dead in the air where it is; it works as a jump pad from there. */
+        /** Freezes in place as a jump pad. */
         private boolean freeze() {
             landed = true;
             frozen = true;
             landX = pos.getX();
             landZ = pos.getZ();
-            landY = pos.getY() - 0.125 * PAD_SCALE; // the pad's "floor" sits just under the hat, like when it lands
+            landY = pos.getY() - 0.125 * PAD_SCALE; // pad floor sits just under the hat
             pose(display, new Quaternionf().rotationY((float) Math.toRadians(spin)), new Vector3f(PAD_SCALE), null);
             display.teleport(pos);
             world.playSound(pos, Sound.BLOCK_SLIME_BLOCK_PLACE, 1f, 1.2f);
@@ -310,7 +310,7 @@ public final class HatEffects {
                     world.playSound(at.toLocation(world), Sound.BLOCK_SLIME_BLOCK_PLACE, 1f, 1.2f);
                     return true;
                 }
-                // Wall or ceiling: bounce off it and keep falling until a floor turns up.
+                // bounce off walls and ceilings
                 Vector normal = face.getDirection();
                 pos.set(at.getX() + normal.getX() * 0.1, at.getY() + normal.getY() * 0.1, at.getZ() + normal.getZ() * 0.1);
                 velocity.subtract(normal.clone().multiply(2 * velocity.dot(normal))).multiply(0.4);
@@ -320,7 +320,7 @@ public final class HatEffects {
             }
             if (pos.getY() < world.getMinHeight()) return false;
 
-            // Flown further than FREEZE_DISTANCE without touching a floor: hang in the air right here.
+            // too far: freeze here
             if (pos.distanceSquared(origin) > FREEZE_DISTANCE * FREEZE_DISTANCE) {
                 return freeze();
             }
@@ -341,11 +341,11 @@ public final class HatEffects {
                 return false;
             }
 
-            bounceEntities(); // the hat itself stays perfectly still while it rests
+            bounceEntities(); // the hat stays still
             return true;
         }
 
-        /** Launches every living thing standing on or falling onto the hat, like a slime block. Crouching skips it. */
+        /** Launches anything on the pad. Crouching skips it. */
         private void bounceEntities() {
             int now = Bukkit.getCurrentTick();
             lastBounce.values().removeIf(tick -> now - tick > 40);
@@ -359,7 +359,7 @@ public final class HatEffects {
 
             for (Entity entity : world.getNearbyEntities(zone, e -> e instanceof LivingEntity && !(e instanceof ArmorStand))) {
                 LivingEntity living = (LivingEntity) entity;
-                if (AbilityZone.contains(living)) continue; // abilities are off in the spawn zone
+                if (AbilityZone.contains(living)) continue; // no abilities in spawn
                 if (living instanceof Player player
                         && (player.isSneaking() || player.getGameMode() == GameMode.SPECTATOR)) continue;
 
@@ -371,7 +371,7 @@ public final class HatEffects {
 
                 Vector velocity = living.getVelocity();
                 velocity.setY(VERTICAL_BOOST);
-                // Shove them the way they are facing, on top of whatever sideways speed they already have.
+                // push forward on top of existing speed
                 Vector facing = living.getLocation().getDirection().setY(0);
                 if (HORIZONTAL_BOOST > 0 && facing.lengthSquared() > 1.0E-6) {
                     Vector push = facing.normalize().multiply(HORIZONTAL_BOOST);

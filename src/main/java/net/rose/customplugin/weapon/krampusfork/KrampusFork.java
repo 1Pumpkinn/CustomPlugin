@@ -10,18 +10,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * The Krampus Fork: a trident with its own model ({@code customplugin:krampus_fork}). Its abilities are in
- * {@link KrampusForkListener}; the hotbar locks it hands out are kept by {@link HotbarLocks}; a thrown fork is drawn
- * with its own model by {@link KrampusForkVisual}.
- */
+/** Trident with abilities in {@link KrampusForkListener}, {@link HotbarLocks} and {@link KrampusForkVisual}. */
 public final class KrampusFork extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xB3261E);
 
-    /** How long the locked hotbar item stays unusable. */
+    /** Hotbar lock duration. */
     public static final int LOCK_SECONDS = 8;
-    /** Durability every worn armor piece of a target loses on top of what the hit already cost. */
+    /** Extra durability damage to each armor piece. */
     public static final int EXTRA_ARMOR_WEAR = 3;
 
     public KrampusFork(JavaPlugin plugin) {

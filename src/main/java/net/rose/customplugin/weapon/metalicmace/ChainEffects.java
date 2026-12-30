@@ -33,36 +33,26 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * The Metalic Mace's chain: a visual chain for the pull, and a bind on the pulled player that stops them jumping
- * (jump strength is zeroed) and stops them using wind charges (checked through {@link #isChained(Player)}), both
- * for 3 seconds. The pull itself no longer slows anyone.
- */
+/** Visual chain for the pull, plus a 3s bind that blocks jumping and wind charges. */
 public final class ChainEffects {
 
-    private static final int BIND_TICKS = 60;               // 3s no jumping or wind charges
+    private static final int BIND_TICKS = 60;               // 3s
 
-    /** What a {@link Link} is drawn with: the item model, how thick it is drawn and how fast it twists. */
+    /** Link model, width and twist. */
     public enum LinkStyle {
-        /** The Metalic Mace's iron chain (customplugin:item/chain). Width is scaled so it reads from a distance; it twists ~1 turn a second. */
+        /** Iron chain, ~1 twist a second. */
         CHAIN("chain", 1.5f, 0.35f, 2, 0.0),
-        /** The Harpoon's lead (customplugin:item/lead_rope): a thin brown rope that does not twist. */
+        /** Harpoon lead rope. */
         LEAD("lead_rope", 1.0f, 0f, 1, 1.0),
-        /** The Christmas Tree Mace's ornament chain (customplugin:item/festive_chain): red and green links, same twist as the iron chain. */
+        /** Christmas Tree Mace ornament chain. */
         FESTIVE("festive_chain", 1.5f, 0.35f, 2, 0.0);
 
         private final String model;
         private final float thickness;
-        private final float spinPerTick; // radians the link twists around its own length each tick
-        /**
-         * Ticks a segment glides to its new place over (position and pose use the same time, so segments stay in line).
-         * Without it the rope only moves 20 times a second and visibly stutters against a moving player.
-         */
+        private final float spinPerTick; // twist per tick in radians
+        /** Interpolation ticks, to stop stuttering. */
         private final int smoothingTicks;
-        /**
-         * 0 spreads the segments evenly over the whole length (so they all move when one is added or removed). Above 0 every
-         * segment is this long, counted from the start, and only the last one stretches: nothing already placed ever moves.
-         */
+        /** 0 spaces segments evenly; above 0 uses fixed lengths and only the last stretches. */
         private final double segmentLength;
 
         LinkStyle(String model, float thickness, float spinPerTick, int smoothingTicks, double segmentLength) {
@@ -74,7 +64,7 @@ public final class ChainEffects {
         }
     }
 
-    /** The long axis of customplugin:item/chain as modelled (it lies along X). Change this if the model is turned. */
+    /** Long axis of the chain model. */
     private static final Vector3f MODEL_AXIS = new Vector3f(1f, 0f, 0f);
 
     private final JavaPlugin plugin;
@@ -87,7 +77,7 @@ public final class ChainEffects {
         this.plugin = plugin;
         this.jumpLockKey = new NamespacedKey(plugin, "chain_jump_lock");
 
-        // The link models from the resource pack (customplugin:item/chain, customplugin:item/lead_rope); the base item is never seen.
+        // base item is never seen
         for (LinkStyle style : LinkStyle.values()) {
             ItemStack stack = new ItemStack(Material.STICK);
             ItemMeta meta = stack.getItemMeta();
@@ -97,24 +87,24 @@ public final class ChainEffects {
         }
     }
 
-    /** Whether the player is currently bound by somebody's chain. */
+    /** Whether the player is bound. */
     public boolean isChained(Player player) {
         return binds.containsKey(player.getUniqueId());
     }
 
-    /** A chain stretched between two moving points (used for the pull). Call {@link Link#remove()} when done. */
+    /** Chain between two moving points. Call {@link Link#remove()} when done. */
     public Link createLink() {
         return createLink(LinkStyle.CHAIN);
     }
 
-    /** Like {@link #createLink()}, drawn with the given style (e.g. the Harpoon's lead). */
+    /** {@link #createLink()} with a style. */
     public Link createLink(LinkStyle style) {
         Link link = new Link(style);
         links.add(link);
         return link;
     }
 
-    /** Stops the target jumping or using wind charges for 3 seconds. */
+    /** Blocks jumping and wind charges for 3s. */
     public void bind(Player caster, LivingEntity target) {
         if (!Targets.canTarget(caster, target)) return;
         release(target);
@@ -141,12 +131,12 @@ public final class ChainEffects {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Frees a player from any bind (e.g. on quit). */
+    /** Removes a player's bind. */
     public void clear(Player player) {
         release(player);
     }
 
-    /** Frees everyone; call from onDisable. */
+    /** Frees everyone on disable. */
     public void shutdown() {
         for (Link link : new ArrayList<>(links)) link.remove();
         for (UUID id : new ArrayList<>(binds.keySet())) {
@@ -174,7 +164,7 @@ public final class ChainEffects {
         if (jump != null) jump.removeModifier(jumpLockKey);
     }
 
-    /** A copy with no yaw or pitch: a display's own rotation turns the model, so it must not follow where a player looks. */
+    /** Copy without yaw or pitch so the display ignores look direction. */
     private static Location flat(Location location) {
         Location copy = location.clone();
         copy.setYaw(0f);
@@ -182,10 +172,7 @@ public final class ChainEffects {
         return copy;
     }
 
-    /**
-     * Spawns a chain segment already pointing the right way. The transformation is set before the entity is
-     * added and without an interpolation start, so it never shows (or swings in from) the default upright pose.
-     */
+    /** Spawns a segment already posed, so it never swings in from upright. */
     private ItemDisplay spawnSegment(LinkStyle style, Location at, Vector direction, double length, float roll) {
         ItemDisplay display = at.getWorld().spawn(flat(at), ItemDisplay.class, spawned -> {
             spawned.setItemStack(linkItems.get(style).clone());
@@ -196,7 +183,7 @@ public final class ChainEffects {
             spawned.setInterpolationDuration(0);
             spawned.setTransformation(transformation(style, direction, length, roll));
         });
-        // Smoothing is turned on a tick later, once the client has the first pose.
+        // enable smoothing after the first pose
         if (style.smoothingTicks > 0) {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!display.isValid()) return;
@@ -207,12 +194,12 @@ public final class ChainEffects {
         return display;
     }
 
-    /** Points the chain model's long axis along direction and stretches it to length. Item displays centre the model on the entity. */
+    /** Aligns and stretches the model along {@code direction}. */
     private static Transformation transformation(LinkStyle style, Vector direction, double length, float roll) {
         Quaternionf rotation = new Quaternionf().rotationTo(
                 MODEL_AXIS,
                 new Vector3f((float) direction.getX(), (float) direction.getY(), (float) direction.getZ()));
-        // Twist around the chain's own length first, then point it along direction.
+        // twist first, then aim
         rotation.rotateAxis(roll, MODEL_AXIS);
         Vector3f scale = new Vector3f((float) length, style.thickness, style.thickness);
         return new Transformation(new Vector3f(), rotation, scale, new Quaternionf());
@@ -223,7 +210,7 @@ public final class ChainEffects {
         display.setTransformation(transformation(style, direction, length, roll));
     }
 
-    /** Link models laid end to end between two points, reused and restretched on every update. */
+    /** Reusable link segments between two points. */
     public final class Link {
         private final LinkStyle style;
         private final List<ItemDisplay> segments = new ArrayList<>();
@@ -247,13 +234,13 @@ public final class ChainEffects {
             roll += style.spinPerTick;
             Vector direction = delta.multiply(1.0 / length);
             for (int i = 0; i < count; i++) {
-                // Fixed segments start every segmentLength from the hand, the last one taking whatever is left;
-                // otherwise they share the length evenly.
+                // fixed: full segments from the hand, remainder last;
+                // otherwise split evenly
                 double start = fixed ? i * style.segmentLength : length / count * i;
                 double segmentLength = fixed ? Math.min(style.segmentLength, length - start) : length / count;
                 Location middle = flat(from).add(direction.clone().multiply(start + segmentLength / 2));
                 if (i >= segments.size()) {
-                    segments.add(spawnSegment(style, middle, direction, segmentLength, roll)); // born in the right pose
+                    segments.add(spawnSegment(style, middle, direction, segmentLength, roll)); // spawn already posed
                     continue;
                 }
 
