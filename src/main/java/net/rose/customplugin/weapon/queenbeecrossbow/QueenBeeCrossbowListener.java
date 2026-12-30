@@ -17,10 +17,9 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Queen Bee Crossbow.
  * <ul>
- *   <li>Passive: an arrow from the crossbow has a {@value #POISON_CHANCE_PERCENT}% chance to inflict Poison I for 5 seconds.</li>
- *   <li>Offhand (F): shoots 5 homing stingers ({@link StingerSwarm}) that deal half a heart each.</li>
+ *   <li>Passive: arrows have a {@value #POISON_CHANCE_PERCENT}% chance of Poison I for 5s.</li>
+ *   <li>F: fires 5 homing stingers ({@link StingerSwarm}), half a heart each.</li>
  * </ul>
  */
 public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCrossbow> {
@@ -40,12 +39,12 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, SWARM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, SWARM_ID)) return; // boss bar shows time left
         swarm.launch(player);
         startCooldown(player, SWARM_ID, "Stinger Swarm", SWARM_COOLDOWN_MS);
     }
 
-    /** Arrows shot from the crossbow are tagged, so the passive knows them when they land. */
+    /** Tags arrows from this crossbow. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player)) return;
@@ -54,7 +53,7 @@ public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCros
         arrow.getPersistentDataContainer().set(poisonKey, PersistentDataType.BYTE, (byte) 1);
     }
 
-    /** MONITOR, so only an arrow that really damaged the target rolls. One roll per arrow. */
+    /** One roll per arrow that dealt damage. */
     @Override
     protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         if (!arrow.getPersistentDataContainer().has(poisonKey, PersistentDataType.BYTE)) return;

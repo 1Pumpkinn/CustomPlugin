@@ -10,11 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * The Rose Glaive: a netherite spear wrapped in crimson thorns. Offhand (F) is the Thorn Sweep, a short horizontal
- * swipe that releases a crescent of thorns; the passives sometimes root whoever it stabs and prick its attackers. Both are in
- * {@link RoseGlaiveListener}; the root itself is {@link RootEffect}.
- */
+/** Netherite spear. F: Thorn Sweep. Passives root and reflect thorns ({@link RoseGlaiveListener}, {@link RootEffect}). */
 public final class RoseGlaive extends CustomWeapon {
 
     public static final TextColor CRIMSON = TextColor.color(0xA3162D);
@@ -46,7 +42,7 @@ public final class RoseGlaive extends CustomWeapon {
         return new RoseGlaiveListener(context, this, root);
     }
 
-    /** Netherite spear (1.21.11+), falling back to a trident on versions without spears. */
+    /** Netherite spear (1.21.11+), else trident. */
     private static Material spearMaterial() {
         Material spear = Material.matchMaterial("NETHERITE_SPEAR");
         return spear != null ? spear : Material.TRIDENT;

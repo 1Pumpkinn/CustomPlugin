@@ -35,7 +35,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         context.onDisable(vortex::shutdown);
     }
 
-    /** Sneak + F charges the vortex ({@link SiftVortex}). Otherwise F sets the anchor; F again within the window returns to it. The cooldown starts once the anchor is gone. */
+    /** Sneak + F charges the vortex. F sets the anchor, F again returns. Cooldown starts once the anchor is gone. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (vortex.isCharging(player)) {
@@ -48,7 +48,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         }
         if (recall.isAnchored(player)) {
             if (recall.activate(player)) endRecall(player);
-            else markOffhandUsed(player); // the teleport was refused: keep the anchor
+            else markOffhandUsed(player); // teleport refused: keep anchor
             return;
         }
         if (onCooldown(player, RECALL_ID)) return;
@@ -80,7 +80,7 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         marks.clearMarksOn(event.getEntity().getUniqueId());
     }
 
-    /** A mob that despawned or was removed loses its mark; one that only unloaded with its chunk keeps it. */
+    /** Removed mobs lose marks; unloaded ones keep them. */
     @EventHandler
     public void onTargetRemoved(EntityRemoveEvent event) {
         if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD || event.getCause() == EntityRemoveEvent.Cause.PLAYER_QUIT) return;
@@ -101,12 +101,12 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
     @Override
     protected void onPlayerQuit(Player player) {
         forget(player);
-        marks.clearMarksOn(player.getUniqueId()); // team entries are saved by name, so never leave one behind
+        marks.clearMarksOn(player.getUniqueId()); // teams are saved by name, don't leave entries
     }
 
     private void forget(Player player) {
         vortex.cancelCharge(player);
-        if (recall.isAnchored(player)) endRecall(player); // dying or relogging doesn't skip the cooldown
+        if (recall.isAnchored(player)) endRecall(player); // relogging doesn't skip the cooldown
         hits.remove(player.getUniqueId());
         marks.clearMarksBy(player.getUniqueId());
     }

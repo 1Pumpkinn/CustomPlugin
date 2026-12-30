@@ -30,29 +30,24 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The Queen Bee Crossbow's ability: five stingers (an {@link ItemDisplay} of the pack's {@code customplugin:stinger}
- * model) fan out from the shooter and home in on whoever is in front of them, each dealing half a heart of true damage.
- * Every stinger goes for the target closest to the crosshair; with nobody in front they fly straight and lock on to
- * anything valid that comes close.
- */
+/** Five homing stingers, half a heart of true damage each. They target whoever is closest to the crosshair. */
 public final class StingerSwarm {
 
     private static final int COUNT = 5;
     private static final double DAMAGE = 1.0;                // half a heart
-    /** Blocks per tick, one value per stinger from left to right, so no two move together. */
+    /** Blocks per tick per stinger, varied so they don't move together. */
     private static final double[] SPEEDS = {1.05, 1.45, 1.25, 1.6, 0.9};
     private static final int MAX_TICKS = 50;
-    private static final int FAN_DELAY_TICKS = 1;            // fly straight first so the fan shows before homing starts
-    /** How hard each stinger steers toward its target each tick, in the same order as {@link #SPEEDS}. */
+    private static final int FAN_DELAY_TICKS = 1;            // delay so the fan shows
+    /** Homing strength, same order as {@link #SPEEDS}. */
     private static final double[] TURNS = {0.35, 0.6, 0.45, 0.7, 0.28};
     private static final double TARGET_RANGE = 30.0;
     private static final double TARGET_CONE_DEGREES = 50.0;
     private static final double REACQUIRE_RANGE = 6.0;
     private static final double HIT_RAY_SIZE = 0.4;
-    private static final float SPREAD_DEGREES = 3.0f;        // between neighbouring stingers
-    private static final float MODEL_SCALE = 2.5f;           // the model is only ~3px long
-    /** The stinger model's tip points along +Y (it is modelled standing up, centred on the display). */
+    private static final float SPREAD_DEGREES = 3.0f;        // between stingers
+    private static final float MODEL_SCALE = 2.5f;           // the model is only ~3px
+    /** The model's tip points along +Y. */
     private static final Vector3f MODEL_AXIS = new Vector3f(0f, 1f, 0f);
 
     private final JavaPlugin plugin;
@@ -65,7 +60,7 @@ public final class StingerSwarm {
         this.plugin = plugin;
         this.deaths = deaths;
         this.deathKey = deathKey;
-        ItemStack stack = new ItemStack(Material.STICK); // the base item is never seen
+        ItemStack stack = new ItemStack(Material.STICK); // base item is never seen
         stack.editMeta(meta -> meta.setItemModel(new NamespacedKey(plugin, "stinger")));
         this.stingerItem = stack;
     }
@@ -93,7 +88,7 @@ public final class StingerSwarm {
         flights.clear();
     }
 
-    /** The valid target in line of sight closest to the crosshair, inside a cone around it (empty if none). */
+    /** Valid visible target closest to the crosshair (empty if none). */
     private List<LivingEntity> targetsInFront(Player owner, Location eye) {
         Vector look = eye.getDirection();
         double minDot = Math.cos(Math.toRadians(TARGET_CONE_DEGREES));
@@ -133,7 +128,7 @@ public final class StingerSwarm {
             this.direction = direction.normalize();
             this.target = target;
             Location spawn = start.clone();
-            spawn.setYaw(0f); // a display's own yaw/pitch would turn the model; only the transformation does
+            spawn.setYaw(0f); // only the transformation rotates it
             spawn.setPitch(0f);
             this.display = start.getWorld().spawn(spawn, ItemDisplay.class, d -> {
                 d.setItemStack(stingerItem.clone());
@@ -220,7 +215,7 @@ public final class StingerSwarm {
         }
     }
 
-    /** Turns the model's tip (+Y) to point along {@code direction} and scales it up. */
+    /** Points the tip along {@code direction} and scales it. */
     private static Transformation pose(Vector direction) {
         Quaternionf rotation = new Quaternionf().rotationTo(MODEL_AXIS,
                 new Vector3f((float) direction.getX(), (float) direction.getY(), (float) direction.getZ()).normalize());

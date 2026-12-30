@@ -16,26 +16,22 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The Santa Chestplate, a diamond chestplate (diamond armor stats) that wears the pack's {@code customplugin:santa}
- * equipment model. While it is worn, a killing blow does not kill the wearer, once every {@value #COOLDOWN_SECONDS}
- * seconds (see {@link SantaChestplateListener}).
- */
+/** Diamond chestplate that prevents death once every {@value #COOLDOWN_SECONDS}s ({@link SantaChestplateListener}). */
 public final class SantaChestplate extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD42426);
     public static final Key ASSET_ID = Key.key("customplugin", "santa");
 
-    /** The time between two saves. */
+    /** Time between saves. */
     public static final int COOLDOWN_SECONDS = 480;
-    /** The health the wearer is left on after a save (5 hearts). */
+    /** Health after a save (5 hearts). */
     public static final double SAVED_HEALTH = 10.0;
 
-    /** How far the snow storm reaches. */
+    /** Storm radius. */
     public static final double STORM_RADIUS = 10.0;
-    /** How long the snow storm lasts. */
+    /** Storm duration. */
     public static final int STORM_SECONDS = 6;
-    /** True damage dealt once a second inside the storm (1.0 hearts). */
+    /** True damage per second (1 heart). */
     public static final double STORM_DAMAGE = 2.0;
 
     public SantaChestplate(JavaPlugin plugin) {
@@ -72,7 +68,7 @@ public final class SantaChestplate extends CustomWeapon {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.CHEST).assetId(ASSET_ID).build());
     }
 
-    /** The chestplate is on the player's chest (they may still be disabled by the weapon limit). */
+    /** Worn (may still be weapon-limit disabled). */
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getChestplate());
     }

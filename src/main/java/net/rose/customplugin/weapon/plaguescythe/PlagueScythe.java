@@ -33,6 +33,4 @@ public final class PlagueScythe extends CustomWeapon {
         context.onDisable(tether::endAll);
         return new PlagueScytheListener(context, this, tether);
     }
-
-    /** Ends every tether that is still going. */
 }

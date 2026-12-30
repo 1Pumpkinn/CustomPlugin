@@ -30,10 +30,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * The Shadow Dagger's throw: a copy of the dagger flies at what the owner is looking at. On a hit it deals one heart
- * of true damage and blinds the victim for two seconds. The dagger in the owner's hand never leaves it.
- */
+/** Throws a copy of the dagger: 1 heart of true damage and 2s Blindness. */
 public final class ShadowDaggerEffect {
 
     private static final double DAMAGE = 2.0;
@@ -41,13 +38,13 @@ public final class ShadowDaggerEffect {
     private static final double THROW_SPEED = 1.8;
     private static final int THROW_MAX_TICKS = 25;
     private static final double AIM_RANGE = 40.0;
-    private static final double AIM_RAY_SIZE = 0.0;   // exact crosshair, no aim assist
+    private static final double AIM_RAY_SIZE = 0.0;   // no aim assist
     private static final double HIT_MARGIN = 0.3;
-    // The item model is only ~0.67 blocks long and 2px wide, so the flying copy is drawn larger than the held one.
+    // drawn larger than held, the model is small
     private static final float MODEL_SCALE = 2.0f;
-    // Distance from the display's origin to the middle of the blade along its length (model centre sits 5.38px up).
+    // origin to blade middle
     private static final double MODEL_CENTER = 0.336 * MODEL_SCALE;
-    // The blade is longer on the model's +Z side. true: that side faces down while flying, false: it faces up.
+    // whether the long side of the blade faces down
     private static final boolean LONG_HALF_DOWN = true;
 
     private final JavaPlugin plugin;
@@ -65,8 +62,8 @@ public final class ShadowDaggerEffect {
         Location eye = owner.getEyeLocation();
         Vector look = eye.getDirection();
         Location start = eye.clone().add(look.clone().multiply(0.6)).subtract(0, 0.25, 0);
-        // A display entity applies its own yaw/pitch before its transformation. Keep it at zero so the owner's look
-        // direction never rotates the model.
+        // keep yaw/pitch zero so look direction
+        // doesn't rotate the model
         start.setYaw(0f);
         start.setPitch(0f);
 
@@ -99,12 +96,7 @@ public final class ShadowDaggerEffect {
         flying.clear();
     }
 
-    /**
-     * Points the blade tip (model +Y) along the flight direction like a thrown knife. The roll is pinned to the world,
-     * not to where the owner looks: the model's Z axis (the side the blade is longer on) always faces
-     * {@link #LONG_HALF_DOWN down or up}, so the flat of the blade (model X) faces sideways and the model never
-     * twists. Every throw therefore looks the same, whatever the direction.
-     */
+    /** Points the tip along the flight with a fixed roll, so every throw looks the same. */
     private static void point(ItemDisplay display, Vector direction) {
         Vector3f tip = new Vector3f(
                 (float) direction.getX(),
@@ -112,13 +104,13 @@ public final class ShadowDaggerEffect {
                 (float) direction.getZ()
         ).normalize();
 
-        // World up/down with the part along the flight direction removed, so it is perpendicular to the tip.
+        // world up/down, perpendicular to the flight
         Vector3f longHalf = new Vector3f(0f, LONG_HALF_DOWN ? -1f : 1f, 0f);
         longHalf.sub(new Vector3f(tip).mul(longHalf.dot(tip)));
-        if (longHalf.lengthSquared() < 1.0e-6f) longHalf.set(0f, 0f, 1f); // thrown straight up or down
+        if (longHalf.lengthSquared() < 1.0e-6f) longHalf.set(0f, 0f, 1f); // straight up or down
         longHalf.normalize();
 
-        Vector3f flat = new Vector3f(tip).cross(longHalf).normalize(); // model X, right handed with Y = tip, Z = longHalf
+        Vector3f flat = new Vector3f(tip).cross(longHalf).normalize(); // model X axis
 
         Quaternionf rotation = new Quaternionf().setFromNormalized(
                 new Matrix3f().setColumn(0, flat).setColumn(1, tip).setColumn(2, longHalf));
@@ -140,7 +132,7 @@ public final class ShadowDaggerEffect {
 
         RayTraceResult entity = world.rayTraceEntities(eye, look, reach, AIM_RAY_SIZE,
                 e -> Targets.canTarget(owner, e));
-        // The exact point under the crosshair, not the middle of whoever is there: the dagger flies straight at it.
+        // aim at the exact crosshair point
         if (entity != null) return entity.getHitPosition();
         if (blocks != null) return blocks.getHitPosition();
         return eye.toVector().add(look.clone().multiply(AIM_RANGE));

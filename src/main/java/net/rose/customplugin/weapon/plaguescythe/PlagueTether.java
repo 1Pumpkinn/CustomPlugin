@@ -30,39 +30,33 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Plague Scythe's tether: the player or mob the owner is looking at is bound to them for {@link #DURATION_TICKS}.
- * They are pulled back (by velocity only, never teleported) whenever they get further than {@link #LEASH} blocks from
- * the owner, however far away they end up (an ender pearl, a big knockback...), and are poisoned for the whole time.
- * They are moved by velocity, so normal collision applies and they can't be dragged into the ground or through walls.
- * Cobwebs (and sweet berry bushes, powder snow) don't hold a pulled player: a player's movement is worked out by their
- * own client, so while the pull is on, that client alone is told the blocks around them are air. No block in the world
- * is changed and everyone else still sees them. A mob is moved by the server, so its pull is scaled up to make up for
- * the slowdown instead. Mobs that
- * poison can't affect (undead, spiders...) take the same damage as true damage instead, never below half a heart, as
- * poison would. It ends early when the owner dies or leaves, or the tethered one dies, leaves, changes world, enters
- * the spawn zone or is no longer a valid target.
+ * Poisons the aimed target for {@link #DURATION_TICKS} and pulls them back (velocity only) past {@link #LEASH}
+ * blocks. Mobs immune to poison take true damage instead.
+ *
+ * <p>So cobwebs, berry bushes and powder snow don't hold a pulled player, only their client is told those blocks
+ * are air. Mobs get a stronger pull instead.
  */
 public final class PlagueTether {
 
     public static final int DURATION_TICKS = 5 * 20;
     public static final double LEASH = 6.0;
-    private static final double AIM_RANGE = 20.0;            // how far away the target can be
-    private static final double AIM_RAY_SIZE = 0.5;          // the crosshair has to be on the target, the first one it touches is tethered
+    private static final double AIM_RANGE = 20.0;            // max target distance
+    private static final double AIM_RAY_SIZE = 0.5;          // aim hitbox size
     private static final double MAX_PULL = 1.0;              // blocks per tick
-    private static final int PLAYER_PULL_EVERY_TICKS = 3;    // a player is re-sent this often, not every tick
+    private static final int PLAYER_PULL_EVERY_TICKS = 3;    // how often the player pull is re-sent
     private static final String GLIDE_ID = "plague_tether";
     private static final int LINE_EVERY_TICKS = 5;
     private static final double LINE_SPACING = 1.0;
-    private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health every 25 ticks
+    private static final int POISON_INTERVAL_TICKS = 25;     // Poison I: 1 health per 25 ticks
     private static final double POISON_DAMAGE = 1.0;
-    // The server still slows its own copy of a player in a web, and rejects a move that differs too much from it
-    // ("moved wrongly"), so the pull is kept this slow while they are really inside one.
+    // The server still slows players in webs and rejects large moves
+    // ("moved wrongly"), so pull slower inside one.
     private static final double STUCK_PLAYER_SPEED = 0.25;   // blocks per tick
     private static final double STUCK_MOB_SPEED = 0.4;       // blocks per tick
-    private static final double HIDE_LOOKAHEAD = 4.0;        // ticks of pull ahead that are hidden too (covers ping)
-    private static final int HIDE_RESEND_TICKS = 5;          // in case the client was sent the real block again
-    private static final int RESTORE_AFTER_TICKS = 10;       // without a pull, before the player sees the blocks again
-    /** Blocks that slow whatever is inside them. */
+    private static final double HIDE_LOOKAHEAD = 4.0;        // ticks ahead to hide, covers ping
+    private static final int HIDE_RESEND_TICKS = 5;          // resend in case real blocks were sent
+    private static final int RESTORE_AFTER_TICKS = 10;       // ticks without a pull before restoring
+    /** Blocks that slow entities. */
     private static final Set<Material> STICKY = Set.of(Material.COBWEB, Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW);
 
     private final JavaPlugin plugin;
@@ -72,7 +66,7 @@ public final class PlagueTether {
         this.plugin = plugin;
     }
 
-    /** Tethers the valid player or mob under the owner's crosshair. False (nothing happens) if there is none. */
+    /** Tethers the aimed target. False if none. */
     public boolean start(Player owner) {
         LivingEntity victim = Aim.crosshairTarget(owner, AIM_RANGE, AIM_RAY_SIZE);
         if (victim == null) return false;
@@ -83,13 +77,13 @@ public final class PlagueTether {
         tethers.put(owner.getUniqueId(), tether);
         tether.runTaskTimer(plugin, 1L, 1L);
 
-        // false when the victim can't be poisoned: the tether then deals the damage itself.
+        // false if immune to poison; the tether deals damage instead
         tether.poisoned = victim.addPotionEffect(new PotionEffect(PotionEffectType.POISON, DURATION_TICKS, 0));
         victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_WITCH_THROW, SoundCategory.PLAYERS, 1f, 0.7f);
         return true;
     }
 
-    /** Ends every tether the player is part of (as owner or as the tethered one). */
+    /** Ends tethers where the player is owner or target. */
     public void endFor(Player player) {
         for (Tether tether : new ArrayList<>(tethers.values())) {
             if (tether.owner.getUniqueId().equals(player.getUniqueId())
@@ -114,9 +108,9 @@ public final class PlagueTether {
         private boolean poisoned = true;
         private int ticks = 0;
         private boolean ended = false;
-        private final Set<Block> hidden = new HashSet<>(); // sticky blocks the tethered player currently sees as air
+        private final Set<Block> hidden = new HashSet<>(); // blocks the player currently sees as air
         private int slackTicks = 0;
-        private Vector sent;          // the pull the tethered player was last given, null while the tether is slack
+        private Vector sent;          // last pull sent, null while slack
         private int sinceSent = 0;
 
         private Tether(Player owner, LivingEntity victim) {
@@ -157,8 +151,8 @@ public final class PlagueTether {
             hideSticky(player, pull);
             boolean inside = !stickyIn(player.getBoundingBox().expand(-0.001)).isEmpty();
             if (inside && pull.length() > STUCK_PLAYER_SPEED) pull.normalize().multiply(STUCK_PLAYER_SPEED);
-            // Setting this every tick rubber bands. Send it when the tether goes taut, when the pull changes, and
-            // otherwise only every few ticks.
+            // sending every tick rubber bands, so only send on taut, change
+            // or every few ticks
             if (sent == null) Glide.grip(plugin, player, GLIDE_ID);
             if (sent == null || ++sinceSent >= PLAYER_PULL_EVERY_TICKS || sent.distanceSquared(pull) > 0.09) {
                 player.setVelocity(pull);
@@ -170,7 +164,7 @@ public final class PlagueTether {
         private void pullMob(Vector pull) {
             Vector slowdown = null;
             for (Block block : stickyIn(victim.getBoundingBox().expand(-0.001))) {
-                // Vanilla's movement multipliers. The web is the strongest, so it wins over the others.
+                // vanilla multipliers; web is strongest and wins
                 if (block.getType() == Material.COBWEB) {
                     slowdown = victim.hasPotionEffect(PotionEffectType.WEAVING)
                             ? new Vector(0.5, 0.25, 0.5) : new Vector(0.25, 0.05, 0.25);
@@ -186,13 +180,13 @@ public final class PlagueTether {
             victim.setVelocity(pull);
         }
 
-        /** The tether is no longer pulling: the tethered player gets their ground friction back. */
+        /** Restores ground friction. */
         private void loosen() {
             if (sent != null && victim instanceof Player player) Glide.stop(plugin, player, GLIDE_ID);
             sent = null;
         }
 
-        /** Shows the player air in place of the sticky blocks around them and ahead of them, on their screen only. */
+        /** Shows nearby sticky blocks as air to this player only. */
         private void hideSticky(Player player, Vector pull) {
             BoundingBox area = player.getBoundingBox()
                     .expand(2.0, 1.0, 2.0)
@@ -206,7 +200,7 @@ public final class PlagueTether {
             }
         }
 
-        /** Sends the player what is really there again. */
+        /** Resends the real blocks. */
         private void restore() {
             if (victim instanceof Player player && player.isOnline()) {
                 for (Block block : hidden) {

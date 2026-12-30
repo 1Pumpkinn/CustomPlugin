@@ -21,14 +21,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** The Zeus Disc's electricity: the primed real-lightning strike, and the particle spark-chain passive. Players and mobs are both hit. */
+/** Primed lightning strike and passive spark chain. */
 public final class ZeusLightning {
 
-    private static final double STRIKE_DAMAGE = 4.0;        // true damage, 2 hearts (the disc itself is 3 hearts)
-    private static final double CHAIN_DAMAGE = 1.0;         // half a heart, a normal hit (armor applies)
-    private static final double CHAIN_RANGE = 6.0;          // anything this close to a chained target gets zapped too
-    private static final int CHAIN_WAVES = 4;               // how many times it can spread outwards
-    private static final int CHAIN_MAX_TARGETS = 12;        // per hit, so a crowd can't turn it into a server-wide storm
+    private static final double STRIKE_DAMAGE = 4.0;        // 2 hearts true damage (disc is 3)
+    private static final double CHAIN_DAMAGE = 1.0;         // half a heart, armor applies
+    private static final double CHAIN_RANGE = 6.0;          // chain range
+    private static final int CHAIN_WAVES = 4;               // max spread waves
+    private static final int CHAIN_MAX_TARGETS = 12;        // per hit cap
     private static final long CHAIN_WAVE_DELAY_TICKS = 3L;
 
     private final JavaPlugin plugin;
@@ -41,19 +41,15 @@ public final class ZeusLightning {
         this.deathKey = deathKey;
     }
 
-    /** A real lightning bolt on the target, visual only (no fire, no vanilla damage); the damage is dealt here so it is credited to the thrower. */
+    /** Visual bolt; damage dealt here for kill credit. */
     public void strike(Player owner, LivingEntity target) {
         target.getWorld().strikeLightningEffect(target.getLocation());
         zap(owner, target, STRIKE_DAMAGE, DamageType.LIGHTNING_BOLT);
     }
 
-    /**
-     * Chain passive: no bolt, just sparks. The hit target (player or mob) arcs sparks out to every player and mob
-     * within range of anything it has already reached, and each one it reaches takes half a heart of normal damage.
-     * Only the primed strike calls down a lightning bolt, and only the primed strike is true damage.
-     */
+    /** Passive: sparks jump between nearby targets, half a heart each. */
     public void chain(Player owner, LivingEntity origin) {
-        if (!hasTargetNearby(owner, origin)) return; // nothing to jump to: no sparks at all
+        if (!hasTargetNearby(owner, origin)) return; // nothing to jump to
 
         Set<UUID> reached = new HashSet<>();
         reached.add(origin.getUniqueId());
@@ -64,7 +60,7 @@ public final class ZeusLightning {
         wave(owner, frontier, reached, CHAIN_WAVES);
     }
 
-    /** True if some other valid target (player or mob) is within chain range of the hit target. */
+    /** Whether another target is in range. */
     private boolean hasTargetNearby(Player owner, LivingEntity origin) {
         Location centre = origin.getLocation();
         for (LivingEntity candidate : centre.getWorld().getNearbyLivingEntities(centre, CHAIN_RANGE)) {
@@ -102,7 +98,7 @@ public final class ZeusLightning {
                 () -> wave(owner, next, reached, wavesLeft - 1), CHAIN_WAVE_DELAY_TICKS);
     }
 
-    /** A small burst of sparks on a chained target: the passive's version of a hit, with no bolt. */
+    /** Spark burst. */
     private void sparks(LivingEntity target) {
         World world = target.getWorld();
         Location chest = target.getLocation().add(0, target.getHeight() * 0.5, 0);
@@ -110,7 +106,7 @@ public final class ZeusLightning {
         world.playSound(chest, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.3f, 1.9f);
     }
 
-    /** A normal hit from the thrower: armor, enchantments, resistance, absorption and i-frames all apply. */
+    /** Normal hit; defences and i-frames apply. */
     private void hit(Player owner, LivingEntity target, double damage) {
         deaths.mark(target, owner, deathKey);
         DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
@@ -120,11 +116,11 @@ public final class ZeusLightning {
 
     private void zap(Player owner, LivingEntity target, double damage, DamageType type) {
         deaths.mark(target, owner, deathKey);
-        // True damage; lands even right after the disc hit (ignores i-frames).
+        // true damage, ignores i-frames
         TrueDamage.of(damage).attacker(owner).type(type).apply(target);
     }
 
-    /** Sparks along the line between two entities. */
+    /** Spark line between entities. */
     private void arc(LivingEntity from, LivingEntity to) {
         World world = from.getWorld();
         Vector start = from.getLocation().add(0, from.getHeight() * 0.5, 0).toVector();

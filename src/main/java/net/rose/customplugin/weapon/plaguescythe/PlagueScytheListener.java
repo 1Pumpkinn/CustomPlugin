@@ -5,7 +5,7 @@ import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-/** Plague Scythe: the offhand key (F) tethers the nearest player to you, see {@link PlagueTether}. */
+/** F tethers a player or mob, see {@link PlagueTether}. */
 public final class PlagueScytheListener extends AbilityListener<PlagueScythe> {
 
     public static final long COOLDOWN_MS = 40_000;
@@ -20,7 +20,7 @@ public final class PlagueScytheListener extends AbilityListener<PlagueScythe> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, TETHER_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, TETHER_ID)) return; // boss bar shows time left
         if (!tether.start(player)) {
             return;
         }

@@ -17,18 +17,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Santa Hat: while it is worn (and not disabled by the weapon limit), every player and every mannequin that is
- * crouching within {@link SantaHat#RADIUS} blocks of the wearer glows red, outline and all, through walls, for as long
- * as they crouch.
- *
- * <p>Glowing is the vanilla effect; the red color is {@link GlowSource#SANTA_HAT}'s own, drawn by {@link GlowTeams},
- * which keeps the scoreboard teams for every glowing weapon so their colors never fight (or get overridden by rank colors). The effect is refreshed every few ticks for a short time, so it
- * can never be left on someone. A longer Glowing that comes from somewhere else (the Hunter's Bow) is never cut short.
+ * Makes crouchers within {@link SantaHat#RADIUS} blocks glow red ({@link GlowTeams} handles color). The glow is
+ * short and refreshed, so it never sticks and never cuts a longer one.
  */
 public final class SantaHatListener implements Listener {
 
     private static final int SCAN_TICKS = 5;
-    /** Just over two scans, so the glow ends right after the player stops crouching even if the scan stops. */
+    /** Just over two scans. */
     private static final int GLOW_TICKS = SCAN_TICKS * 2 + 2;
     private static final int HELMET_SLOT = 39;
 
@@ -47,7 +42,7 @@ public final class SantaHatListener implements Listener {
         this.scanTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::glowCrouchingNearWearers, SCAN_TICKS, SCAN_TICKS);
     }
 
-    /** Stops the scan. The glow itself runs out on its own and the shared glow teams are removed with the plugin. */
+    /** Stops the scan; glow expires on its own. */
     public void shutdown() {
         scanTask.cancel();
     }
@@ -66,7 +61,7 @@ public final class SantaHatListener implements Listener {
                 if (other.getLocation().distanceSquared(wearer.getLocation()) > radiusSquared) continue;
                 crouching.put(other.getUniqueId(), other);
             }
-            // A mannequin crouches by being posed that way (it has no sneak key).
+            // mannequins crouch by pose
             for (Mannequin mannequin : wearer.getWorld().getNearbyEntitiesByType(Mannequin.class, wearer.getLocation(), SantaHat.RADIUS)) {
                 if (mannequin.getPose() != Pose.SNEAKING || !Targets.canTarget(wearer, mannequin)) continue;
                 if (mannequin.getLocation().distanceSquared(wearer.getLocation()) > radiusSquared) continue;
@@ -74,7 +69,7 @@ public final class SantaHatListener implements Listener {
             }
         }
 
-        // Anyone who stopped crouching simply is not refreshed: the glow is only a few ticks long.
+        // others just expire
         for (LivingEntity entity : crouching.values()) {
             glowTeams.showGlow(entity, GlowSource.SANTA_HAT, GLOW_TICKS);
         }

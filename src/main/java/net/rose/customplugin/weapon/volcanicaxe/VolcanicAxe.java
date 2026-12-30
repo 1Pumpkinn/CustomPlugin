@@ -45,10 +45,10 @@ public final class VolcanicAxe extends CustomWeapon {
 
     @Override
     protected double meleeDamage() {
-        return 10.0; // the netherite axe it is built on
+        return 10.0; // netherite axe base
     }
 
-    /** Barely slower than a vanilla netherite axe (1.0 -> 0.95 attacks/s). */
+    /** Slightly slower than a netherite axe (0.95 vs 1.0). */
     @Override
     protected double attackSpeed() {
         return 0.95;

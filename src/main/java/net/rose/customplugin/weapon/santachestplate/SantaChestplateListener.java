@@ -24,17 +24,15 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Santa Chestplate: while it is worn (and not disabled by the weapon limit), damage that would kill the wearer is
- * cancelled and they are left on {@link SantaChestplate#SAVED_HEALTH}, once every
- * {@link SantaChestplate#COOLDOWN_SECONDS} seconds. It goes off before a totem would, so the totem is kept.
- * The void and /kill still kill. Each save also unleashes a {@link SnowStorm}.
+ * Cancels lethal damage on a cooldown, leaving {@link SantaChestplate#SAVED_HEALTH}, and releases a
+ * {@link SnowStorm}. Triggers before totems; void and /kill still kill.
  */
 public final class SantaChestplateListener implements Listener {
 
     private static final String SAVE_ID = "santa_save";
-    /** The chestplate is slot 38 in a player's inventory. */
+    /** Chestplate inventory slot. */
     private static final int CHESTPLATE_SLOT = 38;
-    /** No damage at all for this long after a save, so the same combo can't finish the wearer off. */
+    /** Immunity after a save so a combo can't finish them. */
     private static final long GRACE_MS = 1_000;
 
     private final JavaPlugin plugin;

@@ -26,23 +26,19 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Santa Boots: while they are worn (and not disabled by the weapon limit) the wearer leaves a small black trail of dust
- * on the ground. A player or mannequin that is an enemy of the wearer and walks on a patch of it gets Blindness for a
- * few seconds. The wearer is never affected by their own trail, no teammate of the wearer is, and nothing happens in the
- * spawn zone (see {@link Targets}).
+ * While worn, leaves a dust trail that blinds enemies who step on it.
  *
- * <p>The trail lives in memory only: a patch is a location and an expiry tick, and a wearer keeps at most
- * {@link SantaBoots#MAX_TRAIL_POINTS} of them (the oldest goes first). Nothing is placed in the world, so there is
- * nothing to clean up after a crash.
+ * <p>Patches are memory only (max {@link SantaBoots#MAX_TRAIL_POINTS} per wearer), so nothing is placed in the
+ * world.
  */
 public final class SantaBootsListener implements Listener {
 
     private static final int TICK_PERIOD = 4;
-    /** The boots are slot 36 in a player's inventory. */
+    /** Boots inventory slot. */
     private static final int BOOTS_SLOT = 36;
-    /** A new patch is only left once the wearer has moved this far from the last one (in blocks). */
+    /** Min distance between patches. */
     private static final double SPACING = 0.9;
-    /** How close, horizontally and vertically, an enemy has to be to a patch to be standing on it. */
+    /** Distance that counts as standing on a patch. */
     private static final double HIT_RADIUS = 0.9;
     private static final double HIT_HEIGHT = 1.2;
     private static final Particle.DustOptions DUST = new Particle.DustOptions(Color.fromRGB(10, 10, 10), 1.6f);
@@ -64,7 +60,7 @@ public final class SantaBootsListener implements Listener {
         this.task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::run, TICK_PERIOD, TICK_PERIOD);
     }
 
-    /** Stops the task and forgets every trail. */
+    /** Stops and clears all trails. */
     public void shutdown() {
         task.cancel();
         trails.clear();
@@ -94,7 +90,7 @@ public final class SantaBootsListener implements Listener {
             }
             if (trail == null) continue;
 
-            // Old patches go away; a wearer who took the boots off keeps the trail until it fades, then it is dropped.
+            // expire patches; a removed pair's trail fades out
             trail.removeIf(patch -> patch.expiresAt() <= tick);
             if (trail.isEmpty()) {
                 if (!active(wearer)) trails.remove(wearer.getUniqueId());
@@ -105,7 +101,7 @@ public final class SantaBootsListener implements Listener {
         }
     }
 
-    /** Adds a patch under the wearer's feet if they are on the ground and have moved on from the last one. */
+    /** Adds a patch if on the ground and moved enough. */
     private void leavePatch(Player wearer, Deque<Patch> trail) {
         if (!wearer.isOnGround() || wearer.isFlying() || wearer.isGliding() || wearer.isInsideVehicle()) return;
         Location here = wearer.getLocation();
@@ -123,7 +119,7 @@ public final class SantaBootsListener implements Listener {
         at.getWorld().spawnParticle(Particle.DUST, at, 4, 0.3, 0.02, 0.3, 0, DUST);
     }
 
-    /** Blinds every enemy of the wearer standing on one of their patches. */
+    /** Blinds enemies standing on patches. */
     private void blind(Player wearer, Deque<Patch> trail) {
         PotionEffect blindness = new PotionEffect(PotionEffectType.DARKNESS, SantaBoots.DARKNESS_SECONDS * 20, 0, false, true, true);
         for (Iterator<Patch> it = trail.iterator(); it.hasNext(); ) {
@@ -132,7 +128,7 @@ public final class SantaBootsListener implements Listener {
                 if (!(entity instanceof Player) && !(entity instanceof Mannequin)) continue;
                 if (!Targets.canTarget(wearer, entity)) continue;
                 PotionEffect current = entity.getPotionEffect(PotionEffectType.BLINDNESS);
-                // Never shorten a longer Blindness that comes from somewhere else; just keep ours topped up.
+                // don't shorten a longer Blindness
                 if (current != null && current.getDuration() > blindness.getDuration()) continue;
                 entity.addPotionEffect(blindness);
             }

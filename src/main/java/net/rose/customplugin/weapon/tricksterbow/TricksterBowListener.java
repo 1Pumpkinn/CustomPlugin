@@ -25,21 +25,17 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Trickster Bow: the offhand key (F) primes the next arrow. That arrow inflicts one random negative potion effect on
- * whatever it hits (players and mobs). Unprimed arrows are plain arrows. Hits and arrows stay normal damage: only the
- * effect is the ability.
- *
- * <p>Passive: every arrow shot from the bow has a {@value #SWAP_CHANCE_PERCENT}% chance, when it hits a player, to swap
- * two of that player's hotbar slots (one slot with another, never the whole hotbar or inventory).
+ * F: the next arrow applies a random negative effect. Passive: arrows have a {@value #SWAP_CHANCE_PERCENT}%
+ * chance to swap two of a hit player's hotbar slots.
  */
 public final class TricksterBowListener extends AbilityListener<TricksterBow> {
 
     private static final long SHOT_COOLDOWN_MS = 15_000;
     private static final int SWAP_CHANCE_PERCENT = 5;
-    /** Hotbar only: slots 0-8. The main inventory, armor and the offhand are never swapped. */
+    /** Hotbar slots only. */
     private static final int SWAP_SLOTS = 9;
 
-    /** One of these is picked per primed arrow. */
+    /** Possible effects. */
     private record Curse(PotionEffectType type, int seconds, int amplifier) {
         PotionEffect create() {
             return new PotionEffect(type, seconds * 20, amplifier);
@@ -67,13 +63,13 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         this.swapKey = key("trickster_swap_arrow");
     }
 
-    /** Offhand key (F) while holding the Trickster Bow primes the next arrow. The swap itself is always cancelled. */
+    /** F primes the next arrow. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (shot.prime(player)) player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.6f);
     }
 
-    /** The next arrow after priming is marked; spending the priming starts the cooldown. */
+    /** Marks the arrow and starts cooldown. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player shooter)) return;
@@ -85,7 +81,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         arrow.getPersistentDataContainer().set(primedKey, PersistentDataType.BYTE, (byte) 1);
     }
 
-    /** A marked arrow that damages a valid target inflicts one random negative effect on it. */
+    /** Applies a random effect. */
     @Override
     protected void onArrowHit(Player shooter, LivingEntity victim, AbstractArrow arrow, EntityDamageByEntityEvent event) {
         var tags = arrow.getPersistentDataContainer();
@@ -94,7 +90,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
     }
 
     private void curse(LivingEntity victim, AbstractArrow arrow) {
-        // One effect per arrow: unmark it so a piercing or re-hitting arrow does not curse twice.
+        // once per arrow
         arrow.getPersistentDataContainer().remove(primedKey);
 
         Curse curse = CURSES.get(ThreadLocalRandom.current().nextInt(CURSES.size()));
@@ -102,18 +98,18 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_WITCH_THROW, 1f, 0.8f);
     }
 
-    /** Passive: an arrow from the bow that damages a player has a small chance to swap two of their slots. */
+    /** Chance to swap two slots. */
     private void trySwap(LivingEntity victim, AbstractArrow arrow) {
         if (!(victim instanceof Player || victim instanceof Mannequin)) return;
 
-        // One roll per arrow, so a piercing arrow does not get several chances.
+        // once per arrow
         arrow.getPersistentDataContainer().remove(swapKey);
         if (ThreadLocalRandom.current().nextInt(100) >= SWAP_CHANCE_PERCENT) return;
         if (victim instanceof Player player) swapRandomSlots(player);
-        else swapHands((Mannequin) victim); // no hotbar: it swaps what is in its hands
+        else swapHands((Mannequin) victim); // mannequins swap hands
     }
 
-    /** A mannequin has no hotbar, so its slots are its main hand and offhand: they trade places. */
+    /** Swaps main hand and offhand. */
     private static void swapHands(Mannequin victim) {
         EntityEquipment equipment = victim.getEquipment();
         if (equipment == null) return;
@@ -125,7 +121,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.8f);
     }
 
-    /** Swaps one filled slot with another random slot (which may be empty) in the hotbar. */
+    /** Swaps a filled slot with a random one. */
     private static void swapRandomSlots(Player victim) {
         PlayerInventory inventory = victim.getInventory();
         List<Integer> filled = new ArrayList<>();
@@ -138,7 +134,7 @@ public final class TricksterBowListener extends AbilityListener<TricksterBow> {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int from = filled.get(random.nextInt(filled.size()));
         int to = random.nextInt(SWAP_SLOTS - 1);
-        if (to >= from) to++; // any slot but `from`
+        if (to >= from) to++; // any slot but from
 
         ItemStack first = inventory.getItem(from);
         ItemStack second = inventory.getItem(to);

@@ -53,15 +53,13 @@ import net.rose.customplugin.weapon.santachestplate.SantaChestplate;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Every weapon and armor piece in the plugin, with its tier and price (the shop price in kill tokens), registered in
- * one place. The order here is the order of /weapon, the shop and the weapon lists.
+ * Registers every weapon and armor piece. Order here is the order in /weapon, the shop and lists.
  *
- * <p>Tags: {@code limited()} = not a random reward, {@code notInShop()} = not sold, {@code noNamedRewards()} = left out
- * of named rewards, {@code fishable(weight)} = in the default fishing loot table, {@code armor()} = sold in the armor shop. A weapon without {@code tier}/{@code price} keeps the
- * defaults of {@code CustomWeapon} (tier 2, price 32). The values here are only defaults: weapons.yml wins once the server owner edits it.
+ * <p>{@code limited()} = not a random reward, {@code notInShop()} = not sold, {@code noNamedRewards()} = not a named
+ * reward, {@code fishable(weight)} = fishing loot, {@code armor()} = armor shop. Defaults are tier 2, price 32;
+ * weapons.yml overrides.
  *
- * <p>Must run before the weapon limit, dropped-item beacon and shop, which look weapons up when they start. Hold on to
- * the returned catalog for the few weapons other systems need a handle on.
+ * <p>Must run before the weapon limit, item beacon and shop.
  */
 public final class WeaponCatalog {
 
@@ -86,7 +84,7 @@ public final class WeaponCatalog {
         this.santaChestplate = santaChestplate;
     }
 
-    /** Registers everything with the manager. {@code frostEffects} is shared by the Frost Spear and the stun listener. */
+    /** {@code frostEffects} is shared with the stun listener. */
     public static WeaponCatalog registerAll(JavaPlugin plugin, WeaponManager weapons, Customs customs,
                                             FrostEffects frostEffects) {
         // Swords, axes and blades
@@ -104,11 +102,11 @@ public final class WeaponCatalog {
         weapons.register(new ShadowDagger(plugin).tier(3).price(8));
         weapons.register(new CrimsonDaggers(plugin).tier(2).price(32));
         weapons.register(new CloudDagger(plugin).tier(2).price(32));
-        weapons.register(new Bonegrinder(plugin)); // no tier or price set: the defaults (tier 2, price 32)
+        weapons.register(new Bonegrinder(plugin)); // default tier and price
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
-        // Fishing only: fishable() puts it in the loot table, the other tags keep it out of everything else.
+        // Fishing only.
         weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().notCarriedOver().fishable(1.0).tier(2).price(24));
         weapons.register(new Hat(plugin).tier(2).price(32));
         weapons.register(new HuntersBow(plugin).tier(3).price(16));
@@ -132,14 +130,14 @@ public final class WeaponCatalog {
         weapons.register(new DarkMatterBlade(plugin).tier(2).price(24));
         weapons.register(new CopperBlade(plugin).tier(2).price(32));
 
-        // The wand turns into a copy of someone else's weapon; the weapon limit counts that copy as the wand itself.
+        // A mimic copy counts as the wand for the weapon limit.
         MimicWand mimicWand = weapons.register(new MimicWand(plugin).tier(1).price(64));
         customs.registerStandIn(mimicWand.formKey(), mimicWand.id());
 
-        // Admin weapon: /weapon collar only (not sold, not fished, not an event, contract or random reward).
+        // Admin only.
         Collar collar = weapons.register(new Collar(plugin).limited().notInShop().tier(3).points(0));
 
-        // Armor (its own shop). The turtle armor registers its four pieces itself.
+        // Armor shop. TurtleArmor registers its own pieces.
         TurtleArmor turtleArmor = new TurtleArmor(plugin);
         turtleArmor.register(weapons);
         SantaHat santaHat = weapons.register(new SantaHat(plugin).limited().notInShop().armor().tier(2).price(32).points(1));

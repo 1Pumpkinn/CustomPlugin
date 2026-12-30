@@ -31,29 +31,24 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Turtle Shell armor's abilities.
  * <ul>
- *   <li>Helmet: no suffocation damage.</li>
- *   <li>Chestplate: Resistance I and Slowness I. With the full set on, Resistance I and no Slowness at all: Slowness
- *       from any source (potions, abilities, the Frost Spear...) is refused and any that is already there is removed.</li>
- *   <li>Leggings: a hit that leaves you below {@link TurtleArmor#LOW_HEALTH_HEARTS} hearts gives Turtle Master IV
- *       for a few seconds, then a long cooldown. With the full set on it gives the Resistance only, no Slowness.</li>
- *   <li>Boots: melee hits do extra damage while crawling or swimming.</li>
+ *   <li>Helmet: no suffocation.</li>
+ *   <li>Chestplate: Resistance I and Slowness I. Full set: no Slowness from any source.</li>
+ *   <li>Leggings: below {@link TurtleArmor#LOW_HEALTH_HEARTS} hearts, Turtle Master IV (Resistance only with the full
+ *       set), long cooldown.</li>
+ *   <li>Boots: extra melee damage while crawling or swimming.</li>
  * </ul>
- * A piece the weapon limit has disabled (the set goes over the player's weapon points) does nothing.
+ * Weapon-limit disabled pieces do nothing.
  *
- * <p>The chestplate's effects last forever and are checked once a second (and right after anything that can change
- * the armor), so nothing runs out and flickers. To make sure they can never stay behind, only the effect that looks
- * exactly like the chestplate's own (infinite, level I, ambient, no particles) is ever removed, and it is removed when
- * the armor comes off or stops working, when the player leaves, when they join (a crash can leave one saved), and when
- * the plugin shuts down. An effect that comes from anywhere else is never touched, except Slowness in the full set.
+ * <p>Chestplate effects are infinite and rechecked every second. Only infinite, ambient, particle-less effects are
+ * removed, so other effects are untouched (except Slowness with the full set).
  */
 public final class TurtleArmorListener implements Listener {
 
     private static final String TURTLE_ID = "turtle_shell";
-    /** How often every player's effects are checked (1 second). */
+    /** Effect check interval (1s). */
     private static final int SWEEP_TICKS = 20;
-    /** How often the full set's wearers are checked for Slowness that slipped in anyway (every other tick). */
+    /** Full-set Slowness check interval. */
     private static final int SLOWNESS_SWEEP_TICKS = 2;
     private static final int TURTLE_AMPLIFIER = 3;
 
@@ -63,9 +58,9 @@ public final class TurtleArmorListener implements Listener {
     private final CooldownBars cooldowns;
     private final BukkitTask sweep;
     private final BukkitTask slownessSweep;
-    /** Players seen wearing the working full set at the last check: the only ones the fast Slowness sweep looks at. */
+    /** Full-set wearers for the fast check. */
     private final Set<UUID> fullSetWearers = new HashSet<>();
-    /** Players with a check already queued for the next tick, so a burst of clicks queues just one. */
+    /** Players with a queued check. */
     private final Set<UUID> queued = new HashSet<>();
 
     public TurtleArmorListener(JavaPlugin plugin, TurtleArmor armor, WeaponLimit limit, CooldownBars cooldowns) {
@@ -78,7 +73,7 @@ public final class TurtleArmorListener implements Listener {
                 SLOWNESS_SWEEP_TICKS, SLOWNESS_SWEEP_TICKS);
     }
 
-    /** Stops the checks and takes the chestplate's effects off everyone (their effects are saved with them otherwise). */
+    /** Stops checks and removes effects. */
     public void shutdown() {
         sweep.cancel();
         slownessSweep.cancel();
@@ -89,12 +84,12 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    /** Worn, and not disabled by the weapon limit. */
+    /** Worn and not disabled. */
     private boolean active(Player player, Piece piece) {
         return armor.isWearing(player, piece) && !limit.disabledSlots(player).containsKey(piece.inventorySlot());
     }
 
-    /** The whole set is worn and every piece is working. */
+    /** Full set active. */
     private boolean activeSet(Player player) {
         if (!armor.isWearingSet(player)) return false;
         var disabled = limit.disabledSlots(player);
@@ -110,10 +105,7 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    /**
-     * Strips every Slowness off the full set's wearers, whatever gave it (the Turtle Master ability, a potion, a
-     * weapon, another plugin). The event handler refuses it first; this catches anything that gets past it.
-     */
+    /** Removes Slowness that got past the event handler. */
     private void clearSlowness() {
         for (UUID id : fullSetWearers) {
             Player player = plugin.getServer().getPlayer(id);
@@ -123,7 +115,7 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    /** Checks the player once, on the next tick (the armor has been moved by then). */
+    /** Checks next tick, after armor moves. */
     private void checkSoon(Player player) {
         if (!queued.add(player.getUniqueId())) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -132,7 +124,7 @@ public final class TurtleArmorListener implements Listener {
         });
     }
 
-    /** Puts the player's effects right: given while the chestplate works, taken away the moment it does not. */
+    /** Adds or removes chestplate effects. */
     private void update(Player player) {
         boolean on = player.isValid() && !player.isDead()
                 && active(player, Piece.CHESTPLATE) && !AbilityZone.contains(player);
@@ -144,7 +136,7 @@ public final class TurtleArmorListener implements Listener {
         grant(player, PotionEffectType.RESISTANCE);
         if (activeSet(player)) {
             fullSetWearers.add(player.getUniqueId());
-            // The full set has no Slowness, from any source.
+            // full set blocks all Slowness
             if (player.hasPotionEffect(PotionEffectType.SLOWNESS)) player.removePotionEffect(PotionEffectType.SLOWNESS);
         } else {
             fullSetWearers.remove(player.getUniqueId());
@@ -152,17 +144,13 @@ public final class TurtleArmorListener implements Listener {
         }
     }
 
-    /** Gives the infinite level I effect, unless the player already has that effect from somewhere (the chestplate's own or not). */
+    /** Adds the infinite effect unless already present. */
     private void grant(Player player, PotionEffectType type) {
         if (player.hasPotionEffect(type)) return;
         player.addPotionEffect(new PotionEffect(type, PotionEffect.INFINITE_DURATION, 0, true, false, true));
     }
 
-    /**
-     * Whether the effect looks like one the chestplate gave: infinite, ambient, no particles. The level is not
-     * checked, so an effect saved by an older version (or one that got a different level) can never be left behind.
-     * No potion or ability in the plugin gives an infinite, ambient, particle-less effect.
-     */
+    /** Matches chestplate effects. Level isn't checked so older ones are still removed. */
     private static boolean isShellEffect(PotionEffect effect) {
         return effect != null
                 && effect.getDuration() == PotionEffect.INFINITE_DURATION
@@ -170,7 +158,7 @@ public final class TurtleArmorListener implements Listener {
                 && !effect.hasParticles();
     }
 
-    /** Removes the chestplate's Resistance and Slowness, and only those (never a potion's or an ability's). */
+    /** Removes only the chestplate's effects. */
     private void removeShellEffects(Player player) {
         removeIfShell(player, PotionEffectType.RESISTANCE);
         removeIfShell(player, PotionEffectType.SLOWNESS);
@@ -180,7 +168,7 @@ public final class TurtleArmorListener implements Listener {
         if (isShellEffect(player.getPotionEffect(type))) player.removePotionEffect(type);
     }
 
-    /** Anything that can change what a player wears checks them on the next tick, so effects never linger or lag. */
+    /** Recheck after armor changes. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClick(InventoryClickEvent event) {
         if (event.getWhoClicked() instanceof Player player) checkSoon(player);
@@ -193,7 +181,7 @@ public final class TurtleArmorListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent event) {
-        checkSoon(event.getPlayer()); // right-clicking armor equips it
+        checkSoon(event.getPlayer()); // right-click equips armor
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -206,14 +194,14 @@ public final class TurtleArmorListener implements Listener {
         checkSoon(event.getPlayer());
     }
 
-    /** An effect saved while the player was away (after a crash, say) is put right as soon as they are back. */
+    /** Clears leftover effects on join. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        update(event.getPlayer()); // right away, so a leftover effect never shows for even a tick
+        update(event.getPlayer()); // no flash of leftover effects
         checkSoon(event.getPlayer());
     }
 
-    /** Effects are saved with the player, so the chestplate's are taken off before they go. */
+    /** Remove before effects are saved. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         queued.remove(event.getPlayer().getUniqueId());
@@ -221,17 +209,13 @@ public final class TurtleArmorListener implements Listener {
         removeShellEffects(event.getPlayer());
     }
 
-    /** A kick or a crash-on-join path can skip the normal quit handling, so the effects are also removed here. */
+    /** Also clean up on kick. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onKick(PlayerKickEvent event) {
         removeShellEffects(event.getPlayer());
     }
 
-    /**
-     * The full set can't be slowed: a Slowness potion (splashed on yourself too), an ability or anything else that
-     * tries to give it is refused. The chestplate's own Slowness is never given while the set is complete, so this
-     * can't cancel it.
-     */
+    /** Full set refuses all Slowness. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEffect(EntityPotionEffectEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
@@ -267,14 +251,14 @@ public final class TurtleArmorListener implements Listener {
         }
         cooldowns.start(player, TURTLE_ID, "Turtle Shell",
                 TurtleArmor.TURTLE_COOLDOWN_SECONDS * 1000L);
-        // The hit is still being applied: the effects go on once it is done.
+        // apply after the hit
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || player.isDead()) return;
             int ticks = TurtleArmor.TURTLE_SECONDS * 20;
-            // The chestplate's own effects step aside so the stronger ones replace them cleanly (nothing is left
-            // hidden underneath to come back later), and are given again once these end.
+            // remove chestplate effects so the stronger ones
+            // replace them; re-added later
             removeShellEffects(player);
-            // The full set wears the shell without the Slowness: only Resistance.
+            // full set: Resistance only
             if (!activeSet(player)) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, TURTLE_AMPLIFIER));
             }
@@ -286,7 +270,7 @@ public final class TurtleArmorListener implements Listener {
         });
     }
 
-    /** The crawling and swimming poses are the same pose in the game, so this covers both. */
+    /** Crawling and swimming share a pose. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;

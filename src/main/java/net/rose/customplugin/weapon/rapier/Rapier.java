@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A slim netherite sword: it keeps the base item's damage and speed, with a reach boost and a chance to double hit. */
+/** Netherite sword with a reach boost and a double hit chance. */
 public final class Rapier extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xC9D6DF);

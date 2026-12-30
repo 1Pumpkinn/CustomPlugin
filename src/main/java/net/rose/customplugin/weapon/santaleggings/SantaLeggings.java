@@ -16,20 +16,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The Santa Leggings, diamond leggings (diamond armor stats) that wear the pack's {@code customplugin:santa}
- * equipment model. While they are worn, double tapping a movement key (W, A, S or D) dashes the wearer
- * {@value #DASH_BLOCKS} blocks that way and leaves a cloud of smoke behind them, once every
- * {@value #COOLDOWN_SECONDS} seconds (see {@link SantaLeggingsListener}).
- */
+/** Diamond leggings: double-tap a movement key to dash {@value #DASH_BLOCKS} blocks ({@link SantaLeggingsListener}). */
 public final class SantaLeggings extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD42426);
     public static final Key ASSET_ID = Key.key("customplugin", "santa");
 
-    /** How far the dash sends the wearer (it stops short of a wall). */
+    /** Dash distance (stops at walls). */
     public static final int DASH_BLOCKS = 5;
-    /** The time between two dashes. */
+    /** Dash cooldown. */
     public static final int COOLDOWN_SECONDS = 30;
 
     public SantaLeggings(JavaPlugin plugin) {
@@ -59,7 +54,7 @@ public final class SantaLeggings extends CustomWeapon {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.LEGS).assetId(ASSET_ID).build());
     }
 
-    /** The leggings are on the player's legs (they may still be disabled by the weapon limit). */
+    /** Worn (may still be weapon-limit disabled). */
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getLeggings());
     }

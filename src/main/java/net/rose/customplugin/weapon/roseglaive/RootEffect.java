@@ -27,13 +27,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Roots a player or mob in the ground: Slowness VII (movement speed down to zero), jumping locked and knockback
- * resisted, with thorns showing at their feet. Works on players and mobs. A rooted entity is immune to being rooted
- * again for a few seconds after it breaks free, so the passive can't chain-lock someone.
+ * Roots players and mobs (no movement, jumping or knockback), with thorns at their feet. Briefly immune
+ * afterwards to prevent chain-locking.
  */
 public final class RootEffect {
 
-    private static final int SLOW_AMPLIFIER = 6; // Slowness VII: movement speed multiplied by 0
+    private static final int SLOW_AMPLIFIER = 6; // Slowness VII = no movement
     private static final int IMMUNITY_TICKS = 100; // 5s after the root ends
 
     private static final Particle.DustOptions THORN_RED = new Particle.DustOptions(Color.fromRGB(0xA3, 0x16, 0x2D), 1.1f);
@@ -43,7 +42,7 @@ public final class RootEffect {
     private final NamespacedKey jumpLockKey;
     private final NamespacedKey knockbackKey;
     private final Map<UUID, BukkitTask> rooted = new HashMap<>();
-    /** Game tick ({@link Bukkit#getCurrentTick()}) until which each entity can't be rooted again. */
+    /** Tick until which each entity is immune. */
     private final Map<UUID, Integer> immuneUntil = new HashMap<>();
 
     public RootEffect(JavaPlugin plugin) {
@@ -56,7 +55,7 @@ public final class RootEffect {
         return rooted.containsKey(entity.getUniqueId());
     }
 
-    /** Whether the entity is rooted now or still recovering from a root, so it can't be rooted. */
+    /** Rooted or still immune. */
     public boolean isImmune(LivingEntity entity) {
         if (isRooted(entity)) return true;
         Integer until = immuneUntil.get(entity.getUniqueId());
@@ -68,12 +67,12 @@ public final class RootEffect {
         return true;
     }
 
-    /** Roots the entity for {@code ticks}. Returns false if it was gone or immune. */
+    /** Returns false if gone or immune. */
     public boolean root(LivingEntity victim, int ticks) {
         if (Targets.isGone(victim) || isImmune(victim)) return false;
 
         int tick = Bukkit.getCurrentTick();
-        immuneUntil.values().removeIf(until -> until <= tick); // entities never asked about again
+        immuneUntil.values().removeIf(until -> until <= tick); // clean up stale entries
         immuneUntil.put(victim.getUniqueId(), tick + ticks + IMMUNITY_TICKS);
 
         victim.addPotionEffect(new PotionEffect(
@@ -104,7 +103,7 @@ public final class RootEffect {
         return true;
     }
 
-    /** A ring of thorns around the feet that creeps up the legs. */
+    /** Thorn ring creeping up the legs. */
     private void thorns(LivingEntity victim, int elapsed) {
         Location feet = victim.getLocation();
         World world = victim.getWorld();
@@ -149,13 +148,13 @@ public final class RootEffect {
         if (instance != null) instance.removeModifier(key);
     }
 
-    /** Frees the entity and forgets its immunity (it died, or the player quit). */
+    /** Frees and forgets the entity. */
     public void clear(LivingEntity entity) {
         release(entity);
         immuneUntil.remove(entity.getUniqueId());
     }
 
-    /** Frees everyone; call from onDisable. */
+    /** Frees everyone on disable. */
     public void shutdown() {
         for (UUID id : new ArrayList<>(rooted.keySet())) {
             if (Bukkit.getEntity(id) instanceof LivingEntity living) {

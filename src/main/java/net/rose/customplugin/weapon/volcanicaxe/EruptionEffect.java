@@ -31,15 +31,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Lava eruption: glowing cracks warn for a moment, then a fountain of lava and basalt slabs
- * bursts out of the ground, damaging, burning and launching every player inside the blast.
- */
+/** Warning cracks, then a lava and basalt eruption that damages, burns and launches players. */
 public final class EruptionEffect {
 
     private static final int WARNING_TICKS = 6;
     private static final double RADIUS = 6.0;
-    // Damage falls off linearly with distance from the centre: 2 hearts in the middle, 1 heart at the edge.
+    // 2 hearts at the centre, 1 at the edge.
     private static final double CENTER_DAMAGE = 4.0;
     private static final double EDGE_DAMAGE = 2.0;
     private static final double CORE_RADIUS = 1.5;
@@ -91,7 +88,7 @@ public final class EruptionEffect {
         this.deathKey = deathKey;
     }
 
-    /** The point on the floor below {@code from}, a hair above the surface. */
+    /** Floor point just above the surface. */
     public static Location groundBelow(Location from) {
         World world = from.getWorld();
         RayTraceResult down = world.rayTraceBlocks(
@@ -103,7 +100,7 @@ public final class EruptionEffect {
         return ground;
     }
 
-    /** Removes any slabs still standing; call from onDisable. */
+    /** Removes slabs on disable. */
     public void removeAll() {
         for (BlockDisplay slab : new ArrayList<>(activeSlabs)) {
             if (slab.isValid()) slab.remove();
@@ -139,7 +136,7 @@ public final class EruptionEffect {
                 double progress = (double) ticks / WARNING_TICKS;
 
                 if (ticks % 2 == 0) {
-                    // Glowing cracks fan out from the centre and creep towards the blast radius.
+                    // cracks spread to the radius
                     double reach = RADIUS * (0.3 + 0.8 * progress);
                     for (int c = 0; c < CRACKS; c++) {
                         double dirX = Math.cos(crackAngle[c]);
@@ -157,7 +154,7 @@ public final class EruptionEffect {
                         world.spawnParticle(Particle.SMALL_FLAME, end, 1, 0.03, 0.03, 0.03, 0.0, null, true);
                     }
 
-                    // Thin ring marking the blast radius, tightening as the timer runs out.
+                    // tightening warning ring
                     double ringRadius = RADIUS * (1.0 - 0.2 * progress);
                     for (int i = 0; i < RING_POINTS; i++) {
                         double angle = i * (Math.PI * 2 / RING_POINTS);
@@ -167,7 +164,7 @@ public final class EruptionEffect {
                     }
                 }
 
-                // Heat rising out of the cracked ground.
+                // rising heat
                 world.spawnParticle(Particle.ASH, center.clone().add(0, 0.3, 0), 3,
                         RADIUS * 0.5, 0.3, RADIUS * 0.5, 0.0, null, true);
                 if (ticks % 3 == 0) {
@@ -188,8 +185,7 @@ public final class EruptionEffect {
         List<Location> tips = spawnSpikeRing(center);
         spawnFountain(center, tips);
 
-        // Damage follows the visuals: a round blast the size of the shockwave ring, as tall as the
-        // fountain. Anyone who has stepped out of the particles and spikes is not hit.
+        // hit area matches the visuals (ring radius, fountain height)
         Location column = center.clone().add(0, COLUMN_HEIGHT / 2, 0);
         for (LivingEntity e : column.getNearbyLivingEntities(
                 RADIUS + 1.0, COLUMN_HEIGHT / 2 + 1.0, RADIUS + 1.0)) {
@@ -222,7 +218,7 @@ public final class EruptionEffect {
         World world = center.getWorld();
         ThreadLocalRandom rng = ThreadLocalRandom.current();
 
-        // Droplet ballistics, rolled once so each droplet follows a clean arc.
+        // fixed arc per droplet
         double[] angle = new double[DROPLETS];
         double[] horizontal = new double[DROPLETS];
         double[] vertical = new double[DROPLETS];
@@ -245,7 +241,7 @@ public final class EruptionEffect {
                     return;
                 }
 
-                // Shockwave: a bright ring racing out along the ground.
+                // shockwave ring
                 if (t < 7) {
                     double ringRadius = RADIUS * (t + 1) / 7.0;
                     for (int i = 0; i < RING_POINTS; i++) {
@@ -258,7 +254,7 @@ public final class EruptionEffect {
                         }
                     }
 
-                    // Smoke only rises from the middle of the blast, not around the whole ring.
+                    // central smoke only
                     if (t > 1) {
                         for (int s = 0; s < 4; s++) {
                             double a = rng.nextDouble() * Math.PI * 2;
@@ -270,7 +266,7 @@ public final class EruptionEffect {
                     }
                 }
 
-                // Core column: grows to full height, then thins out. Tapered, with a single helix.
+                // core column grows then thins
                 double rise = Math.min(1.0, (t + 1) / (double) RISE_TICKS);
                 double height = COLUMN_HEIGHT * rise;
                 double fade = t < 9 ? 1.0 : Math.max(0.0, 1.0 - (t - 9) / 6.0);
@@ -298,7 +294,7 @@ public final class EruptionEffect {
                     }
                 }
 
-                // Lava droplets flying out in parabolas, splashing where they land.
+                // lava droplets
                 for (int i = 0; i < DROPLETS; i++) {
                     if (landed[i]) continue;
                     for (int sub = 0; sub < 2; sub++) {
@@ -323,7 +319,7 @@ public final class EruptionEffect {
                     }
                 }
 
-                // Glowing tip and a lava drip on every spike while it stands.
+                // spike glow and drip
                 if (t >= 1 && t <= 14) {
                     for (Location tip : tips) {
                         world.spawnParticle(Particle.DUST_COLOR_TRANSITION, tip, 2,
@@ -339,7 +335,7 @@ public final class EruptionEffect {
                     }
                 }
 
-                // Embers drifting up over the whole blast area.
+                // embers
                 if (t < 16) {
                     world.spawnParticle(Particle.ASH, center.clone().add(0, 1.0, 0), 4,
                             RADIUS * 0.8, 1.0, RADIUS * 0.8, 0.0, null, true);
@@ -350,10 +346,9 @@ public final class EruptionEffect {
     }
 
     /**
-     * Concentric rings of leaning basalt slabs (plus a small cluster in the middle) so the whole
-     * blast area is covered. Every slab is one {@link BlockDisplay}.
+     * Rings of leaning basalt slabs covering the blast.
      *
-     * @return the world position of every slab top, for the glow
+     * @return slab top positions
      */
     private List<Location> spawnSpikeRing(Location center) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
@@ -376,7 +371,7 @@ public final class EruptionEffect {
             ringIndex++;
         }
 
-        // A small cluster around the fountain itself.
+        // centre cluster
         int core = 4;
         double coreOffset = rng.nextDouble() * Math.PI * 2;
         for (int i = 0; i < core; i++) {
@@ -390,19 +385,18 @@ public final class EruptionEffect {
     }
 
     /**
-     * One slab = one block display scaled to {@code width x height x depth} and leaned about the
-     * middle of its base. It shoots up out of the floor, settles, holds, then sinks back in.
+     * A slab that shoots up, holds and sinks.
      *
-     * @param tilt    lean angle in radians (0 = straight up)
-     * @param leanDir horizontal direction the slab leans towards, in radians
-     * @return world position of the top of the slab
+     * @param tilt    lean in radians
+     * @param leanDir lean direction in radians
+     * @return top position
      */
     private Location spawnSlab(Location center, float dx, float dz, float width, float height,
                                float depth, float tilt, float leanDir, BlockData block) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         World world = center.getWorld();
 
-        // Lean away from the centre, then a spin about the slab's own axis so the faces differ.
+        // lean outward, random spin
         Quaternionf rotation = new Quaternionf();
         if (tilt != 0f) {
             rotation.rotateAxis(tilt, (float) Math.sin(leanDir), 0f, (float) -Math.cos(leanDir));
@@ -428,7 +422,7 @@ public final class EruptionEffect {
 
         long delay = 1L + rng.nextInt(3);
 
-        // Burst out past full height, settle back, hold, sink away, remove.
+        // overshoot, settle, hold, sink
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (!slab.isValid()) return;
             slab.setInterpolationDelay(0);

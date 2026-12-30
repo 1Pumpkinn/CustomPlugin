@@ -25,12 +25,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Passive of the Titan Axe: {@value #CRITS_NEEDED} critical hits in a row on the same player or mob turn the user into a
- * titan for 20 seconds, with double size and double max health. A non-critical hit with the axe resets the count, a crit
- * on someone else starts a new count at 1, and the target dying clears it. Health is scaled with the
- * maximum (half health stays half health), both when the form starts and when it ends, so it is never a free heal.
- * The form lasts even if the axe is put away; dying, dropping the axe or leaving ends it. The cooldown starts with the
- * form, and crits during it don't count.
+ * {@value #CRITS_NEEDED} crits in a row on one target give double size and max health for 20s. A non-crit
+ * resets. Health scales proportionally, so it's never a free heal.
  */
 public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
@@ -40,9 +36,9 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
     private static final long TITAN_DURATION_TICKS = 20 * 20;
     private static final int CRITS_NEEDED = 3;
 
-    /** Each attacker's run of crits and who it is on. */
+    /** Crit streak per attacker. */
     private final Map<UUID, Streak> crits = new HashMap<>();
-    /** The task that ends each running form. */
+    /** End task per titan. */
     private final Map<UUID, BukkitTask> titans = new HashMap<>();
     private final NamespacedKey sizeKey = key("titan_size");
     private final NamespacedKey healthKey = key("titan_health");
@@ -54,7 +50,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         super(context, axe);
     }
 
-    /** No F ability, so F swaps hands as usual. */
+    /** F swaps hands as usual. */
     @Override
     protected boolean usesOffhand() {
         return false;
@@ -62,7 +58,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
 
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        if (event.getFinalDamage() <= 0) return; // blocked: neither counts nor resets
+        if (event.getFinalDamage() <= 0) return; // blocked hits don't count
         UUID id = attacker.getUniqueId();
         if (onCooldown(attacker, TITAN_ID)) return;
         if (!event.isCritical()) {
@@ -82,7 +78,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         transform(attacker);
     }
 
-    /** The count, as a boss bar (the action bar belongs to the combat timer). */
+    /** Boss bar (action bar is the combat timer). */
     private void showCrits(Player player, int count) {
         cooldowns.prime(player, CRITS_ID, "Titan Crits");
         cooldowns.updatePrimed(player, CRITS_ID,
@@ -95,7 +91,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         cooldowns.unprime(player, CRITS_ID);
     }
 
-    /** A streak ends with its target, so it can't carry on after a respawn. */
+    /** Target death ends the streak. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTargetDeath(EntityDeathEvent event) {
         UUID dead = event.getEntity().getUniqueId();
@@ -133,7 +129,7 @@ public final class TitanAxeListener extends AbilityListener<TitanAxe> {
         if (!player.isDead()) setHealthFraction(player, fraction);
     }
 
-    /** Ends every titan form; call from onDisable. */
+    /** Ends all forms on disable. */
     public void endAll() {
         for (UUID id : new ArrayList<>(titans.keySet())) {
             Player player = plugin.getServer().getPlayer(id);

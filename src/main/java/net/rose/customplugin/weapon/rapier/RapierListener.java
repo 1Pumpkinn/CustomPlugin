@@ -30,12 +30,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Offhand (F) with the Rapier: {@value #REACH_BONUS} block of extra entity reach for 10 seconds. The bonus only applies
- * while the rapier is in the main hand (and outside the spawn zone), so it can't be carried over to another weapon; the
- * 10 seconds keep running while it is put away. Dying, dropping the rapier or leaving ends it. The cooldown starts when
- * the ability does. A ring of particles circles the player's waist while the extra reach is applied.
+ * F: +{@value #REACH_BONUS} block reach for 10s, only while held. Shows a particle ring.
  *
- * <p>Passive: a sprint hit has a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice.
+ * <p>Passive: sprint hits have a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice.
  */
 public final class RapierListener extends AbilityListener<Rapier> {
 
@@ -53,7 +50,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
     private static final int DOUBLE_HIT_PERCENT = 5;
     private static final long DOUBLE_HIT_DELAY_TICKS = 4;
 
-    /** The running reach boost of each player. Cleared when it ends, and on quit, death and drop. */
+    /** Active reach boosts. */
     private final Map<UUID, BukkitRunnable> boosts = new HashMap<>();
     private final NamespacedKey reachKey = key(REACH_ID);
 
@@ -63,8 +60,8 @@ public final class RapierListener extends AbilityListener<Rapier> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!wields(player)) return; // pressed from the offhand: the reach would do nothing there
-        if (onCooldown(player, REACH_ID)) return; // the boss bar already shows the time left
+        if (!wields(player)) return; // no reach from the offhand
+        if (onCooldown(player, REACH_ID)) return; // boss bar shows time left
 
         startCooldown(player, REACH_ID, "Long Reach", REACH_COOLDOWN_MS);
         end(player);
@@ -90,7 +87,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         boost.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** A slowly turning ring around the waist, so others can tell the extra reach is the ability. */
+    /** Waist ring showing the boost is active. */
     private void drawRing(Player player, int ticks) {
         Location centre = player.getLocation().add(0, player.getHeight() * 0.5, 0);
         double offset = ticks * 0.08;
@@ -101,7 +98,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         }
     }
 
-    /** Takes the reach away the moment the player switches slot, before they can attack with the next item. */
+    /** Removes reach on slot switch, before the next attack. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHeldChange(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
@@ -127,7 +124,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         setReach(player, false);
     }
 
-    /** Ends every boost; call from onDisable. */
+    /** Ends all boosts on disable. */
     public void endAll() {
         for (UUID id : new ArrayList<>(boosts.keySet())) {
             Player player = plugin.getServer().getPlayer(id);
@@ -136,10 +133,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         boosts.clear();
     }
 
-    /**
-     * Sprint hits: a {@value #DOUBLE_HIT_PERCENT}% chance to hit twice, the second hit dealing as much as the first
-     * (true damage, so it lands through the invulnerability frames). Other true damage doesn't count.
-     */
+    /** Sprint hit chance for a second true-damage hit of the same amount. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (!attacker.isSprinting()) return;
@@ -149,10 +143,7 @@ public final class RapierListener extends AbilityListener<Rapier> {
         doubleHit(attacker, victim, event.getFinalDamage());
     }
 
-    /**
-     * The second hit of a double hit: lands {@value #DOUBLE_HIT_DELAY_TICKS} ticks after the first so it is seen and
-     * heard as its own hit, with a burst of sparks, a sweep, a sound and an action bar "Double Hit!" for the attacker.
-     */
+    /** Second hit, {@value #DOUBLE_HIT_DELAY_TICKS} ticks later with effects and a message. */
     private void doubleHit(Player attacker, LivingEntity victim, double damage) {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (!victim.isValid() || victim.isDead() || !attacker.isOnline()) return;

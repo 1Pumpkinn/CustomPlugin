@@ -23,7 +23,7 @@ public final class ZeusDiscListener extends ThrownDiscListener<ZeusDisc> {
         this.strike = primedAbility("zeus_strike", "Zeus Strike", STRIKE_COOLDOWN_MS);
     }
 
-    /** Offhand key (F) while holding the Zeus Disc primes the next throw. The swap itself is always cancelled. */
+    /** F primes the next throw. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (strike.prime(player)) {

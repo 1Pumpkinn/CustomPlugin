@@ -16,21 +16,17 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The Santa Boots, diamond boots (diamond armor stats) that wear the pack's {@code customplugin:santa} equipment
- * model. While they are worn they leave a small black trail of dust behind the wearer; an enemy who walks on it is
- * blinded (see {@link SantaBootsListener}).
- */
+/** Diamond boots leaving a dust trail that blinds enemies ({@link SantaBootsListener}). */
 public final class SantaBoots extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD42426);
     public static final Key ASSET_ID = Key.key("customplugin", "santa");
 
-    /** How long a patch of dust stays on the ground. */
+    /** Patch lifetime. */
     public static final int TRAIL_SECONDS = 8;
-    /** How long an enemy is blinded for after stepping on it. */
+    /** Blindness duration. */
     public static final int DARKNESS_SECONDS = 3;
-    /** How many patches one wearer can have on the ground at once. */
+    /** Max patches per wearer. */
     public static final int MAX_TRAIL_POINTS = 40;
 
     public SantaBoots(JavaPlugin plugin) {
@@ -59,7 +55,7 @@ public final class SantaBoots extends CustomWeapon {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.FEET).assetId(ASSET_ID).build());
     }
 
-    /** The boots are on the player's feet (they may still be disabled by the weapon limit). */
+    /** Worn (may still be weapon-limit disabled). */
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getBoots());
     }

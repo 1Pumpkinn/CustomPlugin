@@ -42,6 +42,4 @@ public final class QueenBeeCrossbow extends CustomWeapon {
         context.onDisable(swarm::removeAll);
         return new QueenBeeCrossbowListener(context, this, swarm);
     }
-
-    /** Ends every stinger in the air. */
 }

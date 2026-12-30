@@ -31,12 +31,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Soul Totem. Passive: every player kill while the totem is in a hand adds half a heart of max health, up to 15 hearts
- * in all (kept on the player, lost on death). F: players near the holder lose 1 heart of max health each and the
- * holder gains 1 per player, for 30 seconds.
+ * Passive: player kills while held give +0.5 max hearts (up to 15, lost on death). F: drains 1 heart from each
+ * nearby player to you for 30s.
  *
- * <p>All max health changes are transient attribute modifiers, re-applied every few ticks from the state kept here, so
- * nothing is saved on the player and a restart can never leave extra hearts behind.
+ * <p>Uses transient modifiers, so restarts can't leave extra hearts.
  */
 public final class SoulTotemListener extends AbilityListener<SoulTotem> {
 
@@ -73,7 +71,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     }
 
     private boolean holding(Player player) {
-        // A totem the weapon limit disabled gives no hearts, held or not.
+        // disabled totems give nothing
         return (weapon.isWeapon(player.getInventory().getItemInMainHand())
                 && !limitDisabled(player, EquipmentSlot.HAND))
                 || (weapon.isWeapon(player.getInventory().getItemInOffHand())
@@ -84,21 +82,17 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         return player.getPersistentDataContainer().getOrDefault(killsTag, PersistentDataType.DOUBLE, 0.0);
     }
 
-    /**
-     * F with the totem in the OFFHAND (where a totem is normally carried) and nothing custom in the main hand: the
-     * press drains souls instead of swapping the totem into the main hand. A custom weapon in the main hand takes the
-     * key first and passes it on to the offhand totem when it could not use it (see AbilityListener).
-     */
+    /** F with the totem in the offhand and no custom main-hand weapon. */
     @EventHandler(ignoreCancelled = true)
     public void onOffhandSwap(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
         PlayerInventory inventory = player.getInventory();
         if (!weapon.isWeapon(inventory.getItemInOffHand())) return;
         if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
-        if (router.isOffhandBlocked(player)) return; // the weapon limit disabled it
+        if (router.isOffhandBlocked(player)) return; // weapon limit
 
         event.setCancelled(true);
-        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
+        if (AbilityZone.contains(player)) return; // no abilities in spawn
         onOffhand(player, player.isSneaking());
     }
 
@@ -109,7 +103,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         long until = System.currentTimeMillis() + DRAIN_DURATION_MS;
         int drained = 0;
         for (Entity entity : player.getNearbyEntities(DRAIN_RADIUS, DRAIN_RADIUS, DRAIN_RADIUS)) {
-            if (!Targets.canTarget(player, entity)) continue; // players, mobs and mannequins
+            if (!Targets.canTarget(player, entity)) continue; // players, mobs, mannequins
             LivingEntity victim = (LivingEntity) entity;
             AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
             if (health == null || health.getValue() < MIN_VICTIM_HEALTH) continue;
@@ -144,7 +138,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     public void onKill(PlayerDeathEvent event) {
         Player killer = event.getEntity().getKiller();
         if (killer == null || killer.equals(event.getEntity()) || !holding(killer)) return;
-        if (AbilityZone.blocks(killer, event.getEntity())) return; // abilities are off in the spawn zone
+        if (AbilityZone.blocks(killer, event.getEntity())) return; // no abilities in spawn
 
         AttributeInstance health = killer.getAttribute(Attribute.MAX_HEALTH);
         if (health == null) return;
@@ -159,7 +153,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
     private void syncAll() {
         long now = System.currentTimeMillis();
         gains.values().removeIf(timed -> timed.until() <= now);
-        // Mobs and mannequins are not synced with the players: apply or lift their drain here.
+        // mobs and mannequins are synced here
         for (Map.Entry<UUID, Timed> entry : new java.util.ArrayList<>(drains.entrySet())) {
             if (!(Bukkit.getEntity(entry.getKey()) instanceof LivingEntity living) || living instanceof Player) continue;
             syncDrain(living);
@@ -168,7 +162,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         for (Player player : plugin.getServer().getOnlinePlayers()) sync(player);
     }
 
-    /** Sets the drain modifier on a mob or mannequin from the state kept here (0 once it has run out). */
+    /** Updates a mob's drain modifier. */
     private void syncDrain(LivingEntity victim) {
         AttributeInstance health = victim.getAttribute(Attribute.MAX_HEALTH);
         if (health == null) return;
@@ -178,7 +172,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         if (victim.getHealth() > health.getValue()) victim.setHealth(health.getValue());
     }
 
-    /** Sets the player's three modifiers (kill hearts while holding, drain gain, drain loss) from the state kept here. */
+    /** Updates a player's kill, gain and loss modifiers. */
     private void sync(Player player) {
         AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
         if (health == null) return;
@@ -211,7 +205,7 @@ public final class SoulTotemListener extends AbilityListener<SoulTotem> {
         }
     }
 
-    /** Dying loses the hearts: the kill bonus and any drain going on either way. */
+    /** Death clears kill hearts and drains. */
     @Override
     protected void onPlayerDeath(Player player) {
         player.getPersistentDataContainer().remove(killsTag);

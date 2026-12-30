@@ -13,11 +13,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
-/**
- * The giant snow storm of the Santa Chestplate. It bursts out from where the wearer was saved, grows to
- * {@link SantaChestplate#STORM_RADIUS} blocks, swirls there for {@link SantaChestplate#STORM_SECONDS} seconds and
- * deals true damage to everyone inside it once a second.
- */
+/** Growing snow storm that deals true damage each second. */
 final class SnowStorm extends BukkitRunnable {
 
     private static final int PERIOD = 2;

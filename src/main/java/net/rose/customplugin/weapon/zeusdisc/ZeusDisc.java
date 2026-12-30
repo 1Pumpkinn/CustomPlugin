@@ -18,7 +18,7 @@ public final class ZeusDisc extends CustomWeapon {
     private final JavaPlugin plugin;
 
     public ZeusDisc(JavaPlugin plugin) {
-        // A music disc is a flat round sprite, so it reads as a disc while it spins (no resource pack needed).
+        // Disc sprite, no resource pack needed.
         super(plugin, "zeusdisc", "zeus_disc", "Zeus Disc", NamedTextColor.YELLOW, Material.MUSIC_DISC_13);
         this.plugin = plugin;
     }
@@ -48,19 +48,17 @@ public final class ZeusDisc extends CustomWeapon {
 
     @Override
     protected boolean maxEnchanted() {
-        return false; // the disc carries no enchantments
+        return false; // no enchantments
     }
 
     @Override
     protected void customizeMeta(ItemMeta meta) {
-        meta.setEnchantmentGlintOverride(false); // no enchant glint on any weapon
+        meta.setEnchantmentGlintOverride(false); // no glint
     }
 
     @Override
     protected void finishItem(ItemStack item) {
-        // No jukebox use, and no "C418 - 13" line in the tooltip.
+        // no jukebox or disc tooltip
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE);
     }
-
-    /** Ends every disc in the air (each goes back to its thrower). */
 }

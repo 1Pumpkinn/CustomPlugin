@@ -64,6 +64,4 @@ public final class Hat extends CustomWeapon {
         // no jukebox or disc tooltip
         item.unsetData(DataComponentTypes.JUKEBOX_PLAYABLE);
     }
-
-    /** Ends every flight and thrown hat. */
 }

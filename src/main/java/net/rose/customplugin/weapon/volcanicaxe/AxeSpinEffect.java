@@ -26,32 +26,22 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * A flaming axe that orbits the caster like a rotating arm (handle towards you, head outward),
- * damaging and igniting every player and mob it touches.
- *
- * <p>The display entity just follows the caster (always yaw 0 / pitch 0, so looking up or down
- * never tilts it). The orbit itself is done with the display's transformation, which the client
- * interpolates every frame, so it is smooth instead of being driven by per-tick teleports.
- */
+/** Flaming axe orbiting the caster, damaging and igniting. Smooth because the client interpolates the transformation. */
 public final class AxeSpinEffect {
 
     private static final int DURATION_TICKS = 100;                    // 5s
-    private static final double ORBIT_RADIUS = 2.4;                   // distance of the axe's centre
+    private static final double ORBIT_RADIUS = 2.4;                   // axe centre distance
     private static final float AXE_SCALE = 1.8f;
     private static final double HIT_RADIUS = 1.4;
-    // ~1.4 orbits per second. Negative = counter-clockwise from above, which makes the blade edge lead.
-    // Flip the sign if the blade ever looks like it's trailing again.
+    // ~1.4 orbits/s; negative leads with the blade,
+    // flip if it looks backwards
     private static final double SPIN_PER_TICK = -Math.toRadians(26);
     private static final double HIT_DAMAGE = 1.0;                                // half a heart
     private static final int BURN_TICKS = 80;                         // 4s
     private static final int HIT_INTERVAL_TICKS = 15;                 // per victim
-    private static final int SHIELD_DISABLE_TICKS = 100;              // 5s, same as a vanilla axe
+    private static final int SHIELD_DISABLE_TICKS = 100;              // 5s, like a vanilla axe
 
-    /**
-     * Turns the axe about its own centre in 90 degree steps if the head/blade points the wrong
-     * way (0 = head outward, 180 = head inward, 90 / -90 = sideways).
-     */
+    /** Head direction: 0 outward, 180 inward, ±90 sideways. */
     private static final double FACING_OFFSET_DEGREES = 0;
 
     private record Active(BukkitTask task, ItemDisplay display) {
@@ -103,19 +93,19 @@ public final class AxeSpinEffect {
                 double previous = angle;
                 angle += SPIN_PER_TICK;
 
-                // Follow the caster, and let the client interpolate the orbit + rotation.
+                // follow the caster; client interpolates
                 display.teleport(centre);
                 display.setInterpolationDelay(0);
                 display.setInterpolationDuration(2);
                 display.setTransformation(transform(angle));
 
-                // Check the swept arc this tick (halfway + end) so a fast axe can't skip over anyone.
+                // check mid and end of arc so nothing is skipped
                 Location pos = orbit(centre, angle, ORBIT_RADIUS);
                 Location mid = orbit(centre, (previous + angle) / 2, ORBIT_RADIUS);
                 hitAround(caster, mid, lastHit, ticks);
                 hitAround(caster, pos, lastHit, ticks);
 
-                // Flames trail off the head of the axe.
+                // head flames
                 Location head = orbit(centre, angle, ORBIT_RADIUS + 0.9);
                 World w = head.getWorld();
                 w.spawnParticle(Particle.FLAME, head, 3, 0.15, 0.1, 0.15, 0.01);
@@ -134,11 +124,7 @@ public final class AxeSpinEffect {
         active.put(caster.getUniqueId(), new Active(task, display));
     }
 
-    /**
-     * The item shown by the orbiting display. It needs the same item model as the real Volcanic Axe
-     * (customplugin:volcanic_axe, from the texture pack) or the client falls back to the vanilla
-     * netherite axe.
-     */
+    /** Uses customplugin:volcanic_axe, else looks like a netherite axe. */
     private ItemStack displayItem() {
         ItemStack item = new ItemStack(Material.NETHERITE_AXE);
         item.editMeta(meta -> meta.setItemModel(new NamespacedKey(plugin, "volcanic_axe")));
@@ -152,7 +138,7 @@ public final class AxeSpinEffect {
         if (a.display().isValid()) a.display().remove();
     }
 
-    /** Removes every spinning axe; call from onDisable. */
+    /** Removes all on disable. */
     public void removeAll() {
         for (Active a : active.values()) {
             a.task().cancel();
@@ -161,7 +147,7 @@ public final class AxeSpinEffect {
         active.clear();
     }
 
-    /** Chest height on the caster, with yaw/pitch zeroed so the display never tilts with the camera. */
+    /** Caster's chest, no rotation. */
     private static Location anchor(Player caster) {
         Location loc = caster.getLocation();
         loc.setYaw(0f);
@@ -173,15 +159,12 @@ public final class AxeSpinEffect {
         return centre.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
     }
 
-    /**
-     * Axe lying flat, centre {@link #ORBIT_RADIUS} away from the caster at {@code angle}, rotated
-     * so its head points away from the caster (the sprite's head is on its upper-right diagonal).
-     */
+    /** Flat axe at {@code angle}, head outward. */
     private static Transformation transform(double angle) {
         Vector3f offset = new Vector3f(
                 (float) (Math.cos(angle) * ORBIT_RADIUS), 0f, (float) (Math.sin(angle) * ORBIT_RADIUS));
 
-        // Flat sprite: head diagonal points at heading -45 degrees; rotateY(phi) lowers a heading by phi.
+        // sprite head is at -45 degrees
         float yaw = (float) -(angle + Math.toRadians(45 + FACING_OFFSET_DEGREES));
         Quaternionf rotation = new Quaternionf()
                 .rotateY(yaw)
@@ -191,7 +174,7 @@ public final class AxeSpinEffect {
                 new Vector3f(AXE_SCALE, AXE_SCALE, AXE_SCALE), new Quaternionf());
     }
 
-    /** Knocks the shield down and puts it on cooldown, like a vanilla axe hit. */
+    /** Disables the shield like an axe. */
     private static void breakShield(Player victim) {
         victim.setCooldown(Material.SHIELD, SHIELD_DISABLE_TICKS);
         victim.clearActiveItem();

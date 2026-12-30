@@ -21,9 +21,9 @@ import java.util.UUID;
 public final class TideBladeListener extends AbilityListener<TideBlade> {
 
     private static final int DROWN_DURATION_TICKS = 160;     // 8s total
-    private static final int AIR_DRAIN_TICKS = 60;           // air bar empties over the first 3s
-    private static final int DROWN_DAMAGE_INTERVAL = 20;     // then damage once per second
-    private static final double DROWN_DAMAGE = 1.5;          // 5 ticks of damage = 7.5 HP total
+    private static final int AIR_DRAIN_TICKS = 60;           // air drains over 3s
+    private static final int DROWN_DAMAGE_INTERVAL = 20;     // then damage every second
+    private static final double DROWN_DAMAGE = 1.5;          // 5 hits = 7.5 HP
     private static final long DROWN_COOLDOWN_MS = 30_000;
 
     private final PrimedAbility drown;
@@ -35,13 +35,13 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
         this.drown = primedAbility("drown", "Drown", DROWN_COOLDOWN_MS);
     }
 
-    /** Offhand key (F) while holding the Tide Blade: arms Drown. */
+    /** F arms Drown. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (drown.prime(player)) player.playSound(player.getLocation(), Sound.ENTITY_GENERIC_SPLASH, 1f, 0.8f);
     }
 
-    /** The next target (player or mob) hit with the Tide Blade while armed starts drowning. */
+    /** Next hit starts drowning. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (!drown.isPrimed(attacker)) return;
@@ -68,13 +68,13 @@ public final class TideBladeListener extends AbilityListener<TideBlade> {
                     return;
                 }
 
-                // Air bar drains to empty, then stays empty
+                // drain air, then hold empty
                 int max = victim.getMaximumAir();
                 victim.setRemainingAir(Math.max(0, max - (max * ticks / AIR_DRAIN_TICKS)));
 
                 if (ticks >= AIR_DRAIN_TICKS && (ticks - AIR_DRAIN_TICKS) % DROWN_DAMAGE_INTERVAL == 0) {
-                    // Drowning damage credited to the attacker, so kills count as theirs.
-                    // The DROWN damage type already plays the drowning hurt sound itself.
+                    // credits the kill to the attacker
+                    // DROWN plays its own hurt sound
                     markDeath(victim, attacker);
                     TrueDamage.of(DROWN_DAMAGE).attacker(attacker).type(DamageType.DROWN).apply(victim);
                 }

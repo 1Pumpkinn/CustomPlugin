@@ -28,18 +28,18 @@ import java.util.UUID;
 public final class TempestTridentListener extends AbilityListener<TempestTrident> {
 
     private static final long THROW_COOLDOWN_MS = 30_000;
-    /** A trident that never reports a hit (void, despawn, unloaded chunk) is forgotten after this long. */
+    /** Forget tridents that never hit after this. */
     private static final long EMPOWERED_TIMEOUT_MS = 5 * 60_000L;
 
     private record Empowered(UUID thrower, long at) {
     }
 
     private final TempestSpinEffect spin;
-    /** Marks a trident whose impact deals nothing, because the spin is the whole attack's damage. */
+    /** Trident whose impact deals no damage. */
     private final NamespacedKey spinHitKey = key("tempest_spin_hit");
 
     private final PrimedAbility throwing;
-    /** Tridents in flight that carry the ability: trident entity id -> who threw it. */
+    /** Trident ID -> thrower. */
     private final Map<UUID, Empowered> empowered = new HashMap<>();
 
     public TempestTridentListener(WeaponContext context, TempestTrident trident, TempestSpinEffect spin) {
@@ -48,13 +48,13 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
         this.throwing = primedAbility("tempest_throw", "Tempest", THROW_COOLDOWN_MS);
     }
 
-    /** Offhand key (F) while holding the Tempest Trident primes the next throw. The swap itself is always cancelled. */
+    /** F primes the next throw. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (throwing.prime(player)) player.playSound(player.getLocation(), Sound.ITEM_TRIDENT_THUNDER, 0.6f, 1.6f);
     }
 
-    /** The next Tempest Trident the player throws after priming carries the ability. */
+    /** The next throw gets the ability. */
     @EventHandler(ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -67,7 +67,7 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
         empowered.put(thrown.getUniqueId(), new Empowered(player.getUniqueId(), now));
     }
 
-    /** Hitting a player or mob starts the spin and hands the trident back; a miss just uses up the charge. */
+    /** A hit starts the spin and returns the trident. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onHit(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Trident thrown)) return;
@@ -78,30 +78,30 @@ public final class TempestTridentListener extends AbilityListener<TempestTrident
         Entity hit = event.getHitEntity();
         if (thrower == null || !(hit instanceof LivingEntity victim) || !Targets.canTarget(thrower, victim)) return;
 
-        // Runs before the impact damage, which onImpactDamage then removes.
+        // before impact damage is removed
         thrown.getPersistentDataContainer().set(spinHitKey, PersistentDataType.BYTE, (byte) 1);
         thrown.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         ItemStack returned = thrown.getItemStack().clone();
         Location hitAt = thrown.getLocation();
 
-        // One tick later, after vanilla has finished handling the hit.
+        // wait for vanilla hit handling
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (thrown.isValid()) thrown.remove();
             if (!thrower.isOnline()) {
-                // The thrower left in that tick: the trident must not vanish with them.
+                // thrower left: keep the trident
                 if (thrower.getGameMode() != GameMode.CREATIVE) hitAt.getWorld().dropItemNaturally(hitAt, returned);
                 return;
             }
 
             spin.start(thrower, victim);
-            if (thrower.getGameMode() == GameMode.CREATIVE) return; // creative throws never used the item up
+            if (thrower.getGameMode() == GameMode.CREATIVE) return; // creative throws don't use the item
             for (ItemStack leftover : thrower.getInventory().addItem(returned).values()) {
                 thrower.getWorld().dropItemNaturally(thrower.getLocation(), leftover);
             }
         });
     }
 
-    /** The impact of a throw that starts the spin does no damage of its own, so the attack totals the spin's damage. */
+    /** The spin is the only damage. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onImpactDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Trident thrown)) return;

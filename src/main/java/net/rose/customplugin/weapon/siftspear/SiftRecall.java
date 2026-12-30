@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 
-/** The anchor a player leaves behind, and what happens when they return to it. */
+/** Sift Recall anchor and return. */
 final class SiftRecall {
 
     static final int WINDOW_SECONDS = 10;
@@ -53,8 +53,8 @@ final class SiftRecall {
     }
 
     /**
-     * @param countdown told the whole seconds left, once a second
-     * @param expired   run if the window ends without the player returning
+     * @param countdown receives seconds left each second
+     * @param expired   runs if not used in time
      */
     void anchor(Player player, IntConsumer countdown, Runnable expired) {
         Location location = player.getLocation();
@@ -64,7 +64,7 @@ final class SiftRecall {
             @Override
             public void run() {
                 if (ticks >= WINDOW_SECONDS * 20) {
-                    expired.run(); // clears the anchor, which cancels this task
+                    expired.run(); // clears the anchor and this task
                     return;
                 }
                 if (ticks % 20 == 0) countdown.accept(WINDOW_SECONDS - ticks / 20);
@@ -76,7 +76,7 @@ final class SiftRecall {
         player.getWorld().playSound(location, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1f, 1.5f);
     }
 
-    /** Returns the player to their anchor. False if the teleport was refused. The caller clears the anchor. */
+    /** Returns to the anchor. False if the teleport failed; caller clears it. */
     boolean activate(Player player) {
         Anchor anchor = anchors.get(player.getUniqueId());
         if (anchor == null) return false;
@@ -85,13 +85,13 @@ final class SiftRecall {
                 .filter(marked -> Targets.canTarget(player, marked))
                 .toList();
 
-        // This is an ability, not an escape command, so it works in combat.
+        // allowed in combat since it's an ability
         if (!teleport(player, target.clone())) return false;
 
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth != null) player.setHealth(Math.min(maxHealth.getValue(), player.getHealth() + HEAL));
 
-        // Knockback first, so the marked players pulled in afterwards stay next to you.
+        // knock back first so pulled targets stay close
         knockback(player, target, pulled);
         for (LivingEntity marked : pulled) {
             Location to = target.clone();
@@ -99,7 +99,7 @@ final class SiftRecall {
             to.setPitch(marked.getLocation().getPitch());
             teleport(marked, to);
         }
-        marks.clearMarksBy(player.getUniqueId()); // the marks are spent once the ability is used
+        marks.clearMarksBy(player.getUniqueId()); // marks are used up
 
         ring(target, KNOCKBACK_RADIUS);
         target.getWorld().playSound(target, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.3f);
@@ -119,7 +119,7 @@ final class SiftRecall {
     private static boolean teleport(LivingEntity player, Location to) {
         player.leaveVehicle();
         boolean[] moved = new boolean[1];
-        // Mobs can be carrying riders (a skeleton horse, a chicken jockey): they come along instead of the teleport failing.
+        // bring riders so the teleport doesn't fail
         CombatTeleportGuard.allow(() -> moved[0] = player instanceof Player
                 ? player.teleport(to)
                 : player.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.EntityState.RETAIN_PASSENGERS));

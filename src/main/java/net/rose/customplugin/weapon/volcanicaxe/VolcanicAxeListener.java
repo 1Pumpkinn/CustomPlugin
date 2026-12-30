@@ -27,10 +27,7 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
         this.spin = spin;
     }
 
-    /**
-     * Offhand key (F) while holding the Volcanic Axe:
-     * normal = Eruption under the target you look at, crouching = spinning axe.
-     */
+    /** F: eruption at the target; crouch + F: spinning axe. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (sneaking) {
@@ -51,12 +48,12 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
     }
 
     private void useEruption(Player player) {
-        if (cooldowns.isOnCooldown(player, ERUPTION_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, ERUPTION_ID)) return; // boss bar shows time left
 
         LivingEntity target = Aim.crosshairTarget(player, ERUPTION_RANGE, RAY_SIZE);
         if (target == null) {
             player.sendActionBar(Component.text("Look at a target to use Eruption", NamedTextColor.RED));
-            return; // failed cast stays free (no cooldown)
+            return; // failed cast costs nothing
         }
 
         cooldowns.start(player, ERUPTION_ID, "Eruption", ERUPTION_COOLDOWN_MS);

@@ -12,16 +12,13 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * The released vortex: a blue pixel swirl from the resource pack, laid flat on the ground. The frames
- * ({@code sift_vortex_0..7}) loop the spin, while the display itself scales open and closed.
- */
+/** Flat swirl sprite on the ground: frames loop while it scales open and closed. */
 final class SiftVortexAnimation {
 
     private static final int FRAMES = 8;
     private static final int OPEN_TICKS = 5;
     private static final int CLOSE_TICKS = 6;
-    private static final float SPRITE_PER_BLOCK = 48f / 34f; // the art is about 34 pixels wide on a 48 pixel sprite
+    private static final float SPRITE_PER_BLOCK = 48f / 34f; // art is ~34px of a 48px sprite
 
     private final ItemStack[] frames = new ItemStack[FRAMES];
 
@@ -36,7 +33,7 @@ final class SiftVortexAnimation {
     }
 
     ItemDisplay spawn(Location centre) {
-        // No yaw or pitch: the transformation alone decides which way the sprite faces.
+        // rotation comes only from the transformation
         Location at = new Location(centre.getWorld(), centre.getX(), centre.getY() + 0.15, centre.getZ());
         return at.getWorld().spawn(at, ItemDisplay.class, display -> {
             display.setPersistent(false);
@@ -47,7 +44,7 @@ final class SiftVortexAnimation {
         });
     }
 
-    /** Shows this tick of a vortex lasting {@code duration} ticks. */
+    /** Draws one tick. */
     void play(ItemDisplay display, double radius, int tick, int duration) {
         float open = Math.min(1f, (tick + 1f) / OPEN_TICKS);
         float close = Math.min(1f, (float) (duration - tick) / CLOSE_TICKS);

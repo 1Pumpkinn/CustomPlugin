@@ -16,11 +16,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The Santa Hat, a diamond helmet (diamond armor stats). While it is worn, every player or mannequin that crouches within {@value #RADIUS} blocks glows red
- * (see {@link SantaHatListener}). It wears the pack's {@code customplugin:santa} equipment model, whose layers also
- * hold the rest of the Santa outfit for later.
- */
+/** Diamond helmet: crouching players and mannequins within {@value #RADIUS} blocks glow red. */
 public final class SantaHat extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xD42426);
@@ -52,7 +48,7 @@ public final class SantaHat extends CustomWeapon {
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.HEAD).assetId(ASSET_ID).build());
     }
 
-    /** The hat is on the player's head (it may still be disabled by the weapon limit). */
+    /** Worn (may still be weapon-limit disabled). */
     public boolean isWorn(Player player) {
         return isWeapon(player.getInventory().getHelmet());
     }

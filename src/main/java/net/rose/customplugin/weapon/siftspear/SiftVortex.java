@@ -31,10 +31,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 /**
- * Sneak + F with the Sift Spear: hold sneak to charge while souls spiral in, then let go (or reach full charge) to
- * shoot out a swirl on the ground that damages everyone inside at once, more the nearer the centre.
- * It marks nobody. Radius and damage grow with the charge. Letting go too early, putting the spear away or entering
- * spawn cancels it for free.
+ * Sneak + F: charge, then release a ground swirl that damages once, more near the centre. Size and damage scale
+ * with charge. Cancelling early is free.
  */
 final class SiftVortex {
 
@@ -44,13 +42,13 @@ final class SiftVortex {
 
     private static final int FULL_CHARGE_TICKS = 40;  // 2s
     private static final int MIN_CHARGE_TICKS = 10;   // 0.5s
-    private static final double MIN_RADIUS = 3.0;     // plus up to this much again at full charge
-    // Damage at full charge, by how far from the centre the target is (in thirds of the radius).
+    private static final double MIN_RADIUS = 3.0;     // doubles at full charge
+    // Full-charge damage by thirds of the radius.
     private static final double CENTRE_DAMAGE = 6.0;  // 3 hearts
     private static final double MIDDLE_DAMAGE = 4.0;  // 2 hearts
     private static final double EDGE_DAMAGE = 3.0;    // 1.5 hearts
     private static final int SWIRL_TICKS = 20;
-    private static final int SWIRL_HIT_TICK = 4;      // when the swirl has opened to full size
+    private static final int SWIRL_HIT_TICK = 4;      // swirl is fully open
     private static final int EDGE_POINTS = 32;
 
     private final JavaPlugin plugin;
@@ -74,9 +72,9 @@ final class SiftVortex {
         return charging.containsKey(player.getUniqueId());
     }
 
-    /** @param wields whether the player still holds the spear */
+    /** @param wields whether the spear is still held */
     void charge(Player player, Predicate<Player> wields) {
-        if (cooldowns.isOnCooldown(player, ID)) return; // the boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, ID)) return; // boss bar shows time left
         cooldowns.prime(player, ID, LABEL);
 
         BukkitRunnable task = new BukkitRunnable() {
@@ -114,7 +112,7 @@ final class SiftVortex {
         task.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Stops a charge without releasing it. Does nothing if the player isn't charging. */
+    /** Cancels a charge. */
     void cancelCharge(Player player) {
         BukkitRunnable task = charging.remove(player.getUniqueId());
         if (task == null) return;
@@ -131,7 +129,7 @@ final class SiftVortex {
         sprites.clear();
     }
 
-    /** Souls spiralling in to the player, more of them and faster as the charge builds. */
+    /** Souls spiralling in, faster with charge. */
     private void drawCharge(Player player, double progress) {
         Location feet = player.getLocation();
         ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -141,7 +139,7 @@ final class SiftVortex {
             double radius = random.nextDouble(2.0, 4.5);
             Location from = feet.clone().add(Math.cos(angle) * radius, random.nextDouble(0.1, 1.2),
                     Math.sin(angle) * radius);
-            // Mostly sideways with some pull inward, so the path curls.
+            // sideways and inward, so it curls
             fling(Particle.SOUL_FIRE_FLAME, from, -Math.sin(angle) - Math.cos(angle) * 0.9, 0.05,
                     Math.cos(angle) - Math.sin(angle) * 0.9, 0.08 + progress * 0.12);
         }
@@ -178,7 +176,7 @@ final class SiftVortex {
         vortex.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** A ring of soul flames marking the outer edge of the swirl. */
+    /** Soul flame ring at the edge. */
     private void drawEdge(Location centre, double radius) {
         for (int i = 0; i < EDGE_POINTS; i++) {
             double angle = Math.PI * 2 * i / EDGE_POINTS;
@@ -187,22 +185,22 @@ final class SiftVortex {
         }
     }
 
-    /** The swirl's hit: damages everyone in range once, more the nearer they are to the centre. */
+    /** Damages everyone in range once. */
     private void damageArea(Player caster, Location centre, double radius, double charge) {
         for (LivingEntity entity : targetsIn(caster, centre, radius)) {
             Location at = entity.getLocation();
             double distance = Math.hypot(at.getX() - centre.getX(), at.getZ() - centre.getZ());
-            if (distance > radius) continue; // the search is a square: its corners are outside the ring
+            if (distance > radius) continue; // search is a square, skip corners
 
             double damage = distance <= radius / 3 ? CENTRE_DAMAGE
                     : distance <= radius * 2 / 3 ? MIDDLE_DAMAGE
                     : EDGE_DAMAGE;
-            deaths.mark(entity, caster, spear); // credits a kill to the spear (not a Sift mark)
+            deaths.mark(entity, caster, spear); // kill credit (no mark)
             TrueDamage.of(damage * charge).attacker(caster).type(DamageType.PLAYER_ATTACK).apply(entity);
         }
     }
 
-    /** Living entities in range that the caster may affect and that no wall shields from the centre. */
+    /** Affectable targets not behind walls. */
     private List<LivingEntity> targetsIn(Player caster, Location centre, double radius) {
         Location middle = centre.clone().add(0, 1.0, 0);
         List<LivingEntity> targets = new ArrayList<>();
@@ -217,7 +215,7 @@ final class SiftVortex {
         return targets;
     }
 
-    /** One particle moving along a direction (a count of 0 makes the offsets its velocity). */
+    /** count 0 makes offsets a velocity */
     private static void fling(Particle particle, Location at, double x, double y, double z, double speed) {
         at.getWorld().spawnParticle(particle, at, 0, x, y, z, speed);
     }

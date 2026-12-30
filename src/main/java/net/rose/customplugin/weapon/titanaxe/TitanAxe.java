@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A heavy netherite axe: it keeps the base item's damage and speed, and three crits in a row turn its user into a titan. */
+/** Netherite axe: three crits in a row make you a titan. */
 public final class TitanAxe extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x9AA0A6);

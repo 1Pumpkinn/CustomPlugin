@@ -31,24 +31,25 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Offhand (F) with the Rose Glaive: the Thorn Sweep, a short horizontal swipe (right to left, 120 degrees) that
- * releases a crescent of crimson thorns. Everything the crescent passes through takes 1 heart of true damage (players
- * and mobs, once each). One passive gives a melee hit a chance to root the target in the ground; the other works like
- * Thorns III on whoever holds the glaive, without the extra armor durability cost of the enchantment.
+ * <ul>
+ *   <li>F: Thorn Sweep, a 120 degree crescent dealing 1 heart of true damage.</li>
+ *   <li>Passive: melee hits can root.</li>
+ *   <li>Passive: Thorns III effect for the holder, without extra durability cost.</li>
+ * </ul>
  */
 public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
     private static final String SWEEP_ID = "thorn_sweep";
     private static final long SWEEP_COOLDOWN_MS = 25_000;
     private static final double DAMAGE = 2.0;                // 1 heart, true damage
-    private static final double REACH = 3.0;                 // how far the crescent reaches
-    private static final double INNER = 1.2;                 // the thorns start this far from the player
-    private static final double HALF_ARC = Math.toRadians(60);  // 120 degrees in total
-    private static final int SWEEP_TICKS = 4;                // the swing takes this long
-    private static final double VERTICAL_REACH = 1.6;        // above and below chest height
+    private static final double REACH = 3.0;                 // crescent reach
+    private static final double INNER = 1.2;                 // thorns start distance
+    private static final double HALF_ARC = Math.toRadians(60);  // 120 degrees total
+    private static final int SWEEP_TICKS = 4;                // swing duration
+    private static final double VERTICAL_REACH = 1.6;        // above and below chest
     private static final double KNOCKBACK = 0.45;
 
-    // Same numbers as vanilla Thorns III.
+    // vanilla Thorns III values
     private static final double THORNS_CHANCE = 0.45;
     private static final int THORNS_MIN_DAMAGE = 1;
     private static final int THORNS_MAX_DAMAGE = 4;
@@ -67,7 +68,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         this.root = root;
     }
 
-    /** MONITOR, so only a hit that really landed can root. The sweep's own true damage must not roll for a root. */
+    /** Only landed melee hits can root. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
         if (ThreadLocalRandom.current().nextDouble() >= ROOT_CHANCE) return;
@@ -75,10 +76,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         root.root(victim, ROOT_TICKS);
     }
 
-    /**
-     * Passive thorns: a melee or projectile hit on the holder has a chance to hurt the attacker. Armor durability is
-     * not touched. The damage has the THORNS cause, so it can't set off another glaive's thorns or roll for a root.
-     */
+    /** Passive thorns on melee or projectile hits. Uses THORNS cause so it can't chain. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHolderHurt(EntityDamageByEntityEvent event) {
         EntityDamageEvent.DamageCause cause = event.getCause();
@@ -86,14 +84,14 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
                 && cause != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK
                 && cause != EntityDamageEvent.DamageCause.PROJECTILE) return;
         if (!(event.getEntity() instanceof Player holder) || !wields(holder)) return;
-        if (TrueDamage.isTrueDamage(holder) || event.getFinalDamage() <= 0) return; // abilities, blocked hits
+        if (TrueDamage.isTrueDamage(holder) || event.getFinalDamage() <= 0) return; // abilities and blocked hits
 
         Object source = event.getDamager() instanceof Projectile projectile ? projectile.getShooter() : event.getDamager();
         if (!(source instanceof LivingEntity attacker) || !Targets.canTarget(holder, attacker)) return;
         if (ThreadLocalRandom.current().nextDouble() >= THORNS_CHANCE) return;
 
         int damage = ThreadLocalRandom.current().nextInt(THORNS_MIN_DAMAGE, THORNS_MAX_DAMAGE + 1);
-        // Next tick, so the attacker isn't damaged from inside their own attack.
+        // next tick, not inside their attack
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!attacker.isValid() || attacker.isDead() || !holder.isOnline()) return;
             markDeath(attacker, holder);
@@ -103,7 +101,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         });
     }
 
-    /** Dead entities are freed and forgotten (a mob that dies would otherwise keep its immunity entry). */
+    /** Clears dead entities. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(EntityDeathEvent event) {
         root.clear(event.getEntity());
@@ -116,7 +114,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, SWEEP_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, SWEEP_ID)) return; // boss bar shows time left
 
         startCooldown(player, SWEEP_ID, "Thorn Sweep", SWEEP_COOLDOWN_MS);
         player.swingMainHand();
@@ -125,15 +123,11 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         sweep(player);
     }
 
-    /**
-     * The blade sweeps from the player's right (+60 degrees) to their left (-60 degrees) in {@link #SWEEP_TICKS}.
-     * Each tick it draws a line of thorns along the blade and leaves the crescent's outer edge behind it, and
-     * everything the blade has passed (not yet hit) takes the damage.
-     */
+    /** Sweeps right to left over {@link #SWEEP_TICKS}, damaging what the blade passes. */
     private void sweep(Player player) {
         Location start = player.getLocation();
         double yaw = Math.toRadians(start.getYaw());
-        // Minecraft: yaw 0 faces +Z, and the player's right is -X.
+        // yaw 0 faces +Z, player's right is -X
         Vector forward = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
         Vector right = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
 
@@ -164,14 +158,11 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         return forward.clone().multiply(Math.cos(angle)).add(right.clone().multiply(Math.sin(angle)));
     }
 
-    /**
-     * The blade's line of thorns, plus the crescent for the angle the blade just covered: a thick outer edge and an
-     * inner band, so the whole swing leaves a dense cloud of crimson thorns behind it.
-     */
+    /** Draws the blade line and crescent. */
     private void draw(Location origin, Vector forward, Vector right, double from, double to) {
         World world = origin.getWorld();
 
-        // The blade itself: a dense line from the player out to the tip, thicker towards the tip.
+        // blade, thicker at the tip
         Vector blade = direction(forward, right, to);
         for (double r = INNER; r <= REACH; r += 0.25) {
             Location at = origin.clone().add(blade.clone().multiply(r));
@@ -180,7 +171,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (tip) world.spawnParticle(Particle.BLOCK, at, 2, 0.15, 0.3, 0.15, 0.0, THORN_BLOCK);
         }
 
-        // The crescent: an outer edge that bulges a little at the middle of the swing, and an inner band.
+        // outer edge and inner band
         int steps = 5;
         double[] bands = {1.0, 0.75};
         for (int i = 0; i < steps; i++) {
@@ -200,7 +191,7 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
         }
     }
 
-    /** Damages everything the blade has swept past (angle at or beyond {@code angle}) that has not been hit yet. */
+    /** Damages unhit targets the blade has passed. */
     private void strike(Player caster, Location origin, Vector forward, Vector right, double angle, Set<UUID> hit) {
         World world = origin.getWorld();
 
@@ -215,9 +206,9 @@ public final class RoseGlaiveListener extends AbilityListener<RoseGlaive> {
             if (distance > REACH + entity.getWidth() / 2) continue;
 
             double entityAngle = distance < 0.01 ? angle : Math.atan2(flat.dot(right), flat.dot(forward));
-            if (entityAngle > HALF_ARC || entityAngle < angle) continue; // outside the arc, or not swept yet
+            if (entityAngle > HALF_ARC || entityAngle < angle) continue; // outside arc or not reached yet
 
-            // Thorns don't go through walls.
+            // not through walls
             Vector toEntity = middle.toVector().subtract(origin.toVector());
             double length = toEntity.length();
             if (length > 0.01 && world.rayTraceBlocks(origin, toEntity.normalize(), length, FluidCollisionMode.NEVER, true) != null) continue;

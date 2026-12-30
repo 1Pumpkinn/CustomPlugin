@@ -30,11 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Skull Bash. F dashes forward: everyone the player runs into is knocked away and hurt (once per dash). Sneak + F
- * swaps the shield between the main hand and the offhand. Passive: a helmet loses 20% less durability
- * while the shield is held.
- */
+/** F dashes, knocking back and damaging. Sneak + F swaps hands. Passive: 20% less helmet wear. */
 public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     private static final String DASH_ID = "skull_bash_dash";
@@ -56,10 +52,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         this.router = context.offhand();
     }
 
-    /**
-     * F with the shield in the MAIN hand, or F with another weapon in the main hand that could not use it (then the
-     * shield is in the offhand and just dashes). In the main hand, sneak + F moves the shield to the offhand instead.
-     */
+    /** F from the main hand, or passed on to the offhand shield. Sneak + F moves it to the offhand. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (!weapon.isWeapon(player.getInventory().getItemInMainHand())) {
@@ -73,10 +66,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         startDash(player);
     }
 
-    /**
-     * F with the shield in the OFFHAND and no other custom weapon in the main hand (a weapon there takes the key
-     * first, see {@link net.rose.customplugin.api.AbilityListener}). F dashes, sneak + F moves the shield back.
-     */
+    /** F with the shield in the offhand and no custom main-hand weapon. */
     @EventHandler(ignoreCancelled = true)
     public void onOffhandPress(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
@@ -86,13 +76,13 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         if (router.isCustomWeapon(inventory.getItemInMainHand())) return;
 
         event.setCancelled(true);
-        if (AbilityZone.contains(player)) return; // abilities are off in the spawn zone
+        if (AbilityZone.contains(player)) return; // no abilities in spawn
         if (player.isSneaking()) swapHands(player);
         else startDash(player);
     }
 
     private void swapHands(Player player) {
-        markOffhandUsed(player); // the press is spent here, so a weapon in the other hand stays out of it
+        markOffhandUsed(player); // stops the other hand's weapon using this press
         PlayerInventory inventory = player.getInventory();
         ItemStack main = inventory.getItemInMainHand();
         inventory.setItemInMainHand(inventory.getItemInOffHand());
@@ -162,7 +152,7 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         Glide.stop(plugin, player, GLIDE_ID);
     }
 
-    /** Holding the shield in either hand makes the worn helmet lose 20% less durability (rounded at random). */
+    /** 20% less helmet wear while held. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onItemDamage(PlayerItemDamageEvent event) {
         ItemStack item = event.getItem();

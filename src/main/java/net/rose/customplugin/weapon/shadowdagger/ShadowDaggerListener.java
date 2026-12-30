@@ -17,10 +17,10 @@ public final class ShadowDaggerListener extends AbilityListener<ShadowDagger> {
         this.effect = effect;
     }
 
-    /** Offhand key (F) while holding the dagger throws it. The swap itself is always cancelled. */
+    /** F throws the dagger. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (limitDisabled(player, EquipmentSlot.HAND)) return; // the right-click it replaces had this check
+        if (limitDisabled(player, EquipmentSlot.HAND)) return; // same check as right-click
         if (onCooldown(player, THROW_ID)) return;
 
         effect.throwDagger(player, player.getInventory().getItemInMainHand());

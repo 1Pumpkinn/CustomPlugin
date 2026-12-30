@@ -29,47 +29,35 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Santa Leggings: while they are worn (and not disabled by the weapon limit), pressing the same movement key (W, A, S
- * or D) twice within {@link #DOUBLE_TAP_MS} dashes the wearer {@link SantaLeggings#DASH_BLOCKS} blocks in that direction
- * (relative to where they are looking, sideways and backwards included), then the leggings are on a
- * {@link SantaLeggings#COOLDOWN_SECONDS} second cooldown. A cloud of smoke is left along the path behind them.
+ * Double-tap W, A, S or D to dash that way, leaving smoke.
  *
- * <p>The dash is real movement, not a teleport: for a few ticks the wearer's velocity is set to a fast, constant
- * speed in the chosen direction, so they sweep through the air or along the ground, can be hit on the way, and are
- * never moved by a teleport (so the combat teleport guard is not involved at all). It ends when the distance is
- * covered, when a wall stops them, or when the wearer dies, quits, mounts or glides. The wearer's velocity is
- * never cleared at the end, so the last push fades out through normal friction.
- *
- * <p>The dash does nothing (and costs no cooldown) if there is less than {@link #MIN_DASH} blocks of room. Nothing
- * happens in the spawn zone (see {@link AbilityZone}), on a mount, or while gliding.
- *
- * <p>A key press is read from {@link PlayerInputEvent}, which only fires when the keys change, so a press is the
- * moment a key goes from up to down. Per-player state is a few numbers, dropped on quit and death.
+ * <p>Uses velocity, not teleporting, so the wearer can be hit mid-dash and the combat teleport guard isn't
+ * involved. No dash (or cooldown) with less than {@link #MIN_DASH} room, in spawn, mounted or gliding.
  */
 public final class SantaLeggingsListener implements Listener {
 
     private static final String DASH_ID = "santa_dash";
-    /** The leggings are slot 37 in a player's inventory. */
+    /** Leggings inventory slot. */
     private static final int LEGGINGS_SLOT = 37;
-    /** The second press has to come within this long after the first. */
+    /** Double-tap window. */
     private static final long DOUBLE_TAP_MS = 300;
-    /** The dash is checked for walls in steps this long (in blocks). */
+    /** Wall check step. */
     private static final double STEP = 0.25;
-    /** The most the wearer moves each tick of the dash (in blocks), so the whole dash takes about 6 ticks. */
+    /** Blocks per tick (~6 ticks total). */
     private static final double SPEED = 0.9;
-    /** A dash never runs longer than this many ticks, whatever happens. */
+    /** Hard time limit. */
     private static final int MAX_TICKS = 12;
-    /** Fraction of the dash speed kept when it ends, so the wearer doesn't sail on past the dash length. */
+    /** Speed kept at the end. */
     private static final double EXIT_SPEED = 0.25;
     private static final String GLIDE_ID = "santa_leggings";
-    /** Less room than this (in blocks) and the dash does not happen at all. */
+    /** Minimum room to dash. */
     private static final double MIN_DASH = 1.0;
-    /** A box a hair smaller than the player, so standing flush against the ground or a wall is not a collision. */
+    /** Allows standing flush on surfaces. */
     private static final double BOX_SHRINK = 0.01;
 
     private enum Key { FORWARD, BACKWARD, LEFT, RIGHT }
 
-    /** The last input of one player and when each key was last pressed. */
+    /** Last input and press times. */
     private static final class Taps {
         boolean[] down = new boolean[Key.values().length];
         long[] pressedAt = new long[Key.values().length];
@@ -89,10 +77,10 @@ public final class SantaLeggingsListener implements Listener {
         this.cooldowns = cooldowns;
     }
 
-    /** Forgets every player's taps and stops every dash that is still running. */
+    /** Clears taps and stops dashes. */
     public void shutdown() {
         taps.clear();
-        // Gravity comes back through Glide.stopAll on plugin disable.
+        // Glide.stopAll restores gravity on disable
         dashes.values().forEach(BukkitTask::cancel);
         dashes.clear();
     }
@@ -105,7 +93,7 @@ public final class SantaLeggingsListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        cooldowns.resume(event.getPlayer()); // the cooldown survives a relog, its bar comes back with it
+        cooldowns.resume(event.getPlayer()); // resume the cooldown bar after relog
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -157,12 +145,12 @@ public final class SantaLeggingsListener implements Listener {
 
     private void dash(Player player, Key key, Taps state) {
         if (player.isInsideVehicle() || player.isGliding() || player.isSleeping()) return;
-        if (cooldowns.isOnCooldown(player, DASH_ID)) return; // still on cooldown: the boss bar shows the time left
+        if (cooldowns.isOnCooldown(player, DASH_ID)) return; // boss bar shows time left
         if (dashes.containsKey(player.getUniqueId())) return;
 
         Vector direction = direction(player, key);
         double distance = clearDistance(player, direction, SantaLeggings.DASH_BLOCKS);
-        if (distance < MIN_DASH) return; // a wall in the way: keep the dash for later
+        if (distance < MIN_DASH) return; // blocked: keep the dash
 
         Location start = player.getLocation();
         smokePuff(start);
@@ -173,14 +161,14 @@ public final class SantaLeggingsListener implements Listener {
         run(player, direction, distance);
     }
 
-    /** Launches the player {@code distance} blocks along {@code direction}, leaving smoke behind them. */
+    /** Dashes {@code distance} blocks with smoke. */
     private void run(Player player, Vector direction, double distance) {
         UUID id = player.getUniqueId();
         Location origin = player.getLocation();
-        // Timed rather than measured: the server sees the player's position a ping late.
+        // timed, as player positions lag by ping
         int dashTicks = Math.min(MAX_TICKS, (int) Math.ceil(distance / SPEED));
         Vector velocity = direction.clone().multiply(distance / dashTicks);
-        int smokeTicks = dashTicks + player.getPing() / 50 + 2; // the trail keeps coming in after the dash
+        int smokeTicks = dashTicks + player.getPing() / 50 + 2; // smoke continues for the lag
         BukkitTask task = new BukkitRunnable() {
             private Location last = origin;
             private int ticks = 0;
@@ -209,7 +197,7 @@ public final class SantaLeggingsListener implements Listener {
         dashes.put(id, task);
     }
 
-    /** The way the key points: forward is where the player faces on the ground (up and down is ignored). */
+    /** Horizontal direction of the key relative to facing. */
     private static Vector direction(Player player, Key key) {
         double yaw = Math.toRadians(player.getLocation().getYaw());
         Vector forward = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -222,7 +210,7 @@ public final class SantaLeggingsListener implements Listener {
         };
     }
 
-    /** How far the player can move along {@code direction} (at most {@code max} blocks) before they would hit a block. */
+    /** Free distance before hitting a block, up to {@code max}. */
     private double clearDistance(Player player, Vector direction, double max) {
         World world = player.getWorld();
         BoundingBox box = player.getBoundingBox().expand(-BOX_SHRINK);
@@ -238,7 +226,7 @@ public final class SantaLeggingsListener implements Listener {
         return clear;
     }
 
-    /** A cloud of smoke along the stretch the player just covered. */
+    /** Smoke along the last stretch. */
     private void smoke(Location from, Location to) {
         World world = to.getWorld();
         double length = from.distance(to);
@@ -251,7 +239,7 @@ public final class SantaLeggingsListener implements Listener {
         }
     }
 
-    /** A few slow, rising puffs that hang around where the dash began. */
+    /** Lingering puffs at the start. */
     private void smokePuff(Location start) {
         start.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, start.clone().add(0, 0.5, 0), 8, 0.4, 0.3, 0.4, 0.02);
     }

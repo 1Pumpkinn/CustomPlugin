@@ -10,17 +10,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * The Snow Bow: a bow with its own model ({@code customplugin:snow_bow}). Its abilities are in
- * {@link SnowBowListener}; the ice block a primed arrow traps its target in is kept by {@link IceBlockEffect}.
- *
- * <p>A Christmas weapon: only the advent calendar (and /weapon) gives it out.
- */
+/** Christmas bow ({@link SnowBowListener}, {@link IceBlockEffect}). Only from the advent calendar and /weapon. */
 public final class SnowBow extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x8FD3FF);
 
-    /** How long a primed arrow keeps its target trapped in the ice block. */
+    /** Ice block duration. */
     public static final int ICE_SECONDS = 5;
 
     public SnowBow(JavaPlugin plugin) {
@@ -41,6 +36,4 @@ public final class SnowBow extends CustomWeapon {
         context.onDisable(ice::shutdown);
         return new SnowBowListener(context, this, ice);
     }
-
-    /** Thaws everything still trapped and removes every ice block display. */
 }
