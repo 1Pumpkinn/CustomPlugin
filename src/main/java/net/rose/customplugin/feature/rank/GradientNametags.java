@@ -119,6 +119,9 @@ public final class GradientNametags implements Listener {
             display.setTransformation(new Transformation(new Vector3f(0, height, 0), new AxisAngle4f(),
                     new Vector3f(1, 1, 1), new AxisAngle4f()));
         }
+        // Seen through blocks, like a normal nametag, except while crouching.
+        boolean seeThrough = !player.isSneaking();
+        if (display.isSeeThrough() != seeThrough) display.setSeeThrough(seeThrough);
         byte opacity = player.isSneaking() ? SNEAKING_OPACITY : (byte) -1;
         if (display.getTextOpacity() != opacity) display.setTextOpacity(opacity);
 
