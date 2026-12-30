@@ -33,7 +33,7 @@ commands:
 
   raffle:
     description: 50/50 raffle paid with kill tokens
-    usage: /raffle [buy <tickets>|claim]
+    usage: /raffle [buy <tickets>|claim|debug]
     permission: customplugin.prestige
 
   vip:
@@ -240,7 +240,7 @@ permissions:
     description: Allows /prestige, /pv and /raffle
     default: true
   customplugin.prestige.admin:
-    description: Allows /prestige set
+    description: Allows /prestige set and /raffle debug
     default: op
   customplugin.rank.vip:
     description: Allows /vip
