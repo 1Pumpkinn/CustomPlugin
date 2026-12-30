@@ -43,7 +43,7 @@ public final class Bonegrinder extends CustomWeapon {
 
     @Override
     protected double attackSpeed() {
-        return 1.0;
+        return 1.6;
     }
 
     @Override

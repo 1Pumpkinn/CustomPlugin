@@ -30,7 +30,7 @@ import java.util.UUID;
  * client repeats that click about every 4 ticks while the button is down, so a chain that has not been clicked for
  * {@link #HOLD_GRACE_TICKS} ticks is let go of. The chain winds up for {@link #STARTUP_TICKS} ticks (the grinding
  * pitch rises) and only then hurts anyone: after that everything in front of the player within {@link #RANGE} blocks
- * takes {@link #DAMAGE_PER_SECOND} damage a second, as true damage in small steps.
+ * takes {@link #DAMAGE_PER_SECOND} damage a second, as true damage, one half-heart hit at a time.
  *
  * <p>One task runs while anybody is spinning and stops by itself when nobody is. Per-player state is dropped when the
  * button is released, the saw leaves the main hand, or the player dies or quits.
@@ -42,7 +42,7 @@ public final class ChainSpin {
     /** Half a heart a second. Change this to rebalance. */
     public static final double DAMAGE_PER_SECOND = 1.0;
 
-    private static final int DAMAGE_INTERVAL_TICKS = 10;
+    private static final int DAMAGE_INTERVAL_TICKS = 20;
     private static final double DAMAGE = DAMAGE_PER_SECOND * DAMAGE_INTERVAL_TICKS / 20.0;
     private static final int HOLD_GRACE_TICKS = 6;
     private static final double CONE_DEGREES = 50.0;
@@ -193,7 +193,7 @@ public final class ChainSpin {
             if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) continue;
 
             if (!victim.isDead()) {
-                // A knockback every half second would push the target out of reach: hold them against the saw.
+                // A knockback on every hit would push the target out of reach: hold them against the saw.
                 Vector velocity = victim.getVelocity();
                 victim.setVelocity(new Vector(0, Math.min(velocity.getY(), 0.0), 0));
             }

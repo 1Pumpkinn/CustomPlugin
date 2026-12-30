@@ -73,8 +73,8 @@ public final class GridEffects {
     /** One caster's waves can't hurt the same target again within this many ticks, so waves never stack. */
     private static final int WAVE_HIT_GAP = 20;
 
-    /** How big the first, second and third dash of a chain are: each one goes less high and less far. */
-    private static final double[] CHAIN_POWER = {1.0, 0.85, 0.7};
+    /** How high the first, second and third dash of a chain go: each one goes higher. */
+    private static final double[] CHAIN_HEIGHT = {1.0, 1.35, 1.7};
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
@@ -132,8 +132,7 @@ public final class GridEffects {
         UUID id = owner.getUniqueId();
         if (!dashing.add(id)) return; // never two dashes at once: each would end in its own shockwave
 
-        double power = CHAIN_POWER[number - 1];
-        int launchTicks = (int) Math.round(LAUNCH_TICKS * power);
+        double height = CHAIN_HEIGHT[number - 1];
         World world = owner.getWorld();
         Vector forward = owner.getLocation().getDirection().setY(0);
         if (forward.lengthSquared() > 0.001) forward.normalize();
@@ -141,7 +140,7 @@ public final class GridEffects {
 
         fallSafe.add(id);
         Glide.stop(plugin, owner, LANDING_ID); // a chained dash hops off the ground: it needs normal friction
-        owner.setVelocity(forward.multiply(HOP_FORWARD * power).setY(HOP_UP * power));
+        owner.setVelocity(forward.multiply(HOP_FORWARD).setY(HOP_UP * height));
         ring(owner.getLocation().add(0, 0.2, 0), flat(), DASH_RING_SIZE * 1.5f, 2);
         world.playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, SoundCategory.PLAYERS, 1f, 1.3f);
 
@@ -152,7 +151,7 @@ public final class GridEffects {
             Location last;
             boolean gliding;
             Location target;    // the spot being dived at, or null for a level or upward launch
-            int flightTicks = launchTicks;
+            int flightTicks = LAUNCH_TICKS;
             int touchdown;      // the tick they first reached the ground, 0 until then
             Location previous;  // where they were on the tick before, after touchdown
 
@@ -181,16 +180,16 @@ public final class GridEffects {
                     return;
                 }
                 if (tick == LAUNCH_TICK) {
-                    aim = launchDirection(owner, (float) (LAUNCH_MIN_PITCH * power));
+                    aim = launchDirection(owner, (float) (LAUNCH_MIN_PITCH * height));
                     // The ring sprite lies in the XY plane: turn it to face along the launch.
                     facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
-                    target = diveTarget(owner, LAUNCH_SPEED * launchTicks);
+                    target = diveTarget(owner, LAUNCH_SPEED * LAUNCH_TICKS);
                     if (target != null) {
                         // Aim from the feet, not parallel to the eyes, or they land short of the crosshair.
                         Vector path = target.toVector().subtract(owner.getLocation().toVector());
                         aim = path.clone().normalize();
                         facing = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), aim.toVector3f());
-                        flightTicks = Math.min(launchTicks, (int) Math.ceil(path.length() / LAUNCH_SPEED) + 1);
+                        flightTicks = Math.min(LAUNCH_TICKS, (int) Math.ceil(path.length() / LAUNCH_SPEED) + 1);
                     }
                     last = chest(owner);
                     burst(last, facing);
@@ -377,8 +376,8 @@ public final class GridEffects {
                     if (away.lengthSquared() > 0.01) away.normalize().multiply(1.1);
                     target.setVelocity(away.setY(0.55));
 
-                    // Hitting a player (or a test dummy) starts the next, smaller dash, once per wave.
-                    if (!chained && number < CHAIN_POWER.length
+                    // Hitting a player (or a test dummy) starts the next, higher dash, once per wave.
+                    if (!chained && number < CHAIN_HEIGHT.length
                             && (target instanceof Player || target instanceof Mannequin)
                             && !owner.isDead() && !owner.isInsideVehicle() && !owner.isGliding()
                             && !AbilityZone.contains(owner)) {
