@@ -15,14 +15,18 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** Rewrites what one client is told about anonymous players. The server keeps their real profile. */
 final class AnonPacketHandler extends ChannelOutboundHandlerAdapter {
 
     private final AnonMode anonMode;
 
-    AnonPacketHandler(AnonMode anonMode) {
+    private final UUID viewer;
+
+    AnonPacketHandler(AnonMode anonMode, UUID viewer) {
         this.anonMode = anonMode;
+        this.viewer = viewer;
     }
 
     @Override
@@ -44,10 +48,10 @@ final class AnonPacketHandler extends ChannelOutboundHandlerAdapter {
     }
 
     private ClientboundPlayerInfoUpdatePacket rewrite(ClientboundPlayerInfoUpdatePacket packet) {
-        if (packet.entries().stream().noneMatch(entry -> anonMode.isAnon(entry.profileId()))) return packet;
+        if (packet.entries().stream().noneMatch(entry -> anonMode.isHiddenFrom(viewer, entry.profileId()))) return packet;
         List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>();
         for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
-            if (!anonMode.isAnon(entry.profileId())) {
+            if (!anonMode.isHiddenFrom(viewer, entry.profileId())) {
                 entries.add(entry);
                 continue;
             }

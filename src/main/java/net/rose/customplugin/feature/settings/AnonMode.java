@@ -1,12 +1,14 @@
 package net.rose.customplugin.feature.settings;
 
 import io.netty.channel.Channel;
+import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -23,10 +25,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Cosmetic anonymity: gray skin, the name ??? and the rank Player. Permissions and data are untouched. */
+/** Cosmetic anonymity: gray skin, the name ??? and the rank Player. Permissions and data are untouched. Staff with BYPASS see through it. */
 public final class AnonMode implements Listener {
 
     static final String NAME = "???";
+    private static final String BYPASS = "anom-mode-bypass";
     private static final String HANDLER = "cp_anon";
     private static final String TEAM = "cp_anon";
 
@@ -34,14 +37,52 @@ public final class AnonMode implements Listener {
     private final PlayerSettings settings;
     private final Set<UUID> anon = ConcurrentHashMap.newKeySet();
 
+    /** Kept here because packets and chat are handled off the main thread. */
+    private final Set<UUID> bypassing = ConcurrentHashMap.newKeySet();
+
     public AnonMode(JavaPlugin plugin, PlayerSettings settings) {
         this.plugin = plugin;
         this.settings = settings;
         setupNameTag();
         for (Player player : Bukkit.getOnlinePlayers()) {
+            updateBypass(player);
             inject(player);
             if (settings.get(player.getUniqueId(), Setting.ANON_MODE)) setAnon(player, true);
         }
+        Bukkit.getScheduler().runTaskTimer(plugin, this::checkBypass, 20L, 20L);
+    }
+
+    /** Whether this viewer gets the disguised version of a player. You always see your own disguise. */
+    boolean isHiddenFrom(UUID viewer, UUID target) {
+        return isAnon(target) && (viewer.equals(target) || !bypassing.contains(viewer));
+    }
+
+    /** True if the player's bypass permission changed since the last look. */
+    private boolean updateBypass(Player player) {
+        return player.hasPermission(BYPASS)
+                ? bypassing.add(player.getUniqueId())
+                : bypassing.remove(player.getUniqueId());
+    }
+
+    private void checkBypass() {
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (!updateBypass(viewer)) continue;
+            for (Player target : Bukkit.getOnlinePlayers()) {
+                if (target.equals(viewer) || !isAnon(target.getUniqueId()) || !viewer.canSee(target)) continue;
+                viewer.hidePlayer(plugin, target);
+                viewer.showPlayer(plugin, target);
+            }
+        }
+    }
+
+    private void tellBypassing(Component original, Player anonPlayer) {
+        if (original == null) return;
+        Component line = Component.text("[Anon] ", NamedTextColor.DARK_GRAY).append(original);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                if (!viewer.equals(anonPlayer) && bypassing.contains(viewer.getUniqueId())) viewer.sendMessage(line);
+            }
+        });
     }
 
     boolean isAnon(UUID id) {
@@ -90,9 +131,9 @@ public final class AnonMode implements Listener {
         channel.eventLoop().execute(() -> {
             if (channel.pipeline().get(HANDLER) != null) return;
             if (channel.pipeline().get("encoder") != null) {
-                channel.pipeline().addAfter("encoder", HANDLER, new AnonPacketHandler(this));
+                channel.pipeline().addAfter("encoder", HANDLER, new AnonPacketHandler(this, player.getUniqueId()));
             } else {
-                channel.pipeline().addBefore("packet_handler", HANDLER, new AnonPacketHandler(this));
+                channel.pipeline().addBefore("packet_handler", HANDLER, new AnonPacketHandler(this, player.getUniqueId()));
             }
         });
     }
@@ -105,6 +146,7 @@ public final class AnonMode implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        updateBypass(player);
         inject(player);
         if (!settings.get(player.getUniqueId(), Setting.ANON_MODE)) return;
         anon.add(player.getUniqueId());
@@ -116,13 +158,18 @@ public final class AnonMode implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onJoinMessage(PlayerJoinEvent event) {
-        if (isAnon(event.getPlayer().getUniqueId())) event.joinMessage(censor(event.joinMessage(), event.getPlayer()));
+        Player player = event.getPlayer();
+        if (!isAnon(player.getUniqueId())) return;
+        tellBypassing(event.joinMessage(), player);
+        event.joinMessage(censor(event.joinMessage(), player));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        bypassing.remove(player.getUniqueId());
         if (!isAnon(player.getUniqueId())) return;
+        tellBypassing(event.quitMessage(), player);
         event.quitMessage(censor(event.quitMessage(), player));
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (Bukkit.getPlayer(player.getUniqueId()) == null) anon.remove(player.getUniqueId());
@@ -131,21 +178,34 @@ public final class AnonMode implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
-        Component message = event.deathMessage();
-        if (isAnon(event.getEntity().getUniqueId())) message = censor(message, event.getEntity());
-        Player killer = event.getEntity().getKiller();
+        Component original = event.deathMessage();
+        Component message = original;
+        Player victim = event.getEntity();
+        Player killer = victim.getKiller();
+        if (isAnon(victim.getUniqueId())) message = censor(message, victim);
         if (killer != null && isAnon(killer.getUniqueId())) message = censor(message, killer);
         event.deathMessage(message);
+        if (isAnon(victim.getUniqueId())) tellBypassing(original, victim);
+        else if (killer != null && isAnon(killer.getUniqueId())) tellBypassing(original, killer);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         if (!isAnon(event.getPlayer().getUniqueId())) return;
-        event.renderer((source, displayName, message, viewer) -> Component.text()
-                .append(fullName())
-                .append(Component.text(": ", NamedTextColor.GRAY))
-                .append(message)
-                .build());
+        ChatRenderer format = event.renderer();
+        event.renderer((source, displayName, message, viewer) -> {
+            boolean seesThrough = viewer instanceof ConsoleCommandSender
+                    || viewer instanceof Player reader && !isHiddenFrom(reader.getUniqueId(), source.getUniqueId());
+            if (seesThrough) {
+                return Component.text("[Anon] ", NamedTextColor.DARK_GRAY)
+                        .append(format.render(source, Component.text(source.getName()), message, viewer));
+            }
+            return Component.text()
+                    .append(fullName())
+                    .append(Component.text(": ", NamedTextColor.GRAY))
+                    .append(message)
+                    .build();
+        });
     }
 
     public void shutdown() {

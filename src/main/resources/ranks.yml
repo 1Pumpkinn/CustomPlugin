@@ -16,7 +16,7 @@ season1-rank:
   group: season1
   # Keep below your staff ranks.
   weight: 2
-  prefix: "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr "
+  prefix: "&#E43A96[&#D52F89S&#C7247C1&#B8196F] &#CDCDCD&lP&#C6C5C5&ll&#BFBDBD&la&#B9B4B4&ly&#B2ACAC&le&#ABA4A4&lr  "
 
 # Turned on by players in /settings.
 anon-mode:

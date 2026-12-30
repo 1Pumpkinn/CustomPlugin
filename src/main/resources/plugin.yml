@@ -254,6 +254,9 @@ permissions:
   customplugin.settings:
     description: Allows /settings
     default: true
+  anom-mode-bypass:
+    description: Sees through Anon Mode (real skin, name and chat), for moderation
+    default: false
   customplugin.crate.admin:
     description: Allows /crate (make crates, rewards, keys and crate blocks)
     default: op
