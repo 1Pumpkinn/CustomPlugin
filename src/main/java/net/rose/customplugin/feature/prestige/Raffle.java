@@ -28,32 +28,73 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * /raffle [buy &lt;tickets&gt;|claim]: the first ticket starts the clock. When it runs out one ticket wins the winner's share
  * of the pot (the rest is gone). With too few players everyone is refunded. The pot survives restarts.
- * Admins can test it with /raffle debug (info, fake, time, draw, win, cancel, wins).
+ * Admins can try it with /raffle test (deposit, bot, info, time, draw, cancel). The test raffle is separate from the
+ * live one: only admins see it, and every deposited token is handed back when it ends.
  */
 public final class Raffle implements Listener, CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "customplugin.prestige.admin";
-    private static final List<String> DEBUG = List.of("info", "fake", "time", "draw", "win", "cancel", "wins");
+    private static final List<String> TEST = List.of("deposit", "bot", "info", "time", "draw", "cancel");
 
     private final Prestige prestige;
     private final KillToken killToken;
     private final File file;
-    private final Map<UUID, Integer> tickets = new LinkedHashMap<>();
-    private int pot;
-    private long endsAt;
+    private final Pool live = new Pool(false);
+    private final Pool test = new Pool(true);
+
+    private static final class Pool {
+        final boolean test;
+        final Map<UUID, Integer> tickets = new LinkedHashMap<>();
+        int pot;
+        long endsAt;
+
+        Pool(boolean test) {
+            this.test = test;
+        }
+
+        int totalTickets() {
+            return tickets.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        long secondsLeft() {
+            return Math.max(0, (endsAt - System.currentTimeMillis()) / 1000);
+        }
+    }
 
     public Raffle(Prestige prestige, KillToken killToken) {
         this.prestige = prestige;
         this.killToken = killToken;
         this.file = new File(prestige.plugin.getDataFolder(), "raffle-data.yml");
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-        pot = yaml.getInt("pot");
-        endsAt = yaml.getLong("ends-at");
+        load(live, yaml);
+        load(test, yaml.getConfigurationSection("test"));
+        removeOldDebugEntries();
+        Bukkit.getScheduler().runTaskTimer(prestige.plugin, () -> {
+            tick(live);
+            tick(test);
+        }, 100L, 20L);
+    }
+
+    private static void load(Pool pool, ConfigurationSection yaml) {
+        if (yaml == null) return;
+        pool.pot = yaml.getInt("pot");
+        pool.endsAt = yaml.getLong("ends-at");
         ConfigurationSection saved = yaml.getConfigurationSection("tickets");
         if (saved != null) {
-            saved.getKeys(false).forEach(key -> tickets.put(UUID.fromString(key), saved.getInt(key)));
+            saved.getKeys(false).forEach(key -> pool.tickets.put(UUID.fromString(key), saved.getInt(key)));
         }
-        Bukkit.getScheduler().runTaskTimer(prestige.plugin, this::tick, 100L, 20L);
+    }
+
+    /** The old debug command put fake players in the live pot; take them and their free tokens back out. */
+    private void removeOldDebugEntries() {
+        if (live.tickets.keySet().stream().noneMatch(Raffle::isFake)) return;
+        int each = live.pot / live.totalTickets();
+        live.tickets.entrySet().removeIf(entry -> {
+            if (!isFake(entry.getKey())) return false;
+            live.pot -= each * entry.getValue();
+            return true;
+        });
+        save();
     }
 
     private int setting(String name, int fallback) {
@@ -62,8 +103,8 @@ public final class Raffle implements Listener, CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length >= 1 && args[0].equalsIgnoreCase("debug")) {
-            if (sender.hasPermission(ADMIN)) debug(sender, args);
+        if (args.length >= 1 && args[0].equalsIgnoreCase("test")) {
+            if (sender.hasPermission(ADMIN)) test(sender, args);
             else sender.sendMessage(Component.text("You don't have permission.", NamedTextColor.RED));
             return true;
         }
@@ -73,33 +114,25 @@ public final class Raffle implements Listener, CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("buy")) {
-            buy(player, args);
+            buy(live, player, args.length >= 2 ? number(args[1]) : 1);
             return true;
         }
-        if (tickets.isEmpty()) {
+        if (live.tickets.isEmpty()) {
             tell(player, "No raffle running. /raffle buy <tickets> starts one (" + setting("ticket-price", 1)
                     + " kill token(s) each).");
         } else {
-            long seconds = Math.max(0, (endsAt - System.currentTimeMillis()) / 1000);
-            tell(player, "Pot: " + pot + " | Your tickets: " + tickets.getOrDefault(player.getUniqueId(), 0)
-                    + " | Players: " + tickets.size() + " | Draw in " + seconds / 60 + "m " + seconds % 60 + "s");
+            long seconds = live.secondsLeft();
+            tell(player, "Pot: " + live.pot + " | Your tickets: " + live.tickets.getOrDefault(player.getUniqueId(), 0)
+                    + " | Players: " + live.tickets.size() + " | Draw in " + seconds / 60 + "m " + seconds % 60 + "s");
         }
         return true;
     }
 
-    private void buy(Player player, String[] args) {
-        int amount = 1;
-        if (args.length >= 2) {
-            try {
-                amount = Integer.parseInt(args[1]);
-            } catch (NumberFormatException e) {
-                amount = 0;
-            }
-        }
-        int owned = tickets.getOrDefault(player.getUniqueId(), 0);
+    private void buy(Pool pool, Player player, int amount) {
+        int owned = pool.tickets.getOrDefault(player.getUniqueId(), 0);
         int max = setting("max-tickets", 10);
         if (amount < 1 || amount > max - owned) {
-            tell(player, "You can buy up to " + (max - owned) + " more ticket(s).");
+            tell(player, "You can buy up to " + Math.max(0, max - owned) + " more ticket(s).");
             return;
         }
         int cost = amount * setting("ticket-price", 1);
@@ -107,148 +140,148 @@ public final class Raffle implements Listener, CommandExecutor, TabCompleter {
             tell(player, "You need " + cost + " kill token(s).");
             return;
         }
-        if (tickets.isEmpty()) {
-            endsAt = System.currentTimeMillis() + setting("draw-minutes", 10) * 60_000L;
-            Bukkit.broadcast(Component.text(player.getName() + " started a 50/50 raffle! /raffle buy",
-                    NamedTextColor.GOLD));
+        boolean first = pool.tickets.isEmpty();
+        enter(pool, player.getUniqueId(), amount);
+        if (first) announce(pool, player.getName() + " started a 50/50 raffle! "
+                + (pool.test ? "/raffle test deposit" : "/raffle buy"), NamedTextColor.GOLD);
+        tell(player, (pool.test ? "[Test] Deposited " + cost + " kill token(s) for " : "Bought ")
+                + amount + " ticket(s). Pot: " + pool.pot);
+    }
+
+    private void enter(Pool pool, UUID id, int amount) {
+        if (pool.tickets.isEmpty()) {
+            pool.endsAt = System.currentTimeMillis() + setting("draw-minutes", 10) * 60_000L;
         }
-        tickets.put(player.getUniqueId(), owned + amount);
-        pot += cost;
+        pool.tickets.merge(id, amount, Integer::sum);
+        pool.pot += amount * setting("ticket-price", 1);
         save();
-        tell(player, "Bought " + amount + " ticket(s). Pot: " + pot);
     }
 
-    private void tick() {
-        if (tickets.isEmpty() || System.currentTimeMillis() < endsAt) return;
-        if (tickets.size() < setting("min-players", 2)) cancel("Raffle cancelled, not enough players. Tokens refunded.");
-        else draw(randomWinner());
+    private void tick(Pool pool) {
+        if (pool.tickets.isEmpty() || System.currentTimeMillis() < pool.endsAt) return;
+        if (pool.tickets.size() < setting("min-players", 2)) {
+            cancel(pool, "Raffle cancelled, not enough players. Tokens refunded.");
+        } else {
+            draw(pool, randomWinner(pool));
+        }
     }
 
-    private int totalTickets() {
-        return tickets.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    private UUID randomWinner() {
-        int roll = ThreadLocalRandom.current().nextInt(totalTickets());
-        for (Map.Entry<UUID, Integer> entry : tickets.entrySet()) {
+    private UUID randomWinner(Pool pool) {
+        int roll = ThreadLocalRandom.current().nextInt(pool.totalTickets());
+        for (Map.Entry<UUID, Integer> entry : pool.tickets.entrySet()) {
             roll -= entry.getValue();
             if (roll < 0) return entry.getKey();
         }
         throw new IllegalStateException("No raffle tickets");
     }
 
-    private void draw(UUID winner) {
-        int prize = Math.max(1, (int) (pot * prestige.plugin.getConfig().getDouble("raffle.winner-share", 0.5)));
-        if (!isFake(winner)) {
-            PrestigeData data = prestige.store.get(winner);
-            data.raffleWins++;
+    private void draw(Pool pool, UUID winner) {
+        int prize = Math.max(1, (int) (pool.pot * prestige.plugin.getConfig().getDouble("raffle.winner-share", 0.5)));
+        if (pool.test) {
+            announce(pool, name(winner) + " would win " + prize + " of " + pool.pot
+                    + " kill token(s). Deposits returned.", NamedTextColor.GOLD);
+            refund(pool);
+            return;
         }
-        Bukkit.broadcast(Component.text(name(winner) + " won " + prize + " kill token(s) in the 50/50 raffle!",
-                NamedTextColor.GOLD));
+        PrestigeData data = prestige.store.get(winner);
+        data.raffleWins++;
+        announce(pool, name(winner) + " won " + prize + " kill token(s) in the 50/50 raffle!", NamedTextColor.GOLD);
         owe(winner, prize);
-        reset();
+        reset(pool);
     }
 
-    /** Refunds every ticket and ends the raffle. */
-    private void cancel(String message) {
-        int each = pot / totalTickets(); // price paid per ticket, even if the config changed since
-        tickets.forEach((id, count) -> owe(id, count * each));
-        Bukkit.broadcast(Component.text(message, NamedTextColor.YELLOW));
-        reset();
+    private void cancel(Pool pool, String message) {
+        announce(pool, message, NamedTextColor.YELLOW);
+        refund(pool);
     }
 
-    private void reset() {
-        tickets.clear();
-        pot = 0;
+    /** Gives every ticket's price back and ends the raffle. */
+    private void refund(Pool pool) {
+        int each = pool.pot / pool.totalTickets(); // price paid per ticket, even if the config changed since
+        pool.tickets.forEach((id, count) -> owe(id, count * each));
+        reset(pool);
+    }
+
+    private void reset(Pool pool) {
+        pool.tickets.clear();
+        pool.pot = 0;
         save();
     }
 
-    /** Debug entries use ids no real player can have. */
+    /** Test raffle messages only go to admins and the console. */
+    private static void announce(Pool pool, String message, NamedTextColor color) {
+        if (!pool.test) {
+            Bukkit.broadcast(Component.text(message, color));
+            return;
+        }
+        Component text = Component.text("[Test] " + message, color);
+        Bukkit.getConsoleSender().sendMessage(text);
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.hasPermission(ADMIN)) online.sendMessage(text);
+        }
+    }
+
+    /** Bots use ids no real player can have. */
     private static boolean isFake(UUID id) {
         return id.getMostSignificantBits() == 0;
     }
 
     private static String name(UUID id) {
-        if (isFake(id)) return "TestPlayer" + id.getLeastSignificantBits();
+        if (isFake(id)) return "Bot" + id.getLeastSignificantBits();
         String name = Bukkit.getOfflinePlayer(id).getName();
         return name == null ? id.toString() : name;
     }
 
-    /** /raffle debug ...: works from the console too. */
-    private void debug(CommandSender sender, String[] args) {
+    /** /raffle test ...: everything but deposit also works from the console. */
+    private void test(CommandSender sender, String[] args) {
         String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
         switch (action) {
-            case "info" -> {
-                if (tickets.isEmpty()) {
-                    reply(sender, "No raffle running.");
-                    return;
-                }
-                long seconds = Math.max(0, (endsAt - System.currentTimeMillis()) / 1000);
-                reply(sender, "Pot: " + pot + " | Draw in " + seconds + "s | Min players: " + setting("min-players", 2));
-                tickets.forEach((id, count) -> reply(sender, " - " + name(id) + ": " + count + " ticket(s)"));
+            case "deposit" -> {
+                if (sender instanceof Player player) buy(test, player, args.length >= 3 ? number(args[2]) : 1);
+                else reply(sender, "Only a player can deposit kill tokens.");
             }
-            case "fake" -> {
+            case "bot" -> {
                 int amount = args.length >= 3 ? number(args[2]) : 1;
-                if (amount < 1) {
-                    reply(sender, "Usage: /raffle debug fake [tickets]");
+                if (amount < 1 || amount > setting("max-tickets", 10)) {
+                    reply(sender, "Usage: /raffle test bot [1-" + setting("max-tickets", 10) + " tickets]");
                     return;
                 }
                 long next = 1;
-                while (tickets.containsKey(new UUID(0, next))) next++;
+                while (test.tickets.containsKey(new UUID(0, next))) next++;
                 UUID id = new UUID(0, next);
-                enter(id, amount);
-                reply(sender, "Added " + name(id) + " with " + amount + " ticket(s). Pot: " + pot);
+                enter(test, id, amount);
+                reply(sender, "Added " + name(id) + " with " + amount + " ticket(s). Pot: " + test.pot);
+            }
+            case "info" -> {
+                if (test.tickets.isEmpty()) {
+                    reply(sender, "No test raffle running.");
+                    return;
+                }
+                reply(sender, "Pot: " + test.pot + " | Draw in " + test.secondsLeft() + "s | Min players: "
+                        + setting("min-players", 2));
+                test.tickets.forEach((id, count) -> reply(sender, " - " + name(id) + ": " + count + " ticket(s)"));
             }
             case "time" -> {
                 int seconds = args.length >= 3 ? number(args[2]) : -1;
-                if (tickets.isEmpty() || seconds < 0) {
-                    reply(sender, "Usage: /raffle debug time <seconds> (while a raffle is running)");
+                if (test.tickets.isEmpty() || seconds < 0) {
+                    reply(sender, "Usage: /raffle test time <seconds> (while a test raffle is running)");
                     return;
                 }
-                endsAt = System.currentTimeMillis() + seconds * 1000L;
+                test.endsAt = System.currentTimeMillis() + seconds * 1000L;
                 save();
                 reply(sender, "Draw in " + seconds + "s.");
             }
             case "draw" -> {
                 // Skips the minimum player count so one admin can test a draw.
-                if (tickets.isEmpty()) reply(sender, "No raffle running.");
-                else draw(randomWinner());
-            }
-            case "win" -> {
-                Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : null;
-                if (target == null) {
-                    reply(sender, "Usage: /raffle debug win <online player>");
-                    return;
-                }
-                if (!tickets.containsKey(target.getUniqueId())) enter(target.getUniqueId(), 1);
-                draw(target.getUniqueId());
+                if (test.tickets.isEmpty()) reply(sender, "No test raffle running.");
+                else draw(test, randomWinner(test));
             }
             case "cancel" -> {
-                if (tickets.isEmpty()) reply(sender, "No raffle running.");
-                else cancel("Raffle cancelled by an admin. Tokens refunded.");
+                if (test.tickets.isEmpty()) reply(sender, "No test raffle running.");
+                else cancel(test, "Raffle cancelled by an admin. Tokens refunded.");
             }
-            case "wins" -> {
-                Player target = args.length >= 4 ? Bukkit.getPlayerExact(args[2]) : null;
-                int wins = args.length >= 4 ? number(args[3]) : -1;
-                if (target == null || wins < 0) {
-                    reply(sender, "Usage: /raffle debug wins <online player> <amount>");
-                    return;
-                }
-                PrestigeData data = prestige.data(target);
-                data.raffleWins = wins;
-                prestige.store.save(data);
-                reply(sender, target.getName() + " now has " + wins + " raffle win(s).");
-            }
-            default -> reply(sender, "/raffle debug <" + String.join("|", DEBUG) + ">");
+            default -> reply(sender, "/raffle test <" + String.join("|", TEST) + ">");
         }
-    }
-
-    /** Adds free tickets (debug only); the pot grows as if they had been paid for. */
-    private void enter(UUID id, int amount) {
-        if (tickets.isEmpty()) endsAt = System.currentTimeMillis() + setting("draw-minutes", 10) * 60_000L;
-        tickets.merge(id, amount, Integer::sum);
-        pot += amount * setting("ticket-price", 1);
-        save();
     }
 
     private static int number(String text) {
@@ -294,10 +327,15 @@ public final class Raffle implements Listener, CommandExecutor, TabCompleter {
 
     private void save() {
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("pot", pot);
-        yaml.set("ends-at", endsAt);
-        tickets.forEach((id, count) -> yaml.set("tickets." + id, count));
+        store(live, yaml);
+        store(test, yaml.createSection("test"));
         AsyncFiles.write(prestige.plugin, file, yaml.saveToString());
+    }
+
+    private static void store(Pool pool, ConfigurationSection yaml) {
+        yaml.set("pot", pool.pot);
+        yaml.set("ends-at", pool.endsAt);
+        pool.tickets.forEach((id, count) -> yaml.set("tickets." + id, count));
     }
 
     private static void tell(Player player, String text) {
@@ -307,11 +345,8 @@ public final class Raffle implements Listener, CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         boolean admin = sender.hasPermission(ADMIN);
-        if (args.length == 1) return admin ? List.of("buy", "claim", "debug") : List.of("buy", "claim");
-        if (!admin || !args[0].equalsIgnoreCase("debug")) return List.of();
-        if (args.length == 2) return DEBUG;
-        // null lets the server suggest player names.
-        boolean wantsPlayer = args.length == 3 && (args[1].equalsIgnoreCase("win") || args[1].equalsIgnoreCase("wins"));
-        return wantsPlayer ? null : List.of();
+        if (args.length == 1) return admin ? List.of("buy", "claim", "test") : List.of("buy", "claim");
+        if (admin && args.length == 2 && args[0].equalsIgnoreCase("test")) return TEST;
+        return List.of();
     }
 }
