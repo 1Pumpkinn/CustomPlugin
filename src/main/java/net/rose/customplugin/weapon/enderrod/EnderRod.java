@@ -9,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.Set;
 
 /** Fishing rod: F primes it, and the next bobber to hit or reel in a target swaps places with them. */
 public final class EnderRod extends CustomWeapon {
@@ -17,6 +18,12 @@ public final class EnderRod extends CustomWeapon {
 
     public EnderRod(JavaPlugin plugin) {
         super(plugin, "enderrod", "ender_rod", "Ender Rod", TEAL, Material.FISHING_ROD);
+    }
+
+    /** A fighting rod, not a fishing one. Also taken off existing copies. */
+    @Override
+    protected Set<String> skippedEnchants() {
+        return Set.of("lure", "luck_of_the_sea");
     }
 
     @Override

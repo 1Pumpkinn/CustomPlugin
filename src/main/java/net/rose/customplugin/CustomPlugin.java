@@ -90,6 +90,7 @@ import net.rose.customplugin.feature.limit.WeaponLimitNotifier;
 import net.rose.customplugin.feature.limit.WeaponPointsCommand;
 import net.rose.customplugin.feature.limit.WeaponPointsMenu;
 import net.rose.customplugin.listener.CustomDeathListener;
+import net.rose.customplugin.listener.SpearDamageCap;
 import net.rose.customplugin.listener.DroppedItemGlowListener;
 import net.rose.customplugin.listener.BowBoostListener;
 import net.rose.customplugin.listener.EgapListener;
@@ -357,6 +358,7 @@ public final class CustomPlugin extends JavaPlugin {
         listen(combat);
         listen(new CombatTeleportGuard(combat)); // no teleporting in combat
         listen(new ContainerCombatListener(combat, customs));
+        listen(new SpearDamageCap());
     }
 
     private void setupTeamsAndSpawn() {
