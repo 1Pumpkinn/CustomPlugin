@@ -32,23 +32,19 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
- * /customplugin reload - re-reads the config files (config.yml, weapons.yml, events.yml...). Weapon tiers, points and prices are read from the config whenever they
- * are used, so they apply straight away, and every weapon that already exists (carried, in ender chests, dropped or
- * in loaded containers) is brought up to date at the same time. Shop and weapon points menus that are open are closed
- * so they do not show the old numbers. (Resource pack and dropped-item beacon settings: use /weaponpack reload or
- * restart.)
+ * /customplugin reload: re-reads config, refreshes existing weapons and closes stale menus (resource pack and
+ * beacon need /weaponpack reload or a restart).
  *
- * <p>/customplugin reset - puts the default settings back, either everything or one section. Always asks for
- * "confirm" first, and the current files are copied to a config-backup-&lt;time&gt; folder before they are changed. The
- * {@code resource-pack} section is never reset: "reset all" keeps it as it is.
+ * <p>/customplugin reset: restores defaults (all or one section) after "confirm", backing up first. Never resets
+ * {@code resource-pack}.
  */
 public final class ReloadCommand implements CommandExecutor, TabCompleter {
 
-    /** The sections that can be reset on their own (each lives in its own file, see ConfigFiles). */
+    /** Resettable sections, one per file. */
     private static final List<String> SECTIONS = List.of(
             "weapons", "weapon-limit", "shop", "dropped-item-beacon", "advent", "events", "contracts", "bounty", "crates");
 
-    /** Never reset, not even by "reset all": setting up the pack host again is a chore. */
+    /** Never reset. */
     private static final String KEPT_SECTION = "resource-pack";
 
     private final JavaPlugin plugin;
@@ -56,8 +52,9 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
     private final Consumer<IntConsumer> refreshWeapons;
 
     /**
-     * @param installWeaponDefaults writes the weapons' own tier, price and points into weapons.yml wherever it has none
-     * @param refreshWeapons brings every existing weapon up to date, then reports how many stacks it changed */
+     * @param installWeaponDefaults writes missing weapon values to weapons.yml
+     * @param refreshWeapons updates existing weapons and reports the count
+     */
     public ReloadCommand(JavaPlugin plugin, Runnable installWeaponDefaults, Consumer<IntConsumer> refreshWeapons) {
         this.plugin = plugin;
         this.installWeaponDefaults = installWeaponDefaults;
@@ -85,7 +82,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         String target = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
         boolean confirmed = args.length >= 3 && args[2].equalsIgnoreCase("confirm");
 
-        // "/customplugin reset confirm" is the same as "reset all confirm".
+        // "reset confirm" means "reset all confirm"
         if (target.equals("confirm")) {
             target = "all";
             confirmed = true;
@@ -127,7 +124,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
                 + backup.getName() + "). Settings are live now" + updatedNote(updated) + ".", NamedTextColor.GREEN));
     }
 
-    /** The current resource-pack settings, to put back after the rest of the config is reset. */
+    /** Resource-pack settings to restore after reset. */
     private Map<String, Object> keptValues() {
         Map<String, Object> values = new LinkedHashMap<>();
         ConfigurationSection section = plugin.getConfig().getConfigurationSection(KEPT_SECTION);
@@ -138,7 +135,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         return values;
     }
 
-    /** Makes a config change show everywhere: open plugin menus are closed and every existing weapon is refreshed. */
+    /** Closes menus and refreshes weapons. */
     private void applyToServer(IntConsumer done) {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder(false);
@@ -154,12 +151,12 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
         return updated == 0 ? "" : ", " + updated + (updated == 1 ? " existing weapon" : " existing weapons") + " updated";
     }
 
-    /** Puts one section back to the jar's defaults: its default values are written and anything extra is removed. */
+    /** Restores a section to jar defaults. */
     private boolean resetSection(String section) {
         YamlConfiguration defaults = ConfigFiles.jarDefaults(plugin);
         ConfigurationSection defaultSection = defaults.getConfigurationSection(section);
-        // The weapons' own defaults live in code, so weapons.yml in the jar has no weapons section (they are written back
-        // right after the reset).
+        // weapon defaults live in code
+        // and are rewritten after reset
         if (defaultSection == null && section.equals("weapons")) defaultSection = new YamlConfiguration();
         if (defaultSection == null) return false;
 

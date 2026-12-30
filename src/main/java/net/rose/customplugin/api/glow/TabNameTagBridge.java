@@ -17,13 +17,8 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * Glow colors for players on a server that runs the TAB plugin. TAB owns the nametag teams of every player, blocks
- * other plugins' team packets, and takes the glow color from the last color code of the player's nametag prefix.
- * So instead of fighting it with scoreboard teams, the glow color is added to the end of the player's TAB prefix
- * while the glow lasts, and the prefix is put back afterwards.
- *
- * <p>TAB is reached by reflection, so the plugin neither needs TAB to compile nor to be installed. If anything about
- * TAB's API is not as expected, the bridge turns itself off with one warning and the normal glow teams are used.
+ * TAB controls nametag teams, so the glow color is appended to the player's TAB prefix instead. Uses reflection
+ * (no dependency) and disables itself if TAB's API differs.
  */
 final class TabNameTagBridge {
 
@@ -52,7 +47,7 @@ final class TabNameTagBridge {
     private final Method setPrefix;
     private final Method getCustomPrefix;
     private final Method getOriginalRawPrefix;
-    /** The prefix a player had set through TAB's API before the glow (null: none), so it can be put back. */
+    /** Prefix set before the glow (null if none). */
     private final Map<UUID, String> customPrefixBeforeGlow = new HashMap<>();
     private boolean broken;
 
@@ -66,7 +61,7 @@ final class TabNameTagBridge {
         this.getOriginalRawPrefix = publicMethod(nameTagManager, "getOriginalRawPrefix", 1);
     }
 
-    /** Connects to TAB's nametag feature, or returns null when TAB or its nametag feature is not usable. */
+    /** Returns null if TAB nametags aren't usable. */
     static TabNameTagBridge connect(JavaPlugin plugin) {
         try {
             Plugin tab = plugin.getServer().getPluginManager().getPlugin("TAB");
@@ -74,7 +69,7 @@ final class TabNameTagBridge {
             Class<?> apiClass = tab.getClass().getClassLoader().loadClass("me.neznamy.tab.api.TabAPI");
             Object api = apiClass.getMethod("getInstance").invoke(null);
             Object manager = apiClass.getMethod("getNameTagManager").invoke(api);
-            if (manager == null) return null; // TAB's nametag feature is turned off, so TAB does not touch teams
+            if (manager == null) return null; // nametags off, TAB leaves teams alone
             return new TabNameTagBridge(plugin, api, manager, apiClass.getMethod("getPlayer", UUID.class));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.WARNING, "TAB is installed but its API could not be used, so glow colors "
@@ -83,7 +78,7 @@ final class TabNameTagBridge {
         }
     }
 
-    /** Makes the player's TAB nametag (and so their glow) end in this color until {@link #clearGlowColor} is called. */
+    /** Sets the glow color until {@link #clearGlowColor}. */
     void setGlowColor(UUID playerId, NamedTextColor color) {
         if (broken) return;
         try {
@@ -101,7 +96,7 @@ final class TabNameTagBridge {
         }
     }
 
-    /** Puts the player's TAB prefix back the way it was before the glow. */
+    /** Restores the prefix. */
     void clearGlowColor(UUID playerId) {
         if (!customPrefixBeforeGlow.containsKey(playerId)) return;
         String prefixBeforeGlow = customPrefixBeforeGlow.remove(playerId);
@@ -119,7 +114,7 @@ final class TabNameTagBridge {
         plugin.getLogger().log(Level.WARNING, "Calling TAB failed, so glow colors on players are left to the normal glow teams.", e);
     }
 
-    /** A public method of the object's public API types (its interfaces and public classes), so invoking it is allowed. */
+    /** Finds a public method on public types. */
     private static Method publicMethod(Object target, String name, int parameterCount) throws NoSuchMethodException {
         Deque<Class<?>> pending = new ArrayDeque<>();
         Set<Class<?>> seen = new HashSet<>();

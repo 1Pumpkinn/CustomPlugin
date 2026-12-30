@@ -10,10 +10,7 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-/**
- * Knows every weapon listener, so the offhand key (F) can go to the right weapon: the one in the main hand first,
- * and the one in the offhand when the main-hand weapon could not use its ability (cooldown, nothing to hit...).
- */
+/** Routes F to the main-hand weapon, then the offhand one if unused. */
 public final class OffhandRouter {
 
     private final List<AbilityListener<?>> listeners = new ArrayList<>();
@@ -24,23 +21,23 @@ public final class OffhandRouter {
         listeners.add(listener);
     }
 
-    /** Lets the weapon limit stop a disabled offhand weapon from taking over the key. */
+    /** Lets the weapon limit block the offhand. */
     public void blockOffhandWhen(Predicate<Player> blocked) {
         this.offhandBlocked = blocked;
     }
 
-    /** Lets the weapon limit tell passives whether the weapon in a hand is disabled. */
+    /** Lets the weapon limit disable a hand. */
     public void disableHandWhen(BiPredicate<Player, EquipmentSlot> disabled) {
         this.handDisabled = disabled;
     }
 
-    /** True if the player holds {@code weapon} in the main hand and the weapon limit has not disabled it. */
+    /** Held in main hand and not disabled. */
     public boolean wields(Player player, CustomWeapon weapon) {
         return weapon.isWeapon(player.getInventory().getItemInMainHand())
                 && !isDisabledIn(player, EquipmentSlot.HAND);
     }
 
-    /** Whether the weapon limit has disabled whatever is in this hand (false if it is not a weapon). */
+    /** Whether the weapon in this hand is disabled. */
     public boolean isDisabledIn(Player player, EquipmentSlot hand) {
         return handDisabled.test(player, hand);
     }
@@ -49,7 +46,7 @@ public final class OffhandRouter {
         return offhandBlocked.test(player);
     }
 
-    /** The listener of the weapon this stack is, other than {@code except}; null if it is not a custom weapon. */
+    /** Listener for this stack's weapon, excluding {@code except}; or null. */
     AbilityListener<?> listenerHolding(ItemStack item, AbilityListener<?> except) {
         if (item == null || item.isEmpty()) return null;
         for (AbilityListener<?> listener : listeners) {
@@ -58,16 +55,13 @@ public final class OffhandRouter {
         return null;
     }
 
-    /**
-     * The weapon this stack is was taken away from the player without being dropped (the Mimic Wand turned back):
-     * whatever it had armed or running is cancelled, as if they had dropped it. Does nothing for other items.
-     */
+    /** Cancels anything a removed weapon had running, as if dropped. */
     public void weaponReleased(Player player, ItemStack item) {
         AbilityListener<?> listener = listenerHolding(item, null);
         if (listener != null) listener.release(player);
     }
 
-    /** Whether the stack is any registered custom weapon. */
+    /** Whether this is a custom weapon. */
     public boolean isCustomWeapon(ItemStack item) {
         return listenerHolding(item, null) != null;
     }

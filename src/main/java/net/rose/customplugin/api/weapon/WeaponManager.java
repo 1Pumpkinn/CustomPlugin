@@ -17,14 +17,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Registers {@link CustomWeapon}s. One call does everything a new weapon needs:
- * <ol>
- *   <li>/weapon command, shop and lore refresher ({@link WeaponRegistry});</li>
- *   <li>weapon limit, custom-weapon death notice, dropped-item beacon ({@link Customs});</li>
- *   <li>the weapon's {@code weapons.<id>} defaults (tier, price, points) in weapons.yml for whatever the server does not set;</li>
- *   <li>the weapon's listener, if it has one.</li>
- * </ol>
- * Register weapons in onEnable before anything that scans for them (the dropped-item beacon, the shop).
+ * Registers {@link CustomWeapon}s: {@link WeaponRegistry}, {@link Customs}, weapons.yml defaults and listener.
+ * Register before anything that scans weapons (beacon, shop).
  */
 public final class WeaponManager {
 
@@ -35,7 +29,7 @@ public final class WeaponManager {
     private final OffhandRouter offhandRouter = new OffhandRouter();
     private final LastUsedWeapons lastUsed = new LastUsedWeapons();
     private final List<CustomWeapon> weapons = new ArrayList<>();
-    /** What weapons asked to run when the plugin stops, see {@link WeaponContext#onDisable}. */
+    /** Shutdown hooks. */
     private final List<Runnable> shutdownHooks = new ArrayList<>();
     private boolean configDirty;
 
@@ -49,7 +43,7 @@ public final class WeaponManager {
         plugin.getServer().getPluginManager().registerEvents(lastUsed, plugin);
     }
 
-    /** Wires the weapon in everywhere. Returns it, so {@code HuntersBow bow = weapons.register(new HuntersBow(this))} works. */
+    /** Registers and returns the weapon. */
     public <T extends CustomWeapon> T register(T weapon) {
         String id = weapon.id();
         if (!id.equals(id.toLowerCase(Locale.ROOT)) || id.isBlank() || id.contains(" ")) {
@@ -72,22 +66,22 @@ public final class WeaponManager {
         return weapon;
     }
 
-    /** Routes the offhand key between the weapon in the main hand and the one in the offhand. */
+    /** F key router. */
     public OffhandRouter offhandRouter() {
         return offhandRouter;
     }
 
-    /** Which custom weapon each player used last (for the Mimic Wand). */
+    /** Last used weapons. */
     public LastUsedWeapons lastUsed() {
         return lastUsed;
     }
 
-    /** Every weapon registered through this manager, in registration order. */
+    /** All weapons in order. */
     public List<CustomWeapon> all() {
         return Collections.unmodifiableList(weapons);
     }
 
-    /** The registered weapon with this id, or null. */
+    /** Weapon by id, or null. */
     @Nullable
     public CustomWeapon byId(String id) {
         for (CustomWeapon weapon : weapons) {
@@ -96,7 +90,7 @@ public final class WeaponManager {
         return null;
     }
 
-    /** Call from onDisable: lets each weapon end what it has running. One weapon failing does not stop the others. */
+    /** Shuts down weapons; failures don't stop others. */
     public void shutdown() {
         for (Runnable hook : shutdownHooks) {
             try {
@@ -115,10 +109,7 @@ public final class WeaponManager {
         }
     }
 
-    /**
-     * Makes weapons.yml a copy of the weapons' own defaults, for every value it does not have yet: values already in the
-     * file (the server owner's, or an earlier copy of the defaults) are never touched. Saves once if anything was added.
-     */
+    /** Adds missing defaults to weapons.yml without overwriting, then saves. */
     public void installConfigDefaults() {
         for (CustomWeapon weapon : weapons) fillConfigDefaults(weapon);
         if (configDirty) {
@@ -127,7 +118,7 @@ public final class WeaponManager {
         }
     }
 
-    /** Sets the weapon's missing tier, price and points in memory (the caller saves). */
+    /** Fills missing values in memory. */
     private void fillConfigDefaults(CustomWeapon weapon) {
         FileConfiguration config = plugin.getConfig();
         String base = "weapons." + weapon.id();

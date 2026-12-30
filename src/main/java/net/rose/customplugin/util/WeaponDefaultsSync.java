@@ -10,12 +10,8 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * Carries a changed default into the server's weapons.yml. The default tier, price and points of every weapon live in
- * the weapon's own settings ({@link CustomWeapon#defaultTier()} and friends, set where it is registered); the ones the plugin used last time are
- * remembered in weapon-defaults.yml. When an update changes one of them, the server's value follows it only if it
- * still equals the old default, so a value the server owner chose is never overwritten. Run once at startup, after
- * the weapons are registered. The first start after this was added has nothing to compare with, so it only records
- * the defaults.
+ * Applies changed code defaults to weapons.yml, only where the server still has the old default
+ * (weapon-defaults.yml tracks them). Run after registration.
  */
 public final class WeaponDefaultsSync {
 

@@ -33,22 +33,18 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
- * /removeweapon <item> <player|all> - clears an item out of inventories and ender chests.
- *
- * <p>Online players are cleaned straight away (inventory, armor, offhand, cursor and ender chest). A player who is
- * offline can't have their inventory edited safely, so the removal is saved in {@code pending-removals.yml} and
- * applied when they next join. The item can be any registered weapon or armor piece, or {@code peppermintcandy}.
- * Items lying in chests or on the ground are not touched.
+ * /removeweapon <item> <player|all>: removes from inventories and ender chests. Offline players are handled on
+ * join ({@code pending-removals.yml}). Chests and dropped items are untouched.
  */
 public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter, Listener {
 
-    /** Section of pending-removals.yml: item id -> when it was last removed from everyone. */
+    /** item id -> time removed from everyone */
     private static final String EVERYONE = "everyone";
 
     private final JavaPlugin plugin;
-    /** item id -> whether a stack is that item. */
+    /** item id -> matcher */
     private final Map<String, Predicate<ItemStack>> matchers = new LinkedHashMap<>();
-    /** Shared storage outside players' inventories (team vaults): removes matches and returns how many. */
+    /** Other storage, e.g. team vaults. */
     private final List<ToIntFunction<Predicate<ItemStack>>> storages = new ArrayList<>();
     private final File pendingFile;
     private final YamlConfiguration pending;
@@ -59,7 +55,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         this.pending = YamlConfiguration.loadConfiguration(pendingFile);
     }
 
-    /** Adds an item the command can remove. Ids are lower case. */
+    /** Ids are lower case. */
     public void addMatcher(String id, Predicate<ItemStack> matcher) {
         matchers.put(id.toLowerCase(Locale.ROOT), matcher);
     }
@@ -86,7 +82,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         if (args[1].equalsIgnoreCase("all")) {
             int items = 0;
             int players = 0;
-            // One server-wide entry instead of one per offline player: listing everyone who ever joined is slow.
+            // one server-wide entry, faster than one per offline player
             long time = System.currentTimeMillis();
             pending.set(EVERYONE + "." + id, time);
             for (Player online : Bukkit.getOnlinePlayers()) {
@@ -126,7 +122,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         return true;
     }
 
-    /** Takes every matching stack out of the player's inventory, armor, offhand, cursor and ender chest. */
+    /** Removes all matches from a player. */
     private int clean(Player player, Predicate<ItemStack> matcher) {
         int removed = clearInventory(player.getInventory(), matcher);
         removed += clearInventory(player.getEnderChest(), matcher);
@@ -140,7 +136,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
 
     private int clearInventory(Inventory inventory, Predicate<ItemStack> matcher) {
         int removed = 0;
-        ItemStack[] contents = inventory.getContents(); // for a player this includes armor and the offhand
+        ItemStack[] contents = inventory.getContents(); // includes armor and offhand
         for (int slot = 0; slot < contents.length; slot++) {
             ItemStack stack = contents[slot];
             if (stack != null && matcher.test(stack)) {
@@ -162,7 +158,7 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         AsyncFiles.write(plugin, pendingFile, pending.saveToString());
     }
 
-    /** Applies the removals that were waiting for this player. */
+    /** Applies pending removals. */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
@@ -179,14 +175,14 @@ public final class RemoveWeaponCommand implements CommandExecutor, TabCompleter,
         save();
     }
 
-    /** Server-wide removals made while this player was away, each applied to them once. */
+    /** Applies server-wide removals once. */
     private void applyEveryone(Player player) {
         ConfigurationSection everyone = pending.getConfigurationSection(EVERYONE);
         if (everyone == null) return;
         for (String id : everyone.getKeys(false)) {
             long time = everyone.getLong(id);
             Predicate<ItemStack> matcher = matchers.get(id);
-            if (matcher == null || player.getFirstPlayed() >= time) continue; // joined after it: nothing to take
+            if (matcher == null || player.getFirstPlayed() >= time) continue; // joined afterwards
             Long cleaned = player.getPersistentDataContainer().get(cleanedKey(id), PersistentDataType.LONG);
             if (cleaned != null && cleaned >= time) continue;
             clean(player, matcher);

@@ -42,21 +42,12 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Lore, attributes and the like are stored on the item when it is created, so weapons made before something changed
- * would keep the old version forever. This gives every existing copy the current one: lore, the unbreakable flag,
- * attribute modifiers (damage, attack speed), the resource pack model and the enchantments the weapon no longer gets.
- * Names and everything else stay as they are. Weapons that define an upgrade (see {@code CustomWeapon#upgrade}), like
- * the Turtle Shell armor, are also brought up to date once. The old Verdant armor is swapped for its Turtle Shell
- * piece.
- *
- * <p>It happens when a player joins, picks a weapon up or opens a chest, barrel, shulker box, ender chest or hopper,
- * and for everything online and loaded at once with {@link #refreshAll} (run by /customplugin reload). Weapons
- * inside shulker boxes are updated too. Tier, points and price are not stored on items: they are read from the config
- * every time, so they follow a config change on their own.
+ * Updates existing weapons (lore, attributes, model, enchants, upgrades, old Verdant armor) on join, pickup,
+ * container open and /customplugin reload.
  */
 public final class WeaponLoreRefresher implements Listener {
 
-    /** The tag the Verdant armor had (a piece name: helmet, chestplate, leggings or boots). */
+    /** Old Verdant armor tag. */
     private static final NamespacedKey LEGACY_VERDANT = NamespacedKey.fromString("customplugin:verdant_armor");
 
     private static final String OWN_PACKAGE = "net.rose.customplugin.";
@@ -65,10 +56,10 @@ public final class WeaponLoreRefresher implements Listener {
             InventoryType.SHULKER_BOX, InventoryType.ENDER_CHEST, InventoryType.HOPPER, InventoryType.DISPENSER,
             InventoryType.DROPPER);
 
-    /** Time spent refreshing containers each tick, so a big server does not freeze on reload. */
+    /** Time budget per tick. */
     private static final long BUDGET_NANOS = 2_000_000;
 
-    /** A chunk waiting for its containers to be refreshed. */
+    /** Chunk awaiting refresh. */
     private record Pending(World world, int x, int z) {
     }
 
@@ -102,23 +93,21 @@ public final class WeaponLoreRefresher implements Listener {
         }
     }
 
-    /** Chests, barrels, shulker boxes, ender chests and hoppers are brought up to date as they are opened. */
+    /** Refresh on open. */
     @EventHandler(ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
         Inventory inventory = event.getInventory();
         if (!STORAGE.contains(inventory.getType())) return;
         InventoryHolder holder = inventory.getHolder(false);
-        if (holder != null && !(holder instanceof TeamManager.Vault) // vaults are storage, not menus
+        if (holder != null && !(holder instanceof TeamManager.Vault) // vaults are storage
                 && holder.getClass().getName().startsWith(OWN_PACKAGE)) return;
         refreshInventory(inventory);
     }
 
     /**
-     * Brings every weapon the server can reach up to date: what online players carry (inventory, ender chest,
-     * cursor) and dropped items right now, then the containers in loaded chunks a few at a time over the next ticks.
-     * Offline players and unloaded chunks are covered when their owner joins or the container is opened.
+     * Refreshes online players and drops now, then loaded containers over several ticks.
      *
-     * @param done told how many stacks were changed, once everything has been looked at
+     * @param done receives the changed count
      */
     public void refreshAll(IntConsumer done) {
         int changed = 0;
@@ -158,7 +147,7 @@ public final class WeaponLoreRefresher implements Listener {
                 long stop = System.nanoTime() + BUDGET_NANOS;
                 while (!chunks.isEmpty() && System.nanoTime() < stop) {
                     Pending next = chunks.poll();
-                    // Unloaded since the reload: its containers are refreshed when opened.
+                    // unloaded: refreshed on open
                     if (!next.world().isChunkLoaded(next.x(), next.z())) continue;
                     for (BlockState state : next.world().getChunkAt(next.x(), next.z()).getTileEntities(false)) {
                         if (state instanceof Container container) changed += refreshInventory(container.getInventory());
@@ -172,7 +161,7 @@ public final class WeaponLoreRefresher implements Listener {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Brings every weapon in the inventory up to date. Returns how many stacks were changed. */
+    /** Returns the number changed. */
     public int refreshInventory(Inventory inventory) {
         int changed = 0;
         int size = inventory.getContents().length;
@@ -190,14 +179,14 @@ public final class WeaponLoreRefresher implements Listener {
         return changed;
     }
 
-    /** A piece of the old Verdant armor becomes the matching Turtle Shell piece (null if the stack is not one). */
+    /** Turtle Shell replacement, or null. */
     private ItemStack fromVerdant(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta() || LEGACY_VERDANT == null) return null;
         String piece = stack.getItemMeta().getPersistentDataContainer().get(LEGACY_VERDANT, PersistentDataType.STRING);
         return piece == null ? null : registry.create("turtle" + piece);
     }
 
-    /** Brings one stack up to date, and what is inside it if it is a shulker box. True if anything changed. */
+    /** Refreshes a stack (and shulker contents). True if changed. */
     public boolean refresh(ItemStack stack) {
         boolean changed = refreshWeapon(stack);
         if (refreshShulker(stack)) changed = true;
@@ -233,7 +222,7 @@ public final class WeaponLoreRefresher implements Listener {
         ItemMeta meta = stack.getItemMeta();
         ItemMeta freshMeta = fresh.getItemMeta();
         boolean metaChanged = false;
-        // Armor with its own durability wears down; everything else never breaks.
+        // only armor with durability wears
         if (meta.isUnbreakable() != freshMeta.isUnbreakable()) {
             meta.setUnbreakable(freshMeta.isUnbreakable());
             metaChanged = true;

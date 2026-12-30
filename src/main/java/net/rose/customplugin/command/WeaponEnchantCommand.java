@@ -17,12 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Locale;
 
-/**
- * Makes {@code /enchant} work on custom weapons. The vanilla command refuses an enchantment the base item does not
- * support ("can't support that enchantment"); this takes over when the target holds a custom weapon in the main hand
- * and puts the enchantment on it unchecked (Sharpness, Efficiency and so on, at any level up to 255). Anything else
- * (other items, other syntax, no permission) is left to vanilla.
- */
+/** Lets {@code /enchant} apply any enchantment (up to 255) to custom weapons. Everything else stays vanilla. */
 public final class WeaponEnchantCommand implements Listener {
 
     private static final int MAX_LEVEL = 255;
@@ -46,12 +41,12 @@ public final class WeaponEnchantCommand implements Listener {
         Player target = resolveTarget(sender, args[1]);
         if (target == null) return;
         ItemStack item = target.getInventory().getItemInMainHand();
-        if (customs.identify(item) == null) return; // not a custom weapon: vanilla handles it
+        if (customs.identify(item) == null) return; // vanilla handles it
 
         Enchantment enchantment = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT)
                 .get(args[2].contains(":") ? NamespacedKey.fromString(args[2].toLowerCase(Locale.ROOT))
                         : NamespacedKey.minecraft(args[2].toLowerCase(Locale.ROOT)));
-        if (enchantment == null) return; // unknown enchantment: let vanilla print its own error
+        if (enchantment == null) return; // let vanilla report it
 
         int level = 1;
         if (args.length == 4) {
@@ -70,7 +65,7 @@ public final class WeaponEnchantCommand implements Listener {
                 + " to " + target.getName() + "'s weapon", NamedTextColor.GREEN));
     }
 
-    /** Only yourself (@s, @p or your own name) or an online player by name; selectors like @a are left to vanilla. */
+    /** Self or an online name; @a etc. go to vanilla. */
     private static Player resolveTarget(Player sender, String arg) {
         if (arg.equals("@s") || arg.equals("@p")) return sender;
         if (arg.startsWith("@")) return null;

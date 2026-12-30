@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** /cooldown [player] - resets ability, golden apple, mace and shield cooldowns, for testing. */
+/** /cooldown [player]: resets cooldowns, for testing. */
 public final class CooldownCommand implements CommandExecutor, TabCompleter {
 
     private final CooldownBars cooldowns;

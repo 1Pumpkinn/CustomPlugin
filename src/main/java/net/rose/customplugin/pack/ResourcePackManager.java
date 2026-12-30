@@ -22,24 +22,21 @@ import java.util.UUID;
 import java.util.function.IntConsumer;
 import java.util.logging.Level;
 
-/**
- * Serves the resource pack bundled in the plugin jar and applies it to players when they join, so
- * the pack never has to be uploaded or linked by hand. See {@code resource-pack} in config.yml.
- */
+/** Serves and applies the bundled resource pack (see config.yml). */
 public final class ResourcePackManager implements Listener {
     private static final UUID PACK_ID =
             UUID.nameUUIDFromBytes("customplugin:resource-pack".getBytes(StandardCharsets.UTF_8));
 
     private final JavaPlugin plugin;
     private final File jarFile;
-    /** The hash of the pack each online player's client has successfully loaded. */
+    /** Pack hash each player has loaded. */
     private final Map<UUID, String> loaded = new HashMap<>();
 
     private ResourcePackArchive archive;
     private ResourcePackServer server;
     private ResourcePackRequest request;
     private URI url;
-    private int generation; // bumped by start and stop, so an outdated build is thrown away
+    private int generation; // discards outdated builds
 
     public ResourcePackManager(JavaPlugin plugin, File jarFile) {
         this.plugin = plugin;
@@ -51,10 +48,7 @@ public final class ResourcePackManager implements Listener {
         start(() -> { });
     }
 
-    /**
-     * Zips and hashes the pack off the main thread, then swaps the server over. A pack already being served stays up
-     * until then. {@code whenDone} runs on the main thread, whether or not the pack ended up running.
-     */
+    /** Builds off-thread, then swaps the server; {@code whenDone} runs on the main thread. */
     private void start(Runnable whenDone) {
         int build = ++generation;
 
@@ -99,7 +93,7 @@ public final class ResourcePackManager implements Listener {
                     plugin.getLogger().log(Level.WARNING, "Could not build the resource pack.", error);
                 } else {
                     serve(result, bindAddress, host, port, required, prompt);
-                    sendToWhoeverNeedsIt(); // including anyone who joined during the build
+                    sendToWhoeverNeedsIt(); // includes joins during the build
                 }
                 whenDone.run();
             });
@@ -161,11 +155,9 @@ public final class ResourcePackManager implements Listener {
     }
 
     /**
-     * Re-reads config.yml, rebuilds the pack, restarts the server and resends it to whoever needs it. Sending a pack
-     * makes the client reload all of its resources, even for an identical pack, so players who already have this exact
-     * one are left alone.
+     * Rebuilds and resends only to players without this exact pack.
      *
-     * @param done told how many players were sent the pack, once it has been rebuilt
+     * @param done receives the send count
      */
     public void reload(IntConsumer done) {
         plugin.reloadConfig();

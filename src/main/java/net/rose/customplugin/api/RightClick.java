@@ -7,9 +7,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /**
- * The checks every "right-click to use the weapon" handler repeats. Register the handler at
- * {@code EventPriority.HIGH} <b>without</b> {@code ignoreCancelled}: a click on air has no block to use, so Bukkit
- * reports it as cancelled from the start, and what matters is whether another plugin denied using the item.
+ * Common right-click checks. Use {@code EventPriority.HIGH} without {@code ignoreCancelled}, since air clicks
+ * arrive cancelled.
  *
  * <pre>{@code
  * if (!RightClick.isUse(event) || !weapon.isWeapon(event.getItem())) return;
@@ -23,7 +22,7 @@ public final class RightClick {
     private RightClick() {
     }
 
-    /** A right-click, in the main or offhand, that no other plugin has denied the use of the item for. */
+    /** Right-click where item use isn't denied. */
     public static boolean isUse(PlayerInteractEvent event) {
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return false;
@@ -33,7 +32,7 @@ public final class RightClick {
         return hand == EquipmentSlot.HAND || hand == EquipmentSlot.OFF_HAND;
     }
 
-    /** The click is on a block that has a use of its own (chest, door, button...) and the player is not sneaking. */
+    /** Clicking a usable block without sneaking. */
     public static boolean yieldsToBlock(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         return event.getAction() == Action.RIGHT_CLICK_BLOCK

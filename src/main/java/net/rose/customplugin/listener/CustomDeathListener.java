@@ -14,7 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** Tells the whole server when a player dies carrying one of the custom weapons. */
+/** Announces deaths of players carrying custom weapons. */
 public final class CustomDeathListener implements Listener {
 
     private final JavaPlugin plugin;
@@ -37,7 +37,7 @@ public final class CustomDeathListener implements Listener {
                 .append(Component.join(JoinConfiguration.separators(
                         Component.text(", ", NamedTextColor.GRAY), Component.text(" and ", NamedTextColor.GRAY)), carried)) .build();
 
-        // One tick later, so it lands under the vanilla death message instead of above it.
+        // next tick, so it shows below the vanilla message
         plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().broadcast(message));
     }
 }

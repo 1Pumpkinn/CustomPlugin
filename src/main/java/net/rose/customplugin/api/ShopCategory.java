@@ -2,7 +2,7 @@ package net.rose.customplugin.api;
 
 import net.rose.customplugin.api.weapon.CustomWeapon;
 
-/** Which shop sells a registered item (see {@link CustomWeapon#shopCategory()}). */
+/** Which shop sells an item. */
 public enum ShopCategory {
     WEAPON,
     ARMOR

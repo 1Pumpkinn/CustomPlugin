@@ -11,16 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Upgrades an older config layout. Every config file is backed up, fresh files are written and the server owner's
- * values are carried over into them. Versions 4 and 5 only moved settings between files, so their paths are unchanged.
- * Versions below 3 used different paths for weapon tiers and prices.
- */
+/** Migrates old configs: backs up, writes fresh files and copies the owner's values. */
 public final class ConfigMigrator {
 
     public static final int CURRENT_VERSION = 5;
 
-    /** The files version 4 had besides config.yml. */
+    /** Version 4 extra files. */
     private static final List<String> VERSION_4_FILES = List.of(
             "weapons.yml", "shop.yml", "combat.yml", "events.yml", "advent.yml", "contracts.yml", "prestige.yml");
 
@@ -32,14 +28,14 @@ public final class ConfigMigrator {
     }
 
     public static void run(JavaPlugin plugin) {
-        // Only config.yml here: the other files are created after the version check, so an upgrade can tell the
-        // owner's files from fresh ones.
+        // config.yml only; other files are created later so
+        // owner files can be told apart
         File file = new File(plugin.getDataFolder(), "config.yml");
         if (!file.exists()) {
             plugin.saveDefaultConfig();
             return;
         }
-        // Read the raw file, without the defaults that come with the jar.
+        // raw file, no jar defaults
         YamlConfiguration old = YamlConfiguration.loadConfiguration(file);
         int oldVersion = old.getInt("config-version", 1);
         if (oldVersion >= CURRENT_VERSION) {

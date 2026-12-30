@@ -21,12 +21,8 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Fishing overhaul. A catch first has a small chance (fishing.weapon-chance-percent in weapons.yml, 0.1 by default)
- * to be a random custom weapon. Otherwise it is replaced by a roll on the fishing loot table (fishing-loot.yml,
- * editable in game with /fishLootable): fish, pufferfish, nautilus shells, 1-8 kill tokens, bronze / silver / gold
- * crate keys... The vanilla loot (including the junk and treasure) is not used while the table is on.
- * The catch goes straight into the player's inventory instead of flying to them as an item (fishing.direct-to-inventory
- * in weapons.yml, on by default). What does not fit is dropped at their feet.
+ * Catches have a small chance of a custom weapon (fishing.weapon-chance-percent), otherwise roll
+ * fishing-loot.yml (/fishLootable). Goes straight to the inventory if fishing.direct-to-inventory.
  */
 public final class FishingWeaponListener implements Listener {
 
@@ -47,8 +43,7 @@ public final class FishingWeaponListener implements Listener {
                 + " (" + loot.size() + " entries), weapons registered=" + registry.ids().size());
     }
 
-    // MONITOR-adjacent on purpose: run late so nothing else rewrites the catch after us, but still before the item
-    // is added to the world (the event fires while the loot entity exists but is not spawned yet).
+    // run late, before the item spawns
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
         boolean debug = plugin.getConfig().getBoolean("fishing.debug", false);
@@ -62,7 +57,7 @@ public final class FishingWeaponListener implements Listener {
 
         boolean direct = plugin.getConfig().getBoolean("fishing.direct-to-inventory", true);
 
-        // Weapons first: a rare roll that replaces the catch. Everything else comes from the loot table below.
+        // weapon roll first
         if (roll("fishing.weapon-chance-percent", 0.1)) {
             ItemStack weapon = randomWeapon();
             if (weapon != null) {
@@ -78,7 +73,7 @@ public final class FishingWeaponListener implements Listener {
         LootEntry entry = plugin.getConfig().getBoolean("fishing.loot-table", true) ? loot.pick() : null;
         ItemStack drop = entry == null ? null : loot.make(entry, loot.randomAmount(entry));
         if (drop == null || drop.isEmpty()) {
-            // Nothing from the table: the vanilla catch stays, but it can still go straight to the inventory.
+            // no table result: keep vanilla catch
             if (direct) give(player, caught, caught.getItemStack().clone(), true);
             return;
         }
@@ -88,17 +83,14 @@ public final class FishingWeaponListener implements Listener {
                 + " (" + entry.kind().id() + ")");
     }
 
-    /**
-     * Hands the catch over. Direct: it is added to the inventory and the item the hook would have pulled in is
-     * removed (what does not fit is dropped at the player's feet). Otherwise the item the hook pulls in is swapped.
-     */
+    /** Adds to inventory, or swaps the hooked item. */
     private void give(Player player, Item caught, ItemStack stack, boolean direct) {
         if (!direct) {
             replaceCatch(caught, stack);
             return;
         }
-        // The vanilla item is spawned right after this event, so it can only be removed one tick later. Until then
-        // it can't be picked up and doesn't move, so nothing is duplicated and nothing flies to the player.
+        // vanilla item spawns after the event, so remove next tick;
+        // it can't be picked up meanwhile
         caught.setPickupDelay(Short.MAX_VALUE);
         caught.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
         plugin.getServer().getScheduler().runTask(plugin, caught::remove);
@@ -113,9 +105,9 @@ public final class FishingWeaponListener implements Listener {
     }
 
     private ItemStack randomWeapon() {
-        List<String> ids = new ArrayList<>(registry.ids().stream().filter(allowed).toList()); // limited weapons are left out by the filter
+        List<String> ids = new ArrayList<>(registry.ids().stream().filter(allowed).toList()); // filter drops limited weapons
         if (ids.isEmpty()) return null;
-        // Try a few picks in case one weapon fails to build, instead of silently giving up.
+        // retry in case one fails to build
         for (int attempt = 0; attempt < 3; attempt++) {
             ItemStack weapon = registry.create(ids.get(ThreadLocalRandom.current().nextInt(ids.size())));
             if (weapon != null && !weapon.isEmpty()) return weapon;
@@ -123,18 +115,14 @@ public final class FishingWeaponListener implements Listener {
         return null;
     }
 
-    /**
-     * Swaps the loot in place; the same entity keeps flying to the player, so it behaves like any other catch.
-     * One tick later it checks the swap really stuck. If something put the vanilla loot back (or the entity was
-     * replaced), the vanilla item is removed and the replacement is dropped at the same spot with the same motion.
-     */
+    /** Swaps the loot entity's item, and re-checks next tick in case it was reverted. */
     private void replaceCatch(Item caught, ItemStack replacement) {
         caught.setItemStack(replacement.clone());
         caught.setPickupDelay(0);
         caught.setInvulnerable(true);
 
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (!caught.isValid()) return; // already picked up, which means the player got what we set
+            if (!caught.isValid()) return; // already picked up
             if (caught.getItemStack().isSimilar(replacement)) return;
             plugin.getLogger().warning("[fishing] Catch was overwritten by " + caught.getItemStack().getType()
                     + " after we set it; re-dropping the custom item.");

@@ -37,41 +37,28 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * A placeholder item that covers the offhand slot while a weapon wants it: the Crimson Daggers' second blade, or the
- * empty slot of the two-handed Bonegrinder. It is a real item in the offhand slot, but only for show: it is tagged, it
- * can never be moved, dropped, stored or kept (this class cancels those once {@link #start}ed), and {@link #sync} puts
- * it in and takes it out as the weapon comes and goes.
+ * Placeholder item covering the offhand (Crimson Daggers' second blade, Bonegrinder's empty hand). It can't be
+ * moved or kept, and has its own tag so other weapon systems ignore it.
  *
- * <p>It is never the weapon itself: it has its own tag, not the weapon's, so the weapon limit, shops, lore refreshing
- * and every other weapon system ignore it.
- *
- * <p>An item already in the offhand is hidden while the weapon is out: it is saved on the player (their persistent
- * data, which is written together with their inventory) and put back when the weapon is put away. Custom weapons can
- * be left alone, see {@link #start}.
- *
- * <p>If it is ever left behind (a crash, another plugin), {@link #sync} removes it again: on join, and every
- * {@link #CHECK_TICKS} ticks for every online player.
- *
- * <p>Every instance remembers its tag in {@link #ALL_KEYS}, and an instance never hides another instance's placeholder
- * (it waits until that one is taken out), so swapping straight from one weapon to another can't leave a placeholder
- * stored as somebody's "hidden item".
+ * <p>A real offhand item is stored in the player's data and restored afterwards. Leftovers are removed on join and
+ * by a periodic check. Instances never hide each other's placeholders.
  */
 public final class OffhandCover implements Listener {
 
     private static final long CHECK_TICKS = 10L;
 
-    /** The tag of every placeholder in use, see {@link #isOtherPlaceholder}. */
+    /** All placeholder tags. */
     private static final Set<NamespacedKey> ALL_KEYS = ConcurrentHashMap.newKeySet();
 
     private final JavaPlugin plugin;
-    /** Both the item's tag and its resource pack model (customplugin:<tagName>). */
+    /** Item tag and model (customplugin:<tagName>). */
     private final NamespacedKey key;
-    /** Player data holding the offhand item the cover is hiding. */
+    /** Player data for the hidden item. */
     private final NamespacedKey hiddenKey;
     private final Material material;
     private final Component displayName;
     private final Component lore;
-    /** The tag that says which weapon a placeholder covers, see {@link #countHiddenAs}. Null: it covers nothing. */
+    /** Tag naming the covered weapon, see {@link #countHiddenAs}. Null if none. */
     private NamespacedKey coverTag;
     private Function<ItemStack, String> coverId = item -> null;
     private Predicate<ItemStack> neverHide = item -> false;
@@ -79,10 +66,9 @@ public final class OffhandCover implements Listener {
     private BukkitTask task;
 
     /**
-     * @param plugin     the plugin that owns the tags
-     * @param tagName    the placeholder's tag and resource pack model (customplugin:&lt;tagName&gt;)
-     * @param hiddenName the player data entry that holds the item it covers
-     * @param material   the vanilla item it is built on (pick one that does nothing when used)
+     * @param tagName    item tag and model (customplugin:&lt;tagName&gt;)
+     * @param hiddenName player data key for the hidden item
+     * @param material   base item (should do nothing when used)
      */
     public OffhandCover(JavaPlugin plugin, String tagName, String hiddenName, Material material,
                         Component displayName, Component lore) {
@@ -96,10 +82,8 @@ public final class OffhandCover implements Listener {
     }
 
     /**
-     * Makes a placeholder remember the weapon it hides: when the hidden item is a custom weapon, {@code weaponIdOf}
-     * gives its id (or null for anything else) and the placeholder carries it under {@code tag}, with the same amount.
-     * The tag has to be registered with {@code Customs.registerCoverTag}, so the weapon limit keeps counting
-     * the hidden weapon.
+     * Tags the placeholder with the hidden weapon's id so the weapon limit still counts it. Register {@code tag} with
+     * {@code Customs.registerCoverTag}.
      */
     public void countHiddenAs(NamespacedKey tag, Function<ItemStack, String> weaponIdOf) {
         this.coverTag = tag;
@@ -107,21 +91,21 @@ public final class OffhandCover implements Listener {
     }
 
     /**
-     * Registers the protection handlers and starts the safety check. {@code wanted} says whether this player should have the cover right now,
-     * {@code neverHide} which offhand items are left alone.
+     * Registers handlers and starts the check. {@code wanted} says who gets the cover, {@code neverHide} which items
+     * stay.
      */
     public void start(Predicate<Player> wanted, Predicate<ItemStack> neverHide) {
         this.wanted = wanted;
         this.neverHide = neverHide;
         if (task != null) task.cancel();
-        HandlerList.unregisterAll(this); // never registered twice
+        HandlerList.unregisterAll(this); // never register twice
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) sync(player);
         }, CHECK_TICKS, CHECK_TICKS);
     }
 
-    /** Stops the check and the handlers, and takes the cover off every online player. */
+    /** Stops and removes all covers. */
     public void removeAll() {
         if (task != null) task.cancel();
         task = null;
@@ -131,7 +115,7 @@ public final class OffhandCover implements Listener {
 
     /* ---- Keeping the placeholder in step, and keeping it where it is (registered by start) ---- */
 
-    /** Re-checks the placeholder a tick later, once whatever moved the weapon (a click, a pickup, a scroll) is done. */
+    /** Syncs next tick, after the change has happened. */
     private void syncSoon(Player player) {
         plugin.getServer().getScheduler().runTask(plugin, () -> sync(player));
     }
@@ -143,20 +127,18 @@ public final class OffhandCover implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        syncSoon(event.getPlayer()); // also removes a placeholder left behind by a crash
+        syncSoon(event.getPlayer()); // also removes crash leftovers
     }
 
-    /** The placeholder never stays on a player who leaves, so it is never saved with them. */
+    /** Removed before quit so it isn't saved. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onQuit(PlayerQuitEvent event) {
         clear(event.getPlayer());
     }
 
     /**
-     * The placeholder is never dropped or kept, and the item it was hiding dies with the player like the rest of
-     * their items: it is dropped (unless it has Curse of Vanishing), or stays in the offhand with keepInventory.
-     * Without keepInventory the placeholder is left in the (about to be emptied) inventory until the death notice has
-     * read it, so a hidden weapon is named there. HIGHEST, so a death another plugin cancelled is left alone.
+     * Placeholder is never dropped; the hidden item drops as normal (or stays with keepInventory). Removed late so
+     * the death notice can read it.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
@@ -172,7 +154,7 @@ public final class OffhandCover implements Listener {
         }
     }
 
-    /** The placeholder can't be put in an item frame or given to a mob. */
+    /** No item frames or mobs. */
     @EventHandler(ignoreCancelled = true)
     public void onUseOnEntity(PlayerInteractEntityEvent event) {
         if (event.getHand() == EquipmentSlot.OFF_HAND
@@ -192,7 +174,7 @@ public final class OffhandCover implements Listener {
             event.setCancelled(true);
             return;
         }
-        syncSoon(event.getPlayer()); // the weapon itself may have been dropped
+        syncSoon(event.getPlayer()); // weapon may have been dropped
     }
 
     @EventHandler
@@ -200,7 +182,7 @@ public final class OffhandCover implements Listener {
         if (event.getEntity() instanceof Player player) syncSoon(player);
     }
 
-    /** The placeholder can't be moved: not picked up, shift-clicked, swapped with F or a number key. */
+    /** The placeholder can't be moved. */
     @EventHandler(ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -222,11 +204,7 @@ public final class OffhandCover implements Listener {
         if (event.getWhoClicked() instanceof Player player) syncSoon(player);
     }
 
-    /**
-     * F with the placeholder in the offhand but not the weapon in the main hand would swap it into the main hand.
-     * HIGH and ignoreCancelled: with the weapon in hand, its own F handler ({@link AbilityListener}, NORMAL) has
-     * already cancelled the swap and taken the press, so this does not run.
-     */
+    /** Blocks F from moving the placeholder when the weapon isn't held. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSwapHands(PlayerSwapHandItemsEvent event) {
         if (isCover(event.getMainHandItem()) || isCover(event.getOffHandItem())) {
@@ -240,7 +218,7 @@ public final class OffhandCover implements Listener {
         return item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
-    /** A placeholder of a different instance (the other weapon's): not ours to hide, and not ours to remove. */
+    /** Another instance's placeholder. */
     private boolean isOtherPlaceholder(ItemStack item) {
         if (item == null || item.isEmpty() || !item.hasItemMeta()) return false;
         var data = item.getItemMeta().getPersistentDataContainer();
@@ -250,7 +228,7 @@ public final class OffhandCover implements Listener {
         return false;
     }
 
-    /** Puts the cover in the offhand if the player should have it, hiding what was there; takes it out if not. */
+    /** Adds or removes the cover as needed. */
     public void sync(Player player) {
         if (!player.isOnline() || player.isDead()) return; // see onDeath
         removeStray(player);
@@ -263,7 +241,7 @@ public final class OffhandCover implements Listener {
         } else if (!isCover(offhand)) {
             if (!offhand.isEmpty() && (neverHide.test(offhand) || isOtherPlaceholder(offhand))) return;
             if (!offhand.isEmpty()) {
-                restore(player); // only matters if something is somehow still hidden: never overwrite it
+                restore(player); // never overwrite a hidden item
                 player.getPersistentDataContainer()
                         .set(hiddenKey, PersistentDataType.BYTE_ARRAY, offhand.serializeAsBytes());
             }
@@ -271,7 +249,7 @@ public final class OffhandCover implements Listener {
         }
     }
 
-    /** Takes the cover off the player and gives back whatever it was hiding. */
+    /** Removes the cover and restores the item. */
     public void clear(Player player) {
         PlayerInventory inventory = player.getInventory();
         if (isCover(inventory.getItemInOffHand())) inventory.setItemInOffHand(null);
@@ -279,7 +257,7 @@ public final class OffhandCover implements Listener {
         restore(player);
     }
 
-    /** Removes and returns the hidden item, or null if there is none. The caller must put it somewhere. */
+    /** Takes the hidden item (or null); the caller must place it. */
     public ItemStack takeHidden(Player player) {
         byte[] data = player.getPersistentDataContainer().get(hiddenKey, PersistentDataType.BYTE_ARRAY);
         if (data == null) return null;
@@ -287,7 +265,7 @@ public final class OffhandCover implements Listener {
         return ItemStack.deserializeBytes(data);
     }
 
-    /** Back into the offhand, or the inventory (the floor if full) when something else is there now. */
+    /** Restores to offhand, inventory or floor. */
     private void restore(Player player) {
         ItemStack hidden = takeHidden(player);
         if (hidden == null) return;
@@ -303,7 +281,7 @@ public final class OffhandCover implements Listener {
         }
     }
 
-    /** A cover anywhere but the offhand (the cursor, a slot) is a leftover. */
+    /** Removes covers outside the offhand. */
     private void removeStray(Player player) {
         PlayerInventory inventory = player.getInventory();
         for (int slot = 0; slot < 36; slot++) {
@@ -312,7 +290,7 @@ public final class OffhandCover implements Listener {
         if (isCover(player.getItemOnCursor())) player.setItemOnCursor(null);
     }
 
-    /** A new placeholder over {@code covered} (the item it is about to hide; empty if none). */
+    /** New placeholder over {@code covered}. */
     private ItemStack create(ItemStack covered) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();

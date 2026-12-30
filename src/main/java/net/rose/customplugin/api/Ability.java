@@ -5,22 +5,22 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
-/** One line of a weapon's lore: a colored trigger ("Offhand", "Passive"...) followed by a grey description. */
+/** One lore line: a trigger ("Offhand", "Passive"...) and a description. */
 public record Ability(String trigger, String description) {
 
-    /** The trigger text of {@link #passive}; lore lists these below every other ability. */
+    /** Passive lines are listed last. */
     public static final String PASSIVE = "Passive";
 
     public static Ability of(String trigger, String description) {
         return new Ability(trigger, description);
     }
 
-    /** The offhand key (F) while holding the weapon. */
+    /** Offhand key (F). */
     public static Ability offhand(String description) {
         return new Ability("Offhand", description);
     }
 
-    /** Always on, no input needed. */
+    /** Always on. */
     public static Ability passive(String description) {
         return new Ability(PASSIVE, description);
     }

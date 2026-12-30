@@ -12,11 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * /weaponpack - sends you the weapon texture pack again.
- * /weaponpack status - shows the built-in pack server's URL, hash and size.
- * /weaponpack reload - re-reads config.yml, rebuilds the pack and sends it to players who need it.
- */
+/** /weaponpack [status|reload]: resend, show info or rebuild. */
 public final class WeaponPackCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN_PERMISSION = "customplugin.weaponpack.reload";

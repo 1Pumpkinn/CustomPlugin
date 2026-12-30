@@ -15,11 +15,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Every giveable weapon by its command name (filled by WeaponManager.register). Used by /weapon, the shop and the lore refresher. */
+/** Weapons by command name. */
 public final class WeaponRegistry {
 
     private final Map<String, CustomWeapon> weapons = new LinkedHashMap<>();
-    /** Weapons bucketed by their base item, so "which weapon is this stack" only checks the ones that could match. */
+    /** By base item, for fast lookup. */
     private final Map<Material, List<CustomWeapon>> byMaterial = new EnumMap<>(Material.class);
 
     public void register(CustomWeapon weapon) {
@@ -32,7 +32,7 @@ public final class WeaponRegistry {
         bucket.add(weapon);
     }
 
-    /** Command names in registration order. */
+    /** Names in registration order. */
     public Set<String> ids() {
         return Collections.unmodifiableSet(weapons.keySet());
     }
@@ -41,14 +41,14 @@ public final class WeaponRegistry {
         return weapons.containsKey(id.toLowerCase(Locale.ROOT));
     }
 
-    /** A fresh copy of the weapon, or null if there is no weapon by that name. */
+    /** New copy, or null. */
     @Nullable
     public ItemStack create(String id) {
         CustomWeapon weapon = weapons.get(id.toLowerCase(Locale.ROOT));
         return weapon == null ? null : weapon.create();
     }
 
-    /** A fresh copy of the weapon; throws if there is no weapon by that name (use {@link #create} to allow null). */
+    /** New copy; throws if unknown. */
     @NotNull
     public ItemStack createOrThrow(String id) {
         CustomWeapon weapon = weapons.get(id.toLowerCase(Locale.ROOT));
@@ -56,7 +56,7 @@ public final class WeaponRegistry {
         return weapon.create();
     }
 
-    /** The registered weapon this stack is, or null (also for null/air). Fast: only weapons built on the stack's item type are checked. */
+    /** Weapon for this stack, or null. */
     @Nullable
     public CustomWeapon weaponOf(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;

@@ -15,12 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/**
- * Disk writes off the main thread. Callers turn their data into a string on the main thread (so nothing is read
- * while it changes) and hand it over here. One thread does everything in the order it was asked, so an older save
- * never lands on top of a newer one. Files are written beside the target and moved into place, so a crash mid-write
- * leaves the old file whole.
- */
+/** Ordered off-thread file writes, atomic so a crash keeps the old file. Pass in prepared strings. */
 public final class AsyncFiles {
 
     private static final int FLUSH_SECONDS = 30;
@@ -33,7 +28,7 @@ public final class AsyncFiles {
         write(plugin, file, contents, () -> { });
     }
 
-    /** {@code onFail} runs on the writing thread. */
+    /** {@code onFail} runs on the writer thread. */
     public static void write(Plugin plugin, File file, String contents, Runnable onFail) {
         writer().execute(() -> {
             try {
@@ -45,7 +40,7 @@ public final class AsyncFiles {
         });
     }
 
-    /** Deletes in turn with the writes, so a save still waiting cannot bring the file back. */
+    /** Queued with writes so a pending save can't recreate it. */
     public static void delete(Plugin plugin, File file) {
         writer().execute(() -> {
             try {
@@ -56,7 +51,7 @@ public final class AsyncFiles {
         });
     }
 
-    /** Waits for everything queued so far. Call before reading back a file that is saved through here. */
+    /** Waits for queued writes. */
     public static void flush() {
         ExecutorService current;
         synchronized (AsyncFiles.class) {
@@ -72,7 +67,7 @@ public final class AsyncFiles {
         }
     }
 
-    /** Finishes every queued write. Call last on plugin disable. */
+    /** Finishes writes; call last on disable. */
     public static void shutdown() {
         flush();
         synchronized (AsyncFiles.class) {

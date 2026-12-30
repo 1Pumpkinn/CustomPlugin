@@ -8,10 +8,7 @@ import java.net.InetSocketAddress;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Tiny built-in HTTP server that hands out the resource pack at {@link #PATH}. Players' clients
- * download the pack from here, so no external file host is needed.
- */
+/** Small HTTP server for the pack at {@link #PATH}. */
 public final class ResourcePackServer {
     public static final String PATH = "/pack.zip";
 

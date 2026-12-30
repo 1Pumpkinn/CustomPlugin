@@ -18,15 +18,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntFunction;
 
-/**
- * /weapon <name> [player] - gives a custom weapon. It also hands out a few extra items (kill tokens, Peppermint Candy)
- * as /weapon <item> [player] [amount]. Those are not weapons: they are not registered, so they cost no weapon points.
- */
+/** /weapon <name> [player], or /weapon <item> [player] [amount] for extras (tokens, candy). */
 public final class WeaponCommand implements CommandExecutor, TabCompleter {
 
     private final WeaponRegistry weapons;
 
-    /** Extra item id -> a stack of that many. */
+    /** Extra item id -> stack. */
     private final Map<String, IntFunction<ItemStack>> extras;
 
     public WeaponCommand(WeaponRegistry weapons, Map<String, IntFunction<ItemStack>> extras) {
@@ -50,7 +47,7 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // For an extra item the amount may come last, with or without a player before it
+        // amount is last, with or without a player
         int amount = 1;
         boolean hasAmount = extra != null && args.length >= 2 && args[args.length - 1].matches("\\d{1,4}");
         if (hasAmount) amount = Math.clamp(Integer.parseInt(args[args.length - 1]), 1, 64);
@@ -70,7 +67,7 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // Full inventory -> the leftover drops at the target's feet
+        // overflow drops at their feet
         Map<Integer, ItemStack> leftover = target.getInventory().addItem(
                 extra != null ? extra.apply(amount) : weapons.create(name));
         for (ItemStack stack : leftover.values()) {

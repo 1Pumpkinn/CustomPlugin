@@ -26,24 +26,20 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Custom death messages for ability kills. Vanilla builds the message from the damage type, which for
- * our magic, drown and freeze damage ends up as a raw translation key like death.attack.magic.item.
- *
- * <p>Abilities call {@link #mark} right before they damage a player. If that player dies from damage
- * caused by the same attacker moments later, the vanilla message is replaced with one for the weapon. Each weapon
- * declares its messages itself ({@code CustomWeapon.deathMessages()}); see {@link #register}.
+ * Weapon death messages for ability kills (vanilla would show a raw translation key). Call {@link #mark} before
+ * damaging; each weapon declares its messages.
  */
 public final class DeathMessages implements Listener {
 
     private static final long MARK_WINDOW_MS = 1_000;
-    /** Above this many pending marks, the ones whose victim survived are swept out. */
+    /** Prune stale marks above this size. */
     private static final int MARK_PRUNE_SIZE = 64;
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
     private static final String GENERIC = "<victim> was killed by <killer> using <weapon>";
 
-    /** Death message keys that only show up when our ability damage names the attacker's held item. */
+    /** Raw vanilla keys to replace. */
     private static final Set<String> RAW_KEYS = Set.of(
             "death.attack.magic.item",
             "death.attack.drown.item",
@@ -57,28 +53,27 @@ public final class DeathMessages implements Listener {
     private record Style(String name, TextColor color, List<String> templates) {
     }
 
-    /** Per weapon key: its name, color and death messages. Filled by WeaponManager.register. */
+    /** Name, color and messages per weapon. */
     private final Map<String, Style> styles = new HashMap<>();
 
     private final Map<UUID, Mark> marks = new HashMap<>();
-    /** Wither left by an ability; here {@code at} is when it wears off. */
+    /** Wither marks; {@code at} is when it ends. */
     private final Map<UUID, Mark> witherMarks = new HashMap<>();
 
     /**
-     * Adds a weapon's death messages. {@code weaponKey} is what abilities pass to {@link #mark}; the templates use
-     * {@code <victim>}, {@code <killer>} and {@code <weapon>} and one is picked at random. With no templates the
-     * generic message is used, with the weapon's name and color.
+     * Adds a weapon's messages. Templates use {@code <victim>}, {@code <killer>}, {@code <weapon>}; none means the
+     * generic message.
      */
     public void register(String weaponKey, String name, TextColor color, List<String> templates) {
         styles.put(weaponKey, new Style(name, color, List.copyOf(templates)));
     }
 
-    /** Call right before dealing ability damage to {@code victim} with this weapon's ability. */
+    /** Call before dealing ability damage. */
     public void mark(LivingEntity victim, Player killer, CustomWeapon weapon) {
         mark(victim, killer, weapon.key().getKey());
     }
 
-    /** Call right before dealing ability damage to {@code victim}. Only players have death messages, so mobs are ignored. */
+    /** Call before dealing ability damage (players only). */
     public void mark(LivingEntity victim, Player killer, String weapon) {
         if (!(victim instanceof Player)) return;
         long now = System.currentTimeMillis();
@@ -88,14 +83,14 @@ public final class DeathMessages implements Listener {
         marks.put(victim.getUniqueId(), new Mark(killer.getUniqueId(), weapon, now));
     }
 
-    /** Call when an ability gives {@code victim} Wither, so a death from it gets the weapon's message. */
+    /** Call when applying Wither. */
     public void markWither(LivingEntity victim, Player killer, String weapon, int ticks) {
         if (!(victim instanceof Player)) return;
         witherMarks.put(victim.getUniqueId(),
                 new Mark(killer.getUniqueId(), weapon, System.currentTimeMillis() + ticks * 50L));
     }
 
-    /** The weapon key of the ability of {@code killer}'s that is killing {@code victim}, or null. Call during the death. */
+    /** Weapon key behind this kill, or null. Call during death. */
     public String markedWeapon(Player victim, Player killer) {
         long now = System.currentTimeMillis();
         Mark mark = marks.get(victim.getUniqueId());

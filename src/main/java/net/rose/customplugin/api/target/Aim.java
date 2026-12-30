@@ -10,16 +10,13 @@ import org.bukkit.util.Vector;
 
 import java.util.Comparator;
 
-/** Finding who a player (or an arrow) is aiming at, shared by every weapon that needs a target. */
+/** Shared targeting. */
 public final class Aim {
 
     private Aim() {
     }
 
-    /**
-     * The first valid target (player or mob, see {@link Targets#canTarget}) along a line, stopped by walls.
-     * A fat ray ({@code raySize}) means the line only has to pass near the target. Null if there is none.
-     */
+    /** First valid target on a line, blocked by walls. {@code raySize} widens it. Null if none. */
     public static LivingEntity firstTarget(Player caster, Location from, Vector direction, double range, double raySize) {
         World world = from.getWorld();
         RayTraceResult blocks = world.rayTraceBlocks(from, direction, range, FluidCollisionMode.NEVER, true);
@@ -29,16 +26,13 @@ public final class Aim {
         return hit != null && hit.getHitEntity() instanceof LivingEntity target ? target : null;
     }
 
-    /** The first valid target along the player's crosshair, stopped by walls. */
+    /** First target on the crosshair. */
     public static LivingEntity crosshairTarget(Player player, double range, double raySize) {
         Location eye = player.getEyeLocation();
         return firstTarget(player, eye, eye.getDirection(), range, raySize);
     }
 
-    /**
-     * Forgiving aim: first a fat ray along the crosshair (stopped by walls), then, if that finds nothing, the target
-     * closest to the crosshair inside a cone around it (it must be in line of sight).
-     */
+    /** Crosshair target, else the nearest visible one in a cone. */
     public static LivingEntity crosshairTargetOrNear(Player player, double range, double raySize, double coneDegrees) {
         LivingEntity direct = crosshairTarget(player, range, raySize);
         if (direct != null) return direct;

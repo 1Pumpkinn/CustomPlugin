@@ -11,22 +11,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Turns text with color codes into a {@link Component}. Supported, with {@code &} or {@code §}:
- * <ul>
- *   <li>{@code &#RRGGBB} hex colors, e.g. {@code &#CD7F32&lB&#C6792E&lr&#BF7329&lo} (a hex color followed by bold, per letter)</li>
- *   <li>{@code &x&R&R&G&G&B&B} (the long hex form some plugins write)</li>
- *   <li>{@code &0-&9, &a-&f} the 16 vanilla colors</li>
- *   <li>{@code &l} bold, {@code &o} italic, {@code &n} underline, {@code &m} strikethrough, {@code &k} obfuscated, {@code &r} reset</li>
- * </ul>
- * Like in the game, a color code switches off the formatting set before it, so {@code &l} has to come after the color.
- * Italic is off unless {@code &o} is used, so item names and lore are not italic by default.
+ * Parses color codes ({@code &} or {@code §}) into a {@link Component}: {@code &#RRGGBB}, {@code &x&R&R&G&G&B&B},
+ * {@code &0-&f}, {@code &l &o &n &m &k &r}. A color resets formatting, and italic is off unless {@code &o}.
  */
 public final class ColorText {
 
     private ColorText() {
     }
 
-    /** The formatting that is active while the text is read. */
+    /** Current formatting. */
     private static final class State {
         TextColor color;
         boolean bold, italic, underlined, strikethrough, obfuscated;
@@ -52,7 +45,7 @@ public final class ColorText {
         }
     }
 
-    /** The colored text as a component. Null or empty text gives an empty component. */
+    /** Parses to a component. */
     public static Component parse(String input) {
         if (input == null || input.isEmpty()) return Component.empty();
 
@@ -96,7 +89,7 @@ public final class ColorText {
                 i++;
                 continue;
             }
-            text.append(c); // not a code: the & stays as typed
+            text.append(c); // not a code, keep as typed
         }
         flush(parts, text, state);
 
@@ -106,7 +99,7 @@ public final class ColorText {
         return root.build();
     }
 
-    /** The text without any color code, as plain characters. */
+    /** Removes color codes. */
     public static String strip(String input) {
         if (input == null) return "";
         StringBuilder out = new StringBuilder();
@@ -187,7 +180,7 @@ public final class ColorText {
         text.setLength(0);
     }
 
-    /** Whether {@code count} characters from {@code from} are all hex digits. */
+    /** Whether these are all hex digits. */
     private static boolean isHex(String input, int from, int count) {
         if (from + count > input.length()) return false;
         for (int i = from; i < from + count; i++) {
@@ -196,7 +189,7 @@ public final class ColorText {
         return true;
     }
 
-    /** The six digits of {@code &x&R&R&G&G&B&B} starting at {@code start}, or null if it is not that form. */
+    /** Digits of an {@code &x} code, or null. */
     private static String longHex(String input, int start) {
         if (start + 14 > input.length()) return null;
         StringBuilder hex = new StringBuilder(6);

@@ -27,13 +27,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Dropped net.rose.customplugin.CustomPlugin items (weapons, kill tokens) glow and show their name above them, so they are easy to
- * find on the ground. It's the real item entity that is changed: no display entities are spawned.
- *
- * <p>Dropped weapons also shoot a tall, blinking beam of particles into the sky, in the weapon's own color (red for
- * the Bloodthirst Scythe, yellow for the Zeus Disc...). Particles are sent with the "force" flag, so they show from
- * hundreds of blocks away instead of the ~32 blocks an item entity is tracked at.
- * See {@code dropped-item-beacon} in config.yml.
+ * Makes dropped plugin items glow with a name. Weapons also get a colored particle beam visible from far away
+ * ({@code dropped-item-beacon} in config.yml).
  */
 public final class DroppedItemGlowListener implements Listener {
 
@@ -48,13 +43,10 @@ public final class DroppedItemGlowListener implements Listener {
     private final double beaconSpacing;
     private final float particleSize;
 
-    /**
-     * Dropped weapons that currently get a beam, with the particle color of each. Entries are dropped once the item
-     * is gone or its chunk unloads.
-     */
+    /** Weapons with beams and their color. */
     private final Map<Item, Particle.DustOptions> beacons = new HashMap<>();
 
-    /** Whether the beam is drawn on the current pulse. Flips every pulse while blinking. */
+    /** Blink state. */
     private boolean lit = true;
 
     public DroppedItemGlowListener(JavaPlugin plugin, KillToken killToken, Customs customs) {
@@ -65,11 +57,11 @@ public final class DroppedItemGlowListener implements Listener {
         this.blink = plugin.getConfig().getBoolean("dropped-item-beacon.blink", true);
         this.beaconHeight = Math.max(1.0, plugin.getConfig().getDouble("dropped-item-beacon.height", 64.0));
         this.beaconSpacing = Math.max(0.5, plugin.getConfig().getDouble("dropped-item-beacon.spacing", 1.5));
-        // Dust particles are capped at size 4 by the client.
+        // client caps dust size at 4
         this.particleSize = (float) Math.max(0.5, Math.min(4.0, plugin.getConfig().getDouble("dropped-item-beacon.size", 2.5)));
 
         if (!beaconEnabled) return;
-        // With blinking, every pulse switches the beam on or off, so this is half of one blink.
+        // half a blink
         long interval = Math.max(1L, plugin.getConfig().getLong("dropped-item-beacon.interval-ticks", 10L));
         for (World world : plugin.getServer().getWorlds()) {
             for (Item item : world.getEntitiesByClass(Item.class)) {
@@ -91,7 +83,7 @@ public final class DroppedItemGlowListener implements Listener {
         trackIfWeapon(entity);
     }
 
-    /** Items that were already lying around when their chunk loaded (or the server started) get their beam back. */
+    /** Restores beams on chunk load. */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent event) {
         if (!beaconEnabled) return;
@@ -125,7 +117,7 @@ public final class DroppedItemGlowListener implements Listener {
             Particle.DustOptions dust = entry.getValue();
             Location at = item.getLocation();
             World world = at.getWorld();
-            // A fuller cluster around the item itself, then the beam going up from it.
+            // cluster, then the beam
             world.spawnParticle(Particle.DUST, at.getX(), at.getY() + 0.3, at.getZ(),
                     8, 0.3, 0.3, 0.3, 0.0, dust, true);
             for (double dy = BEAM_START_OFFSET; dy <= beaconHeight; dy += beaconSpacing) {
@@ -135,7 +127,7 @@ public final class DroppedItemGlowListener implements Listener {
         }
     }
 
-    /** Every item this plugin creates carries a persistent data tag under the plugin's namespace. */
+    /** Has a plugin data tag. */
     private boolean isPluginItem(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return false;
         for (NamespacedKey key : stack.getItemMeta().getPersistentDataContainer().getKeys()) {

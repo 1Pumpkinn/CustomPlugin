@@ -8,11 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * An ability that is armed first (usually with the offhand key) and spent by the next hit, shot or throw, after which
- * a cooldown runs. It keeps who is armed and drives the boss bar: "ready" while armed, then the cooldown.
- *
- * <p>Make one with {@link AbilityListener#primedAbility}. The base listener then clears it for you when the weapon is
- * dropped or the player dies or quits, so the weapon only decides when to {@link #prime} and when to {@link #spend}.
+ * An ability armed (usually with F) then spent on the next hit, shot or throw. Drives the "ready" and cooldown
+ * bars. Create with {@link AbilityListener#primedAbility}, which handles cleanup.
  */
 public final class PrimedAbility {
 
@@ -29,10 +26,7 @@ public final class PrimedAbility {
         this.cooldownMs = cooldownMs;
     }
 
-    /**
-     * Arms the ability. False (and nothing changes) if it is on cooldown (the bar already shows the time left) or
-     * already armed.
-     */
+    /** Arms it. False if on cooldown or already armed. */
     public boolean prime(Player player) {
         if (cooldowns.isOnCooldown(player, id)) return false;
         if (!armed.add(player.getUniqueId())) return false;
@@ -44,17 +38,14 @@ public final class PrimedAbility {
         return armed.contains(player.getUniqueId());
     }
 
-    /** Uses up the arming and starts the cooldown. False if the player was not armed. */
+    /** Spends it and starts the cooldown. False if not armed. */
     public boolean spend(Player player) {
         if (!disarm(player)) return false;
         startCooldown(player);
         return true;
     }
 
-    /**
-     * Uses up the arming without starting the cooldown yet, for an action that can fail afterwards: follow with
-     * {@link #startCooldown} when it worked or {@link #rearm} when it did not. False if the player was not armed.
-     */
+    /** Disarms without cooldown; follow with {@link #startCooldown} or {@link #rearm}. False if not armed. */
     public boolean disarm(Player player) {
         if (!armed.remove(player.getUniqueId())) return false;
         cooldowns.unprime(player, id);
@@ -65,18 +56,18 @@ public final class PrimedAbility {
         cooldowns.start(player, id, label, cooldownMs);
     }
 
-    /** Puts the arming back after {@link #disarm}, because the action it was spent on did not happen. */
+    /** Re-arms after a failed action. */
     public void rearm(Player player) {
         if (!armed.add(player.getUniqueId())) return;
         cooldowns.prime(player, id, label);
     }
 
-    /** Drops the arming and its bar without a cooldown (the weapon was dropped, or the player died). */
+    /** Disarms without cooldown. */
     public void cancel(Player player) {
         if (armed.remove(player.getUniqueId())) cooldowns.unprime(player, id);
     }
 
-    /** Forgets the player (they left). Their bars are hidden separately. */
+    /** Forgets a player who left. */
     void forget(Player player) {
         armed.remove(player.getUniqueId());
     }

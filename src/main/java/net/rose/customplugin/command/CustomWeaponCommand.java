@@ -13,10 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * /customweapon disable|enable &lt;weapon&gt; and /customweapon list - switches a weapon out of the shop, fishing and the
- * random / named rewards of contracts and events, and stops existing copies from being used (see {@link DisabledWeapons}).
- */
+/** /customweapon disable|enable|list, see {@link DisabledWeapons}. */
 public final class CustomWeaponCommand implements CommandExecutor, TabCompleter {
 
     private final WeaponRegistry weapons;

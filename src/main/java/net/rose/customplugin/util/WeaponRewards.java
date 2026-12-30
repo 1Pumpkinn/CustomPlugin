@@ -22,11 +22,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
-/**
- * Picks the weapons that events and contracts hand out: "a random tier 2 weapon" and so on. Tiers are the ones in
- * weapons.yml ({@code weapons.<id>.tier}), so a weapon that is moved to another tier is rewarded from that tier at once.
- * Armor pieces are never picked, and neither are limited weapons (see {@link CustomWeapon#isLimited()}).
- */
+/** Picks reward weapons by tier, excluding armor and limited weapons. */
 public final class WeaponRewards {
 
     private final WeaponManager weapons;
@@ -41,7 +37,7 @@ public final class WeaponRewards {
         this.limit = limit;
     }
 
-    /** The ids of every rewardable weapon in the tier. */
+    /** Rewardable ids in a tier. */
     public List<String> idsOfTier(int tier) {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
@@ -51,10 +47,7 @@ public final class WeaponRewards {
         return ids;
     }
 
-    /**
-     * A fresh copy of a random weapon of the tier, or null if there is none. When {@code owner} can't carry two of the
-     * same weapon, the ones they already have are left out (unless that would leave nothing).
-     */
+    /** Random weapon, avoiding ones the owner has if duplicates aren't allowed. Null if none. */
     public ItemStack randomWeapon(int tier, Player owner) {
         List<String> ids = idsOfTier(tier);
         if (ids.isEmpty()) return null;
@@ -71,10 +64,7 @@ public final class WeaponRewards {
         return registry.create(id);
     }
 
-    /**
-     * {@code count} fresh weapons of the tier. They are all different while the tier has enough weapons; past that the
-     * tier is shuffled again and used up once more. Empty if the tier has no weapons.
-     */
+    /** {@code count} weapons, distinct until the tier runs out. */
     public List<ItemStack> randomWeapons(int tier, int count) {
         List<String> ids = new ArrayList<>(idsOfTier(tier));
         List<ItemStack> picked = new ArrayList<>();
@@ -89,29 +79,27 @@ public final class WeaponRewards {
         return picked;
     }
 
-    /** A fresh copy of the weapon by id, or null if no weapon has that id or it can't be a reward. */
+    /** Weapon by id, or null if not rewardable. */
     public ItemStack weapon(String id) {
-        if (disabled.isDisabled(id)) return null; // switched off with /customweapon disable
+        if (disabled.isDisabled(id)) return null; // disabled
         CustomWeapon weapon = weapons.byId(id);
         if (weapon != null && !weapon.allowsNamedRewards()) return null;
         return registry.create(id);
     }
 
-    /** The weapon's display name, or the id if it is not a known weapon. */
+    /** Display name or id. */
     public String nameOf(String id) {
         CustomWeapon weapon = weapons.byId(id);
         return weapon == null ? id : weapon.displayName();
     }
 
-    /** The weapon's color, or white if it is not a known weapon. */
+    /** Color or white. */
     public TextColor colorOf(String id) {
         CustomWeapon weapon = weapons.byId(id);
         return weapon == null ? NamedTextColor.WHITE : weapon.color();
     }
 
-    /**
-     * Puts the items in the player's inventory and drops whatever does not fit at their feet, so a reward is never lost.
-     */
+    /** Gives items, dropping overflow. */
     public static void give(Player player, List<ItemStack> items) {
         Location at = player.getLocation();
         for (ItemStack item : items) {
@@ -122,10 +110,7 @@ public final class WeaponRewards {
         }
     }
 
-    /**
-     * Gives the item to the player: inventory first, then a free slot of the 2x2 crafting grid (when they have no other
-     * menu open), and only then the floor at their feet, so a reward is never lost.
-     */
+    /** Inventory, then crafting grid, then floor. */
     public static void giveOrCraftingGrid(Player player, ItemStack item) {
         if (item == null || item.isEmpty()) return;
         Map<Integer, ItemStack> left = player.getInventory().addItem(item);
@@ -134,7 +119,7 @@ public final class WeaponRewards {
         ItemStack rest = left.values().iterator().next();
         Inventory top = player.getOpenInventory().getTopInventory();
         if (top.getType() == InventoryType.CRAFTING) {
-            // Slot 0 is the result, 1 to 4 are the grid.
+            // slots 1-4 are the grid
             for (int slot = 1; slot <= 4 && rest != null; slot++) {
                 ItemStack there = top.getItem(slot);
                 if (there == null || there.isEmpty()) {

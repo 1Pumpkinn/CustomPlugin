@@ -23,17 +23,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * True damage helper for ability damage (players and mobs).
+ * Ability damage that ignores armor, enchantments, resistance, shields and the hard hat (absorption still soaks
+ * it by default). It uses the normal damage event, so totems, cancellation and kill credit work.
  *
- * <p>Ignores armor, enchantments (protection etc), the resistance effect, shield blocking and the hard hat.
- * Absorption hearts still soak it first (use {@link Builder#bypassAbsorption(boolean)} to skip them).
- * It still goes through the normal vanilla damage pipeline ({@link EntityDamageEvent}), so the hurt
- * animation and sound play, totems still trigger, other plugins can still cancel it, and kill credit and
- * death messages work when an attacker is supplied.
- *
- * <p>Setup (once, in onEnable, before any effect that uses it): {@code TrueDamage.register(this);}
- *
- * <p>Usage:
+ * <p>Call {@code TrueDamage.register(this)} in onEnable.
  * <pre>
  *   TrueDamage.apply(target, 4.0, attacker);
  *   TrueDamage.of(4.0).attacker(p).type(DamageType.LIGHTNING_BOLT).apply(target);
@@ -49,10 +42,7 @@ public final class TrueDamage implements Listener {
     private TrueDamage() {
     }
 
-    /**
-     * Registers the listener that makes the damage true (auto-unregistered when the plugin disables). Safe to call more
-     * than once: a second call for a plugin that already has it does nothing, so a feature can register it defensively.
-     */
+    /** Registers the listener; safe to call twice. */
     public static void register(Plugin plugin) {
         for (RegisteredListener registered : HandlerList.getRegisteredListeners(plugin)) {
             if (registered.getListener() instanceof TrueDamage) return;
@@ -68,7 +58,7 @@ public final class TrueDamage implements Listener {
         return new Builder(amount);
     }
 
-    /** True while a true-damage hit is being processed on this entity. */
+    /** Whether a true-damage hit is processing. */
     public static boolean isTrueDamage(Entity entity) {
         return PENDING.containsKey(entity.getUniqueId());
     }
@@ -85,7 +75,7 @@ public final class TrueDamage implements Listener {
             this.amount = amount;
         }
 
-        /** Source of the damage (knockback direction + kill credit). */
+        /** For knockback and kill credit. */
         public Builder attacker(Entity attacker) {
             this.attacker = attacker;
             return this;
@@ -96,29 +86,25 @@ public final class TrueDamage implements Listener {
             return this;
         }
 
-        /** If true (default) the hit lands even during invulnerability frames. */
+        /** Hit through i-frames (default true). */
         public Builder ignoreIFrames(boolean ignore) {
             this.ignoreIFrames = ignore;
             return this;
         }
 
-        /** If true absorption hearts are skipped and the damage hits real health. Default false: absorption hearts soak it. */
+        /** Skip absorption (default false). */
         public Builder bypassAbsorption(boolean bypass) {
             this.bypassAbsorption = bypass;
             return this;
         }
 
-        /**
-         * Marks this as a projectile-style hit that a raised shield can stop. {@code travelDirection} is the way
-         * the attack is moving (attacker to victim). If the victim blocks it nothing is dealt and
-         * {@link #apply} returns false, so callers should skip their on-hit effects then.
-         */
+        /** Lets a shield stop it; {@link #apply} then returns false. */
         public Builder blockableByShield(Vector travelDirection) {
             this.shieldDirection = travelDirection;
             return this;
         }
 
-        /** Applies the damage. Returns false if skipped (invalid, dead, creative, invulnerable...). */
+        /** Applies damage; false if skipped. */
         public boolean apply(LivingEntity target) {
             if (target == null || target.isDead() || !target.isValid()) return false;
             if (amount <= 0) return false;
@@ -128,8 +114,8 @@ public final class TrueDamage implements Listener {
                 if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) return false;
             }
             if (target.isInvulnerable()) return false;
-            if (attacker != null && AbilityZone.blocks(attacker, target)) return false; // no ability damage in or into spawn
-            if (attacker != null && TeamManager.protects(attacker, target)) return false; // allies, and teammates with team PvP off
+            if (attacker != null && AbilityZone.blocks(attacker, target)) return false; // no damage in or into spawn
+            if (attacker != null && TeamManager.protects(attacker, target)) return false; // allies and no-PvP teammates
 
             UUID id = target.getUniqueId();
             if (PENDING.containsKey(id)) return false; // no re-entrancy
@@ -167,7 +153,7 @@ public final class TrueDamage implements Listener {
         makeTrue(event, pending.amount(), pending.bypassAbsorption());
     }
 
-    /** Sets the event's base damage to {@code amount} and zeroes everything that would reduce it (armor, enchants, resistance). */
+    /** Sets base damage and zeroes reductions. */
     @SuppressWarnings("deprecation")
     private static void makeTrue(EntityDamageEvent event, double amount, boolean bypassAbsorption) {
         for (DamageModifier modifier : DamageModifier.values()) {
@@ -177,8 +163,8 @@ public final class TrueDamage implements Listener {
         }
         event.setDamage(DamageModifier.BASE, amount);
 
-        // The vanilla absorption modifier was worked out before the other modifiers were zeroed (so from a smaller
-        // number), which let part of the hit leak through to real health: recompute it from the full amount.
+        // recompute absorption, which was based on the
+        // pre-zeroed number and let damage leak through
         if (!bypassAbsorption
                 && event.isApplicable(DamageModifier.ABSORPTION)
                 && event.getEntity() instanceof LivingEntity living) {

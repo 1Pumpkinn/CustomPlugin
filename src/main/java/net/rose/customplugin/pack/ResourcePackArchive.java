@@ -14,14 +14,7 @@ import java.util.jar.JarFile;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/**
- * The resource pack bundled in the plugin jar under {@code customplugin/}, zipped in memory
- * together with its SHA-1.
- *
- * <p>Entries are written in sorted order with a fixed timestamp, so the same pack contents always
- * produce the same bytes and therefore the same hash. Players only re-download when the pack
- * actually changed.
- */
+/** Zips the bundled resource pack with a stable hash, so clients only re-download on change. */
 public final class ResourcePackArchive {
     public static final String JAR_ROOT = "customplugin/";
 

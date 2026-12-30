@@ -33,20 +33,19 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * /testdummy [armor set] [items...] - spawns a mannequin to test weapons on.
- * /testdummy remove [all] - removes the nearest dummy, or every loaded one.
+ * /testdummy [armor set] [items...]: spawns a test mannequin.
+ * /testdummy remove [all]: removes the nearest or all loaded.
  *
- * <p>Items are custom weapon or armor names (as in /weapon) or vanilla item names. Each goes where it is worn;
- * anything else goes in the main hand, then the offhand. Dummies are not saved, and drop none of their equipment.
+ * <p>Items go where they're worn, else main hand then offhand. Dummies aren't saved and drop nothing.
  */
 public final class TestDummyCommand implements CommandExecutor, TabCompleter, Listener {
 
-    /** Set name -> the prefix of its vanilla item names. */
+    /** Set name -> item prefix. */
     private static final Map<String, String> ARMOR_SETS = Map.of(
             "leather", "LEATHER", "chainmail", "CHAINMAIL", "copper", "COPPER", "iron", "IRON",
             "gold", "GOLDEN", "diamond", "DIAMOND", "netherite", "NETHERITE");
 
-    /** Marks a mannequin as a test dummy. */
+    /** Marks test dummies. */
     public static final String DUMMY_KEY = "test_dummy";
 
     private static final double SPAWN_DISTANCE = 3.0;
@@ -77,7 +76,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
     private void spawn(Player player, String[] args) {
         Map<EquipmentSlot, ItemStack> gear = new EnumMap<>(EquipmentSlot.class);
 
-        // Armor sets go on first, so a named piece replaces that part of the set whatever order they were typed in.
+        // sets first, so named pieces override
         for (String arg : args) {
             String prefix = ARMOR_SETS.get(arg.toLowerCase(Locale.ROOT));
             if (prefix == null) continue;
@@ -93,7 +92,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
             ItemStack item = itemFor(arg);
             if (item == null) {
                 player.sendMessage(Component.text("Unknown weapon or item: " + arg, NamedTextColor.RED));
-                return; // nothing is spawned, so a typo doesn't leave a half-equipped dummy
+                return; // don't spawn on a typo
             }
             if (!weapons.has(arg)) enchantArmor(item);
             EquipmentSlot slot = slotOf(item);
@@ -117,7 +116,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         }
     }
 
-    /** Vanilla diamond and netherite armor gets Protection IV, Unbreaking III and Mending. Custom gear is left alone. */
+    /** Enchants vanilla diamond and netherite armor. */
     private static void enchantArmor(ItemStack item) {
         String type = item.getType().name();
         if (!type.startsWith("DIAMOND_") && !type.startsWith("NETHERITE_")) return;
@@ -128,21 +127,21 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         item.addEnchantment(Enchantment.MENDING, 1);
     }
 
-    /** A custom weapon or armor piece by its /weapon name, else a vanilla item, else null. */
+    /** Custom item, vanilla item or null. */
     private ItemStack itemFor(String name) {
         if (weapons.has(name)) return weapons.create(name);
         Material material = Material.matchMaterial(name);
         return material == null || !material.isItem() || material.isAir() ? null : new ItemStack(material);
     }
 
-    /** Where the item is worn: its own equippable setting if it has one, else what its item type says. */
+    /** Slot the item is worn in. */
     private static EquipmentSlot slotOf(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
         if (meta != null && meta.hasEquippable()) return meta.getEquippable().getSlot();
         return item.getType().getEquipmentSlot();
     }
 
-    /** A few blocks ahead of the player and facing them, or on the player if that spot is inside a block. */
+    /** In front of the player, or on them if blocked. */
     private static Location spotInFrontOf(Player player) {
         Location here = player.getLocation();
         Vector ahead = here.getDirection().setY(0);
@@ -179,12 +178,12 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         player.sendMessage(Component.text("Removed " + dummies.size() + " test dummies.", NamedTextColor.GREEN));
     }
 
-    /** Only mannequins this command spawned are ever removed. */
+    /** Only our dummies. */
     private boolean isDummy(Mannequin mannequin) {
         return mannequin.getPersistentDataContainer().has(dummyKey, PersistentDataType.BYTE);
     }
 
-    /** So killing dummies can't be used to copy the weapons and armor they were given. */
+    /** No drops, so gear can't be duplicated. */
     @EventHandler
     public void onDummyDeath(EntityDeathEvent event) {
         if (event.getEntity() instanceof Mannequin mannequin && isDummy(mannequin)) event.getDrops().clear();
@@ -206,7 +205,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         for (String id : weapons.ids()) {
             if (id.startsWith(prefix)) out.add(id);
         }
-        // Vanilla items only once a few letters are typed: the full list would bury the weapons.
+        // vanilla items only after a few letters
         if (prefix.length() >= 3) {
             for (Material material : Material.values()) {
                 String name = material.name().toLowerCase(Locale.ROOT);

@@ -24,17 +24,14 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The settings live in several files, one per topic (see {@link #SPLIT}); config.yml keeps what is left over. In
- * memory they are still one {@link FileConfiguration} (the plugin's {@code getConfig()}), so every setting keeps its
- * path ({@code events.capture-point.radius}, {@code weapons.tideblade.tier}...) and nothing that reads the config had
- * to change. {@link #load} merges the files into it, {@link #save} writes every section back to the file it belongs
- * to, keeping the comments that are in the files.
+ * Config split across topic files, merged into one {@code getConfig()} so paths are unchanged. {@link #save}
+ * writes sections back, keeping comments.
  */
 public final class ConfigFiles {
 
     public static final String MAIN = "config.yml";
 
-    /** File name -> the top-level sections it holds. Everything not listed here stays in config.yml. */
+    /** File -> sections; the rest is config.yml. */
     private static final Map<String, List<String>> SPLIT = new LinkedHashMap<>();
 
     static {
@@ -52,13 +49,13 @@ public final class ConfigFiles {
         SPLIT.put("boards.yml", List.of("leaderboard", "bounty"));
     }
 
-    /** The files as last read from disk, so saving keeps their comments. */
+    /** Last loaded files, to keep comments. */
     private static final Map<String, YamlConfiguration> LOADED = new HashMap<>();
 
     private ConfigFiles() {
     }
 
-    /** config.yml and every split file. */
+    /** All config files. */
     public static List<String> fileNames() {
         List<String> names = new ArrayList<>();
         names.add(MAIN);
@@ -66,7 +63,7 @@ public final class ConfigFiles {
         return names;
     }
 
-    /** Writes the default of every file that does not exist yet (never overwrites). */
+    /** Writes missing files. */
     public static void installMissing(JavaPlugin plugin) {
         for (String name : fileNames()) {
             if (!new File(plugin.getDataFolder(), name).exists() && plugin.getResource(name) != null) {
@@ -75,14 +72,14 @@ public final class ConfigFiles {
         }
     }
 
-    /** Puts the default of every file back, replacing what is there. */
+    /** Overwrites all with defaults. */
     public static void installAll(JavaPlugin plugin) {
         for (String name : fileNames()) {
             if (plugin.getResource(name) != null) plugin.saveResource(name, true);
         }
     }
 
-    /** Copies every config file to a new folder config-backup-&lt;time&gt; and returns it. */
+    /** Backs up configs to a new folder. */
     public static File backup(JavaPlugin plugin) throws IOException {
         File dir = new File(plugin.getDataFolder(), "config-backup-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()));
         if (!dir.mkdirs() && !dir.isDirectory()) throw new IOException("could not create " + dir.getName());
@@ -93,7 +90,7 @@ public final class ConfigFiles {
         return dir;
     }
 
-    /** Merges the split files into {@code config} (which was just read from config.yml) and sets the defaults. */
+    /** Merges files and sets defaults. */
     public static void load(JavaPlugin plugin, FileConfiguration config) {
         LOADED.clear();
         LOADED.put(MAIN, YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), MAIN)));
@@ -108,7 +105,7 @@ public final class ConfigFiles {
         config.setDefaults(jarDefaults(plugin));
     }
 
-    /** Writes every section back to its own file. */
+    /** Saves sections to their files. */
     public static void save(JavaPlugin plugin, FileConfiguration config) {
         Set<String> split = new LinkedHashSet<>();
         SPLIT.values().forEach(split::addAll);
@@ -117,8 +114,8 @@ public final class ConfigFiles {
             List<String> sections = entry.getValue();
             write(plugin, entry.getKey(), config, path -> sections.contains(top(path)));
         }
-        // config.yml: everything that is not in a split file (and none of the split sections, in case an old
-        // single-file config.yml still has them).
+        // config.yml gets the rest, excluding split sections
+        // left over from old single-file configs
         YamlConfiguration main = LOADED.computeIfAbsent(MAIN, name -> new YamlConfiguration());
         for (String section : split) main.set(section, null);
         write(plugin, MAIN, config, path -> !split.contains(top(path)));
@@ -132,7 +129,7 @@ public final class ConfigFiles {
         for (String path : config.getKeys(true)) {
             if (!belongs.test(path) || config.isConfigurationSection(path)) continue;
             wanted.add(path);
-            if (!yaml.contains(path, true)) copyComments(jar, yaml, path); // a setting new to this file: bring its comments
+            if (!yaml.contains(path, true)) copyComments(jar, yaml, path); // copy comments for new settings
             yaml.set(path, config.get(path));
         }
         for (String path : new ArrayList<>(yaml.getKeys(true))) {
@@ -145,7 +142,7 @@ public final class ConfigFiles {
         }
     }
 
-    /** The comments the jar's file has above {@code path} and its parent sections, for the ones this file lacks. */
+    /** Copies missing comments from the jar. */
     private static void copyComments(YamlConfiguration jar, YamlConfiguration yaml, String path) {
         StringBuilder prefix = new StringBuilder();
         for (String part : path.split("\\.")) {
@@ -160,7 +157,7 @@ public final class ConfigFiles {
         }
     }
 
-    /** Every default of the jar, from every file, as one configuration. */
+    /** All jar defaults. */
     public static YamlConfiguration jarDefaults(JavaPlugin plugin) {
         YamlConfiguration merged = new YamlConfiguration();
         for (String name : fileNames()) {

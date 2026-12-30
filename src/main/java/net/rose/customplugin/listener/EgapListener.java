@@ -12,20 +12,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 1 minute cooldown between enchanted golden apples, shown only as the greyed-out apple (no boss bar). */
+/** 1 minute enchanted golden apple cooldown. */
 public final class EgapListener implements Listener {
 
     private static final long EGAP_COOLDOWN_MS = 60_000;
 
     private final Map<UUID, Long> endsAt = new HashMap<>();
 
-    /** Ends the player's apple cooldown now. */
+    /** Resets the cooldown. */
     public void reset(Player player) {
         endsAt.remove(player.getUniqueId());
         player.setCooldown(Material.ENCHANTED_GOLDEN_APPLE, 0);
     }
 
-    /** Safety net (e.g. cooldown carried over a relog): don't let the apple be consumed. */
+    /** Blocks eating while on cooldown. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onConsumeCheck(PlayerItemConsumeEvent event) {
         if (event.getItem().getType() != Material.ENCHANTED_GOLDEN_APPLE) return;
@@ -40,13 +40,13 @@ public final class EgapListener implements Listener {
 
         Player player = event.getPlayer();
         long now = System.currentTimeMillis();
-        endsAt.values().removeIf(end -> end <= now); // players who left without coming back
+        endsAt.values().removeIf(end -> end <= now); // drop stale entries
         endsAt.put(player.getUniqueId(), now + EGAP_COOLDOWN_MS);
-        // Vanilla cooldown greys out the apples and stops the player from starting to eat one.
+        // greys out and blocks eating
         player.setCooldown(Material.ENCHANTED_GOLDEN_APPLE, (int) (EGAP_COOLDOWN_MS / 50));
     }
 
-    /** Vanilla item cooldowns don't survive a relog, so reapply what's left. */
+    /** Vanilla cooldowns reset on relog. */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();

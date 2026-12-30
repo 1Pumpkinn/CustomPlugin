@@ -15,36 +15,27 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Puts every enchantment the item can take on it at its maximum level, and hides the enchantment glint.
- *
- * <p>Curses, Knockback, Lunge and Flame are skipped, and when two enchantments conflict (Sharpness/Smite, Infinity/Mending,
- * Loyalty/Riptide, Density/Breach...) the one listed first in {@link #PRIORITY} wins.
+ * Applies every compatible enchantment at max level, without glint. Skips curses, Knockback, Lunge and Flame;
+ * conflicts are resolved by {@link #PRIORITY}.
  */
 public final class MaxEnchants {
 
-    /** Preferred enchantments, in order. Anything the item can take that is not listed comes after these. */
+    /** Preferred order; unlisted come after. */
     private static final List<String> PRIORITY = List.of(
             "sharpness", "density", "power", "impaling",
             "fire_aspect", "flame", "punch", "looting", "sweeping_edge",
             "wind_burst", "breach", "loyalty", "channeling",
             "efficiency", "unbreaking", "fortune", "infinity", "mending",
-            // armor: Protection IV beats the other protections, Depth Strider beats Frost Walker
+            // Protection over other protections, Depth Strider over Frost Walker
             "protection", "depth_strider");
 
-    /**
-     * Never added, even though the item could take them. Lunge would let every spear and weapon dash; Flame would set
-     * everything a bow hits on fire.
-     */
+    /** Never added: Lunge allows dashing, Flame ignites targets. */
     private static final Set<String> SKIPPED = Set.of("knockback", "lunge", "flame");
 
     private MaxEnchants() {
     }
 
-    /**
-     * Puts the maximum level of every compatible enchantment on the item. Enchantments named in {@code skip}
-     * (e.g. "fire_aspect") are never added, and one named in {@code levels} (e.g. "wind_burst" -> 1) goes on at that
-     * level instead of its maximum (never above its maximum).
-     */
+    /** Applies max enchants, excluding {@code skip} and capping those in {@code levels}. */
     public static void apply(ItemStack item, Set<String> skip, Map<String, Integer> levels) {
         Registry<Enchantment> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
 
@@ -75,7 +66,7 @@ public final class MaxEnchants {
             applied.add(enchantment);
         }
 
-        // The enchantments stay, but the item does not shimmer: weapons are recognized by their model instead.
+        // no glint; weapons are identified by model
         ItemMeta meta = item.getItemMeta();
         meta.setEnchantmentGlintOverride(false);
         item.setItemMeta(meta);

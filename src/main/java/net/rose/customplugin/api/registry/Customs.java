@@ -18,32 +18,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Every custom weapon in the plugin (added by {@code WeaponManager.register}), so something can ask which of them a player is carrying. */
+/** All custom weapons, for checking what players carry. */
 public final class Customs {
 
-    /** A custom weapon: {@code id} is its /weapon name (also the key in weapons.yml), {@code color} its signature color. */
+    /** {@code id} is the /weapon name and weapons.yml key. */
     public record WeaponInfo(String id, String name, TextColor color) {
     }
 
-    /** Every weapon by its item tag, in registration order; a LinkedHashMap so {@link #carriedBy} keeps the /weapon order. */
+    /** By item tag, in registration order. */
     private final Map<NamespacedKey, WeaponInfo> entries = new LinkedHashMap<>();
-    /** The same weapons by their id, so id lookups do not scan. */
+    /** By id. */
     private final Map<String, WeaponInfo> byId = new HashMap<>();
-    /** Tags (a LONG on the item) that mark a weapon standing in for another one, and the id of the weapon it counts as. */
+    /** Stand-in tags (LONG) -> counted weapon id. */
     private final Map<NamespacedKey, String> standIns = new LinkedHashMap<>();
-    /** Tags (a STRING on the item) that hold the id of the weapon the item is covering, see {@link #registerCoverTag}. */
+    /** Cover tags (STRING weapon id). */
     private final Set<NamespacedKey> coverTags = new LinkedHashSet<>();
 
-    /** Adds a weapon (done for you by WeaponManager.register). Every weapon added here counts for the weapon limit, death notice and dropped-item beacon. */
+    /** Registers a weapon. */
     public void register(NamespacedKey key, String id, String name, TextColor color) {
         WeaponInfo info = new WeaponInfo(id, name, color);
         entries.put(key, info);
         byId.put(id, info);
     }
 
-    /** Colored names of the distinct custom weapons anywhere in the player's inventory, armor and offhand included. Weapons hidden under a placeholder (see {@link #registerCoverTag}) are carried too. */
+    /** Distinct weapons carried, including covered ones. */
     public List<Component> carriedBy(Player player) {
-        // getItemMeta() copies the meta, so read each slot's data container once instead of once per weapon.
+        // read each item's meta once
         List<PersistentDataContainer> carried = new ArrayList<>();
         Set<String> covered = new HashSet<>();
         for (ItemStack stack : player.getInventory().getContents()) {
@@ -72,34 +72,25 @@ public final class Customs {
     }
 
     /**
-     * An item with this tag (a STRING holding a weapon id) is a placeholder covering that weapon, such as the one the
-     * Bonegrinder puts in the offhand while the real offhand item is hidden. {@link #identifyCounted} counts it as the
-     * weapon it covers, so the weapon limit keeps charging for a hidden weapon. Everything that reads the item itself
-     * ({@link #identify}: lore, model, enchantments) ignores it.
+     * Tag for placeholders covering a weapon. Only {@link #identifyCounted} sees it, so the weapon limit still counts
+     * hidden weapons.
      */
     public void registerCoverTag(NamespacedKey tag) {
         coverTags.add(tag);
     }
 
-    /**
-     * Items carrying this tag are a weapon standing in for another (the Mimic Wand turned into someone else's weapon).
-     * {@link #identifyCounted} counts them as the weapon with this id, so the weapon limit charges them as that weapon.
-     */
+    /** Tag for items standing in as another weapon (Mimic Wand), counted as that id. */
     public void registerStandIn(NamespacedKey marker, String countsAsId) {
         standIns.put(marker, countsAsId);
     }
 
-    /** The registered weapon with this id, or null. */
+    /** Weapon by id, or null. */
     @Nullable
     public WeaponInfo byId(String id) {
         return byId.get(id);
     }
 
-    /**
-     * Like {@link #identify}, but a stand-in (see {@link #registerStandIn}) is the weapon it counts as, not the one it
-     * looks like. This is what the weapon limit counts; everything that reads or rewrites the item itself (lore,
-     * model, enchantments) keeps using {@link #identify}.
-     */
+    /** Like {@link #identify}, but counts stand-ins and covers. Used by the weapon limit. */
     @Nullable
     public WeaponInfo identifyCounted(@Nullable ItemStack stack) {
         PersistentDataContainer data = dataOf(stack);
@@ -117,7 +108,7 @@ public final class Customs {
         return identify(data);
     }
 
-    /** Which custom weapon this stack is, or null if it is not one. */
+    /** The weapon this stack is, or null. */
     @Nullable
     public WeaponInfo identify(@Nullable ItemStack stack) {
         return identify(dataOf(stack));
@@ -131,7 +122,7 @@ public final class Customs {
         return null;
     }
 
-    /** The stack's persistent data, or null if it has none. Copies the meta once; callers reuse the result. */
+    /** Persistent data or null. */
     private static @Nullable PersistentDataContainer dataOf(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return null;
         return stack.getItemMeta().getPersistentDataContainer();

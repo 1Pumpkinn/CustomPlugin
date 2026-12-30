@@ -10,10 +10,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 
-/**
- * Bow boost cooldown: after hitting yourself with your own arrow (bow or crossbow), your own arrows pass through you
- * for 10 seconds, so they deal no damage and no knockback. Other people's arrows still hit as usual.
- */
+/** After a bow boost, your own arrows pass through you for 10s. */
 public final class BowBoostListener implements Listener {
 
     private static final String BOOST_ID = "bow_boost";
@@ -25,14 +22,14 @@ public final class BowBoostListener implements Listener {
         this.cooldowns = cooldowns;
     }
 
-    /** LOWEST, so a hit that is going to pass through is cancelled before weapons react to it. */
+    /** LOWEST so weapons never see it. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onHit(ProjectileHitEvent event) {
         if (!(event.getHitEntity() instanceof Player player) || !isOwnArrow(event.getEntity(), player)) return;
         if (cooldowns.isOnCooldown(player, BOOST_ID)) event.setCancelled(true);
     }
 
-    /** MONITOR, so only a self-hit that really landed starts the cooldown. */
+    /** Only real self-hits. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSelfDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player) || !isOwnArrow(event.getDamager(), player)) return;

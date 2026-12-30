@@ -25,18 +25,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The one place that makes entities glow in a color. A glow takes its color from the entity's scoreboard team, and an
- * entity can only be in one team, so every weapon that glows goes through here instead of keeping a team of its own.
- * Each weapon is a {@link GlowSource} with its own fixed color (Santa Hat red, Hunter's Bow yellow, Sift Spear aqua).
- * A weapon makes a <em>claim</em> on an entity for some time; the strongest claim still running decides the color, and
- * when none are left the entity goes back to the team it was in before.
+ * Handles all colored glows. Color comes from the scoreboard team, and an entity has only one, so weapons make
+ * timed claims here; the highest priority wins and the old team is restored after.
  *
- * <p>Rank plugins (LuckPerms with a prefix or tab plugin, for example) also put players in teams to color their
- * names, and they would turn the glow into the rank color. So while a claim runs, the entity is kept in the glow
- * team: put back the moment another plugin moves it out, and re-announced to the clients every
- * {@value #RESEND_TEAM_TICKS} ticks in case a plugin only changed the team on their screens. TAB blocks other
- * plugins' teams outright, so for players on a server with TAB the glow color is also set through TAB itself
- * (see {@link TabNameTagBridge}).
+ * <p>Rank plugins move players between teams, so membership is re-asserted and resent. With TAB, the color is set
+ * through TAB ({@link TabNameTagBridge}).
  */
 public final class GlowTeams implements Listener {
 
@@ -44,16 +37,16 @@ public final class GlowTeams implements Listener {
     private static final int REFRESH_TICKS = 2;
     private static final int RESEND_TEAM_TICKS = 10;
 
-    /** One glowing entity: which weapons are lighting it, until when, and where it came from. */
+    /** A glowing entity and its claims. */
     private static final class GlowedEntity {
         private final String scoreboardEntry;
         private final String teamBeforeGlow;
         private final Map<GlowSource, Integer> claimExpiryTicks = new EnumMap<>(GlowSource.class);
-        /** When the Glowing effect this class last applied ends. */
+        /** When our Glowing effect ends. */
         private int effectEndsAtTick;
         private int teamLastSentAtTick;
         private final boolean isPlayer;
-        /** The color currently set through TAB for this player, or null when TAB was not asked to. */
+        /** Color set via TAB, or null. */
         private NamedTextColor tabColor;
 
         private GlowedEntity(String scoreboardEntry, String teamBeforeGlow, boolean isPlayer) {
@@ -71,11 +64,11 @@ public final class GlowTeams implements Listener {
     private TabNameTagBridge tabBridge;
     private boolean tabBridgeUnavailable;
 
-    /** Make one when the plugin starts and hand it to the weapons through {@link WeaponContext#glow()}. */
+    /** Created at startup and shared via {@link WeaponContext#glow()}. */
     public GlowTeams(JavaPlugin plugin) {
         this.plugin = plugin;
         this.scoreboard = plugin.getServer().getScoreboardManager().getMainScoreboard();
-        // Teams left over from a crash are thrown away; their members are in no team again.
+        // remove teams left by a crash
         for (Team team : new ArrayList<>(scoreboard.getTeams())) {
             if (isGlowTeam(team)) team.unregister();
         }
@@ -83,10 +76,7 @@ public final class GlowTeams implements Listener {
         this.refreshTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::refreshAllGlows, REFRESH_TICKS, REFRESH_TICKS);
     }
 
-    /**
-     * Makes the target glow in the source's color for {@code ticks}. A longer Glowing that is already on the target
-     * (from anywhere) is never cut short. Calling it again refreshes the claim.
-     */
+    /** Glows for {@code ticks}; never shortens a longer glow. */
     public void showGlow(LivingEntity target, GlowSource source, int ticks) {
         int now = Bukkit.getCurrentTick();
         GlowedEntity glowed = glowedEntities.computeIfAbsent(target.getUniqueId(), id -> {
@@ -99,14 +89,14 @@ public final class GlowTeams implements Listener {
         PotionEffect current = target.getPotionEffect(PotionEffectType.GLOWING);
         boolean longerGlowAlreadyOn = current != null && (current.isInfinite() || current.getDuration() >= ticks);
         if (!longerGlowAlreadyOn) {
-            // Particles off, icon on: a lit-up player can see why.
+            // icon shows why you glow
             target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, ticks, 0, false, false, true));
             glowed.effectEndsAtTick = now + ticks;
         }
         syncTeam(target.getUniqueId(), glowed, now);
     }
 
-    /** Ends one weapon's glow on the entity now (the Glowing effect is taken off too if it was ours and nobody else wants it). */
+    /** Ends one source's glow. */
     public void stopGlow(UUID entityId, GlowSource source) {
         GlowedEntity glowed = glowedEntities.get(entityId);
         if (glowed == null) return;
@@ -114,7 +104,7 @@ public final class GlowTeams implements Listener {
         syncTeam(entityId, glowed, Bukkit.getCurrentTick());
     }
 
-    /** Ends every weapon's glow on the entity now (it died or left). */
+    /** Ends all glows. */
     public void stopAllGlows(UUID entityId) {
         GlowedEntity glowed = glowedEntities.get(entityId);
         if (glowed == null) return;
@@ -129,7 +119,7 @@ public final class GlowTeams implements Listener {
         }
     }
 
-    /** Drops claims that ran out, then keeps the entity in the team of the strongest one left, or puts it back in its own team. */
+    /** Expires claims and updates the team. */
     private void syncTeam(UUID entityId, GlowedEntity glowed, int now) {
         Iterator<Integer> expiries = glowed.claimExpiryTicks.values().iterator();
         while (expiries.hasNext()) {
@@ -148,7 +138,7 @@ public final class GlowTeams implements Listener {
         Team glowTeam = glowTeamFor(strongest.color());
         String entry = glowed.scoreboardEntry;
         if (!glowTeam.hasEntry(entry)) {
-            glowTeam.addEntry(entry); // also moves it out of any other team, such as a rank team
+            glowTeam.addEntry(entry); // also removes from other teams
             glowed.teamLastSentAtTick = now;
         } else if (now - glowed.teamLastSentAtTick >= RESEND_TEAM_TICKS) {
             glowTeam.removeEntry(entry);
@@ -173,7 +163,7 @@ public final class GlowTeams implements Listener {
         glowed.tabColor = null;
     }
 
-    /** The connection to TAB, made the first time a player glows (TAB loads after this plugin), or null without TAB. */
+    /** TAB bridge, or null (TAB loads after us). */
     private TabNameTagBridge tabBridge() {
         if (tabBridge != null || tabBridgeUnavailable) return tabBridge;
         if (!plugin.getServer().getPluginManager().isPluginEnabled("TAB")) return null;
@@ -192,7 +182,7 @@ public final class GlowTeams implements Listener {
         if (previous != null) previous.addEntry(glowed.scoreboardEntry);
     }
 
-    /** Ended early (death, quit, cleared): take our Glowing off, but never somebody else's longer one. */
+    /** Removes our Glowing, not a longer one. */
     private void removeOurGlowEffect(UUID entityId, GlowedEntity glowed, int now) {
         if (!(plugin.getServer().getEntity(entityId) instanceof LivingEntity entity)) return;
         PotionEffect effect = entity.getPotionEffect(PotionEffectType.GLOWING);
@@ -213,14 +203,14 @@ public final class GlowTeams implements Listener {
         return team.getName().startsWith(TEAM_PREFIX);
     }
 
-    /** The scoreboard entry of an entity: a player's name, anything else's UUID. */
+    /** Player name or entity UUID. */
     private static String scoreboardEntryOf(LivingEntity entity) {
         return entity instanceof Player player ? player.getName() : entity.getUniqueId().toString();
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        stopAllGlows(event.getPlayer().getUniqueId()); // team entries are saved by name, so never leave one behind
+        stopAllGlows(event.getPlayer().getUniqueId()); // teams are saved by name, don't leave entries
     }
 
     @EventHandler
@@ -228,7 +218,7 @@ public final class GlowTeams implements Listener {
         stopAllGlows(event.getEntity().getUniqueId());
     }
 
-    /** Called when the plugin stops: every entity goes back to its own team and the glow teams are removed. */
+    /** Restores teams on shutdown. */
     public void shutdown() {
         refreshTask.cancel();
         for (UUID id : new ArrayList<>(glowedEntities.keySet())) stopAllGlows(id);
