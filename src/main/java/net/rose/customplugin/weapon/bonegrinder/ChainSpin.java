@@ -2,6 +2,7 @@ package net.rose.customplugin.weapon.bonegrinder;
 
 import net.rose.customplugin.api.OffhandRouter;
 import net.rose.customplugin.api.damage.DeathMessages;
+import net.rose.customplugin.api.damage.ShieldBlocking;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Targets;
 import org.bukkit.Color;
@@ -38,13 +39,15 @@ import java.util.UUID;
 public final class ChainSpin {
 
     public static final int STARTUP_TICKS = 20;
-    public static final double RANGE = 2.0;
+    public static final double RANGE = 3.5;
     /** Half a heart a second. Change this to rebalance. */
     public static final double DAMAGE_PER_SECOND = 1.0;
 
     private static final int DAMAGE_INTERVAL_TICKS = 20;
     private static final double DAMAGE = DAMAGE_PER_SECOND * DAMAGE_INTERVAL_TICKS / 20.0;
     private static final int HOLD_GRACE_TICKS = 6;
+    /** Twice as long as an axe disables a shield. */
+    private static final int SHIELD_STUN_TICKS = 200;
     private static final double CONE_DEGREES = 50.0;
 
     private static final double BAR_LENGTH = 1.4;
@@ -189,6 +192,7 @@ public final class ChainSpin {
 
     private void shred(Player player) {
         for (LivingEntity victim : targetsInFront(player)) {
+            if (victim instanceof Player blocker && stunShield(player, blocker)) continue;
             deaths.mark(victim, player, weapon);
             if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) continue;
 
@@ -201,6 +205,17 @@ public final class ChainSpin {
             victim.getWorld().spawnParticle(Particle.BLOCK, hitAt, 8, 0.2, 0.3, 0.2, 0.1, Material.BONE_BLOCK.createBlockData());
             victim.getWorld().playSound(hitAt, Sound.BLOCK_BONE_BLOCK_BREAK, SoundCategory.PLAYERS, 0.7f, 0.8f);
         }
+    }
+
+    /** If the saw lands on a raised shield, the shield stops that hit and is disabled. */
+    private boolean stunShield(Player attacker, Player victim) {
+        Vector toVictim = victim.getLocation().toVector().subtract(attacker.getLocation().toVector());
+        if (!ShieldBlocking.tryBlock(victim, toVictim, DAMAGE)) return false;
+
+        victim.setCooldown(Material.SHIELD, SHIELD_STUN_TICKS);
+        victim.clearActiveItem();
+        victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_SHIELD_BREAK, SoundCategory.PLAYERS, 1f, 1f);
+        return true;
     }
 
     /**
