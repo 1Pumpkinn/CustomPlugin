@@ -12,9 +12,8 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Axe Blade cobwebs: how fast a cobweb breaks is the Axe Blade's tool component (see {@link AxeBlade#finish}), the
- * same way a sword breaks it. What a netherite axe lacks is the drop, because the cobweb's loot table only gives string
- * to swords and shears, so this adds the string. F is left alone.
+ * Makes cobwebs drop string, which vanilla only does for swords and shears. Break speed is set in
+ * {@link AxeBlade}.
  */
 public final class AxeBladeListener extends AbilityListener<AxeBlade> {
 

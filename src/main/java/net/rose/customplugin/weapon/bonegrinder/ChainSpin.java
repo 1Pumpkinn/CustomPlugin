@@ -27,26 +27,23 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The spinning chain. {@link #hold} is called for every right-click the player sends with the saw in hand, and the
- * client repeats that click about every 4 ticks while the button is down, so a chain that has not been clicked for
- * {@link #HOLD_GRACE_TICKS} ticks is let go of. The chain winds up for {@link #STARTUP_TICKS} ticks (the grinding
- * pitch rises) and only then hurts anyone: after that everything in front of the player within {@link #RANGE} blocks
- * takes {@link #DAMAGE_PER_SECOND} damage a second, as true damage, one half-heart hit at a time.
+ * Hold right-click to spin the chain. After a {@link #STARTUP_TICKS} tick wind-up it deals
+ * {@link #DAMAGE_PER_SECOND} true damage a second to targets in front, within {@link #RANGE} blocks.
  *
- * <p>One task runs while anybody is spinning and stops by itself when nobody is. Per-player state is dropped when the
- * button is released, the saw leaves the main hand, or the player dies or quits.
+ * <p>The client repeats a held click about every 4 ticks, so the chain stops after
+ * {@link #HOLD_GRACE_TICKS} ticks without one.
  */
 public final class ChainSpin {
 
     public static final int STARTUP_TICKS = 20;
     public static final double RANGE = 3.5;
-    /** Half a heart a second. Change this to rebalance. */
+    /** 1.0 = half a heart. */
     public static final double DAMAGE_PER_SECOND = 1.0;
 
     private static final int DAMAGE_INTERVAL_TICKS = 20;
     private static final double DAMAGE = DAMAGE_PER_SECOND * DAMAGE_INTERVAL_TICKS / 20.0;
     private static final int HOLD_GRACE_TICKS = 6;
-    /** Twice as long as an axe disables a shield. */
+    /** Twice an axe's shield disable. */
     private static final int SHIELD_STUN_TICKS = 200;
     private static final double CONE_DEGREES = 50.0;
 
@@ -86,7 +83,7 @@ public final class ChainSpin {
         this.weapon = weapon;
     }
 
-    /** The player sent a right-click with the saw in hand: start the chain, or keep it going. */
+    /** Starts the chain or keeps it going. */
     public void hold(Player player) {
         Spin spin = spinning.get(player.getUniqueId());
         if (spin != null) {
@@ -98,7 +95,7 @@ public final class ChainSpin {
         if (task == null) task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
-    /** The player left, died or dropped the saw: stop their chain without a sound. */
+    /** Stops the chain silently. */
     public void forget(Player player) {
         spinning.remove(player.getUniqueId());
     }
@@ -156,7 +153,7 @@ public final class ChainSpin {
         if ((age - STARTUP_TICKS) % DAMAGE_INTERVAL_TICKS == 0) shred(player);
     }
 
-    /** Draws the chain as a few links running round the bar. Returns the tip of the bar. */
+    /** Draws the chain links and returns the tip of the bar. */
     private Location drawChain(Player player, double phase) {
         Location eye = player.getEyeLocation();
         Vector look = eye.getDirection();
@@ -174,7 +171,7 @@ public final class ChainSpin {
         return origin.clone().add(look.clone().multiply(BAR_LENGTH + BAR_RADIUS));
     }
 
-    /** A point {@code s} along the loop the chain runs on: forward along the top of the bar, round the tip, back along the bottom, round the base. */
+    /** Point at distance {@code s} around the chain loop, as {forward, up}. */
     private static double[] along(double s) {
         double half = Math.PI * BAR_RADIUS;
         if (s < BAR_LENGTH) return new double[]{s, BAR_RADIUS};
@@ -197,7 +194,7 @@ public final class ChainSpin {
             if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) continue;
 
             if (!victim.isDead()) {
-                // A knockback on every hit would push the target out of reach: hold them against the saw.
+                // Cancel knockback so the target stays in reach.
                 Vector velocity = victim.getVelocity();
                 victim.setVelocity(new Vector(0, Math.min(velocity.getY(), 0.0), 0));
             }
@@ -207,7 +204,7 @@ public final class ChainSpin {
         }
     }
 
-    /** If the saw lands on a raised shield, the shield stops that hit and is disabled. */
+    /** A raised shield blocks the hit and gets disabled. */
     private boolean stunShield(Player attacker, Player victim) {
         Vector toVictim = victim.getLocation().toVector().subtract(attacker.getLocation().toVector());
         if (!ShieldBlocking.tryBlock(victim, toVictim, DAMAGE)) return false;
@@ -219,8 +216,8 @@ public final class ChainSpin {
     }
 
     /**
-     * Everyone the chain reaches: inside a cone around where the player looks, and within {@link #RANGE} blocks of the
-     * eye measured to the nearest point of their hitbox, so a wide target counts from its edge. Walls stop it.
+     * Targets in a cone ahead, within {@link #RANGE} of the eye (measured to the hitbox edge) and in line
+     * of sight.
      */
     private List<LivingEntity> targetsInFront(Player player) {
         Location eye = player.getEyeLocation();

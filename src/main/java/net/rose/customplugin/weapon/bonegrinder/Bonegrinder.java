@@ -18,14 +18,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Bonegrinder: a chainsaw. It needs both hands, so the offhand item is disabled while it is in the main hand.
- * Holding right-click spins the chain, and once it has started up it shreds everything in front of the player, see
- * {@link ChainSpin}. It is not an ability, so there is no cooldown. The hold and the offhand rules are in
- * {@link BonegrinderListener}.
+ * Two-handed chainsaw. Hold right-click to spin it ({@link ChainSpin}); no cooldown.
  *
- * <p>While the saw is in the main hand the offhand item is hidden the way the Crimson Daggers hide it: it is swapped
- * for an invisible placeholder that can't be used or moved, and given back when the saw is put away, see
- * {@link OffhandCover}.
+ * <p>The offhand item is hidden while it's held ({@link OffhandCover}).
  */
 public final class Bonegrinder extends CustomWeapon {
 
@@ -35,7 +30,7 @@ public final class Bonegrinder extends CustomWeapon {
         super(plugin, "bonegrinder", "bonegrinder", "Bonegrinder", COLOR, Material.NETHERITE_SWORD);
     }
 
-    /** The saw does the work: swinging it is a clumsy bash. */
+    /** Low, because the chain is the real attack. */
     @Override
     protected double meleeDamage() {
         return 3.0;
@@ -67,13 +62,12 @@ public final class Bonegrinder extends CustomWeapon {
     public Listener createListener(WeaponContext context) {
         Customs customs = context.customs();
         ChainSpin chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this);
-        // A flint with an empty item model (customplugin:bonegrinder_offhand in the pack): nothing to see, nothing to use.
+        // Invisible placeholder: a flint with an empty item model.
         OffhandCover offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
                 Component.text("Bonegrinder", COLOR).decoration(TextDecoration.ITALIC, false),
                 Component.text("Both hands are on the saw", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         BonegrinderListener listener = new BonegrinderListener(context, this, chain);
-        // Everything in the offhand is hidden, custom weapons too. A hidden weapon is remembered by the placeholder
-        // (it carries the weapon's id) and still counts for the weapon limit until it is given back, or dropped on death.
+        // Custom weapons are hidden too. The placeholder stores their ID so they still count for the weapon limit.
         NamespacedKey coverTag = new NamespacedKey(context.plugin(), "bonegrinder_hidden_weapon");
         customs.registerCoverTag(coverTag);
         offhandLock.countHiddenAs(coverTag, stack -> {
@@ -86,13 +80,13 @@ public final class Bonegrinder extends CustomWeapon {
         return listener;
     }
 
-    /** Sharpness (and Smite and Bane of Arthropods, which fill in for it), knockback and the like would turn the clumsy bash into the weapon; the chain is the weapon. */
+    /** Blocks enchants that would make the melee bash stronger than the chain. */
     @Override
     protected Set<String> skippedEnchants() {
         return Set.of("sharpness", "smite", "bane_of_arthropods", "knockback", "fire_aspect", "sweeping_edge");
     }
 
-    /** The Mimic Wand can't copy a weapon whose whole use is holding the button. */
+    /** The Mimic Wand can't copy hold-to-use weapons. */
     @Override
     public boolean mimickable() {
         return false;

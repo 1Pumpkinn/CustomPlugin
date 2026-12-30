@@ -11,17 +11,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /**
- * Bonegrinder.
- * <ul>
- *   <li>Hold right-click: the chain spins, see {@link ChainSpin}. The client repeats the click about every 4 ticks
- *       while the button is held, which is what keeps the chain going. A player whose left button is the "use" key
- *       sends the very same clicks, so nothing here depends on which mouse button it is.</li>
- *   <li>Both hands: while the saw is in the main hand the offhand item is hidden, see {@link OffhandCover} (the same
- *       trick as the Crimson Daggers' second blade, with an invisible placeholder): gaps, shields, bows, blocks and
- *       the like, and custom weapons too, are not there to use. As a backstop the offhand can't be used (right-click,
- *       blocks, entities, eating) and F does nothing, so an offhand weapon never gets the key either. A weapon that
- *       is hidden is not counted by the weapon limit until the saw is put away.</li>
- * </ul>
+ * Starts the chain on right-click ({@link ChainSpin}) and blocks offhand use, including F, while the
+ * Bonegrinder is held.
  */
 public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
@@ -33,7 +24,7 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
         denyOffhandWhile(this::usesBothHands);
     }
 
-    /** F is spent on nothing: the swap is already cancelled, and marking it used keeps an offhand weapon out of it. */
+    /** Marks F as used so an offhand weapon doesn't react to it. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (usesBothHands(player)) markOffhandUsed(player);
@@ -46,7 +37,7 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
 
         Player player = event.getPlayer();
         if (limitDisabled(player, EquipmentSlot.HAND)) return;
-        if (RightClick.yieldsToBlock(event)) return; // chests and doors keep working
+        if (RightClick.yieldsToBlock(event)) return; // let chests and doors open
 
         chain.hold(player);
     }
@@ -66,7 +57,7 @@ public final class BonegrinderListener extends AbilityListener<Bonegrinder> {
         chain.forget(player);
     }
 
-    /** The saw is in the main hand and working (the weapon limit has not disabled it). */
+    /** True if held and not disabled by the weapon limit. */
     public boolean usesBothHands(Player player) {
         return wields(player);
     }

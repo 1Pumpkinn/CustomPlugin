@@ -18,37 +18,30 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * Axe Blade: a netherite axe underneath, so a hit disables the target's shield for 5 seconds and it chops logs and
- * wood fast, with its own model. It hits a little softer than a netherite axe (9 damage instead of 10, so a crit is about 2 hearts against armor,
- * where a netherite sword's is about 1.5) and swings as fast as a netherite sword (1.6
- * attacks per second instead of 1.0). It comes with the maximum Sharpness, Efficiency and the rest like every other
- * weapon, and can still be enchanted further. Its only extra is cobwebs, which break about as fast as they do for a
- * sword and drop string (see {@link #finish} and {@link AxeBladeListener}); everything else is vanilla axe behavior.
+ * Netherite axe with sword attack speed and slightly less damage. Keeps axe features (shield disable,
+ * wood chopping) and also breaks cobwebs like a sword.
  */
 public final class AxeBlade extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0x33EBCB);
 
-    /**
-     * Mining speed on cobwebs, the same rule a sword has (15) but low enough that the weapon's Efficiency V, which is
-     * added on top, still lands near a sword's break time instead of being instant. Raise or lower it to taste.
-     */
+    /** Lower than a sword's 15 because Efficiency V adds on top. */
     private static final float COBWEB_SPEED = 1.1f;
 
-    /** Bump when the tool component changes: older copies get it once (see {@link #upgradeComponents}). */
+    /** Bump when the tool component changes so old copies update. */
     private static final int UPGRADE_VERSION = 1;
 
     public AxeBlade(JavaPlugin plugin) {
         super(plugin, "axeblade", "axe_blade", "Axe Blade", COLOR, Material.NETHERITE_AXE);
     }
 
-    /** 9 in total with the player's base 1: a netherite axe has 10, so a crit lands softer. */
+    /** 9 with the player's base 1 (netherite axe is 10). */
     @Override
     protected double meleeDamage() {
         return 9.0;
     }
 
-    /** As fast as a netherite sword, not an axe. */
+    /** Netherite sword speed. */
     @Override
     protected double attackSpeed() {
         return 1.6;
@@ -69,7 +62,7 @@ public final class AxeBlade extends CustomWeapon {
         addCobwebRule(stack);
     }
 
-    /** Keeps everything the netherite axe's tool component already does and adds a cobweb rule in front of it. */
+    /** Adds a cobweb rule ahead of the axe's existing tool rules. */
     private static void addCobwebRule(ItemStack item) {
         Tool base = item.getData(DataComponentTypes.TOOL);
         Tool.Builder tool = Tool.tool();

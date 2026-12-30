@@ -10,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/** A netherite sword that dashes (F) and blows nearby enemies away (sneak + F). */
+/** Netherite sword: F dashes, sneak + F knocks enemies back. */
 public final class CloudDagger extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xBFE3FF);

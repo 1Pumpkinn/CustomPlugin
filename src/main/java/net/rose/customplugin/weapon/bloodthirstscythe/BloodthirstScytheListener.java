@@ -29,8 +29,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Bloodthirst Scythe: every melee hit stores a little health, offhand starts Vampire Frenzy (hits lifesteal until it runs out or
- * the wielder is hit), and crouch + offhand spends everything stored to heal the wielder, with a cooldown of 1s per 0.1 hearts actually healed. Stored health is kept in HP (2 HP = 1 heart).
+ * Melee hits store health. F starts Vampire Frenzy (lifesteal until it expires or you're hit).
+ * Crouch + F heals with the stored health, with a cooldown based on the amount healed.
+ *
+ * <p>Stored health is in HP (2 HP = 1 heart).
  */
 public final class BloodthirstScytheListener extends AbilityListener<BloodthirstScythe> {
 
@@ -39,10 +41,10 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
 
     private static final long FRENZY_COOLDOWN_MS = 30_000;
     private static final long FRENZY_TICKS = 10 * 20;
-    /** Share of the damage dealt that is healed during the frenzy. */
+    /** Fraction of damage healed during the frenzy. */
     private static final double FRENZY_LIFESTEAL = 0.3;
 
-    /** The cooldown scales with what was healed: every 0.1 hearts healed is 1 second (4 hearts healed = 40s). */
+    /** 1s per 0.1 hearts healed (4 hearts = 40s). */
     private static final long HEAL_COOLDOWN_MS_PER_TENTH_HEART = 1_000;
 
     private static final String FRENZY_ID = "bloodthirst_frenzy";
@@ -52,7 +54,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
     private static final BlockData BLOOD_BLOCK = Material.REDSTONE_BLOCK.createBlockData();
     private static final Particle.DustOptions BLOOD_DUST = new Particle.DustOptions(Color.fromRGB(0xC4, 0x12, 0x1F), 1.2f);
 
-    /** Players in a frenzy -> the task that ends it. */
+    /** Frenzied players and the task that ends each frenzy. */
     private final Map<UUID, BukkitTask> frenzied = new HashMap<>();
     private final Map<UUID, Double> stored = new HashMap<>();
     private final Set<UUID> barShown = new HashSet<>();
@@ -61,17 +63,17 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         super(context, scythe);
     }
 
-    /** Melee hits with the scythe store health, unless the heal is on cooldown. Only real melee counts, so sweeps and ability damage don't. */
+    /** Real melee only; sweeps and ability damage don't count. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
-        // Lifesteal comes first: it works even while the heal is on cooldown.
+        // Lifesteal works even while the heal is on cooldown.
         if (frenzied.containsKey(attacker.getUniqueId()) && !attacker.isDead() && event.getFinalDamage() > 0) {
             attacker.heal(event.getFinalDamage() * FRENZY_LIFESTEAL, EntityRegainHealthEvent.RegainReason.CUSTOM);
             attacker.getWorld().spawnParticle(Particle.HEART, attacker.getLocation().add(0, 2.0, 0),
                     2, 0.3, 0.2, 0.3, 0.0);
         }
 
-        if (cooldowns.isOnCooldown(attacker, HEAL_ID)) return; // no new blood while the heal is on cooldown
+        if (cooldowns.isOnCooldown(attacker, HEAL_ID)) return; // no storing during heal cooldown
 
         victim.getWorld().spawnParticle(Particle.BLOCK, victim.getLocation().add(0, 1.0, 0),
                 12, 0.25, 0.4, 0.25, 0.0, BLOOD_BLOCK);
@@ -83,7 +85,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         refreshBar(attacker);
     }
 
-    /** Offhand key (F) while holding the scythe: Vampire Frenzy, or heal when crouching. The swap itself is always cancelled. */
+    /** F starts the frenzy; crouch + F heals. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (sneaking) {
@@ -94,7 +96,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
     }
 
     private void startFrenzy(Player player) {
-        if (cooldowns.isOnCooldown(player, FRENZY_ID)) return; // boss bar already shows the time left
+        if (cooldowns.isOnCooldown(player, FRENZY_ID)) return; // boss bar shows time left
 
         cooldowns.start(player, FRENZY_ID, "Vampire Frenzy", FRENZY_COOLDOWN_MS);
         endFrenzy(player, null);
@@ -106,7 +108,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.6f, 1.6f);
     }
 
-    /** Ends the frenzy if one is running. A null message ends it silently. */
+    /** Ends any active frenzy. Null message = silent. */
     private void endFrenzy(Player player, String message) {
         BukkitTask task = frenzied.remove(player.getUniqueId());
         if (task == null) return;
@@ -114,17 +116,14 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         if (message != null) player.sendActionBar(Component.text(message, NamedTextColor.GRAY));
     }
 
-    /**
-     * Being hit by someone or something else breaks the frenzy. Poison, fire, falls, thorns and hits fully stopped by
-     * a shield don't count.
-     */
+    /** Hits from others break the frenzy. Thorns, self-damage and fully blocked hits don't. */
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFrenziedHit(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (!frenzied.containsKey(player.getUniqueId())) return;
         if (event.getCause() == EntityDamageEvent.DamageCause.THORNS) return;
-        if (player.equals(event.getDamageSource().getCausingEntity())) return; // own ender pearl, TNT...
+        if (player.equals(event.getDamageSource().getCausingEntity())) return; // own pearl, TNT, etc.
         if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
                 && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0
                 && event.getFinalDamage() <= 0) return;
@@ -139,12 +138,12 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
 
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         double max = maxHealth == null ? 20.0 : maxHealth.getValue();
-        if (player.getHealth() >= max) return; // already full: keep the hearts instead of wasting them
+        if (player.getHealth() >= max) return; // full health: keep stored hearts
 
         stored.remove(player.getUniqueId());
         refreshBar(player);
 
-        double healed = Math.min(hp, max - player.getHealth()); // what actually goes in, not what was stored
+        double healed = Math.min(hp, max - player.getHealth()); // cooldown uses the amount actually healed
         player.heal(hp, EntityRegainHealthEvent.RegainReason.CUSTOM);
         long tenths = Math.round(healed / 2.0 * 10.0); // HP -> hearts -> tenths of a heart
         if (tenths > 0) {
@@ -158,7 +157,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         player.getWorld().playSound(at, Sound.BLOCK_SOUL_SAND_BREAK, 0.8f, 1.4f);
     }
 
-    /** Shows the stored hearts as a primed boss bar, or hides it when nothing is stored. */
+    /** Updates the stored-hearts boss bar, hiding it when empty. */
     private void refreshBar(Player player) {
         UUID id = player.getUniqueId();
         double hp = stored.getOrDefault(id, 0.0);
@@ -181,7 +180,7 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         }
     }
 
-    /** The bar only shows while the scythe is in hand. */
+    /** Only show the bar while holding the scythe. */
     @EventHandler
     public void onHeld(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
