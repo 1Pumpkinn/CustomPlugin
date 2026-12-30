@@ -15,6 +15,12 @@ contributors:
   - SantaEevee
 
 commands:
+  rules:
+    description: Read the server rules (admins can edit them in game)
+    usage: /rules [edit|reload|reset <player|all>]
+    aliases: [ rule ]
+    permission: customplugin.rules
+
   prestige:
     description: See your prestige goals, rank up and spend Prestige Tokens
     usage: /prestige
@@ -224,6 +230,12 @@ commands:
     permission: customplugin.crate.use
 
 permissions:
+  customplugin.rules:
+    description: Allows /rules
+    default: true
+  customplugin.rules.admin:
+    description: Allows /rules edit, reload and reset
+    default: op
   customplugin.prestige:
     description: Allows /prestige, /pv and /raffle
     default: true

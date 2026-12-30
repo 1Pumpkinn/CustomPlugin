@@ -1,0 +1,28 @@
+# Server rules shown on a player's first join and with /rules.
+# Edit in game with /rules edit, or here and then run /rules reload.
+# A line starting with # is a header, e.g. "# Combat".
+# Colour codes work: &c, &l, &#ff8800 ...
+
+title: "&6&lServer Rules"
+agree-button: "&a&lI Agree"
+
+lines:
+  - "&ePlease read the rules, then press Agree at the bottom."
+  - ""
+  - "# General Rules"
+  - "&f1. Be respectful"
+  - "&7No harassment, hate speech or slurs."
+  - "&f2. No spam or advertising"
+  - "&7Keep chat readable and don't advertise other servers."
+  - "&f3. Listen to staff"
+  - "&7If you disagree with a decision, raise it calmly."
+  - ""
+  - "# Combat"
+  - "&f1. No combat logging"
+  - "&7Leaving while in combat kills you."
+  - ""
+  - "# Cheating and Exploits"
+  - "&f1. No cheating"
+  - "&7No hacked clients, x-ray, macros or auto clickers."
+  - "&f2. No exploiting"
+  - "&7Report bugs and dupes to staff instead of using them."

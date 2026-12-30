@@ -100,6 +100,10 @@ import net.rose.customplugin.feature.settings.AnonMode;
 import net.rose.customplugin.feature.settings.PlayerSettings;
 import net.rose.customplugin.feature.settings.SafeZoneVisibility;
 import net.rose.customplugin.feature.settings.SettingsMenu;
+import net.rose.customplugin.feature.rules.RulesCommand;
+import net.rose.customplugin.feature.rules.RulesDialogs;
+import net.rose.customplugin.feature.rules.RulesListener;
+import net.rose.customplugin.feature.rules.RulesStore;
 import net.rose.customplugin.feature.shop.ShopCommand;
 import net.rose.customplugin.feature.shop.ShopCommandGuard;
 import net.rose.customplugin.feature.shop.ShopMenu;
@@ -251,6 +255,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupWarps();
         setupTeamCommands(); // needs the warp countdown
         setupSettings(); // after the team chat tag, so Anon Mode's chat format replaces it
+        setupRules();
     }
 
 
@@ -640,6 +645,15 @@ public final class CustomPlugin extends JavaPlugin {
         SettingsMenu menu = new SettingsMenu(settings, cooldownBars, safeZoneVisibility, anonMode, combat);
         listen(menu);
         bind("settings", menu);
+    }
+
+    /** The rules dialog on first join, /rules and its in-game editor (rules.yml). */
+    private void setupRules() {
+        RulesStore store = new RulesStore(this);
+        RulesDialogs dialogs = new RulesDialogs(store);
+        RulesListener listener = new RulesListener(this, store, dialogs);
+        listen(listener);
+        bindWithTab("rules", new RulesCommand(this, store, dialogs, listener));
     }
 
     private void listen(Listener listener) {
