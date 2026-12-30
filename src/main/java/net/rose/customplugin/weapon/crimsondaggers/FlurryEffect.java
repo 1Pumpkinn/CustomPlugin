@@ -19,15 +19,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The barrage: ten quick slashes, one every three ticks. Every slash picks its own target in front of the player (so a
- * target that sidesteps is lost, and a new one can be found), alternating left and right blade.
- */
+/** Ten slashes, one every 3 ticks, alternating sides. Each slash picks its own target. */
 public final class FlurryEffect {
 
     private static final int SLASHES = 10;
     private static final int TICKS_BETWEEN = 3;
-    private static final double DAMAGE = 0.5;      // a quarter heart per slash, 2.5 hearts if all ten land
+    private static final double DAMAGE = 0.5;      // quarter heart per slash, 2.5 hearts total
     private static final double RANGE = 3.5;
     private static final double RAY_SIZE = 0.6;
     private static final double CONE_DEGREES = 50.0;
@@ -43,7 +40,7 @@ public final class FlurryEffect {
         this.weapon = weapon;
     }
 
-    /** Whether someone is in front of the player right now; the flurry only starts (and costs a cooldown) if so. */
+    /** Whether there's a target in front. */
     public boolean hasTarget(Player player) {
         return Aim.crosshairTargetOrNear(player, RANGE, RAY_SIZE, CONE_DEGREES) != null;
     }
@@ -60,7 +57,7 @@ public final class FlurryEffect {
                 if (!player.isOnline() || player.isDead()
                         || !weapon.isWeapon(player.getInventory().getItemInMainHand())
                         || slash >= SLASHES) {
-                    FlurryEffect.this.cancel(player); // not BukkitRunnable.cancel(): that one takes no player
+                    FlurryEffect.this.cancel(player); // not BukkitRunnable.cancel()
                     return;
                 }
                 slash(player, slash++);
@@ -75,7 +72,7 @@ public final class FlurryEffect {
 
         Location eye = player.getEyeLocation();
         Vector look = eye.getDirection();
-        // Alternate the two blades: the slash particles sit slightly to the left, then to the right of the crosshair.
+        // alternate particles left and right of the crosshair
         Vector side = look.clone().crossProduct(new Vector(0, 1, 0));
         if (side.lengthSquared() < 1.0e-6) side = new Vector(1, 0, 0);
         side.normalize().multiply(index % 2 == 0 ? -0.35 : 0.35);
@@ -91,7 +88,7 @@ public final class FlurryEffect {
         if (!TrueDamage.of(DAMAGE).attacker(player).type(DamageType.PLAYER_ATTACK).apply(victim)) return;
 
         if (!victim.isDead()) {
-            // Ten knockbacks in a second would fling the target out of reach: hold them in place for the barrage.
+            // cancel knockback so the target stays in reach
             Vector velocity = victim.getVelocity();
             victim.setVelocity(new Vector(0, Math.min(velocity.getY(), 0.0), 0));
         }
@@ -104,7 +101,7 @@ public final class FlurryEffect {
         if (task != null) task.cancel();
     }
 
-    /** The player left, died or dropped the daggers: stop their barrage. */
+    /** Stops the player's flurry. */
     public void forget(Player player) {
         cancel(player);
     }

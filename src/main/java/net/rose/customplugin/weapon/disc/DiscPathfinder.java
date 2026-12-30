@@ -19,31 +19,27 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 /**
- * Collision and path finding helpers for the thrown disc. Port of the Fabric {@code DiscPathfinder}.
- * <ul>
- *   <li>{@link #sweep} is a width-aware block raycast: the disc is 0.6 wide, so the centre ray
- *       alone would let its edges clip into walls.</li>
- *   <li>{@link #findPath} runs an A* search over the block grid through cells with no collision.</li>
- * </ul>
+ * Disc collision and pathfinding: {@link #sweep} is a width-aware raycast, {@link #findPath} is A* over open
+ * block cells.
  */
 public final class DiscPathfinder {
-    /** Max nodes expanded per search; keeps a search cheap enough to run every few ticks. */
+    /** Caps search cost. */
     private static final int MAX_NODES = 3000;
-    /** Cells further than this from the search start are never considered. */
+    /** Max search distance in cells. */
     private static final int MAX_RADIUS = 40;
-    /** Half-width used for the corner rays (the disc is 0.6 wide, so 0.25 keeps a little slack). */
+    /** Corner ray offset (disc is 0.6 wide). */
     private static final double HALF_WIDTH = 0.25;
 
     private static final double[][] CORNERS = {
         {HALF_WIDTH, HALF_WIDTH}, {HALF_WIDTH, -HALF_WIDTH},
         {-HALF_WIDTH, HALF_WIDTH}, {-HALF_WIDTH, -HALF_WIDTH}
     };
-    /** The disc's real size (0.6 x 0.2 x 0.6); used for exact collision tests against block shapes. */
+    /** Actual disc half-width (0.6 x 0.2 x 0.6). */
     private static final double BOX_HALF_WIDTH = 0.3;
     private static final double BOX_HALF_HEIGHT = 0.1;
-    /** Boxes are shrunk by this much so resting exactly against a surface doesn't count as a collision. */
+    /** Shrink so touching a surface isn't a collision. */
     private static final double BOX_SHRINK = 1.0E-3;
-    /** How far (in cells) to look for a free cell when the start, goal or disc is inside geometry. */
+    /** Cells to search for a free spot when stuck in blocks. */
     private static final int FREE_SEARCH_RADIUS = 2;
 
     private static final int[][] DIRS = {
@@ -52,7 +48,7 @@ public final class DiscPathfinder {
 
     private DiscPathfinder() {}
 
-    /** A block hit, with the position translated to where the disc's centre stops. */
+    /** Block hit, with the disc centre's stopping position. */
     public record Hit(Vector position, BlockFace face, Block block) {}
 
     private record Cell(int x, int y, int z) {
@@ -75,7 +71,7 @@ public final class DiscPathfinder {
 
     private record Entry(Cell cell, double f) {}
 
-    /** True if a disc centred in the cell around {@code pos} fits without touching any collision shape. */
+    /** Whether the disc fits in this cell. */
     static boolean isFree(World world, Vector pos) {
         return isFree(world, Cell.of(pos));
     }
@@ -84,7 +80,7 @@ public final class DiscPathfinder {
         return !collides(world, boxAt(cell.centre()));
     }
 
-    /** True if the disc can fly straight from the centre of one cell to the centre of an adjacent one. */
+    /** Whether the disc can fly straight between adjacent cells. */
     private static boolean canMove(World world, Cell from, Cell to) {
         BoundingBox swept = boxAt(from.centre()).union(boxAt(to.centre()));
         return !collides(world, swept);
@@ -101,11 +97,7 @@ public final class DiscPathfinder {
         return world.isChunkLoaded(x >> 4, z >> 4);
     }
 
-    /**
-     * True if the box overlaps any block collision shape (or leaves the loaded world). This tests the
-     * real shapes, so an open door, trapdoor, ladder, carpet or the gap beside a fence post is not
-     * treated as a whole solid block.
-     */
+    /** Tests real collision shapes (open doors, carpet etc. aren't full blocks). Unloaded counts as solid. */
     private static boolean collides(World world, BoundingBox box) {
         double s = BOX_SHRINK;
         BoundingBox b =
@@ -127,7 +119,7 @@ public final class DiscPathfinder {
         return false;
     }
 
-    /** True if the point itself lies inside a block's collision shape (or outside the loaded world). */
+    /** Whether a point is inside a collision shape or unloaded. */
     public static boolean pointBlocked(World world, Vector point) {
         int x = (int) Math.floor(point.getX());
         int y = (int) Math.floor(point.getY());
@@ -141,10 +133,7 @@ public final class DiscPathfinder {
         return false;
     }
 
-    /**
-     * Sweeps the disc's footprint from {@code from} to {@code to}. Returns the nearest block hit with
-     * its position translated to where the disc's centre stops, or null if the way is clear.
-     */
+    /** Nearest block hit along the path, or null if clear. */
     public static Hit sweep(World world, Vector from, Vector to) {
         Hit nearest = clip(world, from, to, new Vector());
         double nearestDist = nearest == null ? Double.MAX_VALUE : from.distanceSquared(nearest.position());
@@ -153,7 +142,7 @@ public final class DiscPathfinder {
             Vector offset = new Vector(corner[0], 0.0, corner[1]);
             Vector start = from.clone().add(offset);
             if (pointBlocked(world, start)) {
-                // This corner is already touching a block (we just slid or bounced off it); don't let it pin us.
+                // ignore corners already touching, so they don't pin the disc
                 continue;
             }
             Hit hit = clip(world, start, to.clone().add(offset), offset);
@@ -167,12 +156,12 @@ public final class DiscPathfinder {
         return nearest;
     }
 
-    /** Cheap single-ray check (no disc width). */
+    /** Single ray, ignores disc width. */
     public static boolean lineClear(World world, Vector from, Vector to) {
         return clip(world, from, to, new Vector()) == null;
     }
 
-    /** Centre of the nearest free cell to {@code pos} (its own cell, else a neighbour), or null. */
+    /** Centre of this or a neighbouring free cell, or null. */
     public static Vector freeCentre(World world, Vector pos) {
         Cell cell = nearestFree(world, Cell.of(pos));
         return cell == null ? null : cell.centre();
@@ -197,7 +186,7 @@ public final class DiscPathfinder {
         return new Hit(position, face, result.getHitBlock());
     }
 
-    /** The face that points back against a movement direction, for rays that start inside a block. */
+    /** Face opposing the movement, for rays starting inside a block. */
     private static BlockFace faceAgainst(Vector direction) {
         double ax = Math.abs(direction.getX());
         double ay = Math.abs(direction.getY());
@@ -228,10 +217,8 @@ public final class DiscPathfinder {
     }
 
     /**
-     * A* from {@code startPos} to {@code goalPos} through free block cells. Returns waypoints (cell
-     * centres, start excluded) or null if there is no route. If the node budget runs out first, the
-     * path to the explored cell closest to the goal is returned so the disc keeps making progress and
-     * re-plans later.
+     * A* through free cells. Returns waypoints (excluding start) or null. If the node budget runs out, returns a
+     * path to the closest cell reached.
      */
     public static List<Vector> findPath(World world, Vector startPos, Vector goalPos) {
         Cell start = nearestFree(world, Cell.of(startPos));

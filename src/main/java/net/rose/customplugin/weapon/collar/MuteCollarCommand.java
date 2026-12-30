@@ -7,7 +7,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** /mutecollar - the player wearing the collar turns its jingle off (or back on) for everyone. */
+/** /mutecollar: the wearer toggles the collar's jingle. */
 public final class MuteCollarCommand implements CommandExecutor {
 
     private final Collar collar;

@@ -19,22 +19,18 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Bleeding: true damage once a second for a few seconds. Hitting an already bleeding target refreshes the bleed
- * instead of stacking it. One task per bleeding entity; it ends when the bleed runs out, the victim is gone, or the
- * one who caused it leaves.
- */
+/** True damage once a second. A new hit refreshes the bleed instead of stacking. */
 public final class BleedEffect {
 
     private static final int TICKS_BETWEEN = 20;
     private static final int PULSES = 6;
-    private static final double DAMAGE_PER_PULSE = 1.0; // half a heart, 3 hearts over the 6 pulses
+    private static final double DAMAGE_PER_PULSE = 1.0; // half a heart, 3 hearts over 6 pulses
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(org.bukkit.Color.fromRGB(0x8A0303), 1.2f);
 
     private final JavaPlugin plugin;
     private final DeathMessages deaths;
     private final CrimsonDaggers weapon;
-    /** victim -> running bleed. Entries are removed when the task ends (see {@link #stop}). */
+    /** victim -> active bleed */
     private final Map<UUID, Bleed> bleeding = new HashMap<>();
 
     private static final class Bleed {
@@ -56,7 +52,7 @@ public final class BleedEffect {
     public void start(Player attacker, LivingEntity victim) {
         UUID id = victim.getUniqueId();
         Bleed existing = bleeding.get(id);
-        if (existing != null) { // refresh: back to a full bleed, and the new attacker gets the credit
+        if (existing != null) { // refresh and credit the new attacker
             stop(id);
         }
 
@@ -86,7 +82,7 @@ public final class BleedEffect {
         return bleeding.containsKey(entity.getUniqueId());
     }
 
-    /** One tick of damage. It must not eat into the victim's hit cooldown, or the bleed would weaken their next hit. */
+    /** Doesn't use up hit cooldown, so it won't weaken the next hit. */
     private void pulse(Player owner, LivingEntity victim) {
         int noDamageTicks = victim.getNoDamageTicks();
         double lastDamage = victim.getLastDamage();
@@ -113,7 +109,7 @@ public final class BleedEffect {
         if (bleed != null && bleed.task != null) bleed.task.cancel();
     }
 
-    /** The player left: their bleeds end with them (no task keeps a reference to an offline attacker). */
+    /** Ends the bleeds of a player who left. */
     public void forget(Player attacker) {
         for (Iterator<Map.Entry<UUID, Bleed>> it = bleeding.entrySet().iterator(); it.hasNext(); ) {
             Bleed bleed = it.next().getValue();

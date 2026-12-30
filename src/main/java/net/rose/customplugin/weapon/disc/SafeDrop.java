@@ -10,25 +10,19 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-/**
- * Drops a thrown weapon (a disc or hat) that could not be handed back, without losing it. A disc that ends where it
- * stopped used to be dropped right there, and where that was over a hole with no floor (or the void) the item fell
- * out of the world, and inside a block it could be walled in. This picks a spot that is open and has ground under
- * it, and otherwise falls back to the owner's location and finally the world spawn.
- */
+/** Drops a disc or hat somewhere safe (open, with ground), falling back to the owner then world spawn. */
 public final class SafeDrop {
 
-    /** How far up the drop spot is moved to get out of a block. */
+    /** Max blocks to lift out of a block. */
     private static final int MAX_LIFT = 4;
 
     private SafeDrop() {
     }
 
     /**
-     * Drops the item at {@code at} if that is a safe spot, else at the owner's location (if they are known and that is
-     * safe), else at the spawn of the world. The item is invulnerable, never despawns and does not move.
+     * Drops an invulnerable, persistent item at {@code at}, the owner or spawn.
      *
-     * @param owner whoever threw it; may be null or offline (their last location is still used)
+     * @param owner may be null or offline
      */
     public static void drop(Location at, ItemStack item, Player owner) {
         Location spot = usable(at);
@@ -44,7 +38,7 @@ public final class SafeDrop {
         });
     }
 
-    /** The spot to use (lifted out of a block if needed), or null if it is out of the world, in a solid block or over the void. */
+    /** Usable spot near {@code at}, or null if solid, out of world or over void. */
     private static Location usable(Location at) {
         if (at == null || at.getWorld() == null) return null;
         World world = at.getWorld();
@@ -65,7 +59,7 @@ public final class SafeDrop {
         return !block.isPassable() && block.getType().isSolid();
     }
 
-    /** Whether something (a block or a fluid) is below the spot before the bottom of the world. */
+    /** Whether any block or fluid is below. */
     private static boolean hasGround(Location at) {
         World world = at.getWorld();
         double depth = at.getY() - world.getMinHeight();

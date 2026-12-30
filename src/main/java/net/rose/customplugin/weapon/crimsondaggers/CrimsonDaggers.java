@@ -15,9 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * The Crimson Daggers: a pair of blades that swing slowly and hit lightly. Offhand (F) unleashes a barrage of slashes. The ability is in {@link CrimsonDaggersListener}.
- */
+/** Twin daggers with slow, light hits. F unleashes a flurry of slashes. */
 public final class CrimsonDaggers extends CustomWeapon {
 
     public static final TextColor BLOOD = TextColor.color(0xC4202E);
@@ -26,7 +24,7 @@ public final class CrimsonDaggers extends CustomWeapon {
         super(plugin, "crimsondaggers", "crimson_daggers", "Crimson Daggers", BLOOD, Material.NETHERITE_SWORD);
     }
 
-    /** Half of a netherite sword once both have Sharpness V. */
+    /** With Sharpness V, half a netherite sword. */
     @Override
     protected double meleeDamage() {
         return CrimsonDaggersListener.MELEE_DAMAGE;

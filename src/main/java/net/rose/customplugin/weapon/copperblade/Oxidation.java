@@ -1,8 +1,8 @@
 package net.rose.customplugin.weapon.copperblade;
 
 /**
- * The blade's four stages and what the ability does at each. {@code customModelData} picks the texture (see
- * items/copper_blade.json); durations are in seconds, 0 meaning the effect is not applied.
+ * The four blade stages. {@code customModelData} selects the texture (items/copper_blade.json). Durations are
+ * in seconds, 0 = no effect.
  */
 enum Oxidation {
 

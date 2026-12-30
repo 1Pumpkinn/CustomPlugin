@@ -16,11 +16,7 @@ import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.function.Consumer;
 
-/**
- * Base listener for a weapon thrown with right-click that flies back, see {@link ZeusDiscFlight}: the Zeus Disc, the
- * Magnetic Disc and the Hat. It handles the click, takes the weapon out of the hand, gives it back if the throw fails,
- * and brings it home when the thrower leaves or the plugin shuts down.
- */
+/** Base listener for thrown weapons that return (Zeus Disc, Magnetic Disc, Hat). */
 public abstract class ThrownDiscListener<W extends CustomWeapon> extends AbilityListener<W> {
 
     protected final DiscFlights flights = new DiscFlights();
@@ -29,29 +25,25 @@ public abstract class ThrownDiscListener<W extends CustomWeapon> extends Ability
         super(context, weapon);
     }
 
-    /**
-     * Starts the flight of {@code held}, passing {@code onEnd} on as its end handler. {@code primed} says whether
-     * this throw spends the {@link #throwAbility}.
-     */
+    /** Starts the flight. {@code primed} means this throw uses {@link #throwAbility}. */
     protected abstract ZeusDiscFlight launch(Player player, HeldWeapon held, boolean primed,
                                              Consumer<ZeusDiscFlight> onEnd);
 
-    /** The ability the next throw spends, or null for none. */
+    /** Ability used by the next throw, or null. */
     protected PrimedAbility throwAbility() {
         return null;
     }
 
-    /** Whether the player may throw now. Default: one in the air at a time. */
+    /** Default: one in the air at a time. */
     protected boolean canThrow(Player player) {
         return !flights.isFlying(player);
     }
 
-    // Not ignoreCancelled: a click on air has no block to use, so Bukkit reports it as cancelled from the start.
-    // What matters is whether another plugin denied using the item.
+    // Not ignoreCancelled: air clicks arrive already cancelled.
     @EventHandler(priority = EventPriority.HIGH)
     public final void onThrowClick(PlayerInteractEvent event) {
         if (!RightClick.isUse(event) || !weapon.isWeapon(event.getItem())) return;
-        if (RightClick.yieldsToBlock(event)) return; // chests, doors, buttons... still work like normal
+        if (RightClick.yieldsToBlock(event)) return; // let chests, doors etc. work
 
         event.setCancelled(true);
         Player player = event.getPlayer();
@@ -59,7 +51,7 @@ public abstract class ThrownDiscListener<W extends CustomWeapon> extends Ability
         throwDisc(player, event.getHand());
     }
 
-    /** Takes the weapon out of the player's hand and throws it; it is handed back when the flight ends. */
+    /** Removes the weapon from hand and throws it. */
     private void throwDisc(Player player, EquipmentSlot hand) {
         if (!canThrow(player)) return;
 
@@ -78,13 +70,13 @@ public abstract class ThrownDiscListener<W extends CustomWeapon> extends Ability
         if (primed) ability.startCooldown(player);
     }
 
-    /** A weapon in the air would be lost if the player left, so it comes home first. Call super when overriding. */
+    /** Returns the disc before the player leaves. Call super if overriding. */
     @Override
     protected void onPlayerQuit(Player player) {
         flights.end(player);
     }
 
-    /** Ends every flight (each weapon goes back to its thrower); call from onDisable. */
+    /** Returns all discs on disable. */
     public void shutdown() {
         flights.endAll();
     }

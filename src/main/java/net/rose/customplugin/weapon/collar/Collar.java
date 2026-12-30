@@ -13,16 +13,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.List;
 
 /**
- * The Leash: an admin weapon. You hold a leash; right-click a player (or mob) to put a collar on them and leash them,
- * shift + right-click to tug them towards you, right-click again to pet them and F to let go (see {@link CollarListener}). The victim is the one who wears the
- * collar. It is only ever given out by {@code /weapon leash}: it is not in any shop, can't be fished up, and is not a
- * random event or contract reward ({@link #isSoldInShop()} and {@link #isLimited()}).
+ * Admin-only leash (see {@link CollarListener}). The holder gets the leash and the victim wears the collar.
+ * Only obtainable with {@code /weapon leash}.
  */
 public final class Collar extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xC9A24B);
 
-    /** The item model of the collar the victim wears (customplugin:collar). The held item uses customplugin:leash. */
+    /** Item model of the worn collar. The held item uses customplugin:leash. */
     public static final String COLLAR_MODEL = "collar";
 
     private CollarListener listener;
@@ -47,13 +45,13 @@ public final class Collar extends CustomWeapon {
         return listener;
     }
 
-    /** A lead would stack; the leash never does. */
+    /** Unlike a lead, the leash never stacks. */
     @Override
     protected void customizeMeta(ItemMeta meta) {
         meta.setMaxStackSize(1);
     }
 
-    /** The wearer's /mutecollar: true if the jingle is now muted, false if back on, null if they aren't leashed. */
+    /** Toggles the jingle. True if now muted, false if unmuted, null if not leashed. */
     public Boolean toggleMute(Player player) {
         return listener == null ? null : listener.toggleMute(player);
     }

@@ -31,22 +31,21 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Passive: fully charged melee hits (no spam clicking) are counted on the blade itself, and every {@value Oxidation#HITS_PER_STAGE} of them oxidize it
- * one stage. Offhand (F): every player nearby is struck by lightning, plus the stage's debuffs, and the blade goes
- * back to plain copper.
+ * Passive: every {@value Oxidation#HITS_PER_STAGE} fully charged hits oxidize the blade one stage.
+ * F: strikes nearby players with lightning plus stage debuffs, then resets to plain copper.
  */
 public final class CopperBladeListener extends AbilityListener<CopperBlade> {
 
     private static final String ABILITY_ID = "copper_discharge";
     private static final long COOLDOWN_MS = 60_000;
     private static final double RADIUS = 8.0;
-    private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts (as the Zeus Disc's strike)
+    private static final double LIGHTNING_DAMAGE = 4.0; // true damage, 2 hearts
 
-    /** Vanilla counts a swing as fully charged above this attack cooldown. */
+    /** Attack cooldown above this counts as fully charged. */
     private static final float FULL_CHARGE = 0.9f;
 
     private final NamespacedKey hitsKey;
-    /** Attack charge of each player's latest swing, read before the hit resets it. */
+    /** Charge of each player's latest swing. */
     private final Map<UUID, Float> swingCharge = new HashMap<>();
 
     public CopperBladeListener(WeaponContext context, CopperBlade blade) {
@@ -54,7 +53,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         this.hitsKey = key("copper_blade_hits");
     }
 
-    /** The charge has to be read here: by the time the damage event runs, the swing has already reset it. */
+    /** Read here because the damage event runs after the charge resets. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPreAttack(PrePlayerAttackEntityEvent event) {
         Player player = event.getPlayer();
@@ -88,28 +87,27 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
 
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (onCooldown(player, ABILITY_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, ABILITY_ID)) return; // boss bar shows time left
 
-        // The blade is in the main hand, or in the offhand when the main-hand weapon passed the key on.
+        // May be in the offhand if the main-hand weapon passed F on.
         ItemStack blade = player.getInventory().getItemInMainHand();
         if (!weapon.isWeapon(blade)) blade = player.getInventory().getItemInOffHand();
         if (!weapon.isWeapon(blade)) return;
 
-        // Players and mannequins (test dummies); the rest of the abilities treat mobs as targets too, but this one
-        // has always been a player-only discharge.
+        // Players and mannequins only, unlike most abilities.
         List<LivingEntity> targets = player.getWorld().getNearbyLivingEntities(player.getLocation(), RADIUS).stream()
                 .filter(target -> target instanceof Player || target instanceof Mannequin)
                 .filter(target -> Targets.canTarget(player, target))
                 .filter(target -> target.getLocation().distanceSquared(player.getLocation()) <= RADIUS * RADIUS)
                 .toList();
         if (targets.isEmpty()) {
-            // Nothing is spent: no cooldown, and the oxidation stays.
+            // no targets: keep cooldown and oxidation
             player.sendActionBar(Component.text("No players nearby", NamedTextColor.GRAY));
             return;
         }
 
         Oxidation stage = Oxidation.of(hits(blade));
-        // Reset before any damage is dealt, so the blade is already clean if a strike has side effects.
+        // Reset before dealing damage, in case a strike has side effects.
         setHits(blade, 0);
         startCooldown(player, ABILITY_ID, "Discharge", COOLDOWN_MS);
 
@@ -127,7 +125,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         if (stage.poisonSeconds > 0) {
             target.addPotionEffect(new PotionEffect(PotionEffectType.POISON, stage.poisonSeconds * 20, 0));
         }
-        // The bolt is visual only (no fire); the damage is dealt here so the kill is credited to the owner.
+        // Visual bolt; damage is dealt here for kill credit.
         target.getWorld().strikeLightningEffect(target.getLocation());
         markDeath(target, owner);
         TrueDamage.of(LIGHTNING_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target);
@@ -137,7 +135,7 @@ public final class CopperBladeListener extends AbilityListener<CopperBlade> {
         return blade.getItemMeta().getPersistentDataContainer().getOrDefault(hitsKey, PersistentDataType.INTEGER, 0);
     }
 
-    /** Stores the hit count and shows the matching texture. */
+    /** Saves the hit count and updates the texture. */
     private void setHits(ItemStack blade, int hits) {
         ItemMeta meta = blade.getItemMeta();
         meta.getPersistentDataContainer().set(hitsKey, PersistentDataType.INTEGER, hits);

@@ -43,13 +43,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Dark Matter Blade.
  * <ul>
- *   <li>Passive: the final melee hit on a player (or a Mannequin, for testing) spawns a big dark explosion on the
- *       body that damages every player and Mannequin around it.</li>
- *   <li>Offhand (F): turn into black matter for {@value #FORM_SECONDS} seconds: invisible and shown to everyone else
- *       as the dark matter orb model (no particles), and able to fly. Works in every game mode except spectator. The form
- *       deals no damage of its own; the area damage belongs to the passive.</li>
+ *   <li>Passive: a killing melee hit on a player or Mannequin causes an explosion that damages others nearby.</li>
+ *   <li>F: become an invisible, flying dark matter orb for {@value #FORM_SECONDS} seconds (not in spectator).
+ *       The form deals no damage.</li>
  * </ul>
  */
 public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBlade> {
@@ -59,10 +56,10 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     private static final int FORM_TICKS = FORM_SECONDS * 20;
     private static final long FORM_COOLDOWN_MS = 30_000;
     private static final float FORM_FLY_SPEED = 0.07f;      // Bukkit's default is 0.1
-    // Fastest legitimate movement at FORM_FLY_SPEED, in blocks per client tick, with 15% leeway.
+    // Max legitimate movement per client tick at FORM_FLY_SPEED, plus 15% leeway.
     private static final double MAX_HORIZONTAL = 0.76 * 1.15;       // sprint flying
     private static final double MAX_UP = 0.26 * 1.15;
-    private static final int BURST_TICKS = 10;                      // movement that can be saved up for lag spikes
+    private static final int BURST_TICKS = 10;                      // movement banked for lag spikes
     private static final float ORB_SCALE = 3.0f;
     private static final String ORB_MODEL = "dark_matter_orb";
 
@@ -77,7 +74,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
             new Particle.DustTransition(Color.fromRGB(0, 0, 0), Color.fromRGB(110, 40, 190), 2.0f);
 
     private final Map<UUID, Form> forms = new HashMap<>();
-    /** Attackers whose explosion is being dealt right now, so a kill made by the blast can't chain another one. */
+    /** Prevents explosion kills chaining. */
     private final Set<UUID> exploding = new HashSet<>();
 
     private static final class Form {
@@ -86,7 +83,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         private final float wasFlySpeed;
         private ItemDisplay orb;
         private BukkitTask task;
-        /** Distance the player may still move; refills with real time, so ping and server lag don't eat into it. */
+        /** Remaining movement budget; refills over real time to tolerate lag. */
         private double horizontalLeft = MAX_HORIZONTAL * BURST_TICKS;
         private double upLeft = MAX_UP * BURST_TICKS;
         private long refilledAt = System.nanoTime();
@@ -102,10 +99,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         super(context, blade);
     }
 
-    /**
-     * MONITOR, so it only fires for a kill that really happened (a totem that saved the victim is not a death). Only a
-     * plain melee hit from the blade in the main hand counts, not another weapon's ability and not the blast itself.
-     */
+    /** Only real kills (MONITOR) from a main-hand melee hit, not abilities or the blast. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onKill(EntityDeathEvent event) {
         LivingEntity victim = event.getEntity();
@@ -132,7 +126,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         try {
             for (LivingEntity target : world.getNearbyLivingEntities(center, EXPLOSION_RADIUS)) {
                 if (target.equals(victim) || target.equals(killer)) continue;
-                if (!(target instanceof Player || target instanceof Mannequin)) continue; // players (and test dummies)
+                if (!(target instanceof Player || target instanceof Mannequin)) continue; // players and test dummies
                 if (!Targets.canTarget(killer, target)) continue;
                 Vector offset = target.getBoundingBox().getCenter().subtract(center.toVector());
                 if (offset.length() > EXPLOSION_RADIUS) continue;
@@ -153,7 +147,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         explosionEffect(center);
     }
 
-    /** A dark shell that swells out to the blast radius, with a boom at the start. */
+    /** Expanding dark shell with a boom. */
     private void explosionEffect(Location center) {
         World world = center.getWorld();
         world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
@@ -173,7 +167,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
                 double radius = EXPLOSION_RADIUS * tick / EXPLOSION_GROW_TICKS;
                 int points = 40 + tick * 10;
                 double golden = Math.PI * (3 - Math.sqrt(5));
-                for (int i = 0; i < points; i++) { // fibonacci sphere: evenly spread points on the shell
+                for (int i = 0; i < points; i++) { // fibonacci sphere: evenly spaced points
                     double y = 1 - 2.0 * (i + 0.5) / points;
                     double ring = Math.sqrt(1 - y * y);
                     double theta = golden * i;
@@ -193,7 +187,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (forms.containsKey(player.getUniqueId())) return;
-        if (onCooldown(player, FORM_ID)) return; // the boss bar already shows the time left
+        if (onCooldown(player, FORM_ID)) return; // boss bar shows time left
         if (player.getGameMode() == GameMode.SPECTATOR) return;
 
         startCooldown(player, FORM_ID, "Black Matter", FORM_COOLDOWN_MS);
@@ -233,7 +227,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
     }
 
     private void tickForm(Player player, Form form, int ticks) {
-        // The orb is visible to everyone, the user included (third person / F5).
+        // The user sees the orb too (F5).
         Location center = player.getLocation().add(0, 0.9, 0);
         form.orb.teleport(center);
 
@@ -244,7 +238,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         player.setFallDistance(0);
     }
 
-    /** Creative flight speed is set by the client, so moving further than the form allows is rolled back. */
+    /** Flight speed is client-side, so moving too far is rolled back. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFlightMove(PlayerMoveEvent event) {
         Form form = forms.get(event.getPlayer().getUniqueId());
@@ -271,7 +265,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         return Math.max(left, Math.min(perTick * BURST_TICKS, left + perTick * ticks));
     }
 
-    /** Knockback and ability pulls get extra room, so they aren't rolled back. */
+    /** Extra budget for knockback and pulls. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPushed(PlayerVelocityEvent event) {
         Form form = forms.get(event.getPlayer().getUniqueId());
@@ -301,7 +295,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         return orb;
     }
 
-    /** The model sits a little off-centre in its block, so it is nudged back to the middle and spun around its height. */
+    /** Centres the model and spins it. */
     private static Transformation orbTransformation(float angle) {
         Vector3f translation = new Vector3f(-0.03f * ORB_SCALE, 0.09f * ORB_SCALE, -0.03f * ORB_SCALE);
         return new Transformation(translation, new AxisAngle4f(angle, 0, 1, 0),
@@ -346,7 +340,7 @@ public final class DarkMatterBladeListener extends AbilityListener<DarkMatterBla
         endForm(player);
     }
 
-    /** Plugin disabling: everyone is solid again and every orb is gone. */
+    /** Restores players and removes orbs on disable. */
     void shutdown() {
         for (UUID id : Set.copyOf(forms.keySet())) {
             Player player = plugin.getServer().getPlayer(id);

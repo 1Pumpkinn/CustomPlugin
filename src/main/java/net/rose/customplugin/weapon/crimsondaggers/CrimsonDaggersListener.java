@@ -5,20 +5,10 @@ import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 
-/**
- * Crimson Daggers.
- * <ul>
- *   <li>Passive: slow, light hits.</li>
- *   <li>Offhand (F): a barrage of slashes, see {@link FlurryEffect}.</li>
- *   <li>Visual: a second dagger is shown in the offhand, see {@link net.rose.customplugin.api.OffhandCover}.</li>
- * </ul>
- */
+/** F triggers {@link FlurryEffect}. The second dagger is shown with {@link net.rose.customplugin.api.OffhandCover}. */
 public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers> {
 
-    /**
-     * Total melee damage with the player's base 1 included, before enchantments. Also read by {@link CrimsonDaggers}.
-     * With Sharpness V (+3) a hit is 5.5, half of a Sharpness V netherite sword's 11.
-     */
+    /** Melee damage including base 1. With Sharpness V: 5.5 (netherite sword: 11). */
     static final double MELEE_DAMAGE = 2.5;
 
     private static final String FLURRY_ID = "crimson_daggers_flurry";
@@ -31,7 +21,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         this.flurry = flurry;
     }
 
-    /** F with the daggers in hand, sneaking or not: flurry. The swap itself is already cancelled. */
+    /** F (sneaking or not) starts the flurry. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (limitDisabled(player, EquipmentSlot.HAND)) return;
@@ -40,7 +30,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
 
     private void flurry(Player player) {
         if (onCooldown(player, FLURRY_ID)) return;
-        if (!flurry.hasTarget(player)) return; // nobody in front, so no cooldown is spent
+        if (!flurry.hasTarget(player)) return; // no target, no cooldown
 
         flurry.start(player);
         startCooldown(player, FLURRY_ID, "Flurry", FLURRY_COOLDOWN_MS);
@@ -61,7 +51,7 @@ public final class CrimsonDaggersListener extends AbilityListener<CrimsonDaggers
         flurry.forget(player);
     }
 
-    /** Whether the player should have the second dagger in the offhand: daggers in the main hand and not disabled. */
+    /** True if holding the daggers and not disabled. */
     public boolean wantsBlade(Player player) {
         return wields(player);
     }

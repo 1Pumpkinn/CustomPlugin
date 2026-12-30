@@ -24,9 +24,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Gives a thrown disc (or hat) back to its owner, and never drops it because the inventory is full. If there is no
- * room when it comes home, it is held here and handed over the moment a slot frees up (checked every second). A held
- * item survives the owner leaving (it is kept on the player) and is added to their death drops if they die.
+ * Returns discs and hats to owners without dropping them. If the inventory is full the item is held until a
+ * slot frees, saved on the player if they leave, and added to drops if they die.
  */
 public final class WeaponReturns implements Listener {
 
@@ -43,11 +42,11 @@ public final class WeaponReturns implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         this.task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::retryAll, 20L, 20L);
         instance = this;
-        // Players already online (a reload) may have items stored on them.
+        // restore stored items after a reload
         for (Player player : plugin.getServer().getOnlinePlayers()) load(player);
     }
 
-    /** Saves what is still held onto the players and stops. Call after every weapon has been shut down. */
+    /** Saves held items to players. Call after weapons shut down. */
     public void shutdown() {
         task.cancel();
         for (Player player : plugin.getServer().getOnlinePlayers()) store(player);
@@ -55,10 +54,7 @@ public final class WeaponReturns implements Listener {
         if (instance == this) instance = null;
     }
 
-    /**
-     * Puts the item back into the slot it was taken from if that is free, else anywhere in the inventory, else holds
-     * it until there is room. It is never dropped.
-     */
+    /** Returns to the original slot, any slot, or holds it. */
     public static void give(Player owner, ItemStack item, int homeSlot) {
         PlayerInventory inventory = owner.getInventory();
         ItemStack occupant = inventory.getItem(homeSlot);
@@ -89,7 +85,7 @@ public final class WeaponReturns implements Listener {
         while (players.hasNext()) {
             Map.Entry<UUID, List<ItemStack>> entry = players.next();
             Player player = plugin.getServer().getPlayer(entry.getKey());
-            if (player == null || !player.isOnline()) continue; // stored when they quit; nothing to do here
+            if (player == null || !player.isOnline()) continue; // already stored on quit
             if (player.isDead()) continue;
 
             List<ItemStack> items = entry.getValue();
@@ -119,7 +115,7 @@ public final class WeaponReturns implements Listener {
         }
     }
 
-    // MONITOR: the weapons' own quit handlers (which end the flights and so hand the items back) run first.
+    // MONITOR so weapon quit handlers return items first.
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         store(event.getPlayer());
@@ -133,7 +129,7 @@ public final class WeaponReturns implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         List<ItemStack> items = pending.get(event.getEntity().getUniqueId());
-        if (items == null || event.getKeepInventory()) return; // with keepInventory it waits for room as usual
+        if (items == null || event.getKeepInventory()) return; // keepInventory: keep waiting
         event.getDrops().addAll(items);
         pending.remove(event.getEntity().getUniqueId());
     }

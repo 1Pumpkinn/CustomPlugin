@@ -10,10 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-/**
- * A copper sword that oxidizes as it hits things, up to three stages. Its ability hits nearby players harder the more
- * oxidized it is, then scrapes it back to plain copper.
- */
+/** Copper sword that oxidizes on hits (3 stages). Its ability scales with the stage, then resets it. */
 public final class CopperBlade extends CustomWeapon {
 
     public static final TextColor COLOR = TextColor.color(0xE77C56);
@@ -44,7 +41,7 @@ public final class CopperBlade extends CustomWeapon {
         return new CopperBladeListener(context, this);
     }
 
-    /** The oxidation is progress kept on the item, so the Mimic Wand does not copy it. */
+    /** Oxidation is item progress, so the Mimic Wand can't copy it. */
     @Override
     public boolean mimickable() {
         return false;
