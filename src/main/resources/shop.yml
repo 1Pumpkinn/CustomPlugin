@@ -3,9 +3,9 @@
 # A price set on a weapon in weapons.yml beats its tier price.
 shop:
   tier-prices:
-    1: 5
+    1: 2
     2: 3
-    3: 2
+    3: 5
   # For tiers not listed above.
   default-price: 5
 

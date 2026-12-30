@@ -305,7 +305,7 @@ public final class CapturePoint implements ServerEvent, Listener {
                 BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
 
         // What the winner gets is picked now, so it can float above the point for everyone to see.
-        int tier = plugin.getConfig().getInt(PATH + "reward.tier-weapon", 1);
+        int tier = plugin.getConfig().getInt(PATH + "reward.tier-weapon", 3);
         int tokens = Math.max(0, plugin.getConfig().getInt(PATH + "reward.kill-tokens", 0));
         if (tier > 0) made.prizeWeapon = rewards.randomWeapon(tier, null);
 

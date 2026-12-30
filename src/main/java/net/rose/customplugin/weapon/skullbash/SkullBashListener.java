@@ -3,7 +3,6 @@ package net.rose.customplugin.weapon.skullbash;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.OffhandRouter;
 import net.rose.customplugin.api.weapon.WeaponContext;
-import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.motion.Glide;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
@@ -30,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** F dashes, knocking back and damaging. Sneak + F swaps hands. Passive: 20% less helmet wear. */
+/** F dashes, knocking back without damage. Sneak + F swaps hands. Passive: 20% less helmet wear. */
 public final class SkullBashListener extends AbilityListener<SkullBash> {
 
     private static final String DASH_ID = "skull_bash_dash";
@@ -39,7 +38,6 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     private static final int DASH_TICKS = 7;
     private static final double DASH_SPEED = 1.3;
     private static final double HIT_RADIUS = 1.6;
-    private static final double DASH_DAMAGE = 4.0;
     private static final double KNOCKBACK = 1.1;
     private static final double KNOCKBACK_LIFT = 0.35;
     private static final double HELMET_WEAR = 0.8;
@@ -133,15 +131,10 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
     }
 
     private void bash(Player player, LivingEntity victim, Vector direction) {
-        markDeath(victim, player);
-        TrueDamage.of(DASH_DAMAGE).attacker(player).apply(victim);
-
-        if (!Targets.isGone(victim)) {
-            Vector away = victim.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
-            if (away.lengthSquared() < 1.0E-6) away = direction.clone();
-            away.normalize().multiply(KNOCKBACK).setY(KNOCKBACK_LIFT);
-            victim.setVelocity(away);
-        }
+        Vector away = victim.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+        if (away.lengthSquared() < 1.0E-6) away = direction.clone();
+        away.normalize().multiply(KNOCKBACK).setY(KNOCKBACK_LIFT);
+        victim.setVelocity(away);
         victim.getWorld().spawnParticle(Particle.CRIT, victim.getLocation().add(0, 1, 0), 12, 0.3, 0.4, 0.3, 0.2);
         victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_MACE_SMASH_GROUND, 0.8f, 1.2f);
     }

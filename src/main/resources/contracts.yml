@@ -11,13 +11,13 @@ contracts:
   list:
     kill_player:
       target: 1
-      reward: "tier:3"
+      reward: "tier:1"
     deal_damage:
       target: 600
       reward: "tier:2"
     take_damage:
       target: 5000
-      reward: "tier:1"
+      reward: "tier:3"
     steps:
       target: 6000
       reward: "tier:2"
@@ -26,13 +26,13 @@ contracts:
       reward: "tier:2"
     buy_tier_3:
       target: 1
-      reward: "tokens:8"
+      reward: "tokens:32"
     buy_tier_2:
       target: 1
       reward: "tokens:16"
     buy_tier_1:
       target: 1
-      reward: "tokens:32"
+      reward: "tokens:8"
     pop_totems:
       target: 50
       reward: "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"

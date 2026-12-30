@@ -37,18 +37,18 @@ events:
         weight: 5
         hits: 1000
         loot:
-          - {type: tier-weapon, tier: 1, count: 2}
+          - {type: tier-weapon, tier: 3, count: 2}
           - {type: tier-weapon, tier: 2, count: 3}
-          - {type: tier-weapon, tier: 3, count: 6}
+          - {type: tier-weapon, tier: 1, count: 6}
       mid:
         name: "Mid Tier"
         color: "#FFAA00"
         weight: 25
         hits: 750
         loot:
-          - {type: tier-weapon, tier: 1, count: 1}
+          - {type: tier-weapon, tier: 3, count: 1}
           - {type: tier-weapon, tier: 2, count: 2}
-          - {type: tier-weapon, tier: 3, count: 3}
+          - {type: tier-weapon, tier: 1, count: 3}
       low:
         name: "Low Tier"
         color: "#55FF55"
@@ -56,7 +56,7 @@ events:
         hits: 500
         loot:
           - {type: tier-weapon, tier: 2, count: 1}
-          - {type: tier-weapon, tier: 3, count: 2}
+          - {type: tier-weapon, tier: 1, count: 2}
   # Tokens fall around the spawn zone and kills drop extra tokens.
   kill-token-rain:
     auto: false
@@ -99,4 +99,4 @@ events:
     reward:
       kill-tokens: 0
       # Random weapon of this tier. 0 = none.
-      tier-weapon: 1
+      tier-weapon: 3

@@ -1,5 +1,6 @@
 package net.rose.customplugin;
 
+import net.rose.customplugin.util.TierOrderMigration;
 import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -274,6 +275,7 @@ public final class CustomPlugin extends JavaPlugin {
         // Creates the config files, and upgrades an older layout to the current one (the old file is backed up).
         ConfigMigrator.run(this);
         updateTierPoints();
+        TierOrderMigration.run(getConfig());
         // A config.yml that is missing a setting gets it added; values it already has are kept.
         getConfig().options().copyDefaults(true);
         saveConfig();

@@ -88,54 +88,54 @@ public final class WeaponCatalog {
     public static WeaponCatalog registerAll(JavaPlugin plugin, WeaponManager weapons, Customs customs,
                                             FrostEffects frostEffects) {
         // Swords, axes and blades
-        weapons.register(new TideBlade(plugin).tier(3).price(8));
+        weapons.register(new TideBlade(plugin).tier(1).price(8));
         weapons.register(new VolcanicAxe(plugin).tier(2).price(48));
         weapons.register(new TitanAxe(plugin).tier(2).price(32));
         weapons.register(new Gridbreaker(plugin).tier(2).price(48));
         weapons.register(new Rapier(plugin).tier(2).price(24));
         weapons.register(new FrostSpear(plugin, frostEffects).tier(2).price(48));
-        weapons.register(new MetalicMace(plugin).tier(1).price(80));
-        weapons.register(new GravestoneMace(plugin).tier(1).price(128));
-        weapons.register(new TricksterBow(plugin).tier(3).price(16));
+        weapons.register(new MetalicMace(plugin).tier(3).price(80));
+        weapons.register(new GravestoneMace(plugin).tier(3).price(128));
+        weapons.register(new TricksterBow(plugin).tier(1).price(16));
         weapons.register(new ZeusDisc(plugin).tier(2).price(48));
-        weapons.register(new PetalBlade(plugin).tier(3).price(16));
-        weapons.register(new ShadowDagger(plugin).tier(3).price(8));
+        weapons.register(new PetalBlade(plugin).tier(1).price(16));
+        weapons.register(new ShadowDagger(plugin).tier(1).price(8));
         weapons.register(new CrimsonDaggers(plugin).tier(2).price(32));
         weapons.register(new CloudDagger(plugin).tier(2).price(32));
         weapons.register(new Bonegrinder(plugin)); // default tier and price
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
-        weapons.register(new BloodthirstScythe(plugin).tier(1).price(72));
+        weapons.register(new BloodthirstScythe(plugin).tier(3).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
         // Fishing only.
         weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().notCarriedOver().fishable(1.0).tier(2).price(24));
         weapons.register(new Hat(plugin).tier(2).price(32));
-        weapons.register(new HuntersBow(plugin).tier(3).price(16));
-        weapons.register(new QueenBeeCrossbow(plugin).tier(3).price(16));
-        weapons.register(new PlagueScythe(plugin).tier(3).price(16));
+        weapons.register(new HuntersBow(plugin).tier(1).price(16));
+        weapons.register(new QueenBeeCrossbow(plugin).tier(1).price(16));
+        weapons.register(new PlagueScythe(plugin).tier(1).price(16));
         weapons.register(new SkullBash(plugin).tier(2).price(40));
         weapons.register(new UnoReverseShield(plugin).tier(2).price(32));
         weapons.register(new GingerbreadShield(plugin).limited().notInShop().noNamedRewards().tier(2).price(32));
-        weapons.register(new ChristmasTreeMace(plugin).limited().notInShop().noNamedRewards().tier(1));
-        weapons.register(new SoulTotem(plugin).tier(1).price(64));
+        weapons.register(new ChristmasTreeMace(plugin).limited().notInShop().noNamedRewards().tier(3));
+        weapons.register(new SoulTotem(plugin).tier(3).price(64));
         MoleMiner moleMiner = weapons.register(new MoleMiner(plugin).tier(2).price(32));
         weapons.register(new MagneticDisc(plugin).tier(2).price(48));
         weapons.register(new AxeBlade(plugin).tier(2).price(24));
-        weapons.register(new FireWhip(plugin).tier(3).price(24));
-        weapons.register(new EnderRod(plugin).tier(3).price(24));
-        weapons.register(new PeppermintCutlass(plugin).limited().notInShop().tier(3).price(16));
-        weapons.register(new SiftSpear(plugin).tier(3).price(16));
-        weapons.register(new KrampusFork(plugin).limited().notInShop().tier(3).price(20));
+        weapons.register(new FireWhip(plugin).tier(1).price(24));
+        weapons.register(new EnderRod(plugin).tier(1).price(24));
+        weapons.register(new PeppermintCutlass(plugin).limited().notInShop().tier(1).price(16));
+        weapons.register(new SiftSpear(plugin).tier(1).price(16));
+        weapons.register(new KrampusFork(plugin).limited().notInShop().tier(1).price(20));
         weapons.register(new SnowBow(plugin).limited().notInShop().noNamedRewards().tier(2).price(20));
         weapons.register(new EnergyBlade(plugin).tier(2).price(30));
         weapons.register(new DarkMatterBlade(plugin).tier(2).price(24));
         weapons.register(new CopperBlade(plugin).tier(2).price(32));
 
         // A mimic copy counts as the wand for the weapon limit.
-        MimicWand mimicWand = weapons.register(new MimicWand(plugin).tier(1).price(64));
+        MimicWand mimicWand = weapons.register(new MimicWand(plugin).tier(3).price(64));
         customs.registerStandIn(mimicWand.formKey(), mimicWand.id());
 
         // Admin only.
-        Collar collar = weapons.register(new Collar(plugin).limited().notInShop().tier(3).points(0));
+        Collar collar = weapons.register(new Collar(plugin).limited().notInShop().tier(1).points(0));
 
         // Armor shop. TurtleArmor registers its own pieces.
         TurtleArmor turtleArmor = new TurtleArmor(plugin);

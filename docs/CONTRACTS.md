@@ -16,14 +16,14 @@ contracts, deal a fresh set, or finish one.
 
 | id             | What counts                                                         | Default target | Default reward           |
 |----------------|---------------------------------------------------------------------|----------------|--------------------------|
-| `kill_player`  | Kill a player                                                       | 1              | random tier 3 weapon     |
+| `kill_player`  | Kill a player                                                       | 1              | random tier 1 weapon     |
 | `deal_damage`  | Damage dealt to other players (arrows and abilities too)            | 1000           | random tier 2 weapon     |
-| `take_damage`  | Damage taken, from anything                                         | 10000          | random tier 1 weapon     |
+| `take_damage`  | Damage taken, from anything                                         | 10000          | random tier 3 weapon     |
 | `steps`        | Blocks walked, sprinted or crouched (from when it was dealt)        | 10000          | random tier 2 weapon     |
 | `kill_streak`  | Kills in a row without dying (the streak carries over midnight)     | 3              | random tier 2 weapon     |
-| `buy_tier_3`   | Buy a tier 3 weapon in /shop                                        | 1              | 8 kill tokens            |
+| `buy_tier_3`   | Buy a tier 3 weapon in /shop                                        | 1              | 32 kill tokens            |
 | `buy_tier_2`   | Buy a tier 2 weapon                                                 | 1              | 16 kill tokens           |
-| `buy_tier_1`   | Buy a tier 1 weapon                                                 | 1              | 32 kill tokens           |
+| `buy_tier_1`   | Buy a tier 1 weapon                                                 | 1              | 8 kill tokens           |
 | `pop_totems`   | Your own totems that popped                                         | 100            | Soul Totem               |
 | `break_blocks` | Blocks broken (survival)                                            | 1000           | Moler Miner              |
 | `fish`         | Fish caught                                                         | 100            | Ender Rod                |

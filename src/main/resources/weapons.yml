@@ -1,7 +1,7 @@
 # Weapons, weapon limit and fishing. Apply changes with /customplugin reload.
 
 # The plugin adds a "weapons" section here with every weapon's tier and price. Edit those to override them.
-# Tier 1 is the best. Example:
+# Tier 3 is the best (3 weapon points), tier 1 the cheapest (1 point). Example:
 #   weapons:
 #     frostspear:
 #       tier: 2
@@ -30,7 +30,7 @@ weapon-limit:
       weapons: [santahat, santachestplate, santaleggings, santaboots]
       points: 2
   # For weapons without a tier.
-  default-tier: 1
+  default-tier: 3
 
 # Each catch rolls once on this table.
 fishing:

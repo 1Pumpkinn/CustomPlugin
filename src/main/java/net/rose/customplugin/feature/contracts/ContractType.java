@@ -13,14 +13,14 @@ import org.bukkit.Material;
  */
 public enum ContractType {
 
-    KILL_PLAYER("kill_player", "Bounty Hunter", Material.IRON_SWORD, "Kill a player", 1, "tier:3"),
+    KILL_PLAYER("kill_player", "Bounty Hunter", Material.IRON_SWORD, "Kill a player", 1, "tier:1"),
     DEAL_DAMAGE("deal_damage", "Heavy Hitter", Material.DIAMOND_SWORD, "Deal {target} damage to players", 600, "tier:2"),
-    TAKE_DAMAGE("take_damage", "Punching Bag", Material.IRON_CHESTPLATE, "Take {target} damage", 5000, "tier:1"),
+    TAKE_DAMAGE("take_damage", "Punching Bag", Material.IRON_CHESTPLATE, "Take {target} damage", 5000, "tier:3"),
     STEPS("steps", "Marathon", Material.LEATHER_BOOTS, "Walk {target} steps", 6000, "tier:2"),
     KILL_STREAK("kill_streak", "On a Roll", Material.BLAZE_POWDER, "Get a {target} kill streak", 3, "tier:2"),
-    BUY_TIER_3("buy_tier_3", "Small Spender", Material.EMERALD, "Buy a tier 3 weapon", 1, "tokens:8"),
+    BUY_TIER_3("buy_tier_3", "High Roller", Material.DIAMOND, "Buy a tier 3 weapon", 1, "tokens:32"),
     BUY_TIER_2("buy_tier_2", "Big Spender", Material.GOLD_INGOT, "Buy a tier 2 weapon", 1, "tokens:16"),
-    BUY_TIER_1("buy_tier_1", "High Roller", Material.DIAMOND, "Buy a tier 1 weapon", 1, "tokens:32"),
+    BUY_TIER_1("buy_tier_1", "Small Spender", Material.EMERALD, "Buy a tier 1 weapon", 1, "tokens:8"),
     POP_TOTEMS("pop_totems", "Totem Popper", Material.TOTEM_OF_UNDYING, "Pop {target} totems", 50, "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"),
     BREAK_BLOCKS("break_blocks", "Excavator", Material.DIAMOND_PICKAXE, "Break {target} blocks", 600, "weapon:molerminer,axeblade,titanaxe,volcanicaxe"),
     FISH("fish", "Angler", Material.FISHING_ROD, "Fish {target} times", 50, "weapon:enderrod,tideblade"),

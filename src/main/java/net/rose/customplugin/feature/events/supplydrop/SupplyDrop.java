@@ -616,7 +616,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
             Object type = entry.get("type");
             if (type != null && type.toString().equalsIgnoreCase("tier-weapon")) {
                 // All different while the tier has enough weapons.
-                loot.addAll(rewards.randomWeapons(number(entry, "tier", 3), count));
+                loot.addAll(rewards.randomWeapons(number(entry, "tier", 1), count));
                 continue;
             }
             for (int i = 0; i < count; i++) {

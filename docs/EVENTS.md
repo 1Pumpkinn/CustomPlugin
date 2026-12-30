@@ -30,9 +30,9 @@ Every automatic drop is one of the `tiers`, picked by `weight` (high is much rar
 
 | tier | weight | hits | loot                                   |
 |------|--------|------|----------------------------------------|
-| high | 5      | 1000 | 2 tier 1, 3 tier 2 and 6 tier 3 weapons |
-| mid  | 25     | 750  | 1 tier 1, 2 tier 2 and 3 tier 3 weapons |
-| low  | 70     | 500  | 1 tier 2 and 2 tier 3 weapons           |
+| high | 5      | 1000 | 2 tier 3, 3 tier 2 and 6 tier 1 weapons |
+| mid  | 25     | 750  | 1 tier 3, 2 tier 2 and 3 tier 1 weapons |
+| low  | 70     | 500  | 1 tier 2 and 2 tier 1 weapons           |
 
 `loot` is a list of entries, each with a `type` and a `count`:
 

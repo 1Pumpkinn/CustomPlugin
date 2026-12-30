@@ -50,7 +50,7 @@ public final class ShopMenu implements Listener {
     private static final int MAX_TABS = 6;
 
     private static final Material[] TAB_ICONS = {
-            Material.NETHER_STAR, Material.DIAMOND, Material.GOLD_INGOT,
+            Material.GOLD_INGOT, Material.DIAMOND, Material.NETHER_STAR,
             Material.IRON_INGOT, Material.COPPER_INGOT, Material.COAL};
 
     private final JavaPlugin plugin;
@@ -66,7 +66,7 @@ public final class ShopMenu implements Listener {
         private final ShopMenu owner;
         private Inventory inventory;
         private final Map<String, Integer> tierOf = new LinkedHashMap<>(); // weapon id -> tier, in registry order
-        private final List<Integer> tiers = new ArrayList<>();             // tiers that have weapons, lowest first
+        private final List<Integer> tiers = new ArrayList<>();             // tiers that have weapons, highest first
         private int tier;
         private final Map<Integer, String> weaponAt = new HashMap<>();
         private final Map<Integer, Integer> tabAt = new HashMap<>();
@@ -122,7 +122,7 @@ public final class ShopMenu implements Listener {
             Customs.WeaponInfo weapon = limit.identify(weapons.create(id));
             if (weapon != null) holder.tierOf.put(id, limit.tierOf(weapon));
         }
-        for (int tier : new TreeSet<>(holder.tierOf.values())) {
+        for (int tier : new TreeSet<>(holder.tierOf.values()).descendingSet()) {
             if (holder.tiers.size() < MAX_TABS) holder.tiers.add(tier);
         }
         if (holder.tiers.isEmpty()) return;
@@ -171,7 +171,7 @@ public final class ShopMenu implements Listener {
         holder.tabAt.clear();
         for (int i = 0; i < holder.tiers.size(); i++) {
             holder.tabAt.put(bottom + 1 + i, holder.tiers.get(i));
-            inventory.setItem(bottom + 1 + i, tab(holder, holder.tiers.get(i), i));
+            inventory.setItem(bottom + 1 + i, tab(holder, holder.tiers.get(i)));
         }
         inventory.setItem(bottom + 8, balanceItem(tokens, summary, limited));
     }
@@ -295,17 +295,17 @@ public final class ShopMenu implements Listener {
     }
 
     /** One tab per tier along the bottom row; the tier on show glows. */
-    private ItemStack tab(Holder holder, int tier, int index) {
+    private ItemStack tab(Holder holder, int tier) {
         boolean selected = tier == holder.tier;
         int count = (int) holder.tierOf.values().stream().filter(t -> t == tier).count();
         int points = limit.pointsForTier(tier);
 
-        ItemStack item = new ItemStack(TAB_ICONS[index % TAB_ICONS.length]);
+        ItemStack item = new ItemStack(TAB_ICONS[(tier - 1) % TAB_ICONS.length]);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(line("Tier " + tier, selected ? NamedTextColor.YELLOW : NamedTextColor.GOLD));
         meta.lore(List.of(
                 line(count + " " + noun + (count == 1 ? "" : "s"), NamedTextColor.GRAY),
-                line("Costs " + (points == 1 ? "1 weapon point" : points + " weapon points") + " by default", NamedTextColor.GRAY),
+                line("Costs " + (points == 1 ? "1 weapon point" : points + " weapon points"), NamedTextColor.GRAY),
                 line(selected ? "Viewing" : "Click to view", selected ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
         meta.setEnchantmentGlintOverride(selected);
         item.setItemMeta(meta);
