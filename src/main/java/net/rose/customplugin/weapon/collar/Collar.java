@@ -35,7 +35,7 @@ public final class Collar extends CustomWeapon {
                 Ability.use("Right-click a player to put a collar on them and leash them. The leash can't be broken " +
                         "and they can't get far from you. They jingle when they move (the wearer can silence it with /mutecollar). Right-click them again to pet them"),
                 Ability.use("Shift + right-click to tug the leash and yank them towards you"),
-                Ability.offhand("Press F to let go of them"));
+                Ability.offhand("Press Offhand to let go of them"));
     }
 
     @Override

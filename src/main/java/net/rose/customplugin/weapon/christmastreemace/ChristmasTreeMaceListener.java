@@ -82,7 +82,7 @@ public final class ChristmasTreeMaceListener extends AbilityListener<ChristmasTr
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
         showOnBar(player, Component.text("You got: ", NamedTextColor.WHITE)
                 .append(Component.text(picked.label, picked.color))
-                .append(Component.text(" - press F again to use it", NamedTextColor.WHITE)));
+                .append(Component.text(" - press Offhand again to use it", NamedTextColor.WHITE)));
     }
 
     /** Second press: the rolled gift is opened and the cooldown starts. */

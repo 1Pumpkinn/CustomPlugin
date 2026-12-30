@@ -23,7 +23,7 @@ public final class VolcanicAxe extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Look at a player or mob to erupt the ground beneath them"),
-                Ability.of("Crouch + Offhand", "Spin an axe around you, burning anyone it hits"));
+                Ability.of("Shift + Offhand", "Spin an axe around you, burning anyone it hits"));
     }
 
     @Override

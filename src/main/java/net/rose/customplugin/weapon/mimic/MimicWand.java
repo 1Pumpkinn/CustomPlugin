@@ -53,7 +53,7 @@ public final class MimicWand extends CustomWeapon {
         return List.of(
 
                 Ability.offhand("Look at a player to copy the weapon of the last ability they used"),
-                Ability.of("Sneak + Offhand", "copies the weapon they are holding instead"));
+                Ability.of("Shift + Offhand", "copies the weapon they are holding instead"));
 
     }
 

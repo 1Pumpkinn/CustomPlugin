@@ -23,7 +23,7 @@ public final class CloudDagger extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Dash forward, gaining Speed II for 5s when you land"),
-                Ability.of("Sneak + Offhand", "Blast everyone nearby away from you"));
+                Ability.of("Shift + Offhand", "Blast everyone nearby away from you"));
     }
 
     @Override

@@ -23,7 +23,7 @@ public final class GingerbreadShield extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Place a wall in front of you that lasts 6s "
-                        + "(double tap F to move the shield between your main hand and offhand)"),
+                        + "(double tap Offhand to move the shield between your main hand and offhand)"),
                 Ability.passive("Whenever your shield gets disabled, crumbs spill on the ground and follow you for 3.5s players "
                         + "walking on them are slowed and can't sprint. Your shield is disabled 20% longer"));
     }

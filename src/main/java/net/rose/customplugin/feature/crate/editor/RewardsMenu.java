@@ -60,7 +60,7 @@ final class RewardsMenu extends Menu {
                 Component.empty(),
                 line("On a reward:", NamedTextColor.GRAY),
                 line("Click: type its chance in % (anvil)", NamedTextColor.GRAY),
-                line("F (swap hands): change rarity", NamedTextColor.GRAY),
+                line("Offhand: change rarity", NamedTextColor.GRAY),
                 line("Q (drop key): remove it", NamedTextColor.GRAY))));
         set(49, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), e -> new CrateMenu(editor, player, crate).open());
     }
@@ -75,7 +75,7 @@ final class RewardsMenu extends Menu {
         Rarity rarity = crate.rarityOf(reward);
         lore.add(line("Rarity: ", NamedTextColor.GRAY)
                 .append(Component.text(rarity.label() + (reward.rarity() == null ? " (auto)" : ""), rarity.color())));
-        lore.add(line("Click to set the chance, F for rarity, Q to remove", NamedTextColor.DARK_GRAY));
+        lore.add(line("Click to set the chance, Offhand for rarity, Q to remove", NamedTextColor.DARK_GRAY));
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;

@@ -22,7 +22,7 @@ public final class SkullBash extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Dash forward, knocking everyone you run into away and hurting them " +
-                        "(sneak + F to move the shield between your main hand and offhand)"),
+                        "(Shift + Offhand to move the shield between your main hand and offhand)"),
                 Ability.passive("Your helmet takes 20% less durability damage"));
     }
 
