@@ -24,8 +24,8 @@ public final class FrostSpear extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Dash forward, freezing and stunning every player and mobs you dash into"),
-                Ability.passive("Stabbing a player or mob adds freezing effect and slows them"));
+                Ability.offhand("Dash in the direction you are looking, freezing any players in your path"),
+                Ability.passive("Apply the powdered snow effect to any players you hit with the spear"));
     }
 
     @Override

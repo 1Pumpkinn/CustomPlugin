@@ -22,8 +22,8 @@ public final class HuntersBow extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Highlight every player and mob within 15 blocks for 5s, and deal 1 heart to those within 5 blocks"),
-                Ability.passive("Players and mobs hit by your arrows are highlighted"));
+                Ability.offhand("Give every player within 15 blocks of you glowing for 5 seconds and do 1 heart to every player who is glowing"),
+                Ability.passive("Your bow shots give glowing"));
     }
 
     @Override

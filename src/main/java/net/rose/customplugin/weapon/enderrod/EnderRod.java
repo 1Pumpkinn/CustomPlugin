@@ -29,7 +29,7 @@ public final class EnderRod extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.offhand("Prime the rod: your next bobber swaps you with the player or mob it hits or is hooked on when you reel it in"));
+                Ability.offhand("The next bobber you hit someone with will make you swap positions with them"));
     }
 
     @Override

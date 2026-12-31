@@ -40,9 +40,10 @@ public final class SantaChestplate extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(Ability.of("Santa's Last Gift",
-                "While worn when killing blow leaves you on 5 hearts instead and unleashes a giant snow storm that damages "
-                        + "everyone nearby for " + STORM_SECONDS + " seconds. Every " + COOLDOWN_SECONDS + " seconds"));
+        return List.of(
+                Ability.of("Santa's Last Gift",
+                "When worn, a killing blow instead leaves you on 5 hearts and causes a snowstorm that deals damage "
+                        + "to players for " + STORM_SECONDS + " seconds. " + COOLDOWN_SECONDS + "s cooldown"));
     }
 
     @Override

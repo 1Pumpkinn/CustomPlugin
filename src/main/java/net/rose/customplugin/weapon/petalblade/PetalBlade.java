@@ -25,7 +25,7 @@ public final class PetalBlade extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Summon " + PetalEffect.PETAL_COUNT + " petals that circle you"),
-                Ability.of("Right-click", "Throw a petal for 1 heart of damage"));
+                Ability.of("Right-click", "Shoot a petal, each dealing 1 heart of damage"));
     }
 
     @Override

@@ -21,9 +21,9 @@ public final class BloodthirstScythe extends CustomWeapon {
     @Override
     public List<Ability> abilities() {
         return List.of(
-                Ability.of("Hit", "Store 0.3 hearts per hit (max 4)"),
-                Ability.offhand("Vampire Frenzy: your hits lifesteal for 10s. Ends early if you are hit"),
-                Ability.of("Shift + Offhand", "Spend every stored heart to heal yourself. Cooldown is 1s per 0.1 hearts healed (4 hearts = 40s); no blood is stored while it recharges"));
+                Ability.offhand("Enter a frenzy for 10 seconds where you do 1:1 lifesteal damage, but if you are hit during this time the ability is canceled"),
+                Ability.passive("Every hit you do stores the attack damage to be used later"),
+                Ability.of("Crouch + Offhand", "Use all of your stored health to heal yourself up to 4 hearts"));
     }
 
     @Override

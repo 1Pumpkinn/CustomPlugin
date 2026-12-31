@@ -18,8 +18,8 @@ public final class TideBlade extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(Ability.offhand(
-                "Drown the next player or mob you hit for 8s then they take 3.75 hearts of true damage"));
+        return List.of(
+                Ability.offhand("The next player you hit starts drowning for 8 seconds"));
     }
 
     @Override

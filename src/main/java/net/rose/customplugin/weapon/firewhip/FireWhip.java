@@ -21,8 +21,8 @@ public final class FireWhip extends CustomWeapon {
 
     @Override
     public List<Ability> abilities() {
-        return List.of(Ability.offhand(
-                "Shoot a line of fire that deals true damage to everything it hits up to 2 hearts less the closer they are to you"));
+        return List.of(
+                Ability.offhand("Shoot a line of fire that does more damage the closer to the tip of the attack"));
     }
 
     @Override
