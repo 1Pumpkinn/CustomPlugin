@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /warp &lt;name&gt; warps you to a saved warp after the countdown. /warp list shows the warps. Admins
+ * /warp &lt;name&gt; warps you to a saved warp after the countdown. Players can't type it: an NPC runs it for them, or the
+ * console runs /warp &lt;name&gt; &lt;player&gt;. /warp list shows the warps to admins. Admins
  * (customplugin.warp.admin) set up warps with /warp set &lt;name&gt; (at their position) and remove them with
  * /warp delete &lt;name&gt;.
  */
@@ -41,11 +42,13 @@ public final class WarpCommand implements CommandExecutor, TabCompleter {
             case "set" -> set(sender, label, args);
             case "delete", "remove", "del" -> delete(sender, label, args);
             default -> {
-                if (!(sender instanceof Player player)) {
-                    sender.sendMessage(Component.text("Only a player can warp.", NamedTextColor.RED));
+                Player target = sender instanceof Player player ? player
+                        : args.length > 1 ? sender.getServer().getPlayerExact(args[1]) : null;
+                if (target == null) {
+                    sender.sendMessage(Component.text("Usage: /" + label + " <name> <online player>", NamedTextColor.RED));
                     return true;
                 }
-                warps.start(player, args[0]);
+                warps.start(target, args[0]);
             }
         }
         return true;

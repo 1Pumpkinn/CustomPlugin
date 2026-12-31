@@ -14,6 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Stops everyone, ops included, typing /shop (or /armorshop) in chat, while an NPC can still run it for the player. A command typed
@@ -26,30 +27,34 @@ public final class ShopCommandGuard implements Listener {
     private final JavaPlugin plugin;
     private final String commandName;
     private final String message;
-    private final String bypassPermission;
+    private final String adminPermission;
+    private final Set<String> adminSubcommands;
 
     /** @param commandName the command to guard ("shop", "armorshop") */
     public ShopCommandGuard(JavaPlugin plugin, String commandName, String message) {
-        this(plugin, commandName, message, null);
+        this(plugin, commandName, message, null, Set.of());
     }
 
-    /** @param bypassPermission players with it can type the command (admins testing); null means nobody can */
-    public ShopCommandGuard(JavaPlugin plugin, String commandName, String message, String bypassPermission) {
+    /**
+     * @param adminPermission  players with it see the command and can type the admin subcommands; null means nobody
+     * @param adminSubcommands first arguments admins can still type ("set", "delete"), in lower case
+     */
+    public ShopCommandGuard(JavaPlugin plugin, String commandName, String message, String adminPermission,
+                            Set<String> adminSubcommands) {
         this.plugin = plugin;
         this.commandName = commandName;
         this.message = message;
-        this.bypassPermission = bypassPermission;
+        this.adminPermission = adminPermission;
+        this.adminSubcommands = adminSubcommands;
     }
 
-    private boolean bypasses(Player player) {
-        return bypassPermission != null && player.hasPermission(bypassPermission);
+    private boolean isAdmin(Player player) {
+        return adminPermission != null && player.hasPermission(adminPermission);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
-        if (bypasses(player)) return;
-
         String command = event.getMessage().trim();
         String label = command.startsWith("/") ? command.substring(1).trim() : command;
         int space = label.indexOf(' ');
@@ -61,13 +66,16 @@ public final class ShopCommandGuard implements Listener {
         Command typed = plugin.getServer().getCommandMap().getCommand(label);
         if (ours == null || typed != ours) return;
 
+        String[] words = command.split("\\s+");
+        if (isAdmin(player) && words.length > 1 && adminSubcommands.contains(words[1].toLowerCase(Locale.ROOT))) return;
+
         event.setCancelled(true);
         player.sendMessage(Component.text(message, NamedTextColor.RED));
     }
 
     @EventHandler
     public void onCommandList(PlayerCommandSendEvent event) {
-        if (bypasses(event.getPlayer())) return;
+        if (isAdmin(event.getPlayer())) return;
         Command ours = plugin.getCommand(commandName);
         if (ours == null) return;
 

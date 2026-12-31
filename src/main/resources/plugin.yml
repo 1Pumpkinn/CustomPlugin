@@ -118,6 +118,11 @@ commands:
     aliases: [ armorshopopen ]
     permission: customplugin.armorshop
 
+  bank:
+    description: Open the kill token bank (only an NPC can run it for a player, or the console with /bank <player>)
+    usage: /bank <player>
+    permission: customplugin.bank
+
   advent:
     description: Open the advent calendar (only the gingerbread house NPC can run it for a player, or the console with /advent <player>)
     usage: /advent <player>
@@ -195,7 +200,7 @@ commands:
     permission: customplugin.team
 
   warp:
-    description: Warp to a saved location after a countdown (you can't move while warping)
+    description: Warp to a saved location after a countdown (only an NPC can run a warp for a player, admins can set and delete)
     usage: /warp <name|list|set <name>|delete <name>>
     permission: customplugin.warp
 
@@ -372,6 +377,9 @@ permissions:
   customplugin.mutecollar:
     description: Allows /mutecollar (only works while wearing a collar)
     default: true
+  customplugin.bank:
+    description: "Allows /bank. Typing it in chat is always blocked, but an NPC can still run it for the player"
+    default: true
   customplugin.advent:
     description: "Allows /advent. Typing it in chat is always blocked, but the NPC can still run it for the player"
     default: true
@@ -400,7 +408,7 @@ permissions:
     description: Allows /team and /teamchat
     default: true
   customplugin.warp:
-    description: Allows /warp <name> and /warp list
+    description: "Allows warping through an NPC. Typing /warp <name> is always blocked"
     default: true
   customplugin.warp.admin:
     description: Allows /warp set and /warp delete

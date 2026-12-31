@@ -147,7 +147,7 @@ public final class WarpManager {
     public void start(Player player, String name) {
         SavedWarp warp = warps.get(name.toLowerCase(Locale.ROOT));
         if (warp == null) {
-            player.sendMessage(Component.text("There is no warp called '" + name + "'. Try /warp list.", NamedTextColor.RED));
+            player.sendMessage(Component.text("There is no warp called '" + name + "'.", NamedTextColor.RED));
             return;
         }
         start(player, warp.name(), () -> locationOf(warp));

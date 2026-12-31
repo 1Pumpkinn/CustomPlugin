@@ -5,6 +5,9 @@ import net.rose.customplugin.util.AsyncFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.feature.bank.Bank;
+import net.rose.customplugin.feature.bank.BankCommand;
+import net.rose.customplugin.feature.bank.BankMenu;
 import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.ShopCategory;
 import net.rose.customplugin.api.weapon.WeaponManager;
@@ -161,6 +164,7 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Map;
+import java.util.Set;
 
 public final class CustomPlugin extends JavaPlugin {
 
@@ -243,6 +247,7 @@ public final class CustomPlugin extends JavaPlugin {
         setupResourcePack();
         setupWeaponCommands();
         setupShops();
+        setupBank();
         setupUtilityCommands();
         setupWeaponPoints();
         setupRemoveWeapon();
@@ -423,6 +428,14 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new ShopCommandGuard(this, "armorshop", "Use the Armor Shop NPC to open the armor shop."));
     }
 
+    /** Stored kill tokens. Opened by an NPC: /bank can't be typed. */
+    private void setupBank() {
+        BankMenu bankMenu = new BankMenu(this, new Bank(this, killToken), combat);
+        listen(bankMenu);
+        bind("bank", new BankCommand(bankMenu));
+        listen(new ShopCommandGuard(this, "bank", "Talk to the Banker NPC to open your bank."));
+    }
+
     private void setupUtilityCommands() {
         bindWithTab("toggle", new ToggleCommand(catalog.moleMiner()));
         bindWithTab("combattag", new CombatTagCommand(combat));
@@ -491,8 +504,7 @@ public final class CustomPlugin extends JavaPlugin {
         ContractMenu contractMenu = new ContractMenu(this, contractManager);
         listen(contractMenu);
         bind("contracts", new ContractCommand(contractMenu));
-        listen(new ShopCommandGuard(this, "contracts", "Talk to the Contracts NPC to open your daily contracts.",
-                "customplugin.contracts.admin"));
+        listen(new ShopCommandGuard(this, "contracts", "Talk to the Contracts NPC to open your daily contracts."));
         bindWithTab("contractadmin", new ContractAdminCommand(contractManager));
     }
 
@@ -631,11 +643,13 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new SlurFilter(this));
     }
 
-    /** Warps: /warp <name> teleports after a countdown (warp.delay-seconds in teams.yml) during which you can't move. */
+    /** Warps: /warp <name>, run by an NPC, teleports after a countdown (warp.delay-seconds in teams.yml) during which you can't move. */
     private void setupWarps() {
         this.warpManager = new WarpManager(this, combat);
         listen(new WarpListener(warpManager));
         bindWithTab("warp", new WarpCommand(warpManager));
+        listen(new ShopCommandGuard(this, "warp", "Talk to a Warp NPC to warp.",
+                "customplugin.warp.admin", Set.of("set", "delete", "remove", "del", "list")));
     }
 
     private void setupTeamCommands() {
