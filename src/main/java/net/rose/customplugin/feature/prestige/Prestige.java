@@ -91,12 +91,6 @@ public final class Prestige implements KillEffects.Purchases {
         return total;
     }
 
-    public int vaultCount(Player player) {
-        int total = 0;
-        for (int level = 1; level <= data(player).level; level++) total += reward(level, "vaults");
-        return total;
-    }
-
     private List<String> shopWeapons() {
         List<String> ids = new ArrayList<>();
         for (CustomWeapon weapon : weapons.all()) {
@@ -161,7 +155,6 @@ public final class Prestige implements KillEffects.Purchases {
         List<String> lines = new ArrayList<>();
         count(lines, reward(level, "effect-points"), "kill effect point(s)");
         count(lines, reward(level, "tokens"), "Prestige Token(s)");
-        count(lines, reward(level, "vaults"), "private vault(s)");
         ConfigurationSection discounts = plugin.getConfig()
                 .getConfigurationSection("prestige.levels." + level + ".rewards.discounts");
         if (discounts != null) {

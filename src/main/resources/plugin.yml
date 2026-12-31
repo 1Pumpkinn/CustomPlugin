@@ -29,7 +29,7 @@ commands:
   pv:
     description: Open one of your private vaults
     usage: /pv [number]
-    permission: customplugin.prestige
+    permission: customplugin.pv
 
   raffle:
     description: 50/50 raffle paid with kill tokens
@@ -38,17 +38,17 @@ commands:
 
   vip:
     description: Claim your daily rank keys (1 Bronze key)
-    usage: /vip
+    usage: /vip [settime <time>]
     permission: customplugin.rank.vip
 
   legend:
     description: Claim your daily rank keys (1 Bronze and 1 Silver key)
-    usage: /legend
+    usage: /legend [settime <time>]
     permission: customplugin.rank.legend
 
   mythic:
     description: Claim your daily rank keys (1 Silver and 1 Gold key)
-    usage: /mythic
+    usage: /mythic [settime <time>]
     permission: customplugin.rank.mythic
 
   settings:
@@ -200,7 +200,7 @@ commands:
     permission: customplugin.warp
 
   leaderboard:
-    description: Place or remove the floating leaderboard menu (kills, playtime and deaths)
+    description: Place or remove the floating leaderboard menu (kills, playtime, deaths and fishing)
     usage: /leaderboard <spawn|remove|turn|rotate|face|center|movehere|move|refresh|list>
     aliases: [ lb ]
     permission: customplugin.leaderboard.admin
@@ -237,11 +237,61 @@ permissions:
     description: Allows /rules edit, reload and reset
     default: op
   customplugin.prestige:
-    description: Allows /prestige, /pv and /raffle
+    description: Allows /prestige and /raffle
     default: true
   customplugin.prestige.admin:
     description: Allows /prestige set and /raffle test
     default: op
+  customplugin.pv:
+    description: One private vault (/pv)
+    default: op
+  customplugin.pv.2:
+    description: 2 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.3:
+    description: 3 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.4:
+    description: 4 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.5:
+    description: 5 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.6:
+    description: 6 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.7:
+    description: 7 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.8:
+    description: 8 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.pv.9:
+    description: 9 private vaults
+    default: false
+    children:
+      customplugin.pv: true
+  customplugin.rank.admin:
+    description: Allows /vip settime, /legend settime and /mythic settime
+    default: op
+    children:
+      customplugin.rank.vip: true
+      customplugin.rank.legend: true
+      customplugin.rank.mythic: true
   customplugin.rank.vip:
     description: Allows /vip
     default: op
@@ -254,9 +304,14 @@ permissions:
   customplugin.settings:
     description: Allows /settings
     default: true
-  anom-mode-bypass:
-    description: Sees through Anon Mode (real skin, name and chat), for moderation
+  customplugin.anon.see:
+    description: Gets the "See Anon Players" toggle in /settings (real name and skin, with an icon)
     default: false
+  anom-mode-bypass:
+    description: Old name of customplugin.anon.see, kept so existing grants still work
+    default: false
+    children:
+      customplugin.anon.see: true
   customplugin.crate.admin:
     description: Allows /crate (make crates, rewards, keys and crate blocks)
     default: op
@@ -410,9 +465,6 @@ permissions:
     default: false
   customplugin.combat.bypass:
     description: Never put in combat, and can always run commands (combat in combat.yml)
-    default: false
-  customplugin.antislur.bypass:
-    description: Never checked by the anti-slur filter (anti-slur in chat.yml)
     default: false
   customplugin.antislur.notify:
     description: Is told in chat when the anti-slur filter bans someone

@@ -45,6 +45,8 @@ nametags:
 # Turned on by players in /settings.
 anon-mode:
   rank-prefix: "&7Player "
+  # What staff see on Anon players (above the name tag, in the tab list and in chat).
+  staff-icon: "&d☻ Anon "
   # Signed skin from https://mineskin.org. Empty = default Minecraft skin.
   skin:
     value: "ewogICJ0aW1lc3RhbXAiIDogMTc5ODM2NTA3NDc3MSwKICAicHJvZmlsZUlkIiA6ICI4Y2UzMDAxMDIzZDY0Nzk0YWM2ODIyNzE4M2FjNzYzMCIsCiAgInByb2ZpbGVOYW1lIiA6ICJTb25pY1R1bmRlcjciLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDgxODJmOTA3MzNhZTZmYTY4NzZiNjg0YmY4YmRjY2UzZDBmZmVlMGY4YTNjYzgyZjZkMDExZmNmMjU3NmI4YiIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"

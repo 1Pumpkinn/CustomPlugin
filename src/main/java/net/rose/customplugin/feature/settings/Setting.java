@@ -9,7 +9,10 @@ public enum Setting {
     SHOW_WEAPON_COOLDOWN("show-weapon-cooldown", "Show Weapon Cooldown", true,
             List.of("See your weapon cooldowns", "on the boss bar.")),
     ANON_MODE("anon-mode", "Anon Mode", false,
-            List.of("Hide your skin, name and rank", "from everyone. You keep your perks."));
+            List.of("Hide your skin, name and rank", "from everyone except staff.")),
+    /** Staff only. Off: Anon players look like they do to everyone else. On: real name and skin, with an icon. */
+    ANON_REVEAL("anon-reveal", "See Anon Players (Staff)", false,
+            List.of("See the real name and skin", "of Anon players, with an icon."));
 
     private final String key;
     private final String title;

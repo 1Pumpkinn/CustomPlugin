@@ -141,7 +141,6 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
         if (level == 0) {
             lore.add(line("None yet", NamedTextColor.GRAY));
         } else {
-            lore.add(stat("Private vaults", prestige.vaultCount(player)));
             lore.add(stat("Kill effect points", prestige.effectPoints(player)));
             List<Component> discounts = new ArrayList<>();
             for (int tier = 1; tier <= 3; tier++) {
@@ -174,7 +173,6 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
         lore.add(Component.empty());
         lore.add(stat("Prestige Tokens", data.tokens));
         lore.add(stat("Kill effect points left", effects.pointsLeft(player)));
-        lore.add(stat("Private vaults (/pv)", prestige.vaultCount(player)));
 
         ItemStack head = item(Material.PLAYER_HEAD, title(player.getName(), NamedTextColor.GOLD), lore, false);
         if (head.getItemMeta() instanceof SkullMeta skull) {

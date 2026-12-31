@@ -577,7 +577,7 @@ public final class CustomPlugin extends JavaPlugin {
         removeWeaponCommand.addStorage(prestigeStore::removeFromVaults);
     }
 
-    /** Floating leaderboard menu (kills / playtime / deaths, paged, one view per player). */
+    /** Floating leaderboard menu (kills / playtime / deaths / fishing, paged, one view per player). */
     private void setupLeaderboard() {
         this.leaderboard = new LeaderboardManager(this);
         listen(leaderboard);
@@ -617,7 +617,7 @@ public final class CustomPlugin extends JavaPlugin {
         bindWithTab("crate", new CrateCommand(crateManager, crateOpener, crateEditor));
 
         RankKeyCommand rankKeys = new RankKeyCommand(this, crateManager);
-        for (String rank : new String[]{"vip", "legend", "mythic"}) bind(rank, rankKeys);
+        for (String rank : new String[]{"vip", "legend", "mythic"}) bindWithTab(rank, rankKeys);
 
         // Fishing area: fishing only works inside the area set with /fishingarea (fishing-area.yml).
         FishingArea fishingArea = new FishingArea(this);

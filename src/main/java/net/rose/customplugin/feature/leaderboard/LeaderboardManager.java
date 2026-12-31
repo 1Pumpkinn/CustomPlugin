@@ -118,6 +118,7 @@ public final class LeaderboardManager implements Listener {
     private final JavaPlugin plugin;
     private final LeaderboardStats stats = new LeaderboardStats();
     private final File file;
+    private final FishingCatches catches;
     private final List<Board> boards = new ArrayList<>();
     private final Map<UUID, Choice> choices = new HashMap<>();
     private final Map<UUID, Map<Integer, View>> views = new HashMap<>(); // viewer -> board id -> their lines
@@ -132,6 +133,7 @@ public final class LeaderboardManager implements Listener {
     public LeaderboardManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "leaderboards.yml");
+        this.catches = new FishingCatches(plugin);
     }
 
     private double scale() {
@@ -153,6 +155,8 @@ public final class LeaderboardManager implements Listener {
 
     public void start() {
         load();
+        catches.load();
+        plugin.getServer().getPluginManager().registerEvents(catches, plugin);
         tickTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 1L);
         long period = refreshSeconds() * 20L;
         refreshTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::refresh, 40L, period);
@@ -705,10 +709,13 @@ public final class LeaderboardManager implements Listener {
         Map<UUID, long[]> all = new HashMap<>(fromFiles);
         for (Player player : Bukkit.getOnlinePlayers()) all.put(player.getUniqueId(), LeaderboardStats.live(player));
 
+        catches.all().forEach((id, count) -> all.computeIfAbsent(id, key -> new long[4])[LeaderboardStats.FISHING] = count);
+
         int size = maxEntries();
         rankings.put(LeaderboardTab.KILLS, stats.top(all, LeaderboardStats.KILLS, size));
         rankings.put(LeaderboardTab.PLAYTIME, stats.top(all, LeaderboardStats.PLAY_TICKS, size));
         rankings.put(LeaderboardTab.DEATHS, stats.top(all, LeaderboardStats.DEATHS, size));
+        rankings.put(LeaderboardTab.FISHING, stats.top(all, LeaderboardStats.FISHING, size));
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             Map<Integer, View> mine = views.get(player.getUniqueId());

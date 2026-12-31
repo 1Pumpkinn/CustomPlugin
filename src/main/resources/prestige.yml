@@ -12,7 +12,6 @@ prestige:
       rewards:
         effect-points: 1
         tokens: 1
-        vaults: 1
         discounts:
           '2': 4
     '2':
@@ -24,7 +23,6 @@ prestige:
       rewards:
         effect-points: 1
         tokens: 2
-        vaults: 1
         discounts:
           '3': 8
     '3':
@@ -36,7 +34,6 @@ prestige:
       rewards:
         effect-points: 1
         tokens: 3
-        vaults: 1
   # Kill with each of these random weapons.
   challenge:
     weapons: 5

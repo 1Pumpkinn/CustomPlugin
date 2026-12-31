@@ -44,12 +44,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * lines (including the slur) plus the tail of logs/latest.log, written to plugins/net.rose.customplugin.CustomPlugin/slur-evidence/. IP
  * addresses in the log lines are masked.
  *
- * <p>Matching is done by {@link SlurDetector}. Players with customplugin.antislur.bypass are never checked.
+ * <p>Matching is done by {@link SlurDetector}. Everyone is checked.
  */
 public final class SlurFilter implements Listener {
 
     private static final String PATH = "anti-slur.";
-    private static final String BYPASS = "customplugin.antislur.bypass";
     private static final String NOTIFY = "customplugin.antislur.notify";
     private static final long LOG_TAIL_BYTES = 64 * 1024;
     private static final Set<String> TEAM_COMMANDS = Set.of("team", "teamchat", "tc");
@@ -107,7 +106,6 @@ public final class SlurFilter implements Listener {
 
     /** Returns true when the message holds a slur and must be blocked (in dry-run mode it never blocks). */
     private boolean check(Player player, String text, String source) {
-        if (player.hasPermission(BYPASS)) return false;
         SlurDetector.Match match = detector.find(text);
         if (match == null && source.equals("chat")) match = checkFragments(player.getUniqueId(), text);
         if (match == null) return false;

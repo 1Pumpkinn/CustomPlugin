@@ -191,7 +191,8 @@ public final class WeaponPointsMenu implements Listener {
         ItemStack item = new ItemStack(over ? Material.BARRIER : Material.EMERALD);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("This combo is " + (over ? "not " : "") + "within the points limit "
-                + summary.total() + "/" + summary.max(), over ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.WHITE));
+                + summary.total() + "/" + summary.max(), over ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.WHITE)
+                .decoration(TextDecoration.ITALIC, false));
         if (!limit.isLimited(player)) {
             meta.lore(List.of(line("You are not affected by the weapon limit", NamedTextColor.GRAY)));
         }
@@ -202,7 +203,7 @@ public final class WeaponPointsMenu implements Listener {
     private ItemStack comboItem() {
         ItemStack item = new ItemStack(Material.NETHER_STAR);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text("Current Combo"));
+        meta.displayName(line("Current Combo", NamedTextColor.WHITE));
         item.setItemMeta(meta);
         return item;
     }

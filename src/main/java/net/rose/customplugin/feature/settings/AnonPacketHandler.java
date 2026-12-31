@@ -48,15 +48,17 @@ final class AnonPacketHandler extends ChannelOutboundHandlerAdapter {
     }
 
     private ClientboundPlayerInfoUpdatePacket rewrite(ClientboundPlayerInfoUpdatePacket packet) {
-        if (packet.entries().stream().noneMatch(entry -> anonMode.isHiddenFrom(viewer, entry.profileId()))) return packet;
+        if (packet.entries().stream().noneMatch(entry -> anonMode.isAnon(entry.profileId()))) return packet;
         List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>();
         for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
-            if (!anonMode.isHiddenFrom(viewer, entry.profileId())) {
+            if (!anonMode.isAnon(entry.profileId())) {
                 entries.add(entry);
                 continue;
             }
-            GameProfile profile = entry.profile() == null ? null : fakeProfile(entry.profile());
-            Component listName = anonMode.listName();
+            boolean revealed = anonMode.revealsTo(viewer, entry.profileId());
+            // Staff keep the real profile (name and skin); only their tab list name gets the icon.
+            GameProfile profile = revealed || entry.profile() == null ? entry.profile() : fakeProfile(entry.profile());
+            Component listName = revealed ? anonMode.revealedListName(entry.profileId()) : anonMode.listName();
             entries.add(new ClientboundPlayerInfoUpdatePacket.Entry(entry.profileId(), profile, entry.listed(),
                     entry.latency(), entry.gameMode(), listName, entry.showHat(), entry.listOrder(), entry.chatSession()));
         }

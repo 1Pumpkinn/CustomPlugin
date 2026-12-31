@@ -30,6 +30,7 @@ public final class LeaderboardStats {
     public static final int KILLS = 0;
     public static final int DEATHS = 1;
     public static final int PLAY_TICKS = 2;
+    public static final int FISHING = 3; // not a server statistic, see FishingCatches
 
     public record Entry(UUID id, String name, long value) {
     }
@@ -78,10 +79,10 @@ public final class LeaderboardStats {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             JsonObject stats = root.getAsJsonObject("stats");
             JsonObject custom = stats == null ? null : stats.getAsJsonObject("minecraft:custom");
-            if (custom == null) return new long[3];
+            if (custom == null) return new long[4];
             long play = number(custom, "minecraft:play_time");
             if (play == 0) play = number(custom, "minecraft:play_one_minute"); // the name before 1.21.2
-            return new long[]{number(custom, "minecraft:player_kills"), number(custom, "minecraft:deaths"), play};
+            return new long[]{number(custom, "minecraft:player_kills"), number(custom, "minecraft:deaths"), play, 0};
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -97,10 +98,11 @@ public final class LeaderboardStats {
         return new long[]{
                 player.getStatistic(Statistic.PLAYER_KILLS),
                 player.getStatistic(Statistic.DEATHS),
-                player.getStatistic(Statistic.PLAY_ONE_MINUTE)};
+                player.getStatistic(Statistic.PLAY_ONE_MINUTE),
+                0};
     }
 
-    /** The {@code size} highest values of one stat (KILLS, DEATHS or PLAY_TICKS); players on 0 are left out. */
+    /** The {@code size} highest values of one stat (KILLS, DEATHS, PLAY_TICKS or FISHING); players on 0 are left out. */
     public List<Entry> top(Map<UUID, long[]> all, int stat, int size) {
         List<Map.Entry<UUID, long[]>> list = new ArrayList<>();
         for (Map.Entry<UUID, long[]> entry : all.entrySet()) {

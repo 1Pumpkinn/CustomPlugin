@@ -16,8 +16,14 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 
-/** /pv [number]: the private vaults earned by prestiging. */
+/**
+ * /pv [number]: private vaults, given by permission. customplugin.pv gives one, customplugin.pv.3 gives three, and so
+ * on. Contents stay in the same files as before.
+ */
 public final class PrivateVaults implements Listener, CommandExecutor {
+
+    private static final String PERMISSION = "customplugin.pv";
+    private static final int MAX_VAULTS = 9;
 
     private final Prestige prestige;
     private final CombatListener combat;
@@ -30,7 +36,7 @@ public final class PrivateVaults implements Listener, CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) return true;
-        int count = prestige.vaultCount(player);
+        int count = vaultCount(player);
         int number = 1;
         if (args.length > 0) {
             try {
@@ -42,12 +48,20 @@ public final class PrivateVaults implements Listener, CommandExecutor {
         if (combat.isInCombat(player)) {
             player.sendMessage(Component.text("You can't open a vault in combat.", NamedTextColor.RED));
         } else if (number < 1 || number > count) {
-            player.sendMessage(Component.text(count == 0 ? "Reach Prestige 1 to get a private vault."
+            player.sendMessage(Component.text(count == 0 ? "You don't have a private vault."
                     : "Use /pv <1-" + count + ">", NamedTextColor.RED));
         } else {
             player.openInventory(prestige.store.vault(prestige.data(player), number));
         }
         return true;
+    }
+
+    /** The highest numbered permission the player has. */
+    private static int vaultCount(Player player) {
+        for (int number = MAX_VAULTS; number > 1; number--) {
+            if (player.hasPermission(PERMISSION + "." + number)) return number;
+        }
+        return player.hasPermission(PERMISSION) ? 1 : 0;
     }
 
     /** Saved right after every change (not only on close), so a crash can't duplicate what was taken out. */

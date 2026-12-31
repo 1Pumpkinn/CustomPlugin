@@ -35,6 +35,7 @@ import java.util.UUID;
 public final class SettingsMenu implements Listener, CommandExecutor {
 
     private static final int[] SLOTS = {11, 13, 15};
+    private static final int[] STAFF_SLOTS = {10, 12, 14, 16};
     private static final long ANON_DELAY_MS = 3000L;
     /** Whose head is the Anon Mode icon. */
     private static final String ANON_HEAD_OWNER = "Consummated";
@@ -74,8 +75,14 @@ public final class SettingsMenu implements Listener, CommandExecutor {
     }
 
     private void draw(Player player, Inventory inventory) {
-        Setting[] all = Setting.values();
-        for (int i = 0; i < all.length; i++) inventory.setItem(SLOTS[i], icon(player, all[i]));
+        inventory.clear(); // the layout changes if the staff permission does
+        int[] slots = slots(player);
+        for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i], icon(player, Setting.values()[i]));
+    }
+
+    /** One slot per setting the player may see; the staff setting is last. */
+    private int[] slots(Player player) {
+        return player.hasPermission(AnonMode.BYPASS) ? STAFF_SLOTS : SLOTS;
     }
 
     private ItemStack icon(Player player, Setting setting) {
@@ -83,6 +90,7 @@ public final class SettingsMenu implements Listener, CommandExecutor {
         ItemStack item = new ItemStack(switch (setting) {
             case SHOW_SAFE_ZONE_PLAYERS, ANON_MODE -> Material.PLAYER_HEAD;
             case SHOW_WEAPON_COOLDOWN -> Material.CLOCK;
+            case ANON_REVEAL -> Material.SPYGLASS;
         });
         ItemMeta meta = item.getItemMeta();
         PlayerProfile head = anonHead;
@@ -114,8 +122,9 @@ public final class SettingsMenu implements Listener, CommandExecutor {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Holder holder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player) || event.getClickedInventory() != holder.inventory) return;
-        for (int i = 0; i < SLOTS.length; i++) {
-            if (SLOTS[i] != event.getSlot()) continue;
+        int[] slots = slots(player);
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i] != event.getSlot()) continue;
             toggle(player, Setting.values()[i]);
             draw(player, holder.inventory);
         }
@@ -146,6 +155,7 @@ public final class SettingsMenu implements Listener, CommandExecutor {
             case SHOW_SAFE_ZONE_PLAYERS -> safeZone.update(player);
             case SHOW_WEAPON_COOLDOWN -> applyCooldownSetting(player);
             case ANON_MODE -> anonMode.setAnon(player, value);
+            case ANON_REVEAL -> anonMode.refreshViewer(player);
         }
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1f);
     }
