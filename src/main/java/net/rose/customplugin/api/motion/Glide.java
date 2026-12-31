@@ -79,6 +79,15 @@ public final class Glide {
         return wanted.clone();
     }
 
+    /**
+     * Like {@link #steer}, but resends every tick, so speed lost to ground friction or a clipped edge comes back.
+     */
+    public static Vector drive(Plugin plugin, Player player, String id, Vector sent, Vector wanted) {
+        if (sent == null) launch(plugin, player, id, wanted);
+        else player.setVelocity(wanted);
+        return wanted.clone();
+    }
+
     /** Removes ground friction only, so periodic velocity carries evenly. */
     public static void grip(Plugin plugin, Player player, String id) {
         stop(plugin, player, id);

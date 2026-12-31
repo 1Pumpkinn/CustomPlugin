@@ -63,9 +63,11 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         super(context, scythe);
     }
 
-    /** Real melee only; sweeps and ability damage don't count. */
+    /** Real melee only; sweeps, ability damage and shield-blocked hits don't count. */
     @Override
     protected void onMeleeHit(Player attacker, LivingEntity victim, EntityDamageByEntityEvent event) {
+        if (isShieldBlocked(event)) return; // no lifesteal or stored blood off a shield
+
         // Lifesteal works even while the heal is on cooldown.
         if (frenzied.containsKey(attacker.getUniqueId()) && !attacker.isDead() && event.getFinalDamage() > 0) {
             attacker.heal(event.getFinalDamage() * FRENZY_LIFESTEAL, EntityRegainHealthEvent.RegainReason.CUSTOM);
@@ -117,18 +119,23 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
     }
 
     /** Hits from others break the frenzy. Thorns, self-damage and fully blocked hits don't. */
-    @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFrenziedHit(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (!frenzied.containsKey(player.getUniqueId())) return;
         if (event.getCause() == EntityDamageEvent.DamageCause.THORNS) return;
         if (player.equals(event.getDamageSource().getCausingEntity())) return; // own pearl, TNT, etc.
-        if (event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
-                && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0
-                && event.getFinalDamage() <= 0) return;
+        if (isShieldBlocked(event)) return;
 
         endFrenzy(player, "Vampire Frenzy broken!");
+    }
+
+    /** A shield stopped the whole hit. */
+    @SuppressWarnings("deprecation")
+    private static boolean isShieldBlocked(EntityDamageByEntityEvent event) {
+        return event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
+                && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0
+                && event.getFinalDamage() <= 0;
     }
 
     private void consumeHearts(Player player) {

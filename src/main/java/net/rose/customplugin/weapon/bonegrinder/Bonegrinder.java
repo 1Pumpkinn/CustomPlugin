@@ -15,7 +15,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Two-handed chainsaw. Hold right-click to spin it ({@link ChainSpin}); no cooldown.
@@ -80,10 +79,10 @@ public final class Bonegrinder extends CustomWeapon {
         return listener;
     }
 
-    /** Blocks enchants that would make the melee bash stronger than the chain. */
+    /** Adds the normal max enchants to copies made before it had them. */
     @Override
-    protected Set<String> skippedEnchants() {
-        return Set.of("sharpness", "smite", "bane_of_arthropods", "knockback", "fire_aspect", "sweeping_edge");
+    protected int upgradeVersion() {
+        return 1;
     }
 
     /** The Mimic Wand can't copy hold-to-use weapons. */

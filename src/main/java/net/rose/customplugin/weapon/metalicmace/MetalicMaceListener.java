@@ -162,7 +162,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 link.update(hand, point);
 
                 Vector toward = point.toVector().subtract(middle.toVector()).normalize();
-                sent = Glide.steer(plugin, player, GRAPPLE_GLIDE_ID, sent, toward.multiply(GRAPPLE_SPEED));
+                sent = Glide.drive(plugin, player, GRAPPLE_GLIDE_ID, sent, toward.multiply(GRAPPLE_SPEED));
                 player.setFallDistance(0f); // no fall damage from the pull
                 ticks++;
             }
@@ -227,7 +227,7 @@ public final class MetalicMaceListener extends AbilityListener<MetalicMace> {
                 boolean above = target.getLocation().getY() > player.getLocation().getY() + 0.5;
                 if (!above) velocity.setY(Math.max(velocity.getY(), PULL_LIFT));
                 if (target instanceof Player pulled) {
-                    sent = Glide.steer(plugin, pulled, PULL_GLIDE_ID, sent, velocity);
+                    sent = Glide.drive(plugin, pulled, PULL_GLIDE_ID, sent, velocity);
                 } else {
                     target.setVelocity(velocity); // mobs are server-moved, no rubber banding
                 }
