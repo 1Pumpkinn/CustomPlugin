@@ -57,17 +57,9 @@ public final class SkullBashListener extends AbilityListener<SkullBash> {
         this.router = context.offhand();
     }
 
-    /** F from the main hand, or passed on to the offhand shield. Sneak + F moves it to the offhand. */
+    /** F from the main hand, or passed on to the offhand shield. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
-        if (!weapon.isWeapon(player.getInventory().getItemInMainHand())) {
-            startDash(player);
-            return;
-        }
-        if (sneaking) {
-            swapHands(player);
-            return;
-        }
         startDash(player);
     }
 

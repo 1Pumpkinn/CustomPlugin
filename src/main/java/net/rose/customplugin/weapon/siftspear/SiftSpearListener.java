@@ -35,6 +35,11 @@ public final class SiftSpearListener extends AbilityListener<SiftSpear> {
         context.onDisable(vortex::shutdown);
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** Sneak + F charges the vortex. F sets the anchor, F again returns. Cooldown starts once the anchor is gone. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

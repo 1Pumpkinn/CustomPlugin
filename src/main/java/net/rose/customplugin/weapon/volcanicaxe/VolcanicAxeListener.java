@@ -27,6 +27,11 @@ public final class VolcanicAxeListener extends AbilityListener<VolcanicAxe> {
         this.spin = spin;
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** F: eruption at the target; crouch + F: spinning axe. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

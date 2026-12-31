@@ -52,6 +52,11 @@ public final class CloudDaggerListener extends AbilityListener<CloudDagger> {
     }
 
     @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
+    @Override
     protected void onOffhand(Player player, boolean sneaking) {
         if (sneaking) blast(player);
         else dash(player);

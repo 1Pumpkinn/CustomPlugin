@@ -32,6 +32,11 @@ public final class HatListener extends ThrownDiscListener<Hat> {
         this.effects = effects;
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** F throws the bounce hat, or the razor hat when crouching. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

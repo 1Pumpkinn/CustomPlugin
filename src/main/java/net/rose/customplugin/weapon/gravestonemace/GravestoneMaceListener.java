@@ -39,6 +39,11 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         this.roots = roots;
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** F throws; sneak + F slams. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

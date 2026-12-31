@@ -87,6 +87,11 @@ public final class BloodthirstScytheListener extends AbilityListener<Bloodthirst
         refreshBar(attacker);
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** F starts the frenzy; crouch + F heals. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {

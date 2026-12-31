@@ -89,6 +89,11 @@ public final class MimicListener extends AbilityListener<MimicWand> {
         this.sweepTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweepAll, SWEEP_TICKS, SWEEP_TICKS);
     }
 
+    @Override
+    protected boolean hasSneakAbility() {
+        return true;
+    }
+
     /** F copies the last used weapon, sneak + F the held one. Also works from the offhand. */
     @Override
     protected void onOffhand(Player player, boolean sneaking) {
