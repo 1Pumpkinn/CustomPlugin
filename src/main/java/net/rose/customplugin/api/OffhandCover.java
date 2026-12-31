@@ -50,6 +50,9 @@ public final class OffhandCover implements Listener {
     /** All placeholder tags. */
     private static final Set<NamespacedKey> ALL_KEYS = ConcurrentHashMap.newKeySet();
 
+    /** Started instances, for {@link #uncover}. */
+    private static final Set<OffhandCover> ACTIVE = ConcurrentHashMap.newKeySet();
+
     private final JavaPlugin plugin;
     /** Item tag and model (customplugin:<tagName>). */
     private final NamespacedKey key;
@@ -99,6 +102,7 @@ public final class OffhandCover implements Listener {
         this.neverHide = neverHide;
         if (task != null) task.cancel();
         HandlerList.unregisterAll(this); // never register twice
+        ACTIVE.add(this);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) sync(player);
@@ -109,6 +113,7 @@ public final class OffhandCover implements Listener {
     public void removeAll() {
         if (task != null) task.cancel();
         task = null;
+        ACTIVE.remove(this);
         HandlerList.unregisterAll(this);
         for (Player player : Bukkit.getOnlinePlayers()) clear(player);
     }
@@ -255,6 +260,11 @@ public final class OffhandCover implements Listener {
         if (isCover(inventory.getItemInOffHand())) inventory.setItemInOffHand(null);
         removeStray(player);
         restore(player);
+    }
+
+    /** Removes any instance's cover from the player and restores the real item. */
+    static void uncover(Player player) {
+        for (OffhandCover cover : ACTIVE) cover.clear(player);
     }
 
     /** Takes the hidden item (or null); the caller must place it. */

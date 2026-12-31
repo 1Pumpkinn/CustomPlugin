@@ -34,6 +34,8 @@ public final class CooldownBars {
     private final Map<UUID, Map<String, BossBar>> primed;
     /** Ability uses per player, to tell if one fired. */
     private final Map<UUID, Integer> useCounts;
+    /** Times a cooldown stopped something, per player, to tell if a press hit one. */
+    private final Map<UUID, Integer> blockedCounts;
     /** Reset count, so older stashes aren't restored after a reset. */
     private final Map<UUID, Integer> resetCounts;
     /** Players with bars hidden. */
@@ -46,6 +48,7 @@ public final class CooldownBars {
         this.cooldowns = new HashMap<>();
         this.primed = new HashMap<>();
         this.useCounts = new HashMap<>();
+        this.blockedCounts = new HashMap<>();
         this.hiddenCooldowns = new HashSet<>();
         this.resetCounts = new HashMap<>();
         this.onUse = null;
@@ -57,6 +60,7 @@ public final class CooldownBars {
         this.cooldowns = shared.cooldowns;
         this.primed = shared.primed;
         this.useCounts = shared.useCounts;
+        this.blockedCounts = shared.blockedCounts;
         this.hiddenCooldowns = shared.hiddenCooldowns;
         this.resetCounts = shared.resetCounts;
         this.onUse = onUse;
@@ -121,7 +125,14 @@ public final class CooldownBars {
         Map<String, Cooldown> perPlayer = cooldowns.get(player.getUniqueId());
         if (perPlayer == null) return false;
         Cooldown cooldown = perPlayer.get(id);
-        return cooldown != null && cooldown.endsAt > System.currentTimeMillis();
+        boolean running = cooldown != null && cooldown.endsAt > System.currentTimeMillis();
+        if (running) blockedCounts.merge(player.getUniqueId(), 1, Integer::sum);
+        return running;
+    }
+
+    /** Cooldown checks that came back true so far. */
+    public int blockedCount(Player player) {
+        return blockedCounts.getOrDefault(player.getUniqueId(), 0);
     }
 
     /** Milliseconds left, or 0. */
@@ -215,6 +226,7 @@ public final class CooldownBars {
     /** Hides bars (on quit). Primed bars are dropped. */
     public void hideAll(Player player) {
         useCounts.remove(player.getUniqueId());
+        blockedCounts.remove(player.getUniqueId());
         UUID id = player.getUniqueId();
         Map<String, BossBar> primedBars = primed.remove(id);
         if (primedBars != null) {

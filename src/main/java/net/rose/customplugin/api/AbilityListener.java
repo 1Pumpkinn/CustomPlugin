@@ -8,6 +8,7 @@ import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -26,6 +27,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -36,6 +39,7 @@ import java.util.function.Predicate;
  * Base class for weapon listeners. It handles:
  * <ul>
  *   <li>F: calls {@link #onOffhand} and cancels the swap, falling back to the offhand weapon if nothing happened.</li>
+ *   <li>Crouch + F on cooldown: swaps hands if neither weapon did anything.</li>
  *   <li>Cooldown bars on join and quit.</li>
  *   <li>Clearing each {@link PrimedAbility} on drop, death and quit.</li>
  * </ul>
@@ -172,13 +176,29 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         boolean sneaking = player.isSneaking();
 
         int before = cooldowns.useCount(player);
+        int blockedBefore = cooldowns.blockedCount(player);
         onOffhand(player, sneaking);
         if (cooldowns.useCount(player) != before) return; // main-hand weapon used its ability
 
+        boolean onCooldown = cooldowns.blockedCount(player) != blockedBefore;
+
         // otherwise the offhand weapon gets F
-        if (router.isOffhandBlocked(player)) return;
-        AbilityListener<?> other = router.listenerHolding(player.getInventory().getItemInOffHand(), this);
-        if (other != null && other.usesOffhand()) other.onOffhand(player, sneaking);
+        if (!router.isOffhandBlocked(player)) {
+            AbilityListener<?> other = router.listenerHolding(player.getInventory().getItemInOffHand(), this);
+            if (other != null && other.usesOffhand()) other.onOffhand(player, sneaking);
+        }
+
+        if (sneaking && onCooldown && cooldowns.useCount(player) == before) swapHands(player);
+    }
+
+    /** The swap F would have done. Placeholders are removed first, so they never reach the main hand. */
+    private static void swapHands(Player player) {
+        OffhandCover.uncover(player);
+        PlayerInventory inventory = player.getInventory();
+        ItemStack main = inventory.getItemInMainHand();
+        inventory.setItemInMainHand(inventory.getItemInOffHand());
+        inventory.setItemInOffHand(main);
+        player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1.0f, 1.2f);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

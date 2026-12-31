@@ -107,10 +107,17 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
 
         List<Component> rankLore = new ArrayList<>();
         rankLore.add(Component.empty());
+        // What earlier levels already gave.
+        for (int level = 1; level <= data.level; level++) {
+            rankLore.add(line("✔ Prestige " + roman(level) + " perks", NamedTextColor.GREEN));
+            prestige.rewardText(level)
+                    .forEach(text -> rankLore.add(line(" • " + text, NamedTextColor.DARK_GRAY)));
+            rankLore.add(Component.empty());
+        }
         if (maxed) {
             rankLore.add(line("You are at the highest prestige", NamedTextColor.GRAY));
         } else {
-            rankLore.add(line("Rewards", NamedTextColor.GOLD));
+            rankLore.add(line("Prestige " + roman(data.level + 1) + " rewards", NamedTextColor.GOLD));
             prestige.rewardText(data.level + 1)
                     .forEach(text -> rankLore.add(line(" • " + text, NamedTextColor.GRAY)));
             rankLore.add(Component.empty());
