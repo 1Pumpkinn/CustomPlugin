@@ -107,17 +107,10 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
 
         List<Component> rankLore = new ArrayList<>();
         rankLore.add(Component.empty());
-        // What earlier levels already gave.
-        for (int level = 1; level <= data.level; level++) {
-            rankLore.add(line("✔ Prestige " + roman(level) + " perks", NamedTextColor.GREEN));
-            prestige.rewardText(level)
-                    .forEach(text -> rankLore.add(line(" • " + text, NamedTextColor.DARK_GRAY)));
-            rankLore.add(Component.empty());
-        }
         if (maxed) {
             rankLore.add(line("You are at the highest prestige", NamedTextColor.GRAY));
         } else {
-            rankLore.add(line("Prestige " + roman(data.level + 1) + " rewards", NamedTextColor.GOLD));
+            rankLore.add(line("Rewards", NamedTextColor.GOLD));
             prestige.rewardText(data.level + 1)
                     .forEach(text -> rankLore.add(line(" • " + text, NamedTextColor.GRAY)));
             rankLore.add(Component.empty());
@@ -126,18 +119,42 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
         }
         Material rankIcon = maxed ? Material.DRAGON_EGG : ready ? Material.NETHER_STAR : Material.GRAY_DYE;
         Component rankName = maxed ? title("Max Prestige", NamedTextColor.GOLD)
-                : title("Prestige " + roman(data.level + 1), ready ? NamedTextColor.GREEN : NamedTextColor.RED);
-        put(holder, 21, item(rankIcon, rankName, rankLore, ready), () -> {
+                : title("Next: Prestige " + roman(data.level + 1), ready ? NamedTextColor.GREEN : NamedTextColor.RED);
+        put(holder, 22, item(rankIcon, rankName, rankLore, ready), () -> {
             if (prestige.rankUp(player)) openMain(player);
         });
 
-        put(holder, 23, item(Material.EMERALD, title("Prestige Shop", NamedTextColor.GREEN), List.of(
+        put(holder, 24, item(Material.EMERALD, title("Prestige Shop", NamedTextColor.GREEN), List.of(
                 Component.empty(),
                 stat("Prestige Tokens", data.tokens),
                 Component.empty(),
                 line("▶ Click to browse", NamedTextColor.YELLOW)), false),
                 () -> openShop(player));
+        holder.inventory.setItem(20, perksItem(player, data.level));
         player.openInventory(holder.inventory);
+    }
+
+    /** Lasting perks from every level reached, added together. */
+    private ItemStack perksItem(Player player, int level) {
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.empty());
+        if (level == 0) {
+            lore.add(line("None yet", NamedTextColor.GRAY));
+        } else {
+            lore.add(stat("Private vaults", prestige.vaultCount(player)));
+            lore.add(stat("Kill effect points", prestige.effectPoints(player)));
+            List<Component> discounts = new ArrayList<>();
+            for (int tier = 1; tier <= 3; tier++) {
+                int off = prestige.discount(player, tier);
+                if (off > 0) discounts.add(line(" • Tier " + tier + ": " + off + " kill tokens off", NamedTextColor.GRAY));
+            }
+            if (!discounts.isEmpty()) {
+                lore.add(Component.empty());
+                lore.add(line("Weapon discounts", NamedTextColor.GOLD));
+                lore.addAll(discounts);
+            }
+        }
+        return item(Material.ENCHANTED_BOOK, title("Your Perks", NamedTextColor.AQUA), lore, false);
     }
 
     /** The player's head: current standing and how far along the next level is. */
