@@ -50,7 +50,7 @@ public final class RulesDialogs {
     public void showRules(Player player) {
         RulesStore.Rules rules = store.rules();
         DialogBase base = base(rules, true);
-        ActionButton close = ActionButton.builder(Component.text("Close")).width(200).build();
+        ActionButton close = ActionButton.builder(Component.text("Accept")).width(200).build();
         player.showDialog(Dialog.create(builder -> builder.empty().base(base).type(DialogType.notice(close))));
     }
 

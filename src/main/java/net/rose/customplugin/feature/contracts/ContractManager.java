@@ -109,7 +109,7 @@ public final class ContractManager {
             Map.entry("pop_totems.reward", new Object[]{"weapon:soultotem",
                     "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"}),
             Map.entry("break_blocks.reward", new Object[]{"weapon:molerminer",
-                    "weapon:molerminer,axeblade,titanaxe,volcanicaxe"}),
+                    "weapon:molerminer,axeblade,titanaxe"}),
             Map.entry("fish.reward", new Object[]{"weapon:enderrod",
                     "weapon:enderrod,tideblade"}),
             Map.entry("turtle_armor.reward", new Object[]{"weapon:turtlechestplate",

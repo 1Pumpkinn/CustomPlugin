@@ -46,7 +46,6 @@ import net.rose.customplugin.weapon.titanaxe.TitanAxe;
 import net.rose.customplugin.weapon.tricksterbow.TricksterBow;
 import net.rose.customplugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customplugin.weapon.unoreverseshield.UnoReverseShield;
-import net.rose.customplugin.weapon.volcanicaxe.VolcanicAxe;
 import net.rose.customplugin.weapon.zeusdisc.ZeusDisc;
 import net.rose.customplugin.weapon.christmastreemace.ChristmasTreeMace;
 import net.rose.customplugin.weapon.santachestplate.SantaChestplate;
@@ -89,7 +88,6 @@ public final class WeaponCatalog {
                                             FrostEffects frostEffects) {
         // Swords, axes and blades
         weapons.register(new TideBlade(plugin).tier(1).price(8));
-        weapons.register(new VolcanicAxe(plugin).tier(2).price(48));
         weapons.register(new TitanAxe(plugin).tier(2).price(32));
         weapons.register(new Gridbreaker(plugin).tier(2).price(48));
         weapons.register(new Rapier(plugin).tier(2).price(24));
@@ -100,20 +98,20 @@ public final class WeaponCatalog {
         weapons.register(new ZeusDisc(plugin).tier(2).price(48));
         weapons.register(new PetalBlade(plugin).tier(1).price(16));
         weapons.register(new ShadowDagger(plugin).tier(1).price(8));
-        weapons.register(new CrimsonDaggers(plugin).tier(2).price(32));
+        weapons.register(new CrimsonDaggers(plugin).tier(1).price(32));
         weapons.register(new CloudDagger(plugin).tier(2).price(32));
-        weapons.register(new Bonegrinder(plugin)); // default tier and price
+        weapons.register(new Bonegrinder(plugin).tier(1)); // default price
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(3).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
         // Fishing only.
         weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().notCarriedOver().fishable(1.0).tier(2).price(24));
-        weapons.register(new Hat(plugin).tier(2).price(32));
+        weapons.register(new Hat(plugin).tier(1).price(32));
         weapons.register(new HuntersBow(plugin).tier(1).price(16));
         weapons.register(new QueenBeeCrossbow(plugin).tier(1).price(16));
         weapons.register(new PlagueScythe(plugin).tier(1).price(16));
-        weapons.register(new SkullBash(plugin).tier(2).price(40));
-        weapons.register(new UnoReverseShield(plugin).tier(2).price(32));
+        weapons.register(new SkullBash(plugin).tier(1).price(40));
+        weapons.register(new UnoReverseShield(plugin).tier(1).price(32));
         weapons.register(new GingerbreadShield(plugin).limited().notInShop().noNamedRewards().tier(2).price(32));
         weapons.register(new ChristmasTreeMace(plugin).limited().notInShop().noNamedRewards().tier(3));
         weapons.register(new SoulTotem(plugin).tier(3).price(64));

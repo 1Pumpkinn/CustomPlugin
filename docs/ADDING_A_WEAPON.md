@@ -5,13 +5,13 @@ the weapon limit, the dropped-item beacon, lore refreshing, the `weapons.<id>` e
 for you by `WeaponManager.register`.
 
 Every weapon in the plugin is built this way. The Hunter's Bow (`weapon/huntersbow/HuntersBow.java` +
-`weapon/huntersbow/HuntersBowListener.java`) is the smallest example; the Volcanic Axe (attributes, two effects owned by
+`weapon/huntersbow/HuntersBowListener.java`) is the smallest example; the Petal Blade (an effect owned by
 the weapon) and the Zeus Disc (data components, a listener that needs shutting down) show the hooks below.
 
 ## Where things live
 
 Everything for one weapon sits in its own package, named after the weapon: `weapon/<weaponname>/` holds the item,
-its listener(s) and the effects it owns (`weapon/volcanicaxe`, `weapon/zeusdisc`, `weapon/huntersbow`, ...). A new
+its listener(s) and the effects it owns (`weapon/zeusdisc`, `weapon/huntersbow`, ...). A new
 weapon gets a new folder under `weapon/`. Code shared by several weapons lives in a folder of its own
 (`weapon/disc` has the flight code the Zeus Disc, Magnetic Disc and Hat share; plugin-wide listeners that do not
 belong to one weapon — the fishing and egap listeners, the lore refresher — live in `listener/`).
@@ -145,8 +145,8 @@ hide) the offhand item, make an `OffhandCover` and `start` it; it protects its o
 
 ### Effects the weapon owns
 
-A weapon that has an effect class (`EruptionEffect`, `PetalEffect`, ...) creates it in `createListener`, hands it to
-its listener, and ends it with `context.onDisable(effect::removeAll)` (see `VolcanicAxe`, `PetalBlade`, `Hat`), so it
+A weapon that has an effect class (`PetalEffect`, `HatEffects`, ...) creates it in `createListener`, hands it to
+its listener, and ends it with `context.onDisable(effect::removeAll)` (see `PetalBlade`, `Hat`), so it
 is a local variable and not a field. The plugin then has nothing
 weapon-specific to start or stop. An effect that something other than the weapon also uses (the Frost Spear's
 `FrostEffects` is shared with the stun listener) is created by the plugin and passed to the weapon's constructor.

@@ -38,7 +38,7 @@ contracts:
       reward: "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"
     break_blocks:
       target: 600
-      reward: "weapon:molerminer,axeblade,titanaxe,volcanicaxe"
+      reward: "weapon:molerminer,axeblade,titanaxe"
     fish:
       target: 50
       reward: "weapon:enderrod,tideblade"

@@ -22,7 +22,7 @@ public enum ContractType {
     BUY_TIER_2("buy_tier_2", "Big Spender", Material.GOLD_INGOT, "Buy a tier 2 weapon", 1, "tokens:16"),
     BUY_TIER_1("buy_tier_1", "Small Spender", Material.EMERALD, "Buy a tier 1 weapon", 1, "tokens:8"),
     POP_TOTEMS("pop_totems", "Totem Popper", Material.TOTEM_OF_UNDYING, "Pop {target} totems", 50, "weapon:soultotem,mimic,metalicmace,gravestonemace,bloodthirstscythe"),
-    BREAK_BLOCKS("break_blocks", "Excavator", Material.DIAMOND_PICKAXE, "Break {target} blocks", 600, "weapon:molerminer,axeblade,titanaxe,volcanicaxe"),
+    BREAK_BLOCKS("break_blocks", "Excavator", Material.DIAMOND_PICKAXE, "Break {target} blocks", 600, "weapon:molerminer,axeblade,titanaxe"),
     FISH("fish", "Angler", Material.FISHING_ROD, "Fish {target} times", 50, "weapon:enderrod,tideblade"),
     TURTLE_ARMOR("turtle_armor", "Shell Shocked", Material.TURTLE_HELMET, "Wear the full Turtle Shell armor", 1,
             "weapon:turtlehelmet,turtlechestplate,turtleleggings,turtleboots"),

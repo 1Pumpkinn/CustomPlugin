@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Trident orbiting the victim, prongs inward, dealing true damage each tick (same technique as {@link AxeSpinEffect}). */
+/** Trident orbiting the victim, prongs inward, dealing true damage each tick. */
 public final class TempestSpinEffect {
 
     private static final int DURATION_TICKS = 60;                     // 3s

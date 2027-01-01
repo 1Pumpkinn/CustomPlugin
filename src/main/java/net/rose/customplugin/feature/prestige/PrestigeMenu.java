@@ -7,6 +7,7 @@ import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.killeffect.KillEffects;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -124,11 +125,11 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
             if (prestige.rankUp(player)) openMain(player);
         });
 
-        put(holder, 24, item(Material.EMERALD, title("Prestige Shop", NamedTextColor.GREEN), List.of(
+        put(holder, 24, tokenItem(title("Prestige Shop", NamedTextColor.GREEN), List.of(
                 Component.empty(),
                 stat("Prestige Tokens", data.tokens),
                 Component.empty(),
-                line("▶ Click to browse", NamedTextColor.YELLOW)), false),
+                line("▶ Click to browse", NamedTextColor.YELLOW))),
                 () -> openShop(player));
         holder.inventory.setItem(20, perksItem(player, data.level));
         player.openInventory(holder.inventory);
@@ -267,8 +268,8 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
         }
         put(holder, 39, item(Material.ARROW, title("Back", NamedTextColor.YELLOW), List.of(), false),
                 () -> openMain(player));
-        holder.inventory.setItem(41, item(Material.SUNFLOWER, title("Your Balance", NamedTextColor.GOLD),
-                List.of(stat("Prestige Tokens", data.tokens)), false));
+        holder.inventory.setItem(41, tokenItem(title("Your Balance", NamedTextColor.GOLD),
+                List.of(stat("Prestige Tokens", data.tokens))));
         player.openInventory(holder.inventory);
     }
 
@@ -296,6 +297,15 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
 
     private static ItemStack item(Material material, Component name, List<Component> lore, boolean glint) {
         return decorate(new ItemStack(material), name, lore, glint);
+    }
+
+    /** An item showing the Prestige Token texture from the resource pack. */
+    private ItemStack tokenItem(Component name, List<Component> lore) {
+        ItemStack token = item(Material.SUNFLOWER, name, lore, false);
+        ItemMeta meta = token.getItemMeta();
+        meta.setItemModel(new NamespacedKey(prestige.plugin, "prestige_token"));
+        token.setItemMeta(meta);
+        return token;
     }
 
     private static ItemStack decorate(ItemStack item, Component name, List<Component> lore, boolean glint) {

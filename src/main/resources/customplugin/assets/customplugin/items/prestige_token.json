@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "customplugin:item/volcanic_axe"
+    "model": "customplugin:item/prestige_token"
   }
 }
