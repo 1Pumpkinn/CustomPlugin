@@ -89,7 +89,7 @@ public final class WeaponCatalog {
         // Swords, axes and blades
         weapons.register(new TideBlade(plugin).tier(1).price(8));
         weapons.register(new TitanAxe(plugin).tier(2).price(32));
-        weapons.register(new Gridbreaker(plugin).notInShop().tier(2).price(48));
+        weapons.register(new Gridbreaker(plugin).notInShop().tier(3).price(48));
         weapons.register(new Rapier(plugin).tier(2).price(24));
         weapons.register(new FrostSpear(plugin, frostEffects).tier(2).price(48));
         weapons.register(new MetalicMace(plugin).tier(3).price(80));
@@ -100,7 +100,7 @@ public final class WeaponCatalog {
         weapons.register(new ShadowDagger(plugin).tier(1).price(8));
         weapons.register(new CrimsonDaggers(plugin).tier(1).price(32));
         weapons.register(new CloudDagger(plugin).tier(2).price(32));
-        weapons.register(new Bonegrinder(plugin).tier(1)); // default price
+        weapons.register(new Bonegrinder(plugin).tier(1));
         weapons.register(new RoseGlaive(plugin).tier(2).price(40));
         weapons.register(new BloodthirstScythe(plugin).tier(3).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
