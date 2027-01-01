@@ -33,7 +33,8 @@ public final class GravestoneMace extends CustomWeapon {
                         + "s, stays there for " + Gravestones.STAND_TICKS / 20
                         + "s and blocks movement"),
                 Ability.of("Shift + Offhand", "Leap into the air and slam down, rooting the players you hit for "
-                        + LeapSlam.ROOT_TICKS / 20 + "s"));
+                        + LeapSlam.ROOT_TICKS / 20 + "s. Needs " + GravestoneMaceListener.SLAM_HEADROOM
+                        + " blocks of room above you"));
     }
 
     @Override

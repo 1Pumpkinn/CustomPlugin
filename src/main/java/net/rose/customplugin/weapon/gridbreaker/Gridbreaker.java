@@ -25,7 +25,8 @@ public final class Gridbreaker extends CustomWeapon {
     public List<Ability> abilities() {
         return List.of(
                 Ability.offhand("Leap, hang in the air, then launch where you look and release a shockwave. "
-                        + "Hitting a player dashes again, higher each time, up to 3 dashes"));
+                        + "Hitting a player with the inner ring dashes again, higher each time, up to 3 dashes; "
+                        + "the outer ring only damages. Needs " + GridEffects.HEADROOM + " blocks of room above you"));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package net.rose.customplugin.weapon.gravestonemace;
 
 import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.motion.Headroom;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
@@ -22,6 +23,8 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
     public static final int SLOW_TICKS = 5 * 20;
     public static final long GRAVESTONE_COOLDOWN_MS = 60_000;
     public static final long SLAM_COOLDOWN_MS = 30_000;
+    /** Open blocks needed above the head to slam. */
+    public static final int SLAM_HEADROOM = 5;
 
     private static final int SLOW_AMPLIFIER = 0;
     private static final String GRAVESTONE_ID = "gravestone";
@@ -50,6 +53,7 @@ public final class GravestoneMaceListener extends AbilityListener<GravestoneMace
         if (sneaking) {
             if (limitDisabled(player, EquipmentSlot.HAND)) return; // same check as right-click
             if (slam.isActive(player) || onCooldown(player, SLAM_ID)) return;
+            if (!Headroom.require(player, SLAM_HEADROOM)) return; // keeps the cooldown
 
             slam.start(player);
             startCooldown(player, SLAM_ID, "Grave Slam", SLAM_COOLDOWN_MS);

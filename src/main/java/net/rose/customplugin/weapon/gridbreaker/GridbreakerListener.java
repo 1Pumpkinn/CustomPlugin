@@ -1,6 +1,7 @@
 package net.rose.customplugin.weapon.gridbreaker;
 
 import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.motion.Headroom;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -27,6 +28,7 @@ public final class GridbreakerListener extends AbilityListener<Gridbreaker> {
         if (player.isInsideVehicle() || player.isGliding()) return;
         if (effects.isDashing(player)) return; // already dashing: don't waste the cooldown
         if (onCooldown(player, DASH_ID)) return;
+        if (!Headroom.require(player, GridEffects.HEADROOM)) return; // keeps the cooldown
         startCooldown(player, DASH_ID, "Overdrive", DASH_COOLDOWN_MS);
         effects.dash(player);
     }

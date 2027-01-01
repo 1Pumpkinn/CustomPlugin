@@ -3,6 +3,7 @@ package net.rose.customplugin.weapon.gridbreaker;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.motion.Glide;
+import net.rose.customplugin.api.motion.Headroom;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Color;
@@ -64,7 +65,11 @@ public final class GridEffects {
     private static final double SETTLED_STEP = 0.3;     // sideways speed counted as stopped
     private static final double LAND_RADIUS = 2.5;      // counts as reaching the dive target
 
-    private static final double WAVE_RADIUS = 7.0;
+    /** Open blocks needed above the head to start or chain a dash. */
+    static final int HEADROOM = 4;
+
+    private static final double WAVE_RADIUS = 7.0;      // outer ring: damage only
+    private static final double CHAIN_RADIUS = 5.75;    // inner ring: hits in here chain
     private static final int WAVE_GROW_FRAMES = 9;
     private static final int WAVE_FRAMES = 15;  // frames after WAVE_GROW_FRAMES fade out
     private static final int WAVE_SPEED = 2;    // full radius in 5 ticks
@@ -373,14 +378,16 @@ public final class GridEffects {
 
                     deaths.mark(target, owner, deathKey);
                     if (!TrueDamage.of(WAVE_DAMAGE).attacker(owner).type(DamageType.LIGHTNING_BOLT).apply(target)) continue;
+                    // measured before away is turned into knockback
+                    boolean inner = away.lengthSquared() <= CHAIN_RADIUS * CHAIN_RADIUS;
                     if (away.lengthSquared() > 0.01) away.normalize().multiply(1.1);
                     target.setVelocity(away.setY(0.55));
 
-                    // hitting a player or dummy chains a higher dash, once per wave
-                    if (!chained && number < CHAIN_HEIGHT.length
+                    // an inner ring hit on a player or dummy chains a higher dash, once per wave
+                    if (!chained && inner && number < CHAIN_HEIGHT.length
                             && (target instanceof Player || target instanceof Mannequin)
                             && !owner.isDead() && !owner.isInsideVehicle() && !owner.isGliding()
-                            && !AbilityZone.contains(owner)) {
+                            && !AbilityZone.contains(owner) && Headroom.has(owner, HEADROOM)) {
                         chained = true;
                         dash(owner, number + 1);
                     }

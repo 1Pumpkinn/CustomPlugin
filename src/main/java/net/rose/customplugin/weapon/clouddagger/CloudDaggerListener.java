@@ -1,6 +1,7 @@
 package net.rose.customplugin.weapon.clouddagger;
 
 import net.rose.customplugin.api.AbilityListener;
+import net.rose.customplugin.api.motion.Headroom;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.feature.spawn.AbilityZone;
@@ -31,6 +32,8 @@ public final class CloudDaggerListener extends AbilityListener<CloudDagger> {
     private static final long DASH_COOLDOWN_MS = 30_000;
     private static final double DASH_FORWARD = 1.7;
     private static final double DASH_UP = 0.45;
+    /** Open blocks needed above the head to dash. */
+    static final int DASH_HEADROOM = 2;
     private static final int SPEED_TICKS = 5 * 20;
     /** Lets a dash that never left the ground count as landed (covers high ping). */
     private static final int GROUNDED_GRACE_TICKS = 20;
@@ -65,6 +68,7 @@ public final class CloudDaggerListener extends AbilityListener<CloudDagger> {
     private void dash(Player player) {
         if (player.isInsideVehicle() || player.isGliding()) return;
         if (onCooldown(player, DASH_ID)) return; // boss bar shows time left
+        if (!Headroom.require(player, DASH_HEADROOM)) return; // keeps the cooldown
         startCooldown(player, DASH_ID, "Cloud Dash", DASH_COOLDOWN_MS);
         end(player);
 
