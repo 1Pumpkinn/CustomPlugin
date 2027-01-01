@@ -123,6 +123,11 @@ commands:
     usage: /bank <player>
     permission: customplugin.bank
 
+  nocollision:
+    description: Choose the WorldGuard regions where players don't collide
+    usage: /nocollision <add|remove|list> [region]
+    permission: customplugin.nocollision.admin
+
   advent:
     description: Open the advent calendar (only the gingerbread house NPC can run it for a player, or the console with /advent <player>)
     usage: /advent <player>
@@ -380,6 +385,9 @@ permissions:
   customplugin.bank:
     description: "Allows /bank. Typing it in chat is always blocked, but an NPC can still run it for the player"
     default: true
+  customplugin.nocollision.admin:
+    description: Allows /nocollision
+    default: op
   customplugin.advent:
     description: "Allows /advent. Typing it in chat is always blocked, but the NPC can still run it for the player"
     default: true

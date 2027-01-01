@@ -145,6 +145,8 @@ import net.rose.customplugin.weapon.santaleggings.SantaLeggingsListener;
 import net.rose.customplugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customplugin.feature.rank.GradientNametags;
 import net.rose.customplugin.feature.rank.NameColors;
+import net.rose.customplugin.feature.nocollision.NoCollision;
+import net.rose.customplugin.feature.nocollision.NoCollisionCommand;
 import net.rose.customplugin.feature.rank.Season1Rank;
 import net.rose.customplugin.feature.prestige.Prestige;
 import net.rose.customplugin.feature.prestige.PrestigeMenu;
@@ -211,6 +213,7 @@ public final class CustomPlugin extends JavaPlugin {
     private SafeZoneVisibility safeZoneVisibility;
     private AnonMode anonMode;
     private GradientNametags gradientNametags;
+    private NoCollision noCollision;
 
     // The settings are split over several files (see ConfigFiles) but are still one config in memory.
     @Override
@@ -268,6 +271,15 @@ public final class CustomPlugin extends JavaPlugin {
         setupSettings(); // after the team chat tag, so Anon Mode's chat format replaces it
         setupRules();
         setupGradientNametags(); // after the settings, which create Anon Mode
+        setupNoCollision();
+    }
+
+    /** No player collision inside chosen WorldGuard regions (/nocollision). */
+    private void setupNoCollision() {
+        this.noCollision = new NoCollision(this);
+        listen(noCollision);
+        noCollision.start();
+        bindWithTab("nocollision", new NoCollisionCommand(noCollision));
     }
 
     private void setupGradientNametags() {
@@ -737,6 +749,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (crateDisplay != null) crateDisplay.shutdown();
         if (crateManager != null) crateManager.shutdown();
         if (warpManager != null) warpManager.shutdown();
+        if (noCollision != null) noCollision.shutdown();
         if (leaderboard != null) leaderboard.shutdown();
         if (prestigeStore != null) prestigeStore.shutdown();
         if (limitNotifier != null) limitNotifier.shutdown();
