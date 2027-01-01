@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * <ul>
  *   <li>Passive: arrows have a {@value #POISON_CHANCE_PERCENT}% chance of Poison I for 5s.</li>
- *   <li>F: fires 5 homing stingers ({@link StingerSwarm}), half a heart each.</li>
+ *   <li>F: fires 5 homing stingers ({@link StingerSwarm}), a quarter of a heart each.</li>
  * </ul>
  */
 public final class QueenBeeCrossbowListener extends AbilityListener<QueenBeeCrossbow> {

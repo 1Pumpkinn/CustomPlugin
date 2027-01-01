@@ -30,17 +30,17 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Five homing stingers, half a heart of true damage each. They target whoever is closest to the crosshair. */
+/** Five homing stingers, a quarter of a heart of true damage each. They target whoever is closest to the crosshair. */
 public final class StingerSwarm {
 
     private static final int COUNT = 5;
-    private static final double DAMAGE = 1.0;                // half a heart
+    private static final double DAMAGE = 0.5;                // a quarter of a heart
     /** Blocks per tick per stinger, varied so they don't move together. */
     private static final double[] SPEEDS = {1.05, 1.45, 1.25, 1.6, 0.9};
     private static final int MAX_TICKS = 50;
     private static final int FAN_DELAY_TICKS = 1;            // delay so the fan shows
     /** Homing strength, same order as {@link #SPEEDS}. */
-    private static final double[] TURNS = {0.35, 0.6, 0.45, 0.7, 0.28};
+    private static final double[] TURNS = {0.12, 0.2, 0.15, 0.23, 0.09};
     private static final double TARGET_RANGE = 30.0;
     private static final double TARGET_CONE_DEGREES = 50.0;
     private static final double REACQUIRE_RANGE = 6.0;
