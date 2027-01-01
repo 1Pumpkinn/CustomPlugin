@@ -16,7 +16,7 @@ import org.bukkit.inventory.EntityEquipment;
  */
 public final class SpearDamageCap implements Listener {
 
-    private static final double MAX_DAMAGE = 10.0; // 5 hearts
+    private static final double MAX_DAMAGE = 6.0; // 3 hearts
     private static final int SEARCH_STEPS = 24;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
