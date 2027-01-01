@@ -121,7 +121,7 @@ public final class WeaponCatalog {
         weapons.register(new FireWhip(plugin).tier(1).price(24));
         weapons.register(new EnderRod(plugin).tier(1).price(24));
         weapons.register(new PeppermintCutlass(plugin).limited().notInShop().tier(1).price(16));
-        weapons.register(new SiftSpear(plugin).tier(1).price(16));
+        weapons.register(new SiftSpear(plugin).tier(3).price(80));
         weapons.register(new KrampusFork(plugin).limited().notInShop().tier(1).price(20));
         weapons.register(new SnowBow(plugin).limited().notInShop().noNamedRewards().tier(2).price(20));
         weapons.register(new EnergyBlade(plugin).tier(2).price(30));
