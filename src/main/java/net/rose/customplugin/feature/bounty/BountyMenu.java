@@ -159,6 +159,9 @@ public final class BountyMenu implements Listener {
         if (bounties.expireDays() > 0) {
             info.add(line("Resets the bounty's timer to " + bounties.expireDays() + " days", NamedTextColor.DARK_GRAY));
         }
+        screen.button(4, icon(Material.RED_DYE, "Add all Kill Tokens", NamedTextColor.GOLD,
+                        line("Sets the amount to all " + have + " in your inventory", NamedTextColor.GRAY)),
+                () -> openAmount(player, target, name, have));
         screen.inventory.setItem(13, head(target, name, info));
         screen.button(18, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), () -> openBoard(player, 0));
         screen.button(22, affordable
