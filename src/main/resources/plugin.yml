@@ -128,6 +128,12 @@ commands:
     usage: /nocollision <add|remove|list> [region]
     permission: customplugin.nocollision.admin
 
+  forge:
+    description: Open the forge (only the Blacksmith NPC can run it for a player, or the console with /forge <player>)
+    usage: /forge <player>
+    aliases: [ blacksmith ]
+    permission: customplugin.forge
+
   advent:
     description: Open the advent calendar (only the gingerbread house NPC can run it for a player, or the console with /advent <player>)
     usage: /advent <player>
@@ -388,6 +394,9 @@ permissions:
   customplugin.nocollision.admin:
     description: Allows /nocollision
     default: op
+  customplugin.forge:
+    description: "Allows /forge. Typing it in chat is always blocked, but an NPC can still run it for the player"
+    default: true
   customplugin.advent:
     description: "Allows /advent. Typing it in chat is always blocked, but the NPC can still run it for the player"
     default: true

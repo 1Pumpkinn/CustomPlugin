@@ -15,6 +15,7 @@ import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.enchant.EnchantRegistry;
+import net.rose.customplugin.api.enchant.EnchantRoller;
 import net.rose.customplugin.api.enchant.EnchantStorage;
 import net.rose.customplugin.api.glow.GlowTeams;
 import net.rose.customplugin.api.registry.Customs;
@@ -75,6 +76,8 @@ import net.rose.customplugin.feature.fishing.FishingAreaCommand;
 import net.rose.customplugin.feature.fishing.FishingAreaListener;
 import net.rose.customplugin.feature.fishing.FishingAreaVisualizer;
 import net.rose.customplugin.feature.fishing.FishingLoot;
+import net.rose.customplugin.feature.forge.ForgeCommand;
+import net.rose.customplugin.feature.forge.ForgeMenu;
 import net.rose.customplugin.feature.killeffect.KillEffectCommand;
 import net.rose.customplugin.feature.killeffect.KillEffects;
 import net.rose.customplugin.feature.killeffect.KillEffectMenu;
@@ -168,6 +171,7 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 public final class CustomPlugin extends JavaPlugin {
@@ -354,12 +358,18 @@ public final class CustomPlugin extends JavaPlugin {
         WeaponDefaultsSync.run(this, weaponManager);
     }
 
-    /** Forge enchants: register them here. */
+    /** Forge enchants (register them here) and the forge, opened by the Blacksmith NPC. */
     private void setupForgeEnchants() {
         this.enchantRegistry = new EnchantRegistry(this);
         this.enchantStorage = new EnchantStorage(this, enchantRegistry);
         getServer().getServicesManager().register(EnchantRegistry.class, enchantRegistry, this, ServicePriority.Normal);
         getServer().getServicesManager().register(EnchantStorage.class, enchantStorage, this, ServicePriority.Normal);
+
+        EnchantRoller roller = new EnchantRoller(enchantRegistry, new Random());
+        ForgeMenu forgeMenu = new ForgeMenu(customs, enchantRegistry, roller, enchantStorage);
+        listen(forgeMenu);
+        bind("forge", new ForgeCommand(forgeMenu));
+        listen(new ShopCommandGuard(this, "forge", "Talk to the Blacksmith to use the forge."));
     }
 
     private void setupWeaponLimit() {
