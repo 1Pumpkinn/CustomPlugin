@@ -14,6 +14,8 @@ import net.rose.customplugin.api.weapon.WeaponManager;
 import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
+import net.rose.customplugin.api.enchant.EnchantRegistry;
+import net.rose.customplugin.api.enchant.EnchantStorage;
 import net.rose.customplugin.api.glow.GlowTeams;
 import net.rose.customplugin.api.registry.Customs;
 import net.rose.customplugin.api.registry.DisabledWeapons;
@@ -175,6 +177,8 @@ public final class CustomPlugin extends JavaPlugin {
     private TeamManager teamManager;
     private WeaponManager weaponManager;
     private WeaponRegistry weaponRegistry;
+    private EnchantRegistry enchantRegistry;
+    private EnchantStorage enchantStorage;
     private Customs customs;
     private WeaponCatalog catalog;
     private GlowTeams glowTeams;
@@ -243,6 +247,7 @@ public final class CustomPlugin extends JavaPlugin {
         loadConfig();
         setupWeaponFramework();
         registerWeapons();
+        setupForgeEnchants();
         setupWeaponLimit();
         setupCombat();
         setupTeamsAndSpawn();
@@ -349,6 +354,14 @@ public final class CustomPlugin extends JavaPlugin {
         WeaponDefaultsSync.run(this, weaponManager);
     }
 
+    /** Forge enchants: register them here. */
+    private void setupForgeEnchants() {
+        this.enchantRegistry = new EnchantRegistry(this);
+        this.enchantStorage = new EnchantStorage(this, enchantRegistry);
+        getServer().getServicesManager().register(EnchantRegistry.class, enchantRegistry, this, ServicePriority.Normal);
+        getServer().getServicesManager().register(EnchantStorage.class, enchantStorage, this, ServicePriority.Normal);
+    }
+
     private void setupWeaponLimit() {
         listen(new CustomDeathListener(this, customs));
         this.weaponLimit = new WeaponLimit(this, customs, disabledWeapons);
@@ -410,7 +423,8 @@ public final class CustomPlugin extends JavaPlugin {
     private void setupWeaponCommands() {
         // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
         // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
-        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager);
+        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager,
+                enchantStorage);
         listen(loreRefresher);
         bindWithTab("customplugin", new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll));
         bindWithTab("weapon", new WeaponCommand(weaponRegistry,

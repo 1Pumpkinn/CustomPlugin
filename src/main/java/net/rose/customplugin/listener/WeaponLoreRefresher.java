@@ -8,10 +8,10 @@ import java.util.Deque;
 import java.util.function.IntConsumer;
 import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.weapon.WeaponManager;
+import net.rose.customplugin.api.enchant.EnchantStorage;
 import net.rose.customplugin.api.registry.Customs;
 import net.rose.customplugin.api.registry.WeaponRegistry;
 import com.google.common.collect.Multimap;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.NamespacedKey;
@@ -37,7 +37,6 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -67,12 +66,15 @@ public final class WeaponLoreRefresher implements Listener {
     private final WeaponRegistry registry;
     private final Customs customs;
     private final WeaponManager weapons;
+    private final EnchantStorage enchants;
 
-    public WeaponLoreRefresher(JavaPlugin plugin, WeaponRegistry registry, Customs customs, WeaponManager weapons) {
+    public WeaponLoreRefresher(JavaPlugin plugin, WeaponRegistry registry, Customs customs, WeaponManager weapons,
+                               EnchantStorage enchants) {
         this.plugin = plugin;
         this.registry = registry;
         this.customs = customs;
         this.weapons = weapons;
+        this.enchants = enchants;
     }
 
     @EventHandler
@@ -211,13 +213,8 @@ public final class WeaponLoreRefresher implements Listener {
         ItemStack fresh = registry.create(weapon.id());
         if (fresh == null) return false;
 
-        boolean changed = false;
-
-        List<Component> lore = fresh.lore();
-        if (!Objects.equals(stack.lore(), lore)) {
-            stack.lore(lore);
-            changed = true;
-        }
+        // the weapon's current lore, keeping any forge enchants
+        boolean changed = enchants.applyLore(stack, fresh.lore());
 
         ItemMeta meta = stack.getItemMeta();
         ItemMeta freshMeta = fresh.getItemMeta();
