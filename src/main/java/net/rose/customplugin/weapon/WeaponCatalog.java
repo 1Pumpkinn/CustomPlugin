@@ -111,7 +111,7 @@ public final class WeaponCatalog {
         weapons.register(new QueenBeeCrossbow(plugin).tier(1).price(16));
         weapons.register(new PlagueScythe(plugin).tier(1).price(16));
         weapons.register(new SkullBash(plugin).tier(1).price(40));
-        weapons.register(new UnoReverseShield(plugin).tier(1).price(32));
+        weapons.register(new UnoReverseShield(plugin).tier(2).price(32));
         weapons.register(new GingerbreadShield(plugin).limited().notInShop().noNamedRewards().tier(2).price(32));
         weapons.register(new ChristmasTreeMace(plugin).limited().notInShop().noNamedRewards().tier(3));
         weapons.register(new SoulTotem(plugin).tier(3).price(64));
