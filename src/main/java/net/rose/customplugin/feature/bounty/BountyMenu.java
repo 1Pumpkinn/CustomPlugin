@@ -164,9 +164,15 @@ public final class BountyMenu implements Listener {
                 () -> openAmount(player, target, name, have));
         screen.inventory.setItem(13, head(target, name, info));
         screen.button(18, icon(Material.ARROW, "Back", NamedTextColor.YELLOW), () -> openBoard(player, 0));
-        screen.button(22, affordable
-                        ? icon(Material.EMERALD_BLOCK, "Place " + amount + " Kill Tokens", NamedTextColor.GREEN)
-                        : icon(Material.BARRIER, "Not enough Kill Tokens", NamedTextColor.RED),
+        ItemStack place = affordable
+                ? icon(Material.EMERALD_BLOCK, "Place " + amount + " Kill Tokens", NamedTextColor.GREEN)
+                : icon(Material.BARRIER, "Not enough Kill Tokens", NamedTextColor.RED);
+        if (affordable && amount > min) { // glints while you have tokens lined up to place
+            ItemMeta meta = place.getItemMeta();
+            meta.setEnchantmentGlintOverride(true);
+            place.setItemMeta(meta);
+        }
+        screen.button(22, place,
                 () -> confirm(player, target, name, amount));
         player.openInventory(screen.inventory);
     }

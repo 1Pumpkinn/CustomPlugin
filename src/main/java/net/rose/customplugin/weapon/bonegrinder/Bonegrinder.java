@@ -60,7 +60,9 @@ public final class Bonegrinder extends CustomWeapon {
     @Override
     public Listener createListener(WeaponContext context) {
         Customs customs = context.customs();
-        ChainSpin chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this);
+        // It has no cooldown, so revving the chain is what records it as used (prestige's shop weapons goal).
+        ChainSpin chain = new ChainSpin(context.plugin(), context.deaths(), context.offhand(), this,
+                player -> context.lastUsed().record(player, this, "bonegrinder"));
         // Invisible placeholder: a flint with an empty item model.
         OffhandCover offhandLock = new OffhandCover(context.plugin(), "bonegrinder_offhand", "bonegrinder_hidden", Material.FLINT,
                 Component.text("Bonegrinder", COLOR).decoration(TextDecoration.ITALIC, false),

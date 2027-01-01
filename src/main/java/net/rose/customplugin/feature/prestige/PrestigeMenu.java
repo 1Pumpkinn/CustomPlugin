@@ -7,6 +7,7 @@ import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.killeffect.KillEffects;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -86,13 +87,28 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
             sender.sendMessage(Component.text(target.getName() + " is now Prestige " + level, NamedTextColor.GREEN));
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("reset") && sender.hasPermission(ADMIN)) {
+            OfflinePlayer target = args.length == 2 ? Bukkit.getOfflinePlayerIfCached(args[1]) : null;
+            if (target == null) {
+                sender.sendMessage(Component.text("Usage: /prestige reset <player who has joined>", NamedTextColor.RED));
+                return true;
+            }
+            prestige.reset(target.getUniqueId());
+            Player online = target.getPlayer();
+            if (online != null) {
+                online.closeInventory(); // an open prestige menu would still show the old numbers
+                online.sendMessage(Component.text("Your prestige has been reset.", NamedTextColor.RED));
+            }
+            sender.sendMessage(Component.text("Reset the prestige of " + args[1], NamedTextColor.GREEN));
+            return true;
+        }
         if (sender instanceof Player player) openMain(player);
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1 && sender.hasPermission(ADMIN)) return List.of("set");
+        if (args.length == 1 && sender.hasPermission(ADMIN)) return List.of("set", "reset");
         return args.length == 2 ? null : List.of();
     }
 

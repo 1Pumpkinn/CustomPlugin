@@ -25,6 +25,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Hold right-click to spin the chain. After a {@link #STARTUP_TICKS} tick wind-up it deals
@@ -61,6 +62,8 @@ public final class ChainSpin {
     private final DeathMessages deaths;
     private final OffhandRouter router;
     private final Bonegrinder weapon;
+    /** Told when a chain reaches full speed. */
+    private final Consumer<Player> onRev;
     private final Map<UUID, Spin> spinning = new HashMap<>();
     private BukkitTask task;
     private int clock;
@@ -76,11 +79,13 @@ public final class ChainSpin {
         }
     }
 
-    public ChainSpin(JavaPlugin plugin, DeathMessages deaths, OffhandRouter router, Bonegrinder weapon) {
+    public ChainSpin(JavaPlugin plugin, DeathMessages deaths, OffhandRouter router, Bonegrinder weapon,
+                     Consumer<Player> onRev) {
         this.plugin = plugin;
         this.deaths = deaths;
         this.router = router;
         this.weapon = weapon;
+        this.onRev = onRev;
     }
 
     /** Starts the chain or keeps it going. */
@@ -148,6 +153,7 @@ public final class ChainSpin {
             player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRINDSTONE_USE, SoundCategory.PLAYERS, 0.6f, pitch);
         }
         if (!running) return;
+        if (age == STARTUP_TICKS) onRev.accept(player);
 
         if (age % 3 == 0) player.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, tip, 1, 0.05, 0.05, 0.05, 0.02);
         if ((age - STARTUP_TICKS) % DAMAGE_INTERVAL_TICKS == 0) shred(player);

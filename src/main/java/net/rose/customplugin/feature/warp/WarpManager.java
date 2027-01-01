@@ -181,18 +181,24 @@ public final class WarpManager {
         player.sendMessage(Component.text("Warping to " + label + " in " + delay + " seconds. Don't move!",
                 NamedTextColor.YELLOW));
         int[] left = {delay};
-        BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        // The task ends itself. If it only stopped through the map and never got in there (the line after it failing,
+        // as when the jar is swapped under a running server), it would teleport the player every second forever.
+        BukkitTask[] self = new BukkitTask[1];
+        self[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             Player online = Bukkit.getPlayer(id);
             if (online == null || !online.isOnline() || online.isDead()) {
+                self[0].cancel();
                 stop(id);
                 return;
             }
             // Getting into combat during the countdown cancels it: nobody warps out of a fight.
             if (inCombat(online)) {
+                self[0].cancel();
                 cancel(online, "you are in combat");
                 return;
             }
             if (left[0] <= 0) {
+                self[0].cancel();
                 stop(id);
                 teleport(online, label, destination);
                 return;
@@ -202,7 +208,7 @@ public final class WarpManager {
             online.getWorld().spawnParticle(Particle.PORTAL, online.getLocation().add(0, 1, 0), 12, 0.3, 0.6, 0.3, 0.4);
             left[0]--;
         }, 0L, 20L);
-        warping.put(id, new Countdown(task, label));
+        warping.put(id, new Countdown(self[0], label));
     }
 
     private boolean inCombat(Player player) {

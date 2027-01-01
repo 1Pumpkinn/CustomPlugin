@@ -245,7 +245,7 @@ permissions:
     description: Allows /prestige and /raffle
     default: true
   customplugin.prestige.admin:
-    description: Allows /prestige set and /raffle test
+    description: Allows /prestige set, /prestige reset and /raffle test
     default: op
   customplugin.pv:
     description: One private vault (/pv)

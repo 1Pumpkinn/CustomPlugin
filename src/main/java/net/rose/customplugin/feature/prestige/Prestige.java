@@ -15,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 /** The rules: what each level needs, what it gives, and ranking up. */
@@ -186,6 +187,23 @@ public final class Prestige implements KillEffects.Purchases {
                 NamedTextColor.GOLD));
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         return true;
+    }
+
+    /**
+     * Wipes the player's prestige progress: level, Prestige Tokens, bought kill effects and goal progress. Private
+     * vault items and unclaimed raffle winnings stay. Works for offline players.
+     */
+    void reset(UUID id) {
+        PrestigeData data = store.get(id);
+        data.level = 0;
+        data.tokens = 0;
+        data.abilityKills = 0;
+        data.raffleWins = 0;
+        data.effects.clear();
+        data.usedWeapons.clear();
+        data.challenge.clear();
+        data.challengeDone.clear();
+        store.save(data);
     }
 
     /** Sets the level, paying out the rewards of every level passed on the way up. */
