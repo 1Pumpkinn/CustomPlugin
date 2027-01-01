@@ -78,6 +78,7 @@ import net.rose.customplugin.feature.fishing.FishingAreaVisualizer;
 import net.rose.customplugin.feature.fishing.FishingLoot;
 import net.rose.customplugin.feature.forge.ForgeCommand;
 import net.rose.customplugin.feature.forge.ForgeMenu;
+import net.rose.customplugin.feature.forge.enchant.Windburstful;
 import net.rose.customplugin.feature.killeffect.KillEffectCommand;
 import net.rose.customplugin.feature.killeffect.KillEffects;
 import net.rose.customplugin.feature.killeffect.KillEffectMenu;
@@ -364,6 +365,8 @@ public final class CustomPlugin extends JavaPlugin {
         this.enchantStorage = new EnchantStorage(this, enchantRegistry);
         getServer().getServicesManager().register(EnchantRegistry.class, enchantRegistry, this, ServicePriority.Normal);
         getServer().getServicesManager().register(EnchantStorage.class, enchantStorage, this, ServicePriority.Normal);
+
+        enchantRegistry.register(new Windburstful(this));
 
         EnchantRoller roller = new EnchantRoller(enchantRegistry, new Random());
         ForgeMenu forgeMenu = new ForgeMenu(customs, enchantRegistry, roller, enchantStorage);

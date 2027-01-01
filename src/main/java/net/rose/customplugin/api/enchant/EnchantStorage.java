@@ -54,6 +54,7 @@ public final class EnchantStorage {
     /** Replaces the item's forge enchants and updates its lore. An empty list removes them. */
     public void set(ItemStack item, List<RolledEnchant> enchants) {
         List<Component> base = baseLore(item);
+        for (RolledEnchant old : get(item)) old.enchant().onRemove(item);
         String value = enchants.stream()
                 .map(rolled -> rolled.enchant().id() + ":" + rolled.level())
                 .collect(Collectors.joining(","));
@@ -62,6 +63,7 @@ public final class EnchantStorage {
             if (value.isEmpty()) data.remove(enchantsKey);
             else data.set(enchantsKey, PersistentDataType.STRING, value);
         });
+        for (RolledEnchant rolled : enchants) rolled.enchant().onApply(item, rolled.level());
         applyLore(item, base);
     }
 

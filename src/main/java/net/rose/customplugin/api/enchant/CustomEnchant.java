@@ -53,6 +53,14 @@ public abstract class CustomEnchant {
         return targets.stream().anyMatch(target -> target.matches(item.getType()));
     }
 
+    /** Called when the forge puts this enchant on an item. Override to change the item itself. */
+    public void onApply(ItemStack item, int level) {
+    }
+
+    /** Called when the enchant is taken off an item, to undo {@link #onApply}. */
+    public void onRemove(ItemStack item) {
+    }
+
     /** Listener with the enchant's effect, or null. Called once, at registration. */
     @Nullable
     public Listener createListener(JavaPlugin plugin) {
