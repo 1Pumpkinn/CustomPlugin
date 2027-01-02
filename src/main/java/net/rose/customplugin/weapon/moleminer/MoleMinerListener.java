@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.moleminer;
 
+import net.rose.customplugin.feature.forge.enchant.MinersTouch;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.api.target.Aim;
@@ -87,7 +88,7 @@ public final class MoleMinerListener extends AbilityListener<MoleMiner> {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
-        if (breaking.contains(player.getUniqueId())) return;
+        if (breaking.contains(player.getUniqueId()) || MinersTouch.isBreaking(player)) return;
         if (!isMole(player) || !wields(player)) return;
         if (AbilityZone.contains(player)) return; // no passives in spawn
 

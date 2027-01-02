@@ -80,6 +80,7 @@ import net.rose.customplugin.feature.forge.ForgeCommand;
 import net.rose.customplugin.feature.forge.ForgeMenu;
 import net.rose.customplugin.feature.forge.enchant.Backstab;
 import net.rose.customplugin.feature.forge.enchant.Gravity;
+import net.rose.customplugin.feature.forge.enchant.MinersTouch;
 import net.rose.customplugin.feature.forge.enchant.Slaughter;
 import net.rose.customplugin.feature.forge.enchant.Windburstful;
 import net.rose.customplugin.feature.killeffect.KillEffectCommand;
@@ -375,6 +376,7 @@ public final class CustomPlugin extends JavaPlugin {
         enchantRegistry.register(new Windburstful(this));
         enchantRegistry.register(new Backstab(customs));
         enchantRegistry.register(new Gravity());
+        enchantRegistry.register(new MinersTouch());
         this.slaughter = new Slaughter(customs);
         enchantRegistry.register(slaughter);
 

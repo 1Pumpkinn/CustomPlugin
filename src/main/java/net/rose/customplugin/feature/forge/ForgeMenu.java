@@ -119,7 +119,7 @@ public final class ForgeMenu implements Listener {
         }
 
         if (!isWeapon(item) || item.getAmount() != 1) {
-            deny(player, "Only weapons and armor can go in the forge.");
+            deny(player, "Only weapons, tools and armor can go in the forge.");
             return;
         }
         int free = holder.chosen[0] == null ? 0 : holder.chosen[1] == null ? 1 : -1;
