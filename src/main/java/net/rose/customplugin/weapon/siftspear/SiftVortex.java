@@ -2,10 +2,12 @@ package net.rose.customplugin.weapon.siftspear;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customplugin.api.ability.AbilityTasks;
+import net.rose.customplugin.api.ability.Area;
+import net.rose.customplugin.api.ability.Shapes;
 import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
-import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -22,10 +24,8 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
@@ -56,8 +56,7 @@ final class SiftVortex {
     private final DeathMessages deaths;
     private final SiftSpear spear;
     private final Map<UUID, BukkitRunnable> charging = new HashMap<>();
-    private final Set<BukkitRunnable> vortexes = new HashSet<>();
-    private final Set<ItemDisplay> sprites = new HashSet<>();
+    private final AbilityTasks vortexes;
     private final SiftVortexAnimation animation;
 
     SiftVortex(JavaPlugin plugin, CooldownBars cooldowns, DeathMessages deaths, SiftSpear spear) {
@@ -66,6 +65,7 @@ final class SiftVortex {
         this.deaths = deaths;
         this.spear = spear;
         this.animation = new SiftVortexAnimation(plugin);
+        this.vortexes = new AbilityTasks(plugin);
     }
 
     boolean isCharging(Player player) {
@@ -123,10 +123,7 @@ final class SiftVortex {
     void shutdown() {
         charging.values().forEach(BukkitRunnable::cancel);
         charging.clear();
-        vortexes.forEach(BukkitRunnable::cancel);
-        vortexes.clear();
-        sprites.forEach(ItemDisplay::remove);
-        sprites.clear();
+        vortexes.stopAll(); // also removes their sprites
     }
 
     /** Souls spiralling in, faster with charge. */
@@ -153,36 +150,17 @@ final class SiftVortex {
         world.playSound(centre, Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.8f);
 
         ItemDisplay sprite = animation.spawn(centre);
-        sprites.add(sprite);
-        BukkitRunnable vortex = new BukkitRunnable() {
-            private int ticks = 0;
-
-            @Override
-            public void run() {
-                if (!caster.isOnline() || caster.isDead() || !caster.getWorld().equals(world) || ticks >= SWIRL_TICKS) {
-                    vortexes.remove(this);
-                    sprites.remove(sprite);
-                    sprite.remove();
-                    cancel();
-                    return;
-                }
-                animation.play(sprite, radius, ticks, SWIRL_TICKS);
-                if (ticks >= SWIRL_HIT_TICK && ticks % 2 == 0) drawEdge(centre, radius); // only once fully open
-                if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, charge);
-                ticks++;
-            }
-        };
-        vortexes.add(vortex);
-        vortex.runTaskTimer(plugin, 0L, 1L);
-    }
-
-    /** Soul flame ring at the edge. */
-    private void drawEdge(Location centre, double radius) {
-        for (int i = 0; i < EDGE_POINTS; i++) {
-            double angle = Math.PI * 2 * i / EDGE_POINTS;
-            Location at = centre.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius);
-            centre.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, at, 1, 0, 0, 0, 0);
-        }
+        vortexes.run(SWIRL_TICKS,
+                () -> caster.isOnline() && !caster.isDead() && caster.getWorld().equals(world),
+                ticks -> {
+                    animation.play(sprite, radius, ticks, SWIRL_TICKS);
+                    // soul flames at the edge, only once fully open
+                    if (ticks >= SWIRL_HIT_TICK && ticks % 2 == 0) {
+                        Shapes.ring(centre, radius, 0.2, EDGE_POINTS, Particle.SOUL_FIRE_FLAME);
+                    }
+                    if (ticks == SWIRL_HIT_TICK) damageArea(caster, centre, radius, charge);
+                },
+                sprite::remove);
     }
 
     /** Damages everyone in range once. */
@@ -204,8 +182,7 @@ final class SiftVortex {
     private List<LivingEntity> targetsIn(Player caster, Location centre, double radius) {
         Location middle = centre.clone().add(0, 1.0, 0);
         List<LivingEntity> targets = new ArrayList<>();
-        for (LivingEntity entity : centre.getNearbyLivingEntities(radius, 2.5, radius)) {
-            if (!Targets.canTarget(caster, entity)) continue;
+        for (LivingEntity entity : Area.targets(caster, centre, radius, 2.5, radius)) {
             Vector toTarget = entity.getLocation().add(0, entity.getHeight() / 2, 0).toVector().subtract(middle.toVector());
             double length = toTarget.length();
             if (length > 0.01 && middle.getWorld().rayTraceBlocks(middle, toTarget.normalize(), length,

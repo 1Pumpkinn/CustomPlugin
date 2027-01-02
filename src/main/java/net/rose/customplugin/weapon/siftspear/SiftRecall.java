@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.siftspear;
 
+import net.rose.customplugin.api.ability.Shapes;
 import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.feature.combat.CombatTeleportGuard;
 import net.rose.customplugin.feature.spawn.AbilityZone;
@@ -68,7 +69,7 @@ final class SiftRecall {
                     return;
                 }
                 if (ticks % 20 == 0) countdown.accept(WINDOW_SECONDS - ticks / 20);
-                ring(location, 0.8);
+                Shapes.ring(location, 0.8, 0.1, 24, Particle.DUST, DUST);
                 ticks += PULSE_TICKS;
             }
         }.runTaskTimer(plugin, 0L, PULSE_TICKS);
@@ -101,7 +102,7 @@ final class SiftRecall {
         }
         marks.clearMarksBy(player.getUniqueId()); // marks are used up
 
-        ring(target, KNOCKBACK_RADIUS);
+        Shapes.ring(target, KNOCKBACK_RADIUS, 0.1, 24, Particle.DUST, DUST);
         target.getWorld().playSound(target, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.3f);
         return true;
     }
@@ -137,15 +138,6 @@ final class SiftRecall {
             if (away.lengthSquared() < 0.01) away = center.getDirection().setY(0);
             if (away.lengthSquared() < 0.01) away = new Vector(1, 0, 0);
             victim.setVelocity(away.normalize().multiply(KNOCKBACK_STRENGTH).setY(KNOCKBACK_LIFT));
-        }
-    }
-
-    private static void ring(Location center, double radius) {
-        for (int i = 0; i < 24; i++) {
-            double angle = Math.PI * 2 * i / 24;
-            center.getWorld().spawnParticle(Particle.DUST,
-                    center.getX() + Math.cos(angle) * radius, center.getY() + 0.1, center.getZ() + Math.sin(angle) * radius,
-                    1, 0, 0, 0, 0, DUST);
         }
     }
 }

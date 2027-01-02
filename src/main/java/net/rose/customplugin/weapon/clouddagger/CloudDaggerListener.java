@@ -1,8 +1,8 @@
 package net.rose.customplugin.weapon.clouddagger;
 
+import net.rose.customplugin.api.ability.Area;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.motion.Headroom;
-import net.rose.customplugin.api.target.Targets;
 import net.rose.customplugin.api.weapon.WeaponContext;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Location;
@@ -127,15 +127,10 @@ public final class CloudDaggerListener extends AbilityListener<CloudDagger> {
         startCooldown(player, BLAST_ID, "Gale Burst", BLAST_COOLDOWN_MS);
 
         Location centre = player.getLocation();
-        for (LivingEntity target : centre.getNearbyLivingEntities(BLAST_RADIUS)) {
-            if (target.equals(player) || !Targets.canTarget(player, target)) continue;
-            Vector away = target.getLocation().toVector().subtract(centre.toVector());
-            if (away.lengthSquared() > BLAST_RADIUS * BLAST_RADIUS) continue; // the search is a box
-            away.setY(0);
-            // Overlapping the caster: push where they face.
-            if (away.lengthSquared() < 0.0001) away = centre.getDirection().setY(0);
-            if (away.lengthSquared() < 0.0001) away = new Vector(1, 0, 0);
-            target.setVelocity(away.normalize().multiply(BLAST_STRENGTH).setY(BLAST_UP));
+        for (LivingEntity target : Area.targets(player, centre, BLAST_RADIUS)) {
+            // the search is a box
+            if (target.getLocation().distanceSquared(centre) > BLAST_RADIUS * BLAST_RADIUS) continue;
+            Area.push(target, centre, BLAST_STRENGTH, BLAST_UP);
         }
 
         World world = player.getWorld();
