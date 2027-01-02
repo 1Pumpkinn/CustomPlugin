@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The forge: click two of the same weapon in your inventory, then the anvil. The first gets newly rolled enchants
+ * The forge: click two of the same weapon or armor piece in your inventory, then the anvil. The first gets newly rolled enchants
  * (replacing its old forge enchants) and the second is used up.
  *
  * <p>The weapons never leave the player's inventory: the menu only remembers their slots and shows copies, so closing
@@ -119,17 +119,17 @@ public final class ForgeMenu implements Listener {
         }
 
         if (!isWeapon(item) || item.getAmount() != 1) {
-            deny(player, "Only weapons can go in the forge.");
+            deny(player, "Only weapons and armor can go in the forge.");
             return;
         }
         int free = holder.chosen[0] == null ? 0 : holder.chosen[1] == null ? 1 : -1;
         if (free == -1) {
-            deny(player, "The forge is full. Click a weapon in it to take it out.");
+            deny(player, "The forge is full. Click an item in it to take it out.");
             return;
         }
         Choice other = holder.chosen[1 - free];
         if (other != null && !sameWeapon(item, other.snapshot())) {
-            deny(player, "Both weapons must be the same.");
+            deny(player, "Both items must be the same.");
             return;
         }
         holder.chosen[free] = new Choice(slot, item.clone());
@@ -142,7 +142,7 @@ public final class ForgeMenu implements Listener {
         Choice kept = holder.chosen[0];
         Choice used = holder.chosen[1];
         if (kept == null || used == null) {
-            deny(player, "Put two of the same weapon in the forge.");
+            deny(player, "Put two of the same item in the forge.");
             return;
         }
 
@@ -151,14 +151,14 @@ public final class ForgeMenu implements Listener {
         if (!unchanged(inventory, kept) || !unchanged(inventory, used)) {
             Arrays.fill(holder.chosen, null);
             render(holder);
-            deny(player, "Your weapons changed, choose them again.");
+            deny(player, "Your items changed, choose them again.");
             return;
         }
 
         ItemStack weapon = kept.snapshot().clone();
         List<RolledEnchant> rolled = roller.roll(weapon);
         if (rolled.isEmpty()) {
-            deny(player, "No forge enchants fit this weapon yet.");
+            deny(player, "No forge enchants fit this item yet.");
             return;
         }
         storage.set(weapon, rolled);
@@ -184,16 +184,16 @@ public final class ForgeMenu implements Listener {
         for (int slot = 0; slot < SIZE; slot++) holder.inventory.setItem(slot, filler);
 
         holder.inventory.setItem(INPUT_SLOTS[0], holder.chosen[0] != null ? holder.chosen[0].snapshot()
-                : item(Material.LIME_STAINED_GLASS_PANE, line("Weapon to enchant", NamedTextColor.GREEN),
-                List.of(line("Click a weapon in your inventory", NamedTextColor.GRAY))));
+                : item(Material.LIME_STAINED_GLASS_PANE, line("Item to enchant", NamedTextColor.GREEN),
+                List.of(line("Click an item in your inventory", NamedTextColor.GRAY))));
         holder.inventory.setItem(INPUT_SLOTS[1], holder.chosen[1] != null ? holder.chosen[1].snapshot()
-                : item(Material.RED_STAINED_GLASS_PANE, line("Weapon to use up", NamedTextColor.RED),
-                List.of(line("Must be the same weapon", NamedTextColor.GRAY))));
+                : item(Material.RED_STAINED_GLASS_PANE, line("Item to use up", NamedTextColor.RED),
+                List.of(line("Must be the same item", NamedTextColor.GRAY))));
 
         holder.inventory.setItem(FORGE_SLOT, item(Material.ANVIL, line("Forge", NamedTextColor.GOLD), List.of(
                 line("Rolls 1 to " + EnchantRoller.MAX_ENCHANTS + " enchants", NamedTextColor.GRAY),
                 line("Replaces old forge enchants", NamedTextColor.GRAY),
-                line("The second weapon is destroyed", NamedTextColor.RED))));
+                line("The second item is destroyed", NamedTextColor.RED))));
 
         if (holder.result != null) holder.inventory.setItem(RESULT_SLOT, holder.result);
     }

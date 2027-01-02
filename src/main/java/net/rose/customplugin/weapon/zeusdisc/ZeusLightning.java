@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.zeusdisc;
 
+import net.rose.customplugin.api.damage.AbilityDamage;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
 import net.rose.customplugin.api.target.Targets;
@@ -111,7 +112,7 @@ public final class ZeusLightning {
         deaths.mark(target, owner, deathKey);
         DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
                 .withCausingEntity(owner).withDirectEntity(owner).build();
-        target.damage(damage, source);
+        AbilityDamage.apply(target, damage, source);
     }
 
     private void zap(Player owner, LivingEntity target, double damage, DamageType type) {

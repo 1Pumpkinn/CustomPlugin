@@ -78,6 +78,9 @@ import net.rose.customplugin.feature.fishing.FishingAreaVisualizer;
 import net.rose.customplugin.feature.fishing.FishingLoot;
 import net.rose.customplugin.feature.forge.ForgeCommand;
 import net.rose.customplugin.feature.forge.ForgeMenu;
+import net.rose.customplugin.feature.forge.enchant.Backstab;
+import net.rose.customplugin.feature.forge.enchant.Gravity;
+import net.rose.customplugin.feature.forge.enchant.Slaughter;
 import net.rose.customplugin.feature.forge.enchant.Windburstful;
 import net.rose.customplugin.feature.killeffect.KillEffectCommand;
 import net.rose.customplugin.feature.killeffect.KillEffects;
@@ -184,6 +187,7 @@ public final class CustomPlugin extends JavaPlugin {
     private WeaponRegistry weaponRegistry;
     private EnchantRegistry enchantRegistry;
     private EnchantStorage enchantStorage;
+    private Slaughter slaughter;
     private Customs customs;
     private WeaponCatalog catalog;
     private GlowTeams glowTeams;
@@ -333,7 +337,9 @@ public final class CustomPlugin extends JavaPlugin {
         this.frostEffects = new FrostEffects(this, deathMessages, "frost_spear"); // shared by the Frost Spear and the stun listener
         this.cooldownBars = new CooldownBars(this);
 
-        listen(new KillTokenListener(killToken, () -> killTokenRain == null ? 1 : killTokenRain.tokensPerKill()));
+        listen(new KillTokenListener(killToken, () -> killTokenRain == null ? 1 : killTokenRain.tokensPerKill(),
+                // enchants are set up later, but exist before anyone can die
+                killer -> slaughter.bonusTokens(enchantStorage, killer.getInventory().getItemInMainHand())));
         listen(deathMessages);
         this.customs = new Customs();
         this.weaponRegistry = new WeaponRegistry();
@@ -367,6 +373,10 @@ public final class CustomPlugin extends JavaPlugin {
         getServer().getServicesManager().register(EnchantStorage.class, enchantStorage, this, ServicePriority.Normal);
 
         enchantRegistry.register(new Windburstful(this));
+        enchantRegistry.register(new Backstab(customs));
+        enchantRegistry.register(new Gravity());
+        this.slaughter = new Slaughter(customs);
+        enchantRegistry.register(slaughter);
 
         EnchantRoller roller = new EnchantRoller(enchantRegistry, new Random());
         ForgeMenu forgeMenu = new ForgeMenu(customs, enchantRegistry, roller, enchantStorage);
@@ -444,7 +454,7 @@ public final class CustomPlugin extends JavaPlugin {
                 Map.of("killtoken", killToken::create, "peppermintcandy", peppermintCandy::create)));
         bindWithTab("customweapon", new CustomWeaponCommand(weaponRegistry, disabledWeapons));
         listen(new WeaponEnchantCommand(customs));
-        TestDummyCommand testDummy = new TestDummyCommand(this, weaponRegistry);
+        TestDummyCommand testDummy = new TestDummyCommand(this, weaponRegistry, enchantRegistry, enchantStorage);
         listen(testDummy);
         bindWithTab("testdummy", testDummy);
     }

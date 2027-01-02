@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.disc;
 
+import net.rose.customplugin.api.damage.AbilityDamage;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.ShieldBlocking;
 import net.rose.customplugin.api.target.Targets;
@@ -595,7 +596,7 @@ public final class ZeusDiscFlight {
         // Normal hit: armor, enchants and i-frames apply.
         DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
                 .withCausingEntity(owner).withDirectEntity(owner).build();
-        target.damage(DISC_DAMAGE, source);
+        AbilityDamage.apply(target, DISC_DAMAGE, source);
         boolean landed = target.isDead() || target.getHealth() < before;
         if (landed) applyKnockback(target);
         if (!returning && !rangeExtended) {

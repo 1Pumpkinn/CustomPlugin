@@ -2,6 +2,10 @@ package net.rose.customplugin.command;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customplugin.api.enchant.CustomEnchant;
+import net.rose.customplugin.api.enchant.EnchantRegistry;
+import net.rose.customplugin.api.enchant.EnchantStorage;
+import net.rose.customplugin.api.enchant.RolledEnchant;
 import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import org.bukkit.Location;
@@ -28,15 +32,17 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * /testdummy [armor set] [items...]: spawns a test mannequin.
+ * /testdummy [armor set] [items...] [enchant[:level]...]: spawns a test mannequin.
  * /testdummy remove [all]: removes the nearest or all loaded.
  *
  * <p>Items go where they're worn, else main hand then offhand. Dummies aren't saved and drop nothing.
+ * A forge enchant goes on every piece of gear it fits, at its max level unless one is given.
  */
 public final class TestDummyCommand implements CommandExecutor, TabCompleter, Listener {
 
@@ -54,8 +60,14 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
     private final WeaponRegistry weapons;
     private final NamespacedKey dummyKey;
 
-    public TestDummyCommand(JavaPlugin plugin, WeaponRegistry weapons) {
+    private final EnchantRegistry enchants;
+    private final EnchantStorage enchantStorage;
+
+    public TestDummyCommand(JavaPlugin plugin, WeaponRegistry weapons, EnchantRegistry enchants,
+                            EnchantStorage enchantStorage) {
         this.weapons = weapons;
+        this.enchants = enchants;
+        this.enchantStorage = enchantStorage;
         this.dummyKey = new NamespacedKey(plugin, DUMMY_KEY);
     }
 
@@ -76,8 +88,27 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
     private void spawn(Player player, String[] args) {
         Map<EquipmentSlot, ItemStack> gear = new EnumMap<>(EquipmentSlot.class);
 
-        // sets first, so named pieces override
+        // forge enchants are applied once all the gear is known
+        Map<CustomEnchant, Integer> wanted = new LinkedHashMap<>();
+        List<String> gearArgs = new ArrayList<>();
         for (String arg : args) {
+            String[] parts = arg.toLowerCase(Locale.ROOT).split(":", 2);
+            CustomEnchant enchant = enchants.byId(parts[0]);
+            if (enchant == null) {
+                gearArgs.add(arg);
+                continue;
+            }
+            int level = parts.length == 1 ? enchant.maxLevel() : levelOf(parts[1], enchant);
+            if (level == 0) {
+                player.sendMessage(Component.text(enchant.displayName() + " takes a level from 1 to "
+                        + enchant.maxLevel(), NamedTextColor.RED));
+                return;
+            }
+            wanted.put(enchant, level);
+        }
+
+        // sets first, so named pieces override
+        for (String arg : gearArgs) {
             String prefix = ARMOR_SETS.get(arg.toLowerCase(Locale.ROOT));
             if (prefix == null) continue;
             gear.put(EquipmentSlot.HEAD, new ItemStack(Material.valueOf(prefix + "_HELMET")));
@@ -87,7 +118,7 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         }
         gear.values().forEach(TestDummyCommand::enchantArmor);
 
-        for (String arg : args) {
+        for (String arg : gearArgs) {
             if (ARMOR_SETS.containsKey(arg.toLowerCase(Locale.ROOT))) continue;
             ItemStack item = itemFor(arg);
             if (item == null) {
@@ -99,6 +130,8 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
             if (slot == EquipmentSlot.HAND && gear.containsKey(EquipmentSlot.HAND)) slot = EquipmentSlot.OFF_HAND;
             gear.put(slot, item);
         }
+
+        if (!applyForgeEnchants(player, gear, wanted)) return;
 
         Location at = spotInFrontOf(player);
         Mannequin dummy = player.getWorld().spawn(at, Mannequin.class, mannequin -> {
@@ -114,6 +147,36 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         if (AbilityZone.contains(dummy)) {
             player.sendMessage(Component.text("It is in the spawn zone, where abilities are off.", NamedTextColor.YELLOW));
         }
+    }
+
+    /** The level, or 0 if it isn't a valid one. */
+    private static int levelOf(String text, CustomEnchant enchant) {
+        try {
+            int level = Integer.parseInt(text);
+            return level >= 1 && level <= enchant.maxLevel() ? level : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** False, with a message, if one of them fits none of the gear. */
+    private boolean applyForgeEnchants(Player player, Map<EquipmentSlot, ItemStack> gear,
+                                       Map<CustomEnchant, Integer> wanted) {
+        for (CustomEnchant enchant : wanted.keySet()) {
+            if (gear.values().stream().noneMatch(enchant::canEnchant)) {
+                player.sendMessage(Component.text(enchant.displayName() + " doesn't fit any of that gear.",
+                        NamedTextColor.RED));
+                return false;
+            }
+        }
+        for (ItemStack item : gear.values()) {
+            List<RolledEnchant> fitting = wanted.entrySet().stream()
+                    .filter(entry -> entry.getKey().canEnchant(item))
+                    .map(entry -> new RolledEnchant(entry.getKey(), entry.getValue()))
+                    .toList();
+            if (!fitting.isEmpty()) enchantStorage.set(item, fitting);
+        }
+        return true;
     }
 
     /** Enchants vanilla diamond and netherite armor. */
@@ -204,6 +267,16 @@ public final class TestDummyCommand implements CommandExecutor, TabCompleter, Li
         }
         for (String id : weapons.ids()) {
             if (id.startsWith(prefix)) out.add(id);
+        }
+        for (CustomEnchant enchant : enchants.all()) {
+            if (prefix.startsWith(enchant.id() + ":")) {
+                for (int level = 1; level <= enchant.maxLevel(); level++) {
+                    String option = enchant.id() + ":" + level;
+                    if (option.startsWith(prefix)) out.add(option);
+                }
+            } else if (enchant.id().startsWith(prefix)) {
+                out.add(enchant.id());
+            }
         }
         // vanilla items only after a few letters
         if (prefix.length() >= 3) {

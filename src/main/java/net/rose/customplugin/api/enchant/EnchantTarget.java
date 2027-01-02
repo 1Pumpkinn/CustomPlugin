@@ -5,7 +5,7 @@ import org.bukkit.Tag;
 
 import java.util.function.Predicate;
 
-/** Weapon types an enchant can go on, checked against the item's base material. */
+/** Item types an enchant can go on, checked against the item's base material. */
 public enum EnchantTarget {
 
     SWORD(Tag.ITEMS_SWORDS::isTagged),
@@ -14,7 +14,10 @@ public enum EnchantTarget {
     MACE(material -> material == Material.MACE),
     TRIDENT(material -> material == Material.TRIDENT),
     BOW(material -> material == Material.BOW),
-    CROSSBOW(material -> material == Material.CROSSBOW);
+    CROSSBOW(material -> material == Material.CROSSBOW),
+    /** Any helmet, chestplate, leggings or boots. */
+    ARMOR(material -> material.name().endsWith("_HELMET") || material.name().endsWith("_CHESTPLATE")
+            || material.name().endsWith("_LEGGINGS") || material.name().endsWith("_BOOTS"));
 
     private final Predicate<Material> matcher;
 

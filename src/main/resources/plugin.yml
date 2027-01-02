@@ -75,7 +75,7 @@ commands:
 
   testdummy:
     description: Spawn or remove mannequins with armor and weapons for testing
-    usage: /testdummy [armor set] [items...] | remove [all]
+    usage: /testdummy [armor set] [items...] [enchant[:level]...] | remove [all]
     aliases: [ dummy ]
     permission: customplugin.testdummy
 
