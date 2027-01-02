@@ -81,6 +81,7 @@ import net.rose.customplugin.weapon.moleminer.ToggleCommand;
 import net.rose.customplugin.weapon.santaboots.SantaBootsListener;
 import net.rose.customplugin.weapon.santahat.SantaHatListener;
 import net.rose.customplugin.weapon.santaleggings.SantaLeggingsListener;
+import net.rose.customplugin.weapon.turtlearmor.TurtleArmor;
 import net.rose.customplugin.weapon.turtlearmor.TurtleArmorListener;
 import net.rose.customplugin.feature.rank.NameColors;
 import net.rose.customplugin.weapon.santachestplate.SantaChestplateListener;
@@ -150,7 +151,7 @@ public final class CustomPlugin extends JavaPlugin {
         loadConfig();
         setupWeaponFramework();
         registerWeapons();
-        this.forge = modules.enable(new ForgeModule(customs));
+        this.forge = modules.enable(new ForgeModule(customs, weaponRegistry, cooldownBars));
         setupWeaponLimit();
         setupCombat();
         setupTeamsAndSpawn();
@@ -253,15 +254,18 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new CustomDeathListener(this, customs));
         this.weaponLimit = new WeaponLimit(this, customs, disabledWeapons);
         this.limitNotifier = new WeaponLimitNotifier(this, weaponLimit);
-        this.turtleListener = new TurtleArmorListener(this, catalog.turtleArmor(), weaponLimit, cooldownBars);
+        this.turtleListener = new TurtleArmorListener(this, catalog.turtleArmor(), weaponLimit,
+                cooldownBars.forWeapon(catalog.turtleArmor().weapon(TurtleArmor.Piece.LEGGINGS)));
         listen(turtleListener);
         this.santaListener = new SantaHatListener(this, catalog.santaHat(), weaponLimit, glowTeams);
         listen(santaListener);
         this.santaBootsListener = new SantaBootsListener(this, catalog.santaBoots(), weaponLimit);
         listen(santaBootsListener);
-        this.santaLeggingsListener = new SantaLeggingsListener(this, catalog.santaLeggings(), weaponLimit, cooldownBars);
+        this.santaLeggingsListener = new SantaLeggingsListener(this, catalog.santaLeggings(), weaponLimit,
+                cooldownBars.forWeapon(catalog.santaLeggings()));
         listen(santaLeggingsListener);
-        this.santaChestplateListener = new SantaChestplateListener(this, catalog.santaChestplate(), weaponLimit, cooldownBars, deathMessages);
+        this.santaChestplateListener = new SantaChestplateListener(this, catalog.santaChestplate(), weaponLimit,
+                cooldownBars.forWeapon(catalog.santaChestplate()), deathMessages);
         listen(santaChestplateListener);
         weaponManager.offhandRouter().blockOffhandWhen(
                 player -> weaponLimit.disabledIn(player, EquipmentSlot.OFF_HAND) != null);
@@ -296,7 +300,7 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new BowBoostListener(cooldownBars));
         listen(new StunListener(frostEffects));
         listen(new MaceDamageCap());
-        listen(new MaceHitCooldown());
+        listen(new MaceHitCooldown(forge));
         listen(new DroppedItemGlowListener(this, killToken, customs));
     }
 

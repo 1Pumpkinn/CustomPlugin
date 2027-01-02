@@ -3,14 +3,19 @@ package net.rose.customplugin.api.cooldown;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.rose.customplugin.api.weapon.CustomWeapon;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,11 +25,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.ToLongFunction;
 
 /** Ability cooldowns shown as draining boss bars. They survive relogs. */
 public final class CooldownBars {
 
     private static final long UPDATE_TICKS = 2L;
+    /** A reduction never takes a cooldown below this. */
+    private static final long MIN_REDUCED_MS = 1_000L;
 
     /** Colour of all ability bars. */
     private static final BossBar.Color BAR_COLOR = BossBar.Color.RED;
@@ -40,6 +48,17 @@ public final class CooldownBars {
     private final Set<UUID> hiddenCooldowns;
     /** Called on use; null on the shared instance. */
     private final BiConsumer<Player, String> onUse;
+    /** Weapon whose cooldowns this view starts; null if none. */
+    private final CustomWeapon owner;
+    /** Shared by all views. */
+    private final Reductions reductions;
+
+    /** What item enchants take off cooldowns. */
+    private static final class Reductions {
+        private ToLongFunction<ItemStack> millisOff = item -> 0L;
+        /** Per player and weapon, for cooldowns that start while the item is out of hand. */
+        private final Map<UUID, Map<CustomWeapon, Long>> captured = new HashMap<>();
+    }
 
     public CooldownBars(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -49,10 +68,12 @@ public final class CooldownBars {
         this.hiddenCooldowns = new HashSet<>();
         this.resetCounts = new HashMap<>();
         this.onUse = null;
+        this.owner = null;
+        this.reductions = new Reductions();
     }
 
-    /** View sharing state with {@code shared} that reports uses. */
-    private CooldownBars(CooldownBars shared, BiConsumer<Player, String> onUse) {
+    /** View sharing state with {@code shared}. */
+    private CooldownBars(CooldownBars shared, CustomWeapon owner, BiConsumer<Player, String> onUse) {
         this.plugin = shared.plugin;
         this.cooldowns = shared.cooldowns;
         this.primed = shared.primed;
@@ -60,11 +81,60 @@ public final class CooldownBars {
         this.hiddenCooldowns = shared.hiddenCooldowns;
         this.resetCounts = shared.resetCounts;
         this.onUse = onUse;
+        this.owner = owner;
+        this.reductions = shared.reductions;
     }
 
     /** Returns a view that calls {@code onUse} on each use (tracks last used weapon). */
     public CooldownBars tracking(BiConsumer<Player, String> onUse) {
-        return new CooldownBars(this, onUse);
+        return new CooldownBars(this, owner, onUse);
+    }
+
+    /** Returns a view whose cooldowns belong to {@code weapon}, so enchants on it can shorten them. */
+    public CooldownBars forWeapon(CustomWeapon weapon) {
+        return new CooldownBars(this, weapon, onUse);
+    }
+
+    /** Sets how many milliseconds an item takes off its cooldowns. Applies to every view. */
+    public void setReduction(ToLongFunction<ItemStack> millisOff) {
+        reductions.millisOff = millisOff;
+    }
+
+    /**
+     * Remembers the held or worn weapon's reduction. Call before the item leaves the hand (e.g. a throw) if its
+     * cooldown starts afterwards.
+     */
+    public void capture(Player player) {
+        Long equipped = equippedReduction(player);
+        if (equipped == null) return;
+        reductions.captured.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>()).put(owner, equipped);
+    }
+
+    /** Best reduction among held and worn copies of the weapon, or null if there are none. */
+    @Nullable
+    private Long equippedReduction(Player player) {
+        if (owner == null) return null;
+        PlayerInventory inventory = player.getInventory();
+        Long best = null;
+        List<ItemStack> equipped = new ArrayList<>(Arrays.asList(inventory.getArmorContents()));
+        equipped.add(inventory.getItemInMainHand());
+        equipped.add(inventory.getItemInOffHand());
+        for (ItemStack item : equipped) {
+            if (!owner.isWeapon(item)) continue;
+            long off = reductions.millisOff.applyAsLong(item);
+            if (best == null || off > best) best = off;
+        }
+        return best;
+    }
+
+    private long shortened(Player player, long durationMs) {
+        if (owner == null) return durationMs;
+        Long off = equippedReduction(player);
+        if (off == null) {
+            off = reductions.captured.getOrDefault(player.getUniqueId(), Map.of()).getOrDefault(owner, 0L);
+        }
+        if (off <= 0) return durationMs;
+        return Math.max(Math.min(durationMs, MIN_REDUCED_MS), durationMs - off);
     }
 
     /** Creative players skip cooldowns. */
@@ -82,7 +152,8 @@ public final class CooldownBars {
         Cooldown previous = perPlayer.remove(id);
         if (previous != null) hide(player, previous);
 
-        Cooldown cooldown = new Cooldown(id, label, durationMs, System.currentTimeMillis() + durationMs);
+        long length = shortened(player, durationMs);
+        Cooldown cooldown = new Cooldown(id, label, length, System.currentTimeMillis() + length);
         perPlayer.put(id, cooldown);
         show(player, cooldown);
     }

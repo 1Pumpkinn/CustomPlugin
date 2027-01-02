@@ -41,6 +41,11 @@ public final class Bonegrinder extends CustomWeapon {
     }
 
     @Override
+    public boolean hasCooldown() {
+        return false;
+    }
+
+    @Override
     public List<Ability> abilities() {
         return List.of(
                 Ability.of("Hold Right Click", "After a " + ChainSpin.STARTUP_TICKS / 20 + "s startup the chain spins and "

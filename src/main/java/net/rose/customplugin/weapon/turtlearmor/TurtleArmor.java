@@ -98,6 +98,10 @@ public final class TurtleArmor {
         }
     }
 
+    public CustomWeapon weapon(Piece piece) {
+        return weapons.get(piece);
+    }
+
     /** Registers all four pieces. */
     public void register(WeaponManager manager) {
         for (Piece piece : Piece.values()) {
@@ -130,6 +134,12 @@ public final class TurtleArmor {
             super(plugin, piece.id, piece.keyName, piece.displayName, COLOR, piece.material);
             this.plugin = plugin;
             this.piece = piece;
+        }
+
+        /** Only the leggings ability has a cooldown. */
+        @Override
+        public boolean hasCooldown() {
+            return piece == Piece.LEGGINGS;
         }
 
         @Override

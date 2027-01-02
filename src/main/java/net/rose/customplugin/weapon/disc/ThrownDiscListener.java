@@ -55,6 +55,7 @@ public abstract class ThrownDiscListener<W extends CustomWeapon> extends Ability
     private void throwDisc(Player player, EquipmentSlot hand) {
         if (!canThrow(player)) return;
 
+        cooldowns.capture(player); // the cooldown starts after the disc has left the hand
         HeldWeapon held = HeldWeapon.take(player, hand, weapon);
         if (held == null) return;
 

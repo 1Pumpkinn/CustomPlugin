@@ -247,6 +247,11 @@ public abstract class CustomWeapon {
         return shopCategory() != ShopCategory.ARMOR;
     }
 
+    /** Whether it has an ability cooldown. Decides if the forge can roll Reduced Time on it. */
+    public boolean hasCooldown() {
+        return true;
+    }
+
     /** Whether new copies are max enchanted. */
     protected boolean maxEnchanted() {
         return true;

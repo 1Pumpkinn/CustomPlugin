@@ -72,6 +72,7 @@ public final class MyBow extends CustomWeapon {
 | `mimickable()`                 | `false` if the Mimic Wand must not copy it (default: everything but armor). Return `false` for a weapon that is used up or keeps progress on the player. |
 | `maxEnchanted()`               | `false` to skip the automatic max enchants.                                   |
 | `skippedEnchants()`            | Enchantment keys the automatic max enchants leave off (e.g. `Set.of("fire_aspect")`). |
+| `hasCooldown()`                | `false` if no ability has a cooldown, so the forge won't roll Reduced Time.    |
 | `deathMessages()`              | Death messages for ability kills (`<victim>`, `<killer>`, `<weapon>`); empty = the generic one. Call `markDeath(victim, killer)` in your listener right before the killing blow. |
 | `onDisable()`                  | Only for state not made in `createListener`; helpers made there end with `context.onDisable(helper::shutdown)`. |
 | `isWeapon(ItemStack)`          | Is this stack your weapon? Null-safe.                                         |

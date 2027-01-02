@@ -34,6 +34,11 @@ public final class SantaBoots extends CustomWeapon {
     }
 
     @Override
+    public boolean hasCooldown() {
+        return false;
+    }
+
+    @Override
     public List<Ability> abilities() {
         return List.of(Ability.of("Dusty Boots",
                 "While worn, you leave a small black trail behind you Enemies who walk on it are blinded for "

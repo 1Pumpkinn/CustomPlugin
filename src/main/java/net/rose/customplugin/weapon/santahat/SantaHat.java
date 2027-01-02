@@ -28,6 +28,11 @@ public final class SantaHat extends CustomWeapon {
     }
 
     @Override
+    public boolean hasCooldown() {
+        return false;
+    }
+
+    @Override
     public List<Ability> abilities() {
         return List.of(Ability.of("Santa Sees You",
                 "While worn, players and mannequins within " + RADIUS + " blocks of you glow red when they crouch"));

@@ -59,7 +59,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
     protected AbilityListener(WeaponContext context, W weapon) {
         this.plugin = context.plugin();
         // Cooldowns started through this also count as using the weapon.
-        this.cooldowns = context.cooldowns().tracking((player, id) -> context.lastUsed().record(player, weapon, id));
+        this.cooldowns = context.cooldowns().forWeapon(weapon).tracking((player, id) -> context.lastUsed().record(player, weapon, id));
         this.deaths = context.deaths();
         this.weapon = weapon;
         this.router = context.offhand();
@@ -184,6 +184,7 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         }
         if (AbilityZone.contains(player)) return; // no abilities in spawn
 
+        cooldowns.capture(player);
         int before = cooldowns.useCount(player);
         onOffhand(player, sneaking);
         if (cooldowns.useCount(player) != before) return; // main-hand weapon used its ability
@@ -191,7 +192,10 @@ public abstract class AbilityListener<W extends CustomWeapon> implements Listene
         // otherwise the offhand weapon gets F
         if (router.isOffhandBlocked(player)) return;
         AbilityListener<?> other = router.listenerHolding(player.getInventory().getItemInOffHand(), this);
-        if (other != null && other.usesOffhand()) other.onOffhand(player, sneaking);
+        if (other != null && other.usesOffhand()) {
+            other.cooldowns.capture(player);
+            other.onOffhand(player, sneaking);
+        }
     }
 
     /** The swap F would have done. Placeholders are removed first, so they never reach the main hand. */

@@ -77,6 +77,11 @@ public final class AxeBlade extends CustomWeapon {
     }
 
     @Override
+    public boolean hasCooldown() {
+        return false;
+    }
+
+    @Override
     public List<Ability> abilities() {
         return List.of(Ability.of("Axe Blade", "Axe properties with a sword's cooldown"));
     }

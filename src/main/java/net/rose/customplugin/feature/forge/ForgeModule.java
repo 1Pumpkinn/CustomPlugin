@@ -1,13 +1,17 @@
 package net.rose.customplugin.feature.forge;
 
+import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.enchant.EnchantRegistry;
 import net.rose.customplugin.api.enchant.EnchantRoller;
 import net.rose.customplugin.api.enchant.EnchantStorage;
 import net.rose.customplugin.api.registry.Customs;
+import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.forge.enchant.Backstab;
 import net.rose.customplugin.feature.forge.enchant.Gravity;
 import net.rose.customplugin.feature.forge.enchant.Horizon;
+import net.rose.customplugin.feature.forge.enchant.Limitless;
 import net.rose.customplugin.feature.forge.enchant.MinersTouch;
+import net.rose.customplugin.feature.forge.enchant.ReducedTime;
 import net.rose.customplugin.feature.forge.enchant.Slaughter;
 import net.rose.customplugin.feature.forge.enchant.Windburstful;
 import net.rose.customplugin.feature.shop.ShopCommandGuard;
@@ -25,9 +29,15 @@ public final class ForgeModule implements PluginModule {
     private EnchantRegistry registry;
     private EnchantStorage storage;
     private Slaughter slaughter;
+    private final WeaponRegistry weapons;
+    private final CooldownBars cooldowns;
+    private ReducedTime reducedTime;
+    private Limitless limitless;
 
-    public ForgeModule(Customs customs) {
+    public ForgeModule(Customs customs, WeaponRegistry weapons, CooldownBars cooldowns) {
         this.customs = customs;
+        this.weapons = weapons;
+        this.cooldowns = cooldowns;
     }
 
     @Override
@@ -50,12 +60,17 @@ public final class ForgeModule implements PluginModule {
     /** Add new forge enchants here. */
     private void registerEnchants(JavaPlugin plugin) {
         registry.register(new Windburstful(plugin));
-        registry.register(new Backstab(customs));
+        registry.register(new Backstab());
         registry.register(new Gravity());
         registry.register(new MinersTouch());
         registry.register(new Horizon(customs));
         slaughter = new Slaughter(customs);
         registry.register(slaughter);
+        reducedTime = new ReducedTime(weapons);
+        registry.register(reducedTime);
+        limitless = new Limitless();
+        registry.register(limitless);
+        cooldowns.setReduction(item -> reducedTime.reductionMs(storage, item));
     }
 
     /** Only set once the module is enabled, like {@link #storage()}. */
@@ -65,6 +80,12 @@ public final class ForgeModule implements PluginModule {
 
     public EnchantStorage storage() {
         return storage;
+    }
+
+    /** This mace's hit cooldown after Limitless and Reduced Time, 0 for none. */
+    public long maceCooldownMs(ItemStack mace, long baseMs) {
+        if (storage.level(mace, limitless) > 0) return 0;
+        return Math.max(0, baseMs - reducedTime.reductionMs(storage, mace));
     }
 
     /** The extra Kill Tokens a kill with this item gives (Slaughter). */
