@@ -616,7 +616,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
             Object type = entry.get("type");
             if (type != null && type.toString().equalsIgnoreCase("tier-weapon")) {
                 // All different while the tier has enough weapons.
-                loot.addAll(rewards.randomWeapons(number(entry, "tier", 1), count));
+                loot.addAll(rewards.randomEventWeapons(number(entry, "tier", 1), count));
                 continue;
             }
             for (int i = 0; i < count; i++) {
@@ -639,7 +639,7 @@ public final class SupplyDrop implements ServerEvent, Listener {
                 return killToken.create(Math.min(amount, 64));
             case "weapon": {
                 Object id = entry.get("id");
-                return id == null ? null : rewards.weapon(id.toString());
+                return id == null ? null : rewards.eventWeapon(id.toString());
             }
             case "peppermint":
                 return null; // Christmas items are advent calendar only: an old config entry is ignored

@@ -63,6 +63,7 @@ public abstract class CustomWeapon {
     private int points = -1;
     private boolean soldInShop = true;
     private boolean namedRewards = true;
+    private boolean eventDrops = true;
     private double fishingWeight;
     private boolean carriedOver = true;
     private ShopCategory shopCategory = ShopCategory.WEAPON;
@@ -182,6 +183,18 @@ public abstract class CustomWeapon {
     /** Blocks named rewards. Returns this for chaining. */
     public final <T extends CustomWeapon> T noNamedRewards() {
         return namedRewards(false);
+    }
+
+    /** Whether supply drops and capture points may give it. */
+    public final boolean allowsEventDrops() {
+        return eventDrops;
+    }
+
+    /** Keeps it out of supply drops and capture points. Returns this for chaining. */
+    @SuppressWarnings("unchecked")
+    public final <T extends CustomWeapon> T noEventDrops() {
+        this.eventDrops = false;
+        return (T) this;
     }
 
     /** Limited and kept by season carryover. */

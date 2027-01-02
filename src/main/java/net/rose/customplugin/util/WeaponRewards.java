@@ -64,9 +64,16 @@ public final class WeaponRewards {
         return registry.create(id);
     }
 
-    /** {@code count} weapons, distinct until the tier runs out. */
-    public List<ItemStack> randomWeapons(int tier, int count) {
-        List<String> ids = new ArrayList<>(idsOfTier(tier));
+    /** Random weapon for an event prize. Null if none. */
+    public ItemStack randomEventWeapon(int tier) {
+        List<String> ids = eventIdsOfTier(tier);
+        if (ids.isEmpty()) return null;
+        return registry.create(ids.get(ThreadLocalRandom.current().nextInt(ids.size())));
+    }
+
+    /** {@code count} weapons for event loot, distinct until the tier runs out. */
+    public List<ItemStack> randomEventWeapons(int tier, int count) {
+        List<String> ids = eventIdsOfTier(tier);
         List<ItemStack> picked = new ArrayList<>();
         if (ids.isEmpty()) return picked;
 
@@ -85,6 +92,20 @@ public final class WeaponRewards {
         CustomWeapon weapon = weapons.byId(id);
         if (weapon != null && !weapon.allowsNamedRewards()) return null;
         return registry.create(id);
+    }
+
+    /** Weapon by id for event loot, or null if events may not give it. */
+    public ItemStack eventWeapon(String id) {
+        CustomWeapon weapon = weapons.byId(id);
+        if (weapon != null && !weapon.allowsEventDrops()) return null;
+        return weapon(id);
+    }
+
+    /** Rewardable ids in a tier that events may give. */
+    private List<String> eventIdsOfTier(int tier) {
+        List<String> ids = new ArrayList<>(idsOfTier(tier));
+        ids.removeIf(id -> !weapons.byId(id).allowsEventDrops());
+        return ids;
     }
 
     /** Display name or id. */

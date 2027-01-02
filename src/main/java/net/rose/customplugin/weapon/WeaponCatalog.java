@@ -55,7 +55,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Registers every weapon and armor piece. Order here is the order in /weapon, the shop and lists.
  *
  * <p>{@code limited()} = not a random reward, {@code notInShop()} = not sold, {@code noNamedRewards()} = not a named
- * reward, {@code fishable(weight)} = fishing loot, {@code armor()} = armor shop. Defaults are tier 2, price 32;
+ * reward, {@code noEventDrops()} = not in supply drops or capture points,
+ * {@code fishable(weight)} = fishing loot, {@code armor()} = armor shop. Defaults are tier 2, price 32;
  * weapons.yml overrides.
  *
  * <p>Must run before the weapon limit, item beacon and shop.
@@ -89,7 +90,7 @@ public final class WeaponCatalog {
         // Swords, axes and blades
         weapons.register(new TideBlade(plugin).tier(1).price(8));
         weapons.register(new TitanAxe(plugin).tier(2).price(32));
-        weapons.register(new Gridbreaker(plugin).notInShop().tier(3).price(48));
+        weapons.register(new Gridbreaker(plugin).notInShop().noEventDrops().tier(3).price(48));
         weapons.register(new Rapier(plugin).tier(2).price(24));
         weapons.register(new FrostSpear(plugin, frostEffects).tier(2).price(48));
         weapons.register(new MetalicMace(plugin).tier(3).price(80));
@@ -105,7 +106,7 @@ public final class WeaponCatalog {
         weapons.register(new BloodthirstScythe(plugin).tier(3).price(72));
         weapons.register(new TempestTrident(plugin).tier(2).price(24));
         // Fishing only.
-        weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().notCarriedOver().fishable(1.0).tier(2).price(24));
+        weapons.register(new Harpoon(plugin).limited().notInShop().noNamedRewards().noEventDrops().notCarriedOver().fishable(1.0).tier(2).price(24));
         weapons.register(new Hat(plugin).tier(1).price(32));
         weapons.register(new HuntersBow(plugin).tier(1).price(16));
         weapons.register(new QueenBeeCrossbow(plugin).tier(1).price(16));
