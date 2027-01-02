@@ -199,7 +199,9 @@ public final class ForgeMenu implements Listener {
     }
 
     private boolean isWeapon(ItemStack item) {
-        return Arrays.stream(EnchantTarget.values()).anyMatch(target -> target.matches(item.getType()))
+        // plain music discs can't be thrown, so they don't count; custom discs pass the registry check
+        return Arrays.stream(EnchantTarget.values())
+                .anyMatch(target -> target != EnchantTarget.DISC && target.matches(item.getType()))
                 || !registry.applicableTo(item).isEmpty();
     }
 

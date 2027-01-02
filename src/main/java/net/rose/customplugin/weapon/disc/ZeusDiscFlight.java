@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.disc;
 
+import net.rose.customplugin.feature.forge.enchant.Horizon;
 import net.rose.customplugin.api.damage.AbilityDamage;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.ShieldBlocking;
@@ -185,6 +186,7 @@ public final class ZeusDiscFlight {
         this.onEnd = onEnd;
         this.ownerId = owner.getUniqueId();
         this.stack = stack;
+        this.rangeLeft += Horizon.extraRange(plugin, stack);
         this.homeSlot = homeSlot;
         this.primed = primed;
         this.world = owner.getWorld();
