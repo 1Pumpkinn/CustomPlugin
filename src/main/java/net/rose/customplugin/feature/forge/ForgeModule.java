@@ -9,6 +9,7 @@ import net.rose.customplugin.api.registry.WeaponRegistry;
 import net.rose.customplugin.feature.forge.enchant.Backstab;
 import net.rose.customplugin.feature.forge.enchant.Gravity;
 import net.rose.customplugin.feature.forge.enchant.Horizon;
+import net.rose.customplugin.feature.forge.enchant.Insight;
 import net.rose.customplugin.feature.forge.enchant.Limitless;
 import net.rose.customplugin.feature.forge.enchant.MinersTouch;
 import net.rose.customplugin.feature.forge.enchant.ReducedTime;
@@ -62,6 +63,7 @@ public final class ForgeModule implements PluginModule {
         registry.register(new Windburstful(plugin));
         registry.register(new Backstab());
         registry.register(new Gravity());
+        registry.register(new Insight());
         registry.register(new MinersTouch());
         registry.register(new Horizon(customs));
         slaughter = new Slaughter(customs);
