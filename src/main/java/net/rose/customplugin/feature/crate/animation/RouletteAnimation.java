@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A row of rewards scrolls sideways and slows down until the prize stops under the pointer. */
-public final class RouletteAnimation implements CrateAnimation {
+public final class RouletteAnimation implements GuiAnimation {
 
     private static final int STRIP_SLOT_START = 9;
     private static final int STRIP_WIDTH = 9;

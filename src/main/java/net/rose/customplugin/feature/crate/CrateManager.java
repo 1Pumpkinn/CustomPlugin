@@ -70,6 +70,11 @@ public final class CrateManager {
     }
 
     /** The holograms above crate blocks keep in step with the crates from here on. */
+    /** Hides (or shows again) the hologram of one crate block for one player. */
+    void setHologramHidden(org.bukkit.entity.Player player, BlockPos pos, boolean hidden) {
+        if (display != null) display.setHidden(player, pos, hidden);
+    }
+
     public void setDisplay(CrateDisplay display) {
         this.display = display;
     }

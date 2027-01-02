@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** One slot flicks through rewards inside a frame that changes color, and turns green on the prize. */
-public final class CompactAnimation implements CrateAnimation {
+public final class CompactAnimation implements GuiAnimation {
 
     private static final int CENTER = 13;
     private static final int[] FRAME = {3, 4, 5, 12, 14, 21, 22, 23};

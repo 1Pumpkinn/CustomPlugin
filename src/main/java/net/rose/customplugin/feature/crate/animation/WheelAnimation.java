@@ -7,7 +7,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /** Rewards sit in a ring and an enchant glint runs around it, slowing down until it lands on the prize. */
-public final class WheelAnimation implements CrateAnimation {
+public final class WheelAnimation implements GuiAnimation {
 
     /** The ring, clockwise from the top left: row 1, down the right side, row 3 backwards, up the left side. */
     private static final int[] RING = {10, 11, 12, 13, 14, 15, 16, 25, 34, 33, 32, 31, 30, 29, 28, 19};

@@ -9,6 +9,7 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -92,6 +93,15 @@ public final class CrateDisplay implements Listener {
             display.setGravity(false);
         });
         holograms.put(pos, made.getUniqueId());
+    }
+
+    /** Hides (or shows again) one crate's hologram for one player. */
+    public void setHidden(Player player, BlockPos pos, boolean hidden) {
+        UUID id = holograms.get(pos);
+        Entity entity = id == null ? null : Bukkit.getEntity(id);
+        if (entity == null) return;
+        if (hidden) player.hideEntity(plugin, entity);
+        else player.showEntity(plugin, entity);
     }
 
     public void remove(BlockPos pos) {

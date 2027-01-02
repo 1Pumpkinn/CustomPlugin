@@ -59,15 +59,19 @@ Keys are always real items (tripwire hooks); there are no virtual keys.
 
 ## Opening animations
 
-Each crate picks how its opening looks with `/crate setanimation <id> <animation>`; `/crate animations` lists them.
+Each crate picks how its opening looks with `/crate setanimation <id> <animation>`; `/crate animations` lists them (or click the animation icon in the editor).
+The first three play as items floating above the crate, seen only by the player opening it; the rest open a screen.
 
 | Animation | Looks like |
 | --- | --- |
-| `roulette` (default) | a row of rewards scrolls sideways and stops under the pointer |
+| `ring` (default) | items turn in a wheel above the crate, the prize stops on top |
+| `row` | a row of items scrolls above the crate and stops on the prize |
+| `single` | one big item flicks through the rewards above the crate |
+| `roulette` | a row of rewards scrolls sideways and stops under the pointer |
 | `compact` | one slot flicks through rewards inside a color-changing frame |
 | `wheel` | an enchant glint circles a ring of rewards and lands on the prize |
 
-More can be added in code: write a `CrateAnimation` and register it in `CrateAnimations`.
+More can be added in code: write a `DisplayAnimation` or `GuiAnimation` and register it in `CrateAnimations`.
 
 ## Holograms and particles
 

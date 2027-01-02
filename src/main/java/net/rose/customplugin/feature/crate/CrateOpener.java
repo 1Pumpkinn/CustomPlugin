@@ -5,6 +5,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.rose.customplugin.feature.crate.animation.CrateAnimation;
 import net.rose.customplugin.feature.crate.animation.CrateAnimations;
+import net.rose.customplugin.feature.crate.animation.DisplayAnimation;
+import net.rose.customplugin.feature.crate.animation.DisplayStage;
+import net.rose.customplugin.feature.crate.animation.GuiAnimation;
 import net.rose.customplugin.util.ColorText;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -15,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -32,11 +36,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.IntConsumer;
 
 /**
- * The two crate screens: the reward preview (every reward with its chance, paged) and the opening animation (which one
- * is up to the crate, see {@link CrateAnimation}). The prize is picked before the spin starts, so closing the screen
- * early, quitting or a restart never loses it: it is handed over at once.
+ * The reward preview screen (every reward with its chance, paged) and the opening animation, either a screen or items
+ * above the crate (which one is up to the crate, see {@link CrateAnimation}). The prize is picked before the spin
+ * starts, so closing the screen or walking off early, quitting or a restart never loses it: it is handed over at once.
  */
 public final class CrateOpener implements Listener {
 
@@ -55,12 +60,8 @@ public final class CrateOpener implements Listener {
 
     /** The spinning screen of one opening. */
     private static final class SpinScreen implements InventoryHolder {
-        private final Spin spin;
+        private Spin spin;
         private Inventory inventory;
-
-        private SpinScreen(Spin spin) {
-            this.spin = spin;
-        }
 
         @Override
         public Inventory getInventory() {
@@ -72,22 +73,23 @@ public final class CrateOpener implements Listener {
         private final Player player;
         private final Crate crate;
         private final CrateReward winner;
-        private final CrateAnimation.Frames frames;
+        private final IntConsumer render;  // draws one step, on the screen or above the crate
         private final int steps;
         private final int opens;           // how many times this player has now opened this crate
         private final boolean guaranteed;  // the prize is a guaranteed reward, not a roll
         private final Location crateLocation; // may be null
-        private Inventory inventory;
+        private Inventory inventory;       // null for an opening above the crate
+        private boolean toClaims;          // the player died: the prize must not go into the dying inventory
         private int step;
         private BukkitTask task;
         private boolean done;
 
-        private Spin(Player player, Crate crate, CrateReward winner, CrateAnimation.Frames frames, int steps, int opens,
+        private Spin(Player player, Crate crate, CrateReward winner, IntConsumer render, int steps, int opens,
                      boolean guaranteed, Location crateLocation) {
             this.player = player;
             this.crate = crate;
             this.winner = winner;
-            this.frames = frames;
+            this.render = render;
             this.steps = steps;
             this.opens = opens;
             this.guaranteed = guaranteed;
@@ -98,6 +100,14 @@ public final class CrateOpener implements Listener {
     private final JavaPlugin plugin;
     private final CrateManager crates;
     private final Map<UUID, Spin> spins = new HashMap<>();
+    /** Display openings still in the world, spinning or showing their prize. */
+    private final Map<UUID, Stage> stages = new HashMap<>();
+
+    /** Walking further than this from the crate ends a display opening at once. */
+    private static final double MAX_DISTANCE = 16;
+
+    private record Stage(Player player, DisplayStage display, BlockPos crate) {
+    }
 
     public CrateOpener(JavaPlugin plugin, CrateManager crates) {
         this.plugin = plugin;
@@ -211,29 +221,62 @@ public final class CrateOpener implements Listener {
         CrateReward winner = guarantee != null ? new CrateReward(guarantee.item(), 1.0, Rarity.LEGENDARY) : crate.pick();
 
         CrateAnimation animation = CrateAnimations.get(crate.animation());
-        Spin spin = new Spin(player, crate, winner, animation.plan(crate, winner, steps), steps, opens, guarantee != null,
-                crateLocation);
-        SpinScreen screen = new SpinScreen(spin);
-        screen.inventory = Bukkit.createInventory(screen, animation.size(),
-                ColorText.parse(crate.name()).append(Component.text(" Opening", NamedTextColor.DARK_GRAY)));
-        spin.inventory = screen.inventory;
-        animation.layout(screen.inventory);
+        clearStage(player.getUniqueId()); // the last prize may still be floating
+        // a display opening needs a block to float above
+        if (animation instanceof DisplayAnimation && crateLocation == null) {
+            animation = CrateAnimations.get("roulette");
+        }
+
+        Spin spin = switch (animation) {
+            case GuiAnimation gui -> {
+                SpinScreen screen = new SpinScreen();
+                screen.inventory = Bukkit.createInventory(screen, gui.size(),
+                        ColorText.parse(crate.name()).append(Component.text(" Opening", NamedTextColor.DARK_GRAY)));
+                gui.layout(screen.inventory);
+                GuiAnimation.Frames frames = gui.plan(crate, winner, steps);
+                Spin made = new Spin(player, crate, winner, step -> frames.render(screen.inventory, step), steps, opens,
+                        guarantee != null, crateLocation);
+                made.inventory = screen.inventory;
+                screen.spin = made;
+                yield made;
+            }
+            case DisplayAnimation display -> {
+                DisplayStage stage = new DisplayStage(plugin, player, crateLocation);
+                BlockPos pos = BlockPos.of(crateLocation.getBlock());
+                stages.put(player.getUniqueId(), new Stage(player, stage, pos));
+                crates.setHologramHidden(player, pos, true); // it would be in the way
+                DisplayAnimation.Scene scene = display.plan(stage, crate, winner, steps);
+                yield new Spin(player, crate, winner, step -> scene.render(step, (int) delay(step, steps)), steps, opens,
+                        guarantee != null, crateLocation);
+            }
+        };
 
         spins.put(player.getUniqueId(), spin);
-        player.openInventory(screen.inventory);
+        if (spin.inventory != null) player.openInventory(spin.inventory);
         tick(spin);
         return true;
     }
 
     private void tick(Spin spin) {
         if (spin.done) return;
-        spin.frames.render(spin.inventory, spin.step);
+        if (spin.inventory == null && hasLeft(spin)) {
+            award(spin, true);
+            clearStage(spin.player.getUniqueId());
+            return;
+        }
+        spin.render.accept(spin.step);
 
         if (spin.step >= spin.steps) {
             award(spin, false);
-            // leave the prize on screen for a moment, then close
+            // leave the prize on show for a moment, then close
+            Stage stage = stages.get(spin.player.getUniqueId());
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (spin.player.isOnline() && spin.player.getOpenInventory().getTopInventory() == spin.inventory) {
+                if (spin.inventory == null) {
+                    // a newer opening may have replaced this one already
+                    if (stage != null && stages.get(spin.player.getUniqueId()) == stage) {
+                        clearStage(spin.player.getUniqueId());
+                    }
+                } else if (spin.player.isOnline() && spin.player.getOpenInventory().getTopInventory() == spin.inventory) {
                     spin.player.closeInventory();
                 }
             }, 40L);
@@ -242,13 +285,28 @@ public final class CrateOpener implements Listener {
 
         float pitch = 0.8f + 0.9f * spin.step / spin.steps;
         spin.player.playSound(spin.player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, pitch);
+        long wait = delay(spin.step, spin.steps);
         spin.step++;
-        spin.task = Bukkit.getScheduler().runTaskLater(plugin, () -> tick(spin), delay(spin));
+        spin.task = Bukkit.getScheduler().runTaskLater(plugin, () -> tick(spin), wait);
     }
 
-    /** Ticks until the next step: fast at first, slower as the prize gets close. */
-    private static long delay(Spin spin) {
-        double progress = (double) spin.step / spin.steps;
+    /** True when the player is no longer near the crate they are opening. */
+    private static boolean hasLeft(Spin spin) {
+        Location at = spin.player.getLocation();
+        return at.getWorld() != spin.crateLocation.getWorld()
+                || at.distanceSquared(spin.crateLocation) > MAX_DISTANCE * MAX_DISTANCE;
+    }
+
+    private void clearStage(UUID player) {
+        Stage stage = stages.remove(player);
+        if (stage == null) return;
+        stage.display().remove();
+        crates.setHologramHidden(stage.player(), stage.crate(), false);
+    }
+
+    /** Ticks from this step to the next: fast at first, slower as the prize gets close. */
+    private static long delay(int step, int steps) {
+        double progress = (double) step / steps;
         if (progress < 0.5) return 2;
         if (progress < 0.75) return 3;
         if (progress < 0.9) return 4;
@@ -275,7 +333,12 @@ public final class CrateOpener implements Listener {
         if (!early) player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
 
         // what does not fit in the inventory waits in /claim instead of landing on the floor
-        crates.claims().deliver(player, prize, spin.crate.id() + " crate");
+        if (spin.toClaims) {
+            crates.claims().add(player.getUniqueId(), prize, spin.crate.id() + " crate");
+            player.sendMessage(Component.text("Your reward is waiting for you, use /claim to collect it.", NamedTextColor.YELLOW));
+        } else {
+            crates.claims().deliver(player, prize, spin.crate.id() + " crate");
+        }
 
         if (spin.crateLocation != null && spin.crateLocation.getWorld() != null) {
             spin.crateLocation.getWorld().spawnParticle(Particle.FIREWORK, spin.crateLocation.clone().add(0, 0.8, 0),
@@ -347,11 +410,24 @@ public final class CrateOpener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Spin spin = spins.get(event.getPlayer().getUniqueId());
         if (spin != null) award(spin, true);
+        clearStage(event.getPlayer().getUniqueId());
+    }
+
+    /** Dying mid-spin: the prize waits in /claim. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        Spin spin = spins.get(event.getPlayer().getUniqueId());
+        if (spin != null) {
+            spin.toClaims = true;
+            award(spin, true);
+        }
+        clearStage(event.getPlayer().getUniqueId());
     }
 
     /** Server stopping or plugin reloading: everyone mid-spin gets their prize now. */
     public void shutdown() {
         for (Spin spin : new ArrayList<>(spins.values())) award(spin, true);
         spins.clear();
+        for (UUID player : new ArrayList<>(stages.keySet())) clearStage(player);
     }
 }

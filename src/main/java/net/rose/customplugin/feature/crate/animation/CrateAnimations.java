@@ -9,11 +9,14 @@ import java.util.Map;
 /** Every opening animation a crate can use. To add one, write a {@link CrateAnimation} and register it here. */
 public final class CrateAnimations {
 
-    public static final String DEFAULT = "roulette";
+    public static final String DEFAULT = "ring";
 
     private static final Map<String, CrateAnimation> ALL = new LinkedHashMap<>();
 
     static {
+        register(new RingDisplayAnimation());
+        register(new RowDisplayAnimation());
+        register(new SingleDisplayAnimation());
         register(new RouletteAnimation());
         register(new CompactAnimation());
         register(new WheelAnimation());
