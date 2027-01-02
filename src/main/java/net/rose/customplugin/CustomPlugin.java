@@ -22,15 +22,14 @@ import net.rose.customplugin.feature.contracts.ContractModule;
 import net.rose.customplugin.feature.events.EventModule;
 import net.rose.customplugin.feature.prestige.PrestigeModule;
 import net.rose.customplugin.feature.crate.CrateFishingModule;
+import net.rose.customplugin.feature.forge.ForgeModule;
+import net.rose.customplugin.command.WeaponAdminModule;
+import net.rose.customplugin.command.RemoveWeaponModule;
 import net.rose.customplugin.api.motion.Glide;
-import net.rose.customplugin.api.weapon.CustomWeapon;
 import net.rose.customplugin.api.weapon.WeaponManager;
 import net.rose.customplugin.api.cooldown.CooldownBars;
 import net.rose.customplugin.api.damage.DeathMessages;
 import net.rose.customplugin.api.damage.TrueDamage;
-import net.rose.customplugin.api.enchant.EnchantRegistry;
-import net.rose.customplugin.api.enchant.EnchantRoller;
-import net.rose.customplugin.api.enchant.EnchantStorage;
 import net.rose.customplugin.api.glow.GlowTeams;
 import net.rose.customplugin.api.registry.Customs;
 import net.rose.customplugin.api.registry.DisabledWeapons;
@@ -40,23 +39,9 @@ import net.rose.customplugin.feature.combat.CombatTagCommand;
 import net.rose.customplugin.feature.combat.CombatTeleportGuard;
 import net.rose.customplugin.feature.combat.ContainerCombatListener;
 import net.rose.customplugin.command.CooldownCommand;
-import net.rose.customplugin.command.CustomWeaponCommand;
-import net.rose.customplugin.command.ReloadCommand;
-import net.rose.customplugin.command.TestDummyCommand;
 import net.rose.customplugin.command.RemoveWeaponCommand;
-import net.rose.customplugin.command.WeaponCommand;
-import net.rose.customplugin.command.WeaponEnchantCommand;
 import net.rose.customplugin.feature.events.advent.AdventCalendar;
 import net.rose.customplugin.feature.events.advent.PeppermintCandy;
-import net.rose.customplugin.feature.events.advent.PeppermintCandyListener;
-import net.rose.customplugin.feature.forge.ForgeCommand;
-import net.rose.customplugin.feature.forge.ForgeMenu;
-import net.rose.customplugin.feature.forge.enchant.Backstab;
-import net.rose.customplugin.feature.forge.enchant.Gravity;
-import net.rose.customplugin.feature.forge.enchant.MinersTouch;
-import net.rose.customplugin.feature.forge.enchant.Horizon;
-import net.rose.customplugin.feature.forge.enchant.Slaughter;
-import net.rose.customplugin.feature.forge.enchant.Windburstful;
 import net.rose.customplugin.feature.killeffect.KillEffects;
 import net.rose.customplugin.feature.limit.WeaponLimit;
 import net.rose.customplugin.feature.limit.WeaponLimitListener;
@@ -68,9 +53,7 @@ import net.rose.customplugin.listener.SpearDamageCap;
 import net.rose.customplugin.listener.DroppedItemGlowListener;
 import net.rose.customplugin.listener.BowBoostListener;
 import net.rose.customplugin.listener.EgapListener;
-import net.rose.customplugin.listener.WeaponLoreRefresher;
 import net.rose.customplugin.feature.settings.AnonMode;
-import net.rose.customplugin.feature.shop.ShopCommandGuard;
 import net.rose.customplugin.feature.spawn.AbilityZone;
 import net.rose.customplugin.feature.spawn.SpawnZone;
 import net.rose.customplugin.feature.spawn.SpawnZoneCommand;
@@ -108,21 +91,16 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.Map;
-import java.util.Random;
-
 public final class CustomPlugin extends JavaPlugin {
 
     private final ModuleRegistrar registrar = new ModuleRegistrar(this);
     private final ModuleManager modules = new ModuleManager(registrar);
     private KillToken killToken;
+    private ForgeModule forge; // the weapon commands use its enchants, and the kill token listener its bonus
     private EventModule events; // the kill token listener asks it for the tokens per kill
     private TeamManager teamManager;
     private WeaponManager weaponManager;
     private WeaponRegistry weaponRegistry;
-    private EnchantRegistry enchantRegistry;
-    private EnchantStorage enchantStorage;
-    private Slaughter slaughter;
     private Customs customs;
     private WeaponCatalog catalog;
     private GlowTeams glowTeams;
@@ -141,7 +119,6 @@ public final class CustomPlugin extends JavaPlugin {
     private SantaChestplateListener santaChestplateListener;
     private DeathMessages deathMessages;
     private PeppermintCandy peppermintCandy;
-    private RemoveWeaponCommand removeWeaponCommand;
     private WarpManager warpManager;
     private DisabledWeapons disabledWeapons;
 
@@ -173,18 +150,19 @@ public final class CustomPlugin extends JavaPlugin {
         loadConfig();
         setupWeaponFramework();
         registerWeapons();
-        setupForgeEnchants();
+        this.forge = modules.enable(new ForgeModule(customs));
         setupWeaponLimit();
         setupCombat();
         setupTeamsAndSpawn();
         setupWeaponListeners();
         modules.enable(new ResourcePackModule(getFile()));
-        setupWeaponCommands();
+        modules.enable(new WeaponAdminModule(weaponRegistry, customs, weaponManager, disabledWeapons, forge,
+                killToken, peppermintCandy));
         ShopModule shop = modules.enable(new ShopModule(weaponManager, weaponRegistry, weaponLimit, disabledWeapons, killToken));
         modules.enable(new BankModule(killToken, combat));
         setupUtilityCommands();
         setupWeaponPoints();
-        setupRemoveWeapon();
+        RemoveWeaponCommand removeWeapon = modules.enable(new RemoveWeaponModule(weaponManager, peppermintCandy, teamManager)).command();
         AdventCalendar advent = modules.enable(new AdventModule(killToken, peppermintCandy, weaponRegistry)).calendar();
         modules.enable(new SeasonModule(weaponManager, weaponRegistry, teamManager, advent));
         new NameColors(this, glowTeams).start();
@@ -197,7 +175,7 @@ public final class CustomPlugin extends JavaPlugin {
         modules.enable(new LeaderboardModule());
         // after the shops and kill effects, which it adds to
         modules.enable(new PrestigeModule(weaponManager, weaponRegistry, deathMessages, killToken, combat,
-                killEffects, shop, removeWeaponCommand));
+                killEffects, shop, removeWeapon));
         modules.enable(new CrateFishingModule(weaponManager, weaponRegistry, disabledWeapons, killToken));
         modules.enable(new ChatFilterModule());
         this.warpManager = modules.enable(new WarpModule(combat)).manager();
@@ -244,8 +222,8 @@ public final class CustomPlugin extends JavaPlugin {
         this.cooldownBars = new CooldownBars(this);
 
         listen(new KillTokenListener(killToken, () -> events == null ? 1 : events.tokensPerKill(),
-                // enchants are set up later, but exist before anyone can die
-                killer -> slaughter.bonusTokens(enchantStorage, killer.getInventory().getItemInMainHand())));
+                // the forge is set up later, but exists before anyone can die
+                killer -> forge.bonusTokens(killer.getInventory().getItemInMainHand())));
         listen(deathMessages);
         this.customs = new Customs();
         this.weaponRegistry = new WeaponRegistry();
@@ -269,28 +247,6 @@ public final class CustomPlugin extends JavaPlugin {
         weaponManager.installConfigDefaults();
         // A default tier, price or points that an update changed is carried into weapons.yml (unless the server set its own).
         WeaponDefaultsSync.run(this, weaponManager);
-    }
-
-    /** Forge enchants (register them here) and the forge, opened by the Blacksmith NPC. */
-    private void setupForgeEnchants() {
-        this.enchantRegistry = new EnchantRegistry(this);
-        this.enchantStorage = new EnchantStorage(this, enchantRegistry);
-        getServer().getServicesManager().register(EnchantRegistry.class, enchantRegistry, this, ServicePriority.Normal);
-        getServer().getServicesManager().register(EnchantStorage.class, enchantStorage, this, ServicePriority.Normal);
-
-        enchantRegistry.register(new Windburstful(this));
-        enchantRegistry.register(new Backstab(customs));
-        enchantRegistry.register(new Gravity());
-        enchantRegistry.register(new MinersTouch());
-        enchantRegistry.register(new Horizon(customs));
-        this.slaughter = new Slaughter(customs);
-        enchantRegistry.register(slaughter);
-
-        EnchantRoller roller = new EnchantRoller(enchantRegistry, new Random());
-        ForgeMenu forgeMenu = new ForgeMenu(customs, enchantRegistry, roller, enchantStorage);
-        listen(forgeMenu);
-        bind("forge", new ForgeCommand(forgeMenu));
-        listen(new ShopCommandGuard(this, "forge", "Talk to the Blacksmith to use the forge."));
     }
 
     private void setupWeaponLimit() {
@@ -344,22 +300,6 @@ public final class CustomPlugin extends JavaPlugin {
         listen(new DroppedItemGlowListener(this, killToken, customs));
     }
 
-    private void setupWeaponCommands() {
-        // Weapons keep the lore, damage and so on they were created with, so existing ones are brought up to date when
-        // their owner joins, they are picked up or their chest is opened, and all at once on /customplugin reload.
-        WeaponLoreRefresher loreRefresher = new WeaponLoreRefresher(this, weaponRegistry, customs, weaponManager,
-                enchantStorage);
-        listen(loreRefresher);
-        bindWithTab("customplugin", new ReloadCommand(this, weaponManager::installConfigDefaults, loreRefresher::refreshAll));
-        bindWithTab("weapon", new WeaponCommand(weaponRegistry,
-                Map.of("killtoken", killToken::create, "peppermintcandy", peppermintCandy::create)));
-        bindWithTab("customweapon", new CustomWeaponCommand(weaponRegistry, disabledWeapons));
-        listen(new WeaponEnchantCommand(customs));
-        TestDummyCommand testDummy = new TestDummyCommand(this, weaponRegistry, enchantRegistry, enchantStorage);
-        listen(testDummy);
-        bindWithTab("testdummy", testDummy);
-    }
-
     private void setupUtilityCommands() {
         bindWithTab("toggle", new ToggleCommand(catalog.moleMiner()));
         bindWithTab("combattag", new CombatTagCommand(combat));
@@ -369,19 +309,6 @@ public final class CustomPlugin extends JavaPlugin {
         WeaponPointsMenu weaponPointsMenu = new WeaponPointsMenu(weaponLimit);
         listen(weaponPointsMenu);
         bind("weaponpoints", new WeaponPointsCommand(weaponPointsMenu));
-    }
-
-    /** /removeweapon <item> <player|all>: every weapon and armor piece, plus the candy. */
-    private void setupRemoveWeapon() {
-        listen(new PeppermintCandyListener(peppermintCandy));
-
-        RemoveWeaponCommand removeWeapon = new RemoveWeaponCommand(this);
-        this.removeWeaponCommand = removeWeapon;
-        for (CustomWeapon weapon : weaponManager.all()) removeWeapon.addMatcher(weapon.id(), weapon::isWeapon);
-        removeWeapon.addMatcher("peppermintcandy", peppermintCandy::isCandy);
-        removeWeapon.addStorage(teamManager::removeFromVaults);
-        listen(removeWeapon);
-        bindWithTab("removeweapon", removeWeapon);
     }
 
     private void setupTeamCommands() {
