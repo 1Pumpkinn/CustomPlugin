@@ -329,8 +329,7 @@ public final class PrestigeMenu implements Listener, CommandExecutor, TabComplet
         meta.displayName(name);
         meta.lore(lore);
         meta.setEnchantmentGlintOverride(glint);
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE,
-                ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE);
         item.setItemMeta(meta);
         return item;
     }

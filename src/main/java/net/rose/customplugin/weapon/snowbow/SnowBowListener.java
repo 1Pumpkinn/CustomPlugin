@@ -1,5 +1,6 @@
 package net.rose.customplugin.weapon.snowbow;
 
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import net.rose.customplugin.api.AbilityListener;
 import net.rose.customplugin.api.PrimedAbility;
 import net.rose.customplugin.api.weapon.WeaponContext;
@@ -13,7 +14,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityKnockbackEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
@@ -88,7 +88,7 @@ public final class SnowBowListener extends AbilityListener<SnowBow> {
     /** No knockback while encased. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onKnockback(EntityKnockbackEvent event) {
-        if (ice.isEncased(event.getEntity())) event.setCancelled(true);
+        if (event.getEntity() instanceof LivingEntity victim && ice.isEncased(victim)) event.setCancelled(true);
     }
 
     /** Cancels velocity on trapped players (gravity still works). */

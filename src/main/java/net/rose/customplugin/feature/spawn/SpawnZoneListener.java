@@ -2,7 +2,6 @@ package net.rose.customplugin.feature.spawn;
 
 import net.rose.customplugin.feature.combat.CombatListener;
 import net.rose.customplugin.feature.combat.CombatTeleportGuard;
-import io.papermc.paper.entity.TeleportFlag;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -181,8 +180,7 @@ public final class SpawnZoneListener implements Listener {
 
             Entity moving = mount; // (mount is reassigned above, so a lambda can't capture it)
             moving.setVelocity(new Vector(0, 0, 0));
-            CombatTeleportGuard.allow(() -> moving.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN,
-                    TeleportFlag.EntityState.RETAIN_PASSENGERS));
+            CombatTeleportGuard.allow(() -> moving.teleport(safe, PlayerTeleportEvent.TeleportCause.PLUGIN));
             warn(player);
         }
     }

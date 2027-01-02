@@ -211,7 +211,7 @@ public final class ContractMenu implements Listener {
         }
         meta.lore(lore);
         meta.setEnchantmentGlintOverride(done && !active.claimed());
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         item.setItemMeta(meta);
         return item;
     }

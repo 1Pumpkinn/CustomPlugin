@@ -13,8 +13,6 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerTeleportEvent;
-import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -120,10 +118,7 @@ final class SiftRecall {
     private static boolean teleport(LivingEntity player, Location to) {
         player.leaveVehicle();
         boolean[] moved = new boolean[1];
-        // bring riders so the teleport doesn't fail
-        CombatTeleportGuard.allow(() -> moved[0] = player instanceof Player
-                ? player.teleport(to)
-                : player.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.EntityState.RETAIN_PASSENGERS));
+        CombatTeleportGuard.allow(() -> moved[0] = player.teleport(to));
         if (moved[0]) player.setFallDistance(0f);
         return moved[0];
     }

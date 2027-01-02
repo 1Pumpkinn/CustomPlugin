@@ -29,7 +29,7 @@ public final class CombatTeleportGuard implements Listener {
 
     /** Teleport causes that are a player choosing to teleport (portals, spectating and the like are not). */
     private static final Set<TeleportCause> BLOCKED = Set.of(
-            TeleportCause.COMMAND, TeleportCause.PLUGIN, TeleportCause.ENDER_PEARL, TeleportCause.CHORUS_FRUIT);
+            TeleportCause.COMMAND, TeleportCause.PLUGIN, TeleportCause.ENDER_PEARL, TeleportCause.CONSUMABLE_EFFECT);
     /** A "teleport" shorter than this is a plugin nudging the player (a safe-spot fix, say), not an escape. */
     private static final double MIN_DISTANCE_SQUARED = 4.0;
 
